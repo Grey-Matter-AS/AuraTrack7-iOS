@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Scheme LastUpgradeVersion="2720" version="1.7">
+  <BuildAction parallelizeBuildables="YES" buildImplicitDependencies="YES">
+    <BuildActionEntries>
+      <BuildActionEntry buildForTesting="YES" buildForRunning="YES" buildForProfiling="YES" buildForArchiving="YES" buildForAnalyzing="YES"><BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="87527B1DF0716BB45F1E766F" BuildableName="AuraTrack7.app" BlueprintName="AuraTrack7" ReferencedContainer="container:AuraTrack7.xcodeproj"></BuildableReference></BuildActionEntry>
+      <BuildActionEntry buildForTesting="YES" buildForRunning="YES" buildForProfiling="NO" buildForArchiving="NO" buildForAnalyzing="YES"><BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="435E03C9E6EF8188B35EB286" BuildableName="AuraTrack7Watch.app" BlueprintName="AuraTrack7Watch" ReferencedContainer="container:AuraTrack7.xcodeproj"></BuildableReference></BuildActionEntry>
+    </BuildActionEntries>
+  </BuildAction>
+  <TestAction buildConfiguration="Debug" selectedDebuggerIdentifier="Xcode.DebuggerFoundation.Debugger.LLDB" selectedLauncherIdentifier="Xcode.DebuggerFoundation.Launcher.LLDB" shouldUseLaunchSchemeArgsEnv="YES">
+    <Testables>
+      <TestableReference skipped="NO" parallelizable="YES"><BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="53768ECFA9564C7800310ADB" BuildableName="AuraTrack7Tests.xctest" BlueprintName="AuraTrack7Tests" ReferencedContainer="container:AuraTrack7.xcodeproj"></BuildableReference></TestableReference>
+      <TestableReference skipped="NO"><BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="7B6EC3B925FD03F548E164E2" BuildableName="AuraTrack7UITests.xctest" BlueprintName="AuraTrack7UITests" ReferencedContainer="container:AuraTrack7.xcodeproj"></BuildableReference></TestableReference>
+    </Testables>
+  </TestAction>
+  <LaunchAction buildConfiguration="Debug" selectedDebuggerIdentifier="Xcode.DebuggerFoundation.Debugger.LLDB" selectedLauncherIdentifier="Xcode.DebuggerFoundation.Launcher.LLDB" launchStyle="0" useCustomWorkingDirectory="NO" ignoresPersistentStateOnLaunch="NO" debugDocumentVersioning="YES" allowLocationSimulation="YES">
+    <BuildableProductRunnable runnableDebuggingMode="0"><BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="87527B1DF0716BB45F1E766F" BuildableName="AuraTrack7.app" BlueprintName="AuraTrack7" ReferencedContainer="container:AuraTrack7.xcodeproj"></BuildableReference></BuildableProductRunnable>
+  </LaunchAction>
+  <ProfileAction buildConfiguration="Release" shouldUseLaunchSchemeArgsEnv="YES" savedToolIdentifier="" useCustomWorkingDirectory="NO" debugDocumentVersioning="YES">
+    <BuildableProductRunnable runnableDebuggingMode="0"><BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="87527B1DF0716BB45F1E766F" BuildableName="AuraTrack7.app" BlueprintName="AuraTrack7" ReferencedContainer="container:AuraTrack7.xcodeproj"></BuildableReference></BuildableProductRunnable>
+  </ProfileAction>
+  <AnalyzeAction buildConfiguration="Debug"></AnalyzeAction>
+  <ArchiveAction buildConfiguration="Release" revealArchiveInOrganizer="YES"></ArchiveAction>
+</Scheme>

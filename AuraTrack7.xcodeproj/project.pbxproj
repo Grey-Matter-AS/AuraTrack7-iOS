@@ -1,0 +1,637 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		0E2CABA990FC2EAB603535C9 /* AuraTrack7Watch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = BEACC60821DB3F9281E01B47 /* AuraTrack7Watch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		16EE1E3F3C29990A92E61572 /* AuraKit in Frameworks */ = {isa = PBXBuildFile; productRef = F627283A59C5A1D62D481276 /* AuraKit */; };
+		C19215819A4AE52D13983DAB /* AuraKit in Frameworks */ = {isa = PBXBuildFile; productRef = D24A49D2B399DEB31DF34EA6 /* AuraKit */; };
+		F0F0469874ADA910E90F7AC1 /* AuraKit in Frameworks */ = {isa = PBXBuildFile; productRef = 564ED83203AA2C07F0009E5A /* AuraKit */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		1F2E1D223F22E29863794BAD /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 4DC844ABCCFC0D132D087C1C /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 435E03C9E6EF8188B35EB286;
+			remoteInfo = AuraTrack7Watch;
+		};
+		4A921385D1672793028246B3 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 4DC844ABCCFC0D132D087C1C /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 87527B1DF0716BB45F1E766F;
+			remoteInfo = AuraTrack7;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		D3B059FD8D86044790828980 /* Embed Watch Content */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "$(CONTENTS_FOLDER_PATH)/Watch";
+			dstSubfolderSpec = 16;
+			files = (
+				0E2CABA990FC2EAB603535C9 /* AuraTrack7Watch.app in Embed Watch Content */,
+			);
+			name = "Embed Watch Content";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		B6E8C4A997B5B0D70B7B5DB8 /* AuraTrack7Tests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = AuraTrack7Tests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		BEACC60821DB3F9281E01B47 /* AuraTrack7Watch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = AuraTrack7Watch.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		E07886A042949F4748892A46 /* AuraTrack7UITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = AuraTrack7UITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		FFBBCAFF4F8875DFC229BC3C /* AuraTrack7.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = AuraTrack7.app; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		326FB037BBECB040164215D3 /* AuraTrack7Tests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = AuraTrack7Tests;
+			sourceTree = "<group>";
+		};
+		A3CAB0E35466C93E3B3E4F2A /* AuraTrack7 */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = AuraTrack7;
+			sourceTree = "<group>";
+		};
+		D6EC03621CD99ACFB435C331 /* AuraTrack7UITests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = AuraTrack7UITests;
+			sourceTree = "<group>";
+		};
+		F42BA1F09E5BE91983C8386E /* AuraTrack7Watch */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = AuraTrack7Watch;
+			sourceTree = "<group>";
+		};
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		120866B6EE76FCCBD5BDC98A /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C19215819A4AE52D13983DAB /* AuraKit in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B140FF584EE097AFF24F0384 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				16EE1E3F3C29990A92E61572 /* AuraKit in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E4BEDF8FC047D88220276165 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F0F0469874ADA910E90F7AC1 /* AuraKit in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F4907B5CD8F6AFBE40C9DC8D /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		212FBC48079FA4C7EEC9CAE1 = {
+			isa = PBXGroup;
+			children = (
+				A3CAB0E35466C93E3B3E4F2A /* AuraTrack7 */,
+				F42BA1F09E5BE91983C8386E /* AuraTrack7Watch */,
+				326FB037BBECB040164215D3 /* AuraTrack7Tests */,
+				D6EC03621CD99ACFB435C331 /* AuraTrack7UITests */,
+				73786AEB2F182BB9DDD97FD5 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		73786AEB2F182BB9DDD97FD5 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				FFBBCAFF4F8875DFC229BC3C /* AuraTrack7.app */,
+				BEACC60821DB3F9281E01B47 /* AuraTrack7Watch.app */,
+				B6E8C4A997B5B0D70B7B5DB8 /* AuraTrack7Tests.xctest */,
+				E07886A042949F4748892A46 /* AuraTrack7UITests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		435E03C9E6EF8188B35EB286 /* AuraTrack7Watch */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = E64544E4721134573D2AC669 /* Build configuration list for PBXNativeTarget "AuraTrack7Watch" */;
+			buildPhases = (
+				4ADB65C4CB4E1D391A2F75A3 /* Sources */,
+				E4BEDF8FC047D88220276165 /* Frameworks */,
+				9D0400DCEBC77878B8B8F961 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				F42BA1F09E5BE91983C8386E /* AuraTrack7Watch */,
+			);
+			name = AuraTrack7Watch;
+			packageProductDependencies = (
+				564ED83203AA2C07F0009E5A /* AuraKit */,
+			);
+			productName = AuraTrack7Watch;
+			productReference = BEACC60821DB3F9281E01B47 /* AuraTrack7Watch.app */;
+			productType = "com.apple.product-type.application";
+		};
+		53768ECFA9564C7800310ADB /* AuraTrack7Tests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 320004D83B891A0725FE6654 /* Build configuration list for PBXNativeTarget "AuraTrack7Tests" */;
+			buildPhases = (
+				BC9FB426A140C6BEE4539D25 /* Sources */,
+				120866B6EE76FCCBD5BDC98A /* Frameworks */,
+				0BCC31EFDCF8E2B168719413 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				326FB037BBECB040164215D3 /* AuraTrack7Tests */,
+			);
+			name = AuraTrack7Tests;
+			packageProductDependencies = (
+				D24A49D2B399DEB31DF34EA6 /* AuraKit */,
+			);
+			productName = AuraTrack7Tests;
+			productReference = B6E8C4A997B5B0D70B7B5DB8 /* AuraTrack7Tests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		7B6EC3B925FD03F548E164E2 /* AuraTrack7UITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 84BAF9CBB0B4907FBFB4EB13 /* Build configuration list for PBXNativeTarget "AuraTrack7UITests" */;
+			buildPhases = (
+				E2DC8B3B7A4DF2A13B9F90BB /* Sources */,
+				F4907B5CD8F6AFBE40C9DC8D /* Frameworks */,
+				CC364B78E4E6CADD4C4F48EF /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				1A0FDF5154FD4B77BBA74D4C /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				D6EC03621CD99ACFB435C331 /* AuraTrack7UITests */,
+			);
+			name = AuraTrack7UITests;
+			productName = AuraTrack7UITests;
+			productReference = E07886A042949F4748892A46 /* AuraTrack7UITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+		87527B1DF0716BB45F1E766F /* AuraTrack7 */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 4132F69B986A244D2B8DB735 /* Build configuration list for PBXNativeTarget "AuraTrack7" */;
+			buildPhases = (
+				7D785D542CB63EA74626A8DC /* Sources */,
+				B140FF584EE097AFF24F0384 /* Frameworks */,
+				2EA7D6A9CCB0644F3CDFE6FC /* Resources */,
+				D3B059FD8D86044790828980 /* Embed Watch Content */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				ED5F16A456EA94A1B4C33B2E /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				A3CAB0E35466C93E3B3E4F2A /* AuraTrack7 */,
+			);
+			name = AuraTrack7;
+			packageProductDependencies = (
+				F627283A59C5A1D62D481276 /* AuraKit */,
+			);
+			productName = AuraTrack7;
+			productReference = FFBBCAFF4F8875DFC229BC3C /* AuraTrack7.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		4DC844ABCCFC0D132D087C1C /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 2720;
+				LastUpgradeCheck = 2720;
+			};
+			buildConfigurationList = 2CA666E9AB7FD185F98B8152 /* Build configuration list for PBXProject "AuraTrack7" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = 212FBC48079FA4C7EEC9CAE1;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				00399ED3B3FA2FCA129B1CCE /* XCLocalSwiftPackageReference "Packages/AuraKit" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 73786AEB2F182BB9DDD97FD5 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				87527B1DF0716BB45F1E766F /* AuraTrack7 */,
+				435E03C9E6EF8188B35EB286 /* AuraTrack7Watch */,
+				53768ECFA9564C7800310ADB /* AuraTrack7Tests */,
+				7B6EC3B925FD03F548E164E2 /* AuraTrack7UITests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		0BCC31EFDCF8E2B168719413 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		2EA7D6A9CCB0644F3CDFE6FC /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		9D0400DCEBC77878B8B8F961 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		CC364B78E4E6CADD4C4F48EF /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		4ADB65C4CB4E1D391A2F75A3 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7D785D542CB63EA74626A8DC /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		BC9FB426A140C6BEE4539D25 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E2DC8B3B7A4DF2A13B9F90BB /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		1A0FDF5154FD4B77BBA74D4C /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 87527B1DF0716BB45F1E766F /* AuraTrack7 */;
+			targetProxy = 4A921385D1672793028246B3 /* PBXContainerItemProxy */;
+		};
+		ED5F16A456EA94A1B4C33B2E /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 435E03C9E6EF8188B35EB286 /* AuraTrack7Watch */;
+			targetProxy = 1F2E1D223F22E29863794BAD /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		04970295CAEE759C0B1E051E /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = AuraTrack7;
+				INFOPLIST_KEY_WKApplication = YES;
+				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = eu.greymatter.auratrack7;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = eu.greymatter.auratrack7.watchkitapp;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = 4;
+			};
+			name = Debug;
+		};
+		0C4B4D8F14D95820F39E0D0F /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = AuraTrack7;
+				INFOPLIST_KEY_WKApplication = YES;
+				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = eu.greymatter.auratrack7;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = eu.greymatter.auratrack7.watchkitapp;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = 4;
+			};
+			name = Release;
+		};
+		2CFE6DEB29F04AEBED231738 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = eu.greymatter.auratrack7.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = AuraTrack7;
+			};
+			name = Release;
+		};
+		3914DFE0B45EBA04DEEE04C2 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = eu.greymatter.auratrack7.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		4B0B41D33FA4946A7F808726 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = AuraTrack7;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.medical";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = eu.greymatter.auratrack7;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		6F040E4F02057F18F3AC0E47 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = "";
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_TREAT_WARNINGS_AS_ERRORS = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MARKETING_VERSION = 7.0.8;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_TREAT_WARNINGS_AS_ERRORS = YES;
+				SWIFT_VERSION = 6.0;
+				VALIDATE_PRODUCT = YES;
+				WATCHOS_DEPLOYMENT_TARGET = 11.0;
+			};
+			name = Release;
+		};
+		8024F445BF7C79EA06E0D815 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = eu.greymatter.auratrack7.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		A1380B9374BC7F9EF1350CD4 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_TREAT_WARNINGS_AS_ERRORS = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MARKETING_VERSION = 7.0.8;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) DEBUG";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_TREAT_WARNINGS_AS_ERRORS = YES;
+				SWIFT_VERSION = 6.0;
+				WATCHOS_DEPLOYMENT_TARGET = 11.0;
+			};
+			name = Debug;
+		};
+		A4C6DBDCC3B21EAB97B9BF70 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = eu.greymatter.auratrack7.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = AuraTrack7;
+			};
+			name = Debug;
+		};
+		FAAE755E6DDC8842B4C2C79B /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = AuraTrack7;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.medical";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = eu.greymatter.auratrack7;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		2CA666E9AB7FD185F98B8152 /* Build configuration list for PBXProject "AuraTrack7" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A1380B9374BC7F9EF1350CD4 /* Debug */,
+				6F040E4F02057F18F3AC0E47 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		320004D83B891A0725FE6654 /* Build configuration list for PBXNativeTarget "AuraTrack7Tests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				3914DFE0B45EBA04DEEE04C2 /* Debug */,
+				8024F445BF7C79EA06E0D815 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		4132F69B986A244D2B8DB735 /* Build configuration list for PBXNativeTarget "AuraTrack7" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				FAAE755E6DDC8842B4C2C79B /* Debug */,
+				4B0B41D33FA4946A7F808726 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		84BAF9CBB0B4907FBFB4EB13 /* Build configuration list for PBXNativeTarget "AuraTrack7UITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A4C6DBDCC3B21EAB97B9BF70 /* Debug */,
+				2CFE6DEB29F04AEBED231738 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		E64544E4721134573D2AC669 /* Build configuration list for PBXNativeTarget "AuraTrack7Watch" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				04970295CAEE759C0B1E051E /* Debug */,
+				0C4B4D8F14D95820F39E0D0F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		00399ED3B3FA2FCA129B1CCE /* XCLocalSwiftPackageReference "Packages/AuraKit" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/AuraKit;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		564ED83203AA2C07F0009E5A /* AuraKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = AuraKit;
+		};
+		D24A49D2B399DEB31DF34EA6 /* AuraKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = AuraKit;
+		};
+		F627283A59C5A1D62D481276 /* AuraKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = AuraKit;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = 4DC844ABCCFC0D132D087C1C /* Project object */;
+}
