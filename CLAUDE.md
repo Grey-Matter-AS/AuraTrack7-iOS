@@ -1,103 +1,65 @@
-# AuraTrack7 Apple: instructions for Claude (Xcode sessions)
+# AuraTrack7 for Apple: instructions for Claude
 
-You are working in `AuraTrack7-Apple`, the Xcode project of AuraTrack7: a privacy-first
-seizure-tracking app (iPhone, iPad, Apple Watch) for people with epilepsy and their carers.
-The repository root is one level up (`..`). Everything about the product, the rules and the plan
-lives there, not here. Read it first; this file only says where things are and what is next.
+This repository (`AuraTrack7-iOS`) is the iPhone, iPad and Apple Watch app of AuraTrack7, a
+privacy-first seizure-tracking app for people with epilepsy and their carers. The web app, the
+server, the relay and the shared packages live in the web repository (`Grey-Matter-AS/AuraTrack7`),
+which was also this app's home until 2026-12-24 (D-23).
 
-@../CLAUDE.md
-
-## 1. Start of every session (do this before anything else)
+## Start of every session
 
 1. Run `git branch --show-current` and `git status --short`. Say which branch you are on.
-2. Read `../docs/AuraTrack7/STATUS.md`: the live state, "Next step", open questions, session log.
-   **It is the source of truth; the snapshot in section 3 below may be older.**
-3. Read `../docs/AuraTrack7/ROADMAP.md` (Part A is binding; Part C lists every milestone) and the
-   current milestone's file (`../docs/AuraTrack7/N0.md` today).
-4. Only then look at code. Tell the user in two or three lines what the state is and what you
-   propose to do. The user approves a milestone's plan before it starts.
+2. Read `docs/AuraTrack7/STATUS.md` (live state and next step; the source of truth), then
+   `docs/AuraTrack7/ROADMAP.md` (Part A is binding) and the current milestone's `N<n>.md`.
+3. Tell the user in two or three lines what the state is and what you propose. The user approves a
+   milestone's plan before it starts.
 
-## 2. Where to find what
+In the plan documents, a path starting `AuraTrack7-Apple/` means the root of this repository.
 
-All paths are from the repository root (`..` from this folder).
+## Where to find what
 
 | Question | Look in |
 |---|---|
 | Live state, next step, open questions | `docs/AuraTrack7/STATUS.md` |
-| The whole plan: platforms, tools, milestones N0-N30, parity map, extras | `docs/AuraTrack7/ROADMAP.md` |
-| Current milestone's slices (accounts, ids, Mac checks, CI) | `docs/AuraTrack7/N0.md` |
-| Which PWA feature maps to which native milestone (F-IDs) | `docs/AuraTrack7/parity.md` |
-| Platform-only features, what each needs and its fallback (X-IDs) | `docs/AuraTrack7/extras.md` |
-| Why something was decided (D-1 to D-20, one note each) | `docs/AuraTrack7/decisions/` |
-| The PWA, the reference implementation (behaviour, wording, reports) | `AuraTrack7-PWA/`, `docs/plan/` (its STATUS is `docs/plan/STATUS.md`) |
-| Data model, rules, crypto, merge, CSV (TypeScript reference; becomes the spec in N2) | `AuraTrack7-Shared/packages/{model,store,sync,i18n,reports}/src` |
-| Design tokens (colours, accents) | `AuraTrack7-Shared/packages/ui/src/tokens.css` |
-| Translations (9 languages: en nb nn da sv fi de fr es) | `AuraTrack7-Shared/packages/i18n` |
-| Report layouts the PDFs must match | `docs/plan/report-inventory.md`, `docs/plan/reports-6.1/` |
-| Locked-start (dropbox) design for the lock screen | `docs/decisions/locked-start.md` |
-| Logo | `docs/brand/logo-mark.png` (has transparency: not usable as an App Store icon as is) |
-| CI | `.github/workflows/` (`ci.yml` today; `apple.yml` is still to be written, N0 slice 7) |
+| Plan and milestones | `docs/AuraTrack7/ROADMAP.md` ("The iOS order") |
+| Requirements and acceptance list | `docs/AuraTrack7/ios-requirements.md` |
+| PWA feature to milestone map; platform extras | `docs/AuraTrack7/parity.md`, `extras.md` |
+| Decisions (D-1 onwards) | `docs/AuraTrack7/decisions/` |
+| Apple entitlement request drafts | `docs/AuraTrack7/apple-requests.md` |
 
-The roadmap's **Part A is binding**; the rules in `../CLAUDE.md` are binding. If a request
-conflicts with either, say so and ask. Clinical rules (5-minute alert, cluster 3 in 8 minutes,
-12-minute auto-stop, no extra buttons on the recording screen) are settled: never change them
-without asking. Never use the words "detects", "predicts", "prevents", "life-saving" in
-user-facing text.
+## Copies from the web repository: never edit them here
 
-## 3. Where the project stands (snapshot 2026-12-24)
+`AuraTrack7-Shared/` (translations in 9 languages, design tokens), `docs/plan/` (feature checklist,
+report layouts), `docs/decisions/locked-start.md` and `docs/brand/`. Change them in the web
+repository, commit there, then run `scripts/sync-shared.sh <path-to-web-repo>` (on the user's Mac:
+`../AuraTrack7`). `SHARED_SOURCE` records the commit they came from; `--check` compares. When the
+specification and test vectors are written (N2), add their paths to the script.
 
-- **Direction:** iOS first (D-21). Android is deferred until after the App Store release. The
-  acceptance list is `../docs/AuraTrack7/ios-requirements.md` (decisions answered in its section 23; full list awaiting review).
-- **Milestone:** N0, Apple part. Order after it (ROADMAP "The iOS order"): N1, then N2 and N3 side
-  by side, N4-N8, N10-N17, then N9 (Watch), N18-N24.
-- **Done on the Mac:** Xcode 27.2 and Swift 6.4.2 installed; the Apple project exists (this
-  folder), merged to `main`. It is the real project, not a throwaway hello app (the roadmap
-  change log says so, 2026-12-15). It builds, its unit test and its UI test (with
-  `performAccessibilityAudit()`) pass on the iPhone 17 simulator, the Watch app builds, and
-  `swift-format lint --strict` is clean.
-- **What the app does today:** it shows the title "AuraTrack7" and a subtitle. Nothing else. No
-  data, no recording, no buttons. Home and the recording screen arrive in N6.
-- **Apple accounts:** the organisation enrolment is reported done (Grey-Matter AS). Bundle ids,
-  the app record in App Store Connect and the API key are not made yet. Entitlement requests
-  (Critical Alerts, Local Push Connectivity) and the App Review question are not sent.
-- **Machines:** this Mac does the Apple work and, with Node 24 and pnpm, the shared TypeScript
-  and spec work. WSL is optional while Android is deferred.
+The PWA is the reference implementation: for behaviour and wording, read `AuraTrack7-PWA/` and
+`AuraTrack7-Shared/packages/{model,store,sync,i18n,reports}/src` in the web repository.
 
-## 4. What needs to be done next
+## Working rules (binding)
 
-**Yours (the user), needed before anything runs on a device:**
-- The team is set in Xcode (in the working copy; commit it). Plug in the iPhone, pair the Watch and
-  enable Developer Mode, so the team has devices to make a provisioning profile from.
-- Run `sudo xcode-select -s /Applications/Xcode.app/Contents/Developer` (the command-line tools
-  still point at the Command Line Tools folder).
-- Provide an app icon source without transparency (App Store refuses an alpha channel).
-- Slice 1 steps still open: register the bundle ids and the app group (1.4), App Store Connect
-  API key (1.5, never send it to Claude), and send the entitlement requests (1.6), drafted in
-  `docs/AuraTrack7/apple-requests.md`.
-- Node 24 and pnpm on the Mac (`pnpm install && pnpm test`) so the TypeScript reference runs here.
+- **Milestone by milestone.** The user approves a milestone's plan before it starts. The user commits.
+- **Medical data integrity first.** Never lose or silently change a record.
+- **No compatibility before 7.0.8; forward compatibility always** (D-18). Old shapes are not read or guessed at, and superseded items are removed, not kept: ILAE 2025 is the only classification (no ILAE 2017, no plain-language type), there is no 6.1 importer, and every record has one shape (no field may be missing because old records lacked it). Every record carries `dataVersion` (2). A record of an unknown type, or with a value this version doesn't know, is kept, synced, backed up and counted on Home; never dropped. A record without `dataVersion` is from before 7.0.8: it is deleted at load, with a notice on Home. Nothing is ever hidden without a notice. A CSV value the import can't read is listed as a problem, never dropped.
+- **Codes, not English text, in stored data.** Labels come from `AuraTrack7-Shared/packages/i18n` (a copy, see below), in 9 languages: en, nb, nn, da, sv, fi, de, fr, es.
+- **Clinical rules are settled.** Don't change them without asking:
+  - emergency plan: alert 5 min (counted from Start, aura included), cluster 3 inside one 8-minute window (D-19), both settings
+  - 12-minute auto-stop
+  - no extra buttons on the recording screen
+  - a detected seizure (watch detection, hidden until regulatory approval) starts a recording counted from the estimated onset
+- **UI:** only SwiftUI's own components plus the small `AuraKit` package for what the platform lacks. Features are copied from the PWA; its look is not. Follow Apple's design guidelines.
+  - Nothing may overlap, clip or leave the screen on any device in the matrix; the layout audits enforce this.
+- **Tests:** a feature isn't done until its unit, UI, audit and end-to-end tests pass, with the shared test vectors passing once they exist.
+- **Wording:** careful and neutral, never tone-deaf about seizures. Never "detects", "predicts", "prevents" or "life-saving" in listings.
+- **No third-party scripts, analytics, crash SDKs or ads.** Native apps ship only platform libraries (AndroidX on Android; Firebase Messaging only in the Play build).
+- **No records on any hosted server.** The only hosted part is the push relay: opt-in at household setup, it passes on sealed alerts it cannot read and keeps nothing.
+- **Health data:** read from HealthKit and Health Connect only; never write.
+- **Platform-only features** state what they need and what happens without it (`docs/AuraTrack7/extras.md`, D-20); safety never depends on one.
+- **Dates:** never use `toISOString()` for a calendar day; use the local-date helpers.
+- **Versions always have three parts** (`7.0.8`, never `7.2` or `7.0`). This app is 7.0.x, continuing the PWA's numbering (D-22).
 
-**Claude on the Mac (in order; ask the user before starting each):**
-1. Untrack the Xcode user-state files that are still in git (`.DS_Store`,
-   `*.xcuserstate`, `xcuserdata/**/xcschememanagement.plist`; they are already in `.gitignore`):
-   `git rm --cached` on a small branch.
-2. N0 slice 6a finish: run the app on the user's iPhone and Apple Watch (needs the team).
-3. N0 slice 7: write `.github/workflows/apple.yml` (macOS runner, Xcode, build for simulator, unit
-   and UI tests on an iPhone simulator, Watch build, `swift-format lint`; no signing, no secrets,
-   `permissions: contents: read`, actions pinned). Paths filter: `AuraTrack7-Apple/**`.
-4. The repository split (D-23), once the current work is committed.
-5. Check every ⚠ row in `docs/AuraTrack7/extras.md` against Apple's current documentation (D-20).
-6. Then wait for the user to approve the next milestone's plan (N1, then N3 for the Apple side).
-
-## 5. Decisions and open points (also in STATUS.md)
-
-- D-22: household sync and Watch app are in the first release; minimum iOS, iPadOS and watchOS 26
-  (iPhone 15 and newer must be supported); version 7.0.x; alert fallbacks accepted.
-- D-23: this app is to move to its own repository `AuraTrack7-i` with **copied** shared files
-  (never edit the copies). Not done yet; until then everything below is as written.
-- Only the 27.2 simulator runtimes are installed; the iOS/watchOS 26 runtimes are needed for the
-  oldest-OS audit.
-
-## 6. The project (facts)
+## The project (facts)
 
 - `AuraTrack7.xcodeproj`, shared scheme `AuraTrack7`. Targets:
   - `AuraTrack7`: iPhone/iPad app, `eu.greymatter.auratrack7`
@@ -118,7 +80,7 @@ user-facing text.
 - Stored data uses codes, not English text; labels come from the shared i18n package.
 - HealthKit: read only, never write.
 
-## 7. Build, test, lint (run from this folder)
+## Build, test, lint (from the repository root)
 
 `xcode-select` may still point at the Command Line Tools, so use the Xcode toolchain:
 
@@ -134,20 +96,12 @@ $DEVELOPER_DIR/Toolchains/XcodeDefault.xctoolchain/usr/bin/swift-format lint --r
 Use a simulator that exists (`xcrun simctl list devices available`). Put build output (derived
 data, logs) outside the repository.
 
-## 8. Working rules for sessions here
+## Git
 
-- **The user commits.** Commit or push only when asked. Work on the branch that is checked out
-  unless told otherwise. Never switch branches while Xcode has the project open: the project
-  lives only on branches that contain it, and switching away makes Xcode report that
-  `project.pbxproj` is missing. If the user reports that error, check the branch first.
-- Normal flow: new branch from `main` → build → commit → push → pull request on GitHub →
-  merge → `main`. The user uses GitHub Desktop. This Mac may not be signed in to GitHub for the
-  shell: if `git push` fails asking for a username, tell the user to push from GitHub Desktop.
-- Never commit Xcode user state: `xcuserdata/`, `*.xcuserstate`, `.DS_Store`.
-- A feature is not done until its unit, UI and audit tests pass (and, for native features, the
-  shared test vectors once they exist). Medical data integrity comes first: never lose or silently
-  change a record.
-- **At the end of every session, update `../docs/AuraTrack7/STATUS.md`**: what was done, decisions,
-  open questions, next step, and "Mac" as the machine. Update this file's section 3 and 4 when
-  they stop being true. Record any change to the plan in the change log at the bottom of
-  `ROADMAP.md` (only with the user's approval).
+- **The user commits.** Commit or push only when asked. Never switch branches while Xcode has the
+  project open.
+- New branch from `main`, commit, push, pull request, merge. The user uses GitHub Desktop; this
+  Mac's shell may not be signed in to GitHub.
+- Never commit Xcode user state (`xcuserdata/`, `*.xcuserstate`, `.DS_Store`) or real medical data.
+- **At the end of every session, update `docs/AuraTrack7/STATUS.md`.** The roadmap changes only with
+  the user's approval, logged at its bottom.
