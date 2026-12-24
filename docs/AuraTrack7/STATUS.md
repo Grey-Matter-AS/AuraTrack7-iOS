@@ -7,15 +7,20 @@
 - **Current milestone:** N0, Apple part of Part B. The Apple project is built, tested and on `main`.
 - **Roadmap:** approved 2026-11-03 (`ROADMAP.md`); changed to iOS first on 2026-12-24.
 - **PWA:** paused 2026-11-03. Its open checks are listed in `docs/plan/STATUS.md`.
-- **Last updated:** 2026-12-24 (Mac). PWA version 7.0.8.
+- **Last updated:** 2026-12-24 (Mac, second session). PWA version 7.0.8.
 
 ## Next step
-1. **You:** review and commit the roadmap change and the new documents.
-2. **You:** register the bundle ids and app group; plug in the iPhone (with the Watch paired) and enable Developer Mode so the app can be signed and run on device.
-3. **You:** read `apple-requests.md` and send the entitlement requests.
-4. **You:** create the empty `AuraTrack7-iOS` repository on GitHub and publish this one with GitHub Desktop.
-5. **Mac session:** after it is on GitHub and builds, remove the moved folders from the web repository (with your go-ahead); install Node 24 and pnpm (your go-ahead) and run the TypeScript tests there; write `apple.yml`.
-6. **Still open on the PWA side (yours):** the phone check of production.
+Done on 2026-12-24 (Mac): iOS/watchOS 27.3 simulator runtimes installed; team set in Xcode; Developer Mode on the iPhone (iPhone 17e, iOS 27.2.1, is the run destination); app icons added (draft, see below). Build, tests (iPhone 17, iOS 27.3) and `swift-format lint --strict` pass.
+
+1. **You: review and commit** (GitHub Desktop, new branch from `main`). The change set is the roadmap change, the new documents, the two `AppIcon.appiconset` folders (iPhone app, Watch app), and the edits Xcode made to `project.pbxproj` and the `AuraTrack7` scheme when you set the team (`DEVELOPMENT_TEAM`, `CLANG_ENABLE_OBJC_WEAK`, version-check bump, `ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon`). Look at the diff first: the team id is in it. Never commit `xcuserdata/`, `*.xcuserstate` or `.DS_Store`.
+2. **You: run it on the iPhone and the Watch.** Pick the iPhone in Xcode's run destinations and Run; then the `AuraTrack7Watch` scheme with the paired Watch (Developer Mode must also be on, on the Watch). Expected: the title screen with the AuraTrack7 name and the hornbill icon. Not tried yet; first signing may ask you to trust the developer certificate on the phone (Settings, General, VPN & Device Management).
+3. **You: register the identifiers** in the Apple Developer account (Certificates, Identifiers & Profiles; names from memory, check the page). Needed: App IDs `eu.greymatter.auratrack7` and `eu.greymatter.auratrack7.watchkitapp`; an App Group `group.eu.greymatter.auratrack7` (N3 uses it); then the app record in App Store Connect (name AuraTrack7, bundle id above) and an App Store Connect API key for CI. The extension ids (`…widgets`, `…notificationservice`, `…pushprovider`) wait until those targets exist. Xcode's automatic signing may already have created the first two when you set the team: check the Identifiers list before adding them.
+4. **You: send the three Apple texts** from the Account Holder's Apple Account, contact `post@grey-matter.eu`. Read `apple-requests.md` first; it marks what to check on Apple's current forms. Order of urgency: (a) Critical Alerts (approval is by hand and can take weeks; N6 and N7 use it, with a documented fallback if refused); (b) Local Push Connectivity (nothing uses it before N17; refusal does no harm); (c) the App Review question on workout sessions (decides how N9 builds monitoring; keep the answer as a decision note). HealthKit needs no request, only the capability, added in N18.
+5. **You: publish the repository.** Create the empty `AuraTrack7-iOS` repository on GitHub (no README or licence, so nothing conflicts) and publish with GitHub Desktop.
+6. **Mac session, after 5:** with your go-ahead, remove the moved folders from the web repository; install Node 24 and pnpm and run the TypeScript tests there; write `apple.yml` (macOS CI: build, the tests, lint); check every ⚠ row in `extras.md` against Apple's current pages (D-20). That closes N0, then I draft `N1.md` for your approval.
+7. **Still open on the PWA side (yours):** the phone check of production.
+
+**Icon is a draft:** `docs/brand/logo-mark.png` (transparent) flattened onto white, bird at about 82%, one 1024 px PNG per target. Your call on the background colour. A layered Icon Composer icon (Liquid Glass) can replace it later.
 
 ## N0 A2–A4: the move (2026-11-03, WSL)
 - `git mv`: `apps/web` → `AuraTrack7-PWA`, `apps/server` → `AuraTrack7-Server/hub`, `apps/tray` → `AuraTrack7-Server/tray`, `packages/*` → `AuraTrack7-Shared/packages/*`. Package names unchanged.
@@ -89,7 +94,7 @@ Baseline (all green):
 | Regulatory adviser | yours, in progress per you |
 
 ## Open questions
-- Minimum OS is iOS/watchOS 26 (D-22), but only the 27.2 simulator runtimes are installed: get the 26 runtimes (Xcode, Settings, Components) or a device on iOS 26.
+- **Testing on iOS 26 (decided for now, 2026-12-24):** minimum OS stays 26 (D-22), but only the 27.3 simulator runtimes are installed and tests run on 27 only. This departs from ROADMAP A9/N3 (audits on the oldest and newest OS); the roadmap is not changed. Needs your decision before N3: add the 26.0 runtime (or an iPhone on 26), or approve a change to A9. Alerts and lock-screen start (N6, N7) should be run on 26 before any beta.
 - D-17 (ILAE 2025, seizure profiles): built in the PWA as M8 (on `main`) (sign-off `docs/plan/M8-signoff.md`); the native apps take it in N2, N4 and N8.
 - Translation review: the M8 messages (`classify.`, `prof.`, `field.ilae2025`, `field.profile`; 8 languages), `home.hidden`, `help.newText`, `after.backAfter` (all drafted by Claude).
 - The ⚠ rows in `extras.md` (Critical Alerts, Android full-screen alerts and exact alarms, `SEND_SMS` on Play, the Android lock-screen shortcut, Health Connect history): checked in N0 Part B.
@@ -120,6 +125,7 @@ Your instruction: fix every logical error that harms the app or its data; breaki
 ## Session log
 | Date | Machine | What |
 |---|---|---|
+| 2026-12-24 | Mac | Checked the whole project: deployment targets are iOS/watchOS 26 (the "iOS 18 / watchOS 11" in the 2026-12-15 row is history, superseded by D-22); 27.3 simulator runtimes installed (26.0 cancelled, see Open questions); app icons added (draft); build, tests on iPhone 17 (iOS 27.3), Watch build and lint all pass; next steps rewritten in detail |
 | 2026-12-24 | Mac | `AuraTrack7-iOS` created locally (D-23): Apple project with its history, the plan documents, copies of translations and reference files with `scripts/sync-shared.sh`, Xcode user state untracked. Not on GitHub yet; nothing removed from the web repository |
 | 2026-12-24 | Mac | Your seven answers recorded (D-22, D-23): household and Watch in the first release, minimum iOS/watchOS 26 (project and `AuraKit` updated), version 7.0.x, fallbacks accepted, iOS to get its own repository with copied shared files (not split yet) |
 | 2026-12-24 | Mac | Roadmap moved to iOS first at your request (D-21, replaces D-15): Android deferred to Phase A, new iOS build order, `CLAUDE.md`, `parity.md`, `N0.md` updated |
