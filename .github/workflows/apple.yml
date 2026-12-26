@@ -31,8 +31,12 @@ jobs:
       - name: Lint (swift-format, strict)
         run: xcrun swift-format lint --recursive --strict .
 
-      - name: Test the vectors package (vector lint)
-        run: swift test --package-path Packages/AuraVectors
+      - name: Test the local packages
+        run: |
+          for package in AuraVectors AuraModel AuraCrypto AuraRules AuraStore AuraReports; do
+            echo "== $package"
+            swift test --package-path "Packages/$package"
+          done
 
       - name: Pick an iPhone simulator
         id: sim

@@ -118,7 +118,7 @@ Columns: **ID · feature · milestone · Apple · Android · state**
 | ID | Feature | N | Apple | Android | State |
 |---|---|---|---|---|---|
 | F-601 | Identity and patients | N12 | | | not started |
-| F-602 | Appearance (theme, accent, text size, language) | N12 | System Dynamic Type and theme first; per-app language | System font scale and theme first; per-app locales | not started |
+| F-602 | Appearance (theme, text size, language; no accent colour, 2026-12-26) | N12 | System Dynamic Type and theme first; per-app language | System font scale and theme first; per-app locales | not started |
 | F-603 | Display (page size, formats) | N12 | | | not started |
 | F-604 | Recording settings and emergency plan | N6, N12 | | | not started |
 | F-605 | Medications settings | N11 | | | not started |

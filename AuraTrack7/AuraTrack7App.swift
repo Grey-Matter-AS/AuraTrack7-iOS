@@ -7,7 +7,7 @@ import SwiftUI
 struct AuraTrack7App: App {
     var body: some Scene {
         WindowGroup {
-            AuraTitleView()
+            AuraRootView()
         }
     }
 }
