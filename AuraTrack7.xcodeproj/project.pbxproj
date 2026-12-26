@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		0E2CABA990FC2EAB603535C9 /* AuraTrack7Watch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = BEACC60821DB3F9281E01B47 /* AuraTrack7Watch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		16EE1E3F3C29990A92E61572 /* AuraKit in Frameworks */ = {isa = PBXBuildFile; productRef = F627283A59C5A1D62D481276 /* AuraKit */; };
+		2775C98B30E051D00009C67D /* AuraKit in Frameworks */ = {isa = PBXBuildFile; productRef = 2775C98A30E051D00009C67D /* AuraKit */; };
 		27AFCC0030DF581E00A2EE7A /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 27AFCBFF30DF581E00A2EE7A /* WidgetKit.framework */; };
 		27AFCC0230DF581E00A2EE7A /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 27AFCC0130DF581E00A2EE7A /* SwiftUI.framework */; };
 		27AFCC0D30DF581F00A2EE7A /* AuraTrack7WidgetsExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 27AFCBFD30DF581E00A2EE7A /* AuraTrack7WidgetsExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
@@ -66,6 +67,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		2775C98530E027070009C67D /* AuraTrack7WidgetsExtension.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = AuraTrack7WidgetsExtension.entitlements; sourceTree = "<group>"; };
 		27AFCBFD30DF581E00A2EE7A /* AuraTrack7WidgetsExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = AuraTrack7WidgetsExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		27AFCBFF30DF581E00A2EE7A /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = /System/Library/Frameworks/WidgetKit.framework; sourceTree = "<absolute>"; };
 		27AFCC0130DF581E00A2EE7A /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = /System/Library/Frameworks/SwiftUI.framework; sourceTree = "<absolute>"; };
@@ -76,6 +78,13 @@
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		2775C98D30E05E080009C67D /* Exceptions for "AuraTrack7" folder in "AuraTrack7" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = 87527B1DF0716BB45F1E766F /* AuraTrack7 */;
+		};
 		27AFCC0E30DF581F00A2EE7A /* Exceptions for "AuraTrack7Widgets" folder in "AuraTrack7WidgetsExtension" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
@@ -101,6 +110,9 @@
 		};
 		A3CAB0E35466C93E3B3E4F2A /* AuraTrack7 */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				2775C98D30E05E080009C67D /* Exceptions for "AuraTrack7" folder in "AuraTrack7" target */,
+			);
 			path = AuraTrack7;
 			sourceTree = "<group>";
 		};
@@ -129,6 +141,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				2775C98B30E051D00009C67D /* AuraKit in Frameworks */,
 				27AFCC0230DF581E00A2EE7A /* SwiftUI.framework in Frameworks */,
 				27AFCC0030DF581E00A2EE7A /* WidgetKit.framework in Frameworks */,
 			);
@@ -163,6 +176,7 @@
 		212FBC48079FA4C7EEC9CAE1 = {
 			isa = PBXGroup;
 			children = (
+				2775C98530E027070009C67D /* AuraTrack7WidgetsExtension.entitlements */,
 				A3CAB0E35466C93E3B3E4F2A /* AuraTrack7 */,
 				F42BA1F09E5BE91983C8386E /* AuraTrack7Watch */,
 				326FB037BBECB040164215D3 /* AuraTrack7Tests */,
@@ -214,6 +228,7 @@
 			);
 			name = AuraTrack7WidgetsExtension;
 			packageProductDependencies = (
+				2775C98A30E051D00009C67D /* AuraKit */,
 			);
 			productName = AuraTrack7WidgetsExtension;
 			productReference = 27AFCBFD30DF581E00A2EE7A /* AuraTrack7WidgetsExtension.appex */;
@@ -514,6 +529,7 @@
 				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
 				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
 				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CODE_SIGN_ENTITLEMENTS = AuraTrack7WidgetsExtension.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
 				CURRENT_PROJECT_VERSION = 1;
@@ -542,11 +558,12 @@
 					"@executable_path/../../../../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 27.3;
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 7.0.8;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = eu.greymatter.auratrack7.AuraTrack7Widgets;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				REGISTER_APP_GROUPS = YES;
 				SDKROOT = auto;
 				SKIP_INSTALL = YES;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
@@ -576,6 +593,7 @@
 				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
 				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
 				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CODE_SIGN_ENTITLEMENTS = AuraTrack7WidgetsExtension.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
 				CURRENT_PROJECT_VERSION = 1;
@@ -600,11 +618,12 @@
 					"@executable_path/../../../../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 27.3;
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 7.0.8;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = eu.greymatter.auratrack7.AuraTrack7Widgets;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				REGISTER_APP_GROUPS = YES;
 				SDKROOT = auto;
 				SKIP_INSTALL = YES;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
@@ -667,10 +686,13 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = NO;
 				CLANG_ENABLE_OBJC_WEAK = YES;
+				CODE_SIGN_ENTITLEMENTS = AuraTrack7/AuraTrack7.entitlements;
 				DEVELOPMENT_TEAM = 9Y2Y8J58UD;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = AuraTrack7/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = AuraTrack7;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.medical";
+				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
@@ -681,6 +703,7 @@
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = eu.greymatter.auratrack7;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				REGISTER_APP_GROUPS = YES;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;
 				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
@@ -846,10 +869,13 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = NO;
 				CLANG_ENABLE_OBJC_WEAK = YES;
+				CODE_SIGN_ENTITLEMENTS = AuraTrack7/AuraTrack7.entitlements;
 				DEVELOPMENT_TEAM = 9Y2Y8J58UD;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = AuraTrack7/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = AuraTrack7;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.medical";
+				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
@@ -860,6 +886,7 @@
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = eu.greymatter.auratrack7;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				REGISTER_APP_GROUPS = YES;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;
 				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
@@ -935,6 +962,11 @@
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
+		2775C98A30E051D00009C67D /* AuraKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 00399ED3B3FA2FCA129B1CCE /* XCLocalSwiftPackageReference "Packages/AuraKit" */;
+			productName = AuraKit;
+		};
 		564ED83203AA2C07F0009E5A /* AuraKit */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = AuraKit;

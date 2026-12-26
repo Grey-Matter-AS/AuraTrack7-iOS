@@ -1,0 +1,262 @@
+// SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-AuraTrack7-AppStore-Exception
+
+#if os(iOS)
+    import AuraModel
+    import AuraRules
+    import AuraStore
+    import SwiftUI
+    import UIKit
+
+    /// The recording screen: the timer, the phase tiles (or one Stop in self mode), quick notes, the
+    /// warning and the red emergency screen. **No other buttons** (settled rule): Cancel is a small
+    /// button at the top, a way out and not a recording action.
+    struct AuraRecordingView: View {
+        let controller: RecordingController
+        let quickNotes: [String]
+        @ScaledMetric(relativeTo: .largeTitle) private var timerSize: CGFloat = 72
+        @State private var emergencyDismissed = false
+        @State private var confirmCancel = false
+        @State private var recoveryEndedAt = Date()
+        @State private var askingWhen = false
+
+        var body: some View {
+            NavigationStack {
+                TimelineView(.periodic(from: .now, by: 0.25)) { _ in
+                    content
+                        .onChange(of: Self.tickToken()) { controller.refresh() }
+                }
+                .navigationTitle("Recording")
+                .navigationBarTitleDisplayMode(.inline)
+                // The Live Activity follows the phase, and goes when the recording ends.
+                .onChange(of: controller.view?.stage) { _, stage in
+                    switch stage {
+                    case .aura: Task { await AuraLiveActivity.update(phase: .aura) }
+                    case .seizure: Task { await AuraLiveActivity.update(phase: .seizure) }
+                    case .recovery: Task { await AuraLiveActivity.update(phase: .recovery) }
+                    case .done, .cancelled:
+                        Task { await AuraLiveActivity.end() }
+                        AuraLockedStart.clearMarker()
+                    case nil: break
+                    }
+                }
+                .confirmationDialog(
+                    "Cancel this recording?", isPresented: $confirmCancel, titleVisibility: .visible
+                ) {
+                    Button("Cancel Recording", role: .destructive) { controller.send(.cancel) }
+                    Button("Keep Recording", role: .cancel) {}
+                } message: {
+                    Text("It is kept and marked as cancelled. You can delete it or keep it later.")
+                }
+                .confirmationDialog(
+                    "Is it still happening, or did it end?",
+                    isPresented: .constant(controller.needsRecoveryAnswer && !askingWhen),
+                    titleVisibility: .visible
+                ) {
+                    Button("It Is Still Happening") { controller.recoveryStillHappening() }
+                    Button("It Ended") {
+                        recoveryEndedAt = Date(
+                            timeIntervalSince1970: Double(controller.lastTapMs ?? 0) / 1000)
+                        askingWhen = true
+                    }
+                } message: {
+                    Text("The app was closed during this recording.")
+                }
+                .sheet(isPresented: $askingWhen) { whenEnded }
+            }
+            .interactiveDismissDisabled()
+            .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
+            .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
+            .sensoryFeedback(.impact, trigger: controller.events.count)
+            .sensoryFeedback(.warning, trigger: controller.view?.alert)
+        }
+
+        /// A value that changes every tick, so the view recomputes the clock each time.
+        private static func tickToken() -> Int { Int(Date().timeIntervalSince1970 * 4) }
+
+        private var whenEnded: some View {
+            NavigationStack {
+                Form {
+                    DatePicker(
+                        "When did it end?", selection: $recoveryEndedAt, in: ...Date.now)
+                    Text("It is saved as entered later.")
+                }
+                .navigationTitle("It Ended")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Save") {
+                            controller.recoveryEnded(
+                                atMs: Int64(recoveryEndedAt.timeIntervalSince1970 * 1000))
+                            askingWhen = false
+                        }
+                    }
+                }
+            }
+        }
+
+        @ViewBuilder private var content: some View {
+            let view = controller.view
+            ZStack {
+                ScrollView {
+                    VStack(spacing: 20) {
+                        if controller.isRecording {
+                            Button("Cancel") { confirmCancel = true }
+                                .buttonStyle(.bordered)
+                                .controlSize(.large)
+                                .foregroundStyle(.primary)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .accessibilityIdentifier("aura.recording.cancel")
+                        }
+                        timer(view)
+                        stageLine(view)
+                        if controller.clusterWarning {
+                            AuraEmergencyBanner(
+                                title: "Seizures Close Together",
+                                message: "Recent seizures are inside the cluster window.")
+                        }
+                        if controller.saveFailed {
+                            Label(
+                                "Saving failed. The recording goes on and saving is retried.",
+                                systemImage: "exclamationmark.triangle")
+                        }
+                        if view?.alert == .warning {
+                            Label("One Minute to the Alert", systemImage: "bell")
+                                .font(.headline)
+                        }
+                        actions(view)
+                        if controller.isRecording { noteChips }
+                    }
+                    .padding()
+                }
+                // The emergency screen covers the controls: they are hidden from VoiceOver and the
+                // audit while it shows, so nothing behind it is reachable or overlaps it.
+                .accessibilityHidden(showsEmergency(view))
+                if showsEmergency(view) {
+                    emergency(view)
+                }
+            }
+        }
+
+        private func timer(_ view: RecordingView?) -> some View {
+            let seconds = view?.elapsedSec ?? 0
+            let stopped = controller.session?.autoStopped == true
+            return Text(stopped ? "12:00+" : String(format: "%d:%02d", seconds / 60, seconds % 60))
+                .font(.system(size: timerSize, weight: .bold, design: .rounded))
+                .monospacedDigit()
+                .minimumScaleFactor(0.5)
+                .accessibilityIdentifier("aura.recording.timer")
+        }
+
+        @ViewBuilder private func stageLine(_ view: RecordingView?) -> some View {
+            switch view?.stage {
+            case .aura: AuraPhaseBadge(.aura)
+            case .seizure: AuraPhaseBadge(.seizure)
+            case .recovery:
+                HStack {
+                    AuraPhaseBadge(.recovery)
+                    Text(
+                        String(
+                            format: "%d:%02d", (view?.stageSec ?? 0) / 60,
+                            (view?.stageSec ?? 0) % 60)
+                    )
+                    .monospacedDigit()
+                }
+            case .done:
+                Text(
+                    controller.session?.autoStopped == true
+                        ? "The timer stopped itself. The end of the seizure is not known."
+                        : "The recording is saved."
+                )
+                .multilineTextAlignment(.center)
+            case .cancelled: Text("Cancelled. The recording is kept.")
+            case nil: EmptyView()
+            }
+        }
+
+        @ViewBuilder private func actions(_ view: RecordingView?) -> some View {
+            if controller.session?.status != .running {
+                Button("Close") { controller.dismiss() }
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.large)
+                    .accessibilityIdentifier("aura.recording.close")
+            } else if controller.session?.recordedBy == .person {
+                Button("Stop") {
+                    controller.send(.endSeizure(late: false))
+                    controller.send(.backToNormal(late: false))
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.extraLarge)
+                .accessibilityIdentifier("aura.recording.stop")
+            } else {
+                VStack(spacing: 12) {
+                    switch view?.stage {
+                    case .aura:
+                        tile("End Aura", id: "endAura") { controller.send(.endAura(late: false)) }
+                        tile("End Seizure", id: "endSeizure") {
+                            controller.send(.endSeizure(late: false))
+                        }
+                    case .seizure:
+                        tile("End Seizure", id: "endSeizure") {
+                            controller.send(.endSeizure(late: false))
+                        }
+                    case .recovery:
+                        tile("Back to Normal", id: "backToNormal") {
+                            controller.send(.backToNormal(late: false))
+                        }
+                    default: EmptyView()
+                    }
+                }
+            }
+        }
+
+        private func tile(_ title: LocalizedStringKey, id: String, action: @escaping () -> Void)
+            -> some View
+        {
+            Button(action: action) { Text(title).frame(maxWidth: .infinity) }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.extraLarge)
+                .accessibilityIdentifier("aura.recording.\(id)")
+        }
+
+        private var noteChips: some View {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Quick Notes").font(.headline).accessibilityAddTraits(.isHeader)
+                ForEach(quickNotes, id: \.self) { label in
+                    Button(label) { controller.send(.quickNote(label: label)) }
+                        .buttonStyle(.bordered)
+                        .controlSize(.large)
+                        .foregroundStyle(.primary)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+
+        private func showsEmergency(_ view: RecordingView?) -> Bool {
+            guard controller.isRecording, !emergencyDismissed else { return false }
+            return view?.alert == .alert || view?.alert == .autoStop
+        }
+
+        /// The red screen at the alert time: rescue medication and contacts appear here once they
+        /// are saved (N11, N12). Dismissable.
+        private func emergency(_ view: RecordingView?) -> some View {
+            // A scroll view that centres its content when short, so large text never runs under the bar.
+            ScrollView {
+                VStack(spacing: 24) {
+                    AuraEmergencyBanner(
+                        title: "Long Seizure",
+                        message:
+                            "\(controller.plan.alertMinutes) minutes have passed since Start. Think about calling for help."
+                    )
+                    Button("Dismiss") { emergencyDismissed = true }
+                        .buttonStyle(.borderedProminent)
+                        .controlSize(.large)
+                        .accessibilityIdentifier("aura.emergency.dismiss")
+                }
+                .padding()
+            }
+            .scrollBounceBehavior(.basedOnSize)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(.background)
+        }
+    }
+#endif

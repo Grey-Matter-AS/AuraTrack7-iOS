@@ -11,15 +11,15 @@ Columns: **ID · extra · N · needs · otherwise · privacy note · state**
 ## iPhone (minimum iOS 26)
 | ID | Extra | N | Needs | Otherwise | Privacy note | State |
 |---|---|---|---|---|---|---|
-| X-101 | Live Activity and Dynamic Island (timer, phase) | N7 | Dynamic Island: iPhone 14 Pro or later (every iPhone 15); the user can switch Live Activities off | Live Activity on the Lock Screen only; with Live Activities off, the scheduled notifications still fire | No name unless `lockedShowName` | not started |
-| X-102 | Control Center control "Start recording" | N7 | The user adds it | Lock Screen widget, Siri, the app | Starts the locked-start dropbox | not started |
-| X-103 | Lock Screen widget and Lock Screen control | N7 | The user adds it | Control Center | Neutral text | not started |
-| X-104 | Action Button | N7 | iPhone 15 Pro, 16 or later (hardware) | Control Center, Lock Screen control, Back Tap through Shortcuts | | not started |
-| X-105 | Siri and Shortcuts (App Intents: start recording only) | N7 | Nothing extra | The app | No content donated | not started |
+| X-101 | Live Activity and Dynamic Island (timer, phase) | N7 | Dynamic Island: iPhone 14 Pro or later (every iPhone 15); the user can switch Live Activities off | Live Activity on the Lock Screen only; with Live Activities off, the scheduled notifications still fire | No name unless `lockedShowName` | built N7, needs device check |
+| X-102 | Control Center control "Start recording" | N7 | The user adds it | Lock Screen widget, Siri, the app | Starts the locked-start dropbox | built N7, needs device check |
+| X-103 | Lock Screen widget and Lock Screen control | N7 | The user adds it | Control Center | Neutral text | built N7, needs device check |
+| X-104 | Action Button | N7 | iPhone 15 Pro, 16 or later (hardware) | Control Center, Lock Screen control, Back Tap through Shortcuts | | built N7, needs device check |
+| X-105 | Siri and Shortcuts (App Intents: start recording only) | N7 | Nothing extra | The app | No content donated | built N7, needs device check |
 | X-106 | Critical Alerts | N6, N17 | Apple's entitlement (may be refused) and the user's permission ⚠ | Time-sensitive notifications plus the full-screen alert in the app; X-109 on iOS 26 | | not started |
 | X-107 | Home Screen widgets (last seizure, today's doses) | N10, N11 | The user adds it | Read-only widget | Neutral text; shown only when unlocked if set | not started |
 | X-108 | Alerts through Focus | N17 | Time-sensitive notifications (on by default; the user can turn them off per Focus) | Critical Alerts if granted; otherwise the alert waits for Focus to end ⚠ (stated at setup) | | not started |
-| X-109 | AlarmKit alarms for the alert, warning and 12-minute stop (new, D-20) | N6, N17 | The user's permission | Time-sensitive or Critical (X-106) | Neutral text | not started |
+| X-109 | AlarmKit alarms for the alert, warning and 12-minute stop (new, D-20) | N6, N17 | The user's permission | Time-sensitive or Critical (X-106) | Neutral text | built N7, needs device check |
 | X-110 | Rolling notification schedule | N6, N11 | iOS keeps at most 64 pending local notifications per app ⚠ (alerts, dose reminders for every patient, wellbeing, backup) | Schedule the nearest ones first; refill on opening the app and in background refresh; recording alerts always come first | | not started |
 
 ## iPad (minimum iPadOS 26)

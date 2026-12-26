@@ -17,9 +17,11 @@ public struct AuraEmergencyBanner: View {
         VStack(alignment: .leading, spacing: 6) {
             Text(title)
                 .font(.title2.bold())
+                .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
             Text(message)
                 .font(.body)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .foregroundStyle(.white)
         .frame(maxWidth: .infinity, alignment: .leading)

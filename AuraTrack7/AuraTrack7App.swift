@@ -19,11 +19,12 @@ final class AuraAppDelegate: NSObject, UIApplicationDelegate {
 @main
 struct AuraTrack7App: App {
     @UIApplicationDelegateAdaptor(AuraAppDelegate.self) private var delegate
+    @State private var model = AuraAppModel.live()
 
     var body: some Scene {
         WindowGroup {
-            AuraProtectedView {
-                AuraRootView()
+            AuraProtectedView(recordingActive: model.isRecording) {
+                AuraRootView(model: model)
             }
         }
     }

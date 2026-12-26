@@ -12,13 +12,17 @@ let package = Package(
         .library(name: "AuraKit", targets: ["AuraKit"])
     ],
     dependencies: [
-        .package(path: "../AuraStore")
+        .package(path: "../AuraStore"),
+        .package(path: "../AuraRules"),
+        .package(path: "../AuraModel"),
     ],
     targets: [
         .target(
             name: "AuraKit",
             dependencies: [
-                .product(name: "AuraStore", package: "AuraStore")
+                .product(name: "AuraStore", package: "AuraStore"),
+                .product(name: "AuraRules", package: "AuraRules"),
+                .product(name: "AuraModel", package: "AuraModel"),
             ],
             resources: [.process("Resources")],
             swiftSettings: [.swiftLanguageMode(.v6)]

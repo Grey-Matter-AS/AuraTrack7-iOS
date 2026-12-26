@@ -22,7 +22,7 @@ public enum AuraPhase: String, CaseIterable, Sendable, Identifiable {
     /// A placeholder English name until the screen strings are brought in (N4 onwards).
     var title: LocalizedStringKey {
         switch self {
-        case .prodrome: "Warning signs"
+        case .prodrome: "Warning Signs"
         case .aura: "Aura"
         case .seizure: "Seizure"
         case .recovery: "Recovery"
@@ -37,12 +37,11 @@ public struct AuraPhaseBadge: View {
     public init(_ phase: AuraPhase) { self.phase = phase }
 
     public var body: some View {
-        Label {
+        HStack(spacing: 6) {
+            // The dot is decoration; the audit element is the name alone, in the text colour.
+            Image(systemName: "circle.fill").foregroundStyle(phase.color).accessibilityHidden(true)
             Text(phase.title)
-        } icon: {
-            Image(systemName: "circle.fill").foregroundStyle(phase.color)
         }
         .font(.body.weight(.semibold))
-        .accessibilityElement(children: .combine)
     }
 }

@@ -56,6 +56,31 @@ final class AuraLayoutAuditTests: XCTestCase {
         }
     }
 
+    /// The real screens: Home, a running recording, and the red emergency screen.
+    @MainActor
+    func testMainScreens() throws {
+        let screens = [
+            ("home", "aura.title"), ("recording", "aura.recording.timer"),
+            ("recording-alert", "aura.emergency.dismiss"),
+        ]
+        for (screen, anchor) in screens {
+            for size in [Self.sizes[1], Self.sizes[4]] {
+                for dark in [false, true] {
+                    let app = launch(screen: screen, size: size, dark: dark)
+                    let found =
+                        app.staticTexts[anchor].waitForExistence(timeout: 8)
+                        || app.buttons[anchor].waitForExistence(timeout: 2)
+                    XCTAssertTrue(found, "\(screen) \(size) dark=\(dark)")
+                    XCTAssertEqual(
+                        LayoutAudit.issues(in: app), [],
+                        "layout of \(screen) at \(size), dark=\(dark)")
+                    try audit(app)
+                    app.terminate()
+                }
+            }
+        }
+    }
+
     @MainActor
     func testKitchenSinkInLandscape() throws {
         XCUIDevice.shared.orientation = .landscapeLeft

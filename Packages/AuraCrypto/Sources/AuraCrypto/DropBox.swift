@@ -25,6 +25,11 @@ public enum DropBox {
         return (key.rawRepresentation, key.publicKey.x963Representation)
     }
 
+    /// The public key of a raw private key.
+    public static func publicKey(of privateKey: Data) throws -> Data {
+        try P256.KeyAgreement.PrivateKey(rawRepresentation: privateKey).publicKey.x963Representation
+    }
+
     /// The shared secret (x coordinate) and the AES key made from it.
     static func derive(
         privateKey: P256.KeyAgreement.PrivateKey, peerPublic: P256.KeyAgreement.PublicKey,

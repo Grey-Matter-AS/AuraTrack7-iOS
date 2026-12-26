@@ -1,0 +1,215 @@
+// SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-AuraTrack7-AppStore-Exception
+
+import AuraModel
+import AuraRules
+import Foundation
+import Observation
+
+/// Runs one recording: the pure engine for what happens, the store for saving every tap, the
+/// scheduler for alerts that fire with the app closed. The screen reacts from memory first, so
+/// Start responds at once; saving follows in order, and a failed save shows a warning and is
+/// retried with the next tap (docs/decisions/locked-start.md, part B).
+@MainActor @Observable
+public final class RecordingController {
+    public private(set) var session: RecordingSession?
+    public private(set) var events: [RecordingEvent] = []
+    public private(set) var view: RecordingView?
+    /// At Start: the recent seizures already reach the cluster count.
+    public private(set) var clusterWarning = false
+    /// Set when saving failed; cleared when a later save works. The recording goes on in memory.
+    public private(set) var saveFailed = false
+    /// A recording found after the app was closed that is still running: the person is asked
+    /// whether it is still happening or has ended.
+    public private(set) var needsRecoveryAnswer = false
+
+    @ObservationIgnored private let store: RecordStore
+    @ObservationIgnored private let scheduler: any AlertScheduler
+    @ObservationIgnored private let nowMs: @Sendable () -> Int64
+    @ObservationIgnored private let makeId: @Sendable () -> String
+    @ObservationIgnored private let settings: @MainActor () -> EmergencySettings
+    @ObservationIgnored private var saving: Task<Void, Never>?
+    @ObservationIgnored private var recordedWhileLocked = false
+
+    public init(
+        store: RecordStore, scheduler: any AlertScheduler = NoAlertScheduler(),
+        settings: @escaping @MainActor () -> EmergencySettings = { EmergencySettings() },
+        now: @escaping @Sendable () -> Int64 = { Int64(Date().timeIntervalSince1970 * 1000) },
+        makeId: @escaping @Sendable () -> String = { UUID().uuidString.lowercased() }
+    ) {
+        self.store = store
+        self.scheduler = scheduler
+        self.settings = settings
+        self.nowMs = now
+        self.makeId = makeId
+    }
+
+    public var plan: EmergencyPlan { EmergencyPlan(settings()) }
+    public var isRecording: Bool { session?.status == .running }
+
+    // MARK: Start and taps
+
+    /// Starts a recording. Everything the screen needs is in memory before this returns; saving,
+    /// the alerts and the cluster check follow.
+    public func start(
+        patientId: String, recordedBy: RecordedBy, timeZone: String = TimeZone.current.identifier
+    ) {
+        guard session == nil || session?.status != .running else { return }
+        let seizureId = makeId()
+        let event = RecordingEvent(
+            id: makeId(), atMs: nowMs(),
+            kind: .start(
+                seizureId: seizureId, patientId: patientId, recordedBy: recordedBy,
+                timeZone: timeZone))
+        events = [event]
+        session = RecordingEngine.reduce(nil, event)
+        clusterWarning = false
+        saveFailed = false
+        needsRecoveryAnswer = false
+        refresh()
+        guard let session else { return }
+        let startMs = session.startMs
+        enqueue { [self] in
+            await persist()
+            let previous = await store.recentSeizures(limit: 50, plan: plan)
+                .filter { !$0.0.cancelled && $0.0.id != seizureId }.map { $0.0.startMs }
+            let warning = Cluster.warningAtStart(
+                nowMs: startMs, previousStartsMs: previous, plan: plan)
+            await MainActor.run { self.clusterWarning = warning.warn }
+            await scheduler.schedule(
+                AlertSchedule.make(startMs: startMs, plan: plan, nowMs: nowMs()), nowMs: nowMs())
+        }
+    }
+
+    /// One tap: End aura, End seizure, Back to normal, Stop, a quick note or a symptom.
+    public func send(_ kind: RecordingEvent.Kind) {
+        guard session?.status == .running else { return }
+        let event = RecordingEvent(id: makeId(), atMs: nowMs(), kind: kind)
+        apply(event)
+    }
+
+    private func apply(_ event: RecordingEvent) {
+        guard let current = session else { return }
+        events.append(event)
+        session = RecordingEngine.reduce(current, event)
+        refresh()
+        enqueue { [self] in
+            await persist()
+            if session?.status != .running { await scheduler.cancelAll() }
+        }
+    }
+
+    /// Recomputes what the screen shows from the clock, and sends the 12-minute stop when it is due.
+    public func refresh() {
+        guard let session else {
+            view = nil
+            return
+        }
+        let derived = RecordingEngine.derive(session, nowMs: nowMs(), plan: plan)
+        view = derived
+        if derived.autoStopDue {
+            apply(RecordingEvent(id: makeId(), atMs: nowMs(), kind: .autoStop))
+        }
+    }
+
+    /// The person closes a finished recording's screen.
+    public func dismiss() {
+        guard session?.status != .running else { return }
+        session = nil
+        events = []
+        view = nil
+        clusterWarning = false
+    }
+
+    // MARK: Crash recovery
+
+    /// On launch: rebuilds a recording that was still `in_progress` by replaying its saved events.
+    /// One past 12 minutes ends at once (`settle`); one still running asks the person.
+    public func recover() async {
+        guard session == nil else { return }
+        let saved = await store.records(ofType: SeizureRecordMapper.recordType)
+            .filter { $0.fields["status"]?.value.stringValue == "in_progress" }
+            .map { (record: $0, events: SeizureRecordMapper.events(of: $0)) }
+            .compactMap { pair in
+                RecordingEngine.replay(pair.events).map {
+                    (
+                        session: $0, events: pair.events,
+                        locked: pair.record.fields["recordedWhileLocked"]?.value == .bool(true)
+                    )
+                }
+            }
+        guard let newest = saved.max(by: { $0.session.startMs < $1.session.startMs }) else {
+            return
+        }
+        let rebuilt = newest.session
+        events = newest.events
+        recordedWhileLocked = newest.locked
+        let settled = RecordingEngine.settle(rebuilt, nowMs: nowMs(), eventId: makeId())
+        session = settled
+        refresh()
+        if settled != rebuilt {
+            enqueue { [self] in
+                await persist()
+                await scheduler.cancelAll()
+            }
+        } else if settled.status == .running {
+            // One started from outside the app is not lost: it was running while the phone was
+            // locked, so it carries on without the "was the app closed" question.
+            needsRecoveryAnswer = !newest.locked
+            let startMs = settled.startMs
+            await scheduler.schedule(
+                AlertSchedule.make(startMs: startMs, plan: plan, nowMs: nowMs()), nowMs: nowMs())
+        }
+    }
+
+    /// "It is still happening": the recording carries on from where it was.
+    public func recoveryStillHappening() { needsRecoveryAnswer = false }
+
+    /// "It ended": at the time the person gives (the default is the last tap), marked as entered
+    /// later. Never in the future, never before the start.
+    public func recoveryEnded(atMs: Int64) {
+        guard let current = session, current.status == .running else { return }
+        needsRecoveryAnswer = false
+        let at = min(max(atMs, current.startMs), nowMs())
+        apply(RecordingEvent(id: makeId(), atMs: at, kind: .endSeizure(late: true)))
+        apply(RecordingEvent(id: makeId(), atMs: at, kind: .finish))
+    }
+
+    /// The time of the last tap of a recovered recording: the default for "when did it end".
+    public var lastTapMs: Int64? {
+        events.map(\.atMs).max()
+    }
+
+    // MARK: Saving
+
+    /// Saves in order, one at a time, whatever the screen does meanwhile.
+    private func enqueue(_ work: @escaping @MainActor @Sendable () async -> Void) {
+        let previous = saving
+        saving = Task { @MainActor in
+            await previous?.value
+            await work()
+        }
+    }
+
+    /// Waits until everything so far is saved (tests, and before the app is closed).
+    public func waitUntilSaved() async { await saving?.value }
+
+    private func persist() async {
+        guard let session else { return }
+        let fields = SeizureRecordMapper.fields(
+            for: session, events: events, recordedWhileLocked: recordedWhileLocked)
+        do {
+            if await store.record(type: SeizureRecordMapper.recordType, id: session.seizureId)
+                == nil
+            {
+                try await store.create(
+                    type: SeizureRecordMapper.recordType, id: session.seizureId, values: fields)
+            } else {
+                try await store.update(
+                    type: SeizureRecordMapper.recordType, id: session.seizureId, changes: fields)
+            }
+            saveFailed = false
+        } catch {
+            saveFailed = true
+        }
+    }
+}

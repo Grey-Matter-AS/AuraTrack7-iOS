@@ -24,6 +24,11 @@ public struct DangerFlags: Sendable, Equatable {
     public let flags: [DangerFlag]
     /// Reported only when the seizure is part of a cluster, otherwise 0.
     public let clusterCount: Int
+
+    public init(flags: [DangerFlag], clusterCount: Int) {
+        self.flags = flags
+        self.clusterCount = clusterCount
+    }
 }
 
 /// Clusters and danger flags (docs/spec/rules.md#cluster).
