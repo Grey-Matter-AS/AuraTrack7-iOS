@@ -6,6 +6,12 @@ import Testing
 
 struct AuraModelTests {
     @Test func dataVersionIsTwo() {
-        #expect(AuraDataVersion.current == 2)
+        #expect(AuraData.version == 2)
+    }
+
+    @Test func anUnknownCodeIsStillAValidCode() throws {
+        let catalogue = try Catalogue.bundled()
+        #expect(AuraCode.isValid("symptom.future_thing"))
+        #expect(!AuraCode.isKnown("symptom.future_thing", in: catalogue))
     }
 }

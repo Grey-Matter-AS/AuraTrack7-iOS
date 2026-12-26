@@ -6,12 +6,13 @@ import PackageDescription
 // Apple frameworks only, no third-party code.
 let package = Package(
     name: "AuraStore",
-    platforms: [.iOS(.v26), .watchOS(.v26)],
+    platforms: [.iOS(.v26), .watchOS(.v26), .macOS(.v26)],
     products: [.library(name: "AuraStore", targets: ["AuraStore"])],
     dependencies: [
         .package(path: "../AuraModel"),
         .package(path: "../AuraCrypto"),
         .package(path: "../AuraRules"),
+        .package(path: "../AuraVectors"),
     ],
     targets: [
         .target(
@@ -25,7 +26,11 @@ let package = Package(
         ),
         .testTarget(
             name: "AuraStoreTests",
-            dependencies: ["AuraStore"],
+            dependencies: [
+                "AuraStore",
+                .product(name: "AuraModel", package: "AuraModel"),
+                .product(name: "AuraVectors", package: "AuraVectors"),
+            ],
             swiftSettings: [.swiftLanguageMode(.v6)]
         ),
     ]

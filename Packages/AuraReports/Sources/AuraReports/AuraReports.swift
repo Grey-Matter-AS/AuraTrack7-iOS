@@ -4,6 +4,6 @@ import AuraModel
 import AuraRules
 
 public enum AuraReportsInfo {
-    public static let dataVersion = AuraDataVersion.current
-    public static let rulesDataVersion = AuraRulesInfo.dataVersion
+    public static let dataVersion = AuraData.version
+    public static let rulesDataVersion = AuraData.version
 }

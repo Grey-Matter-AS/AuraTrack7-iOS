@@ -8,6 +8,9 @@ let package = Package(
     name: "AuraCrypto",
     platforms: [.iOS(.v26), .watchOS(.v26)],
     products: [.library(name: "AuraCrypto", targets: ["AuraCrypto"])],
+    dependencies: [
+        .package(path: "../AuraVectors")
+    ],
     targets: [
         .target(
             name: "AuraCrypto",
@@ -15,7 +18,10 @@ let package = Package(
         ),
         .testTarget(
             name: "AuraCryptoTests",
-            dependencies: ["AuraCrypto"],
+            dependencies: [
+                "AuraCrypto",
+                .product(name: "AuraVectors", package: "AuraVectors"),
+            ],
             swiftSettings: [.swiftLanguageMode(.v6)]
         ),
     ]

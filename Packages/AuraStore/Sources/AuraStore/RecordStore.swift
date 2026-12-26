@@ -1,0 +1,308 @@
+// SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-AuraTrack7-AppStore-Exception
+
+import AuraCrypto
+import AuraModel
+import CryptoKit
+import Foundation
+
+public enum StoreError: Error, Sendable, Equatable {
+    case alreadyExists
+    case notFound
+    /// A record without `dataVersion` (2) is from before 7.0.8: refused before anything is written.
+    case missingDataVersion([String])
+    case emptyType
+}
+
+/// The record types of docs/spec/data-model.md. A record of any other type is **kept, synced,
+/// backed up and counted**, never dropped (D-18).
+public enum KnownRecordTypes {
+    public static let all: Set<String> = [
+        "seizure", "interictalEvent", "symptomSet", "seizureProfile", "medication",
+        "medicationChange", "doseLog", "patient", "wellbeingEntry", "eegSession", "eegActivity",
+        "setting", "customCode",
+    ]
+}
+
+/// What the store holds, for Home and for the backup checks.
+public struct StoreCounts: Sendable, Equatable {
+    /// Live records per type, unknown types included.
+    public var records: [String: Int]
+    /// Deleted records (tombstones).
+    public var tombstones: Int
+    public var changeLog: Int
+    /// Live records of a type this version does not know: they are kept and shown as a count.
+    public var unknownTypes: Int
+    /// Items that did not open (wrong key or damaged): kept on disk untouched, never deleted.
+    public var unreadable: Int
+}
+
+/// The secure store: every record sealed with the device key (AES-GCM, AAD `<type>:<id>`), field
+/// level stamps from the hybrid clock, an append-only change log, tombstones for deletions.
+/// Loading never deletes anything (D-24).
+public actor RecordStore {
+    private let storage: any RecordStorage
+    private let key: SymmetricKey
+    private let nowMs: @Sendable () -> Int64
+    public let deviceId: String
+
+    private var records: [String: VersionedRecord] = [:]
+    private var log: [String: ChangeLogEntry] = [:]
+    private var clock: Stamp
+    private var unreadableItems: [StoredItem] = []
+
+    private static let dataVersionField = "dataVersion"
+
+    /// Opens the store: reads and opens every item. An item that does not open is kept apart and
+    /// counted, never dropped.
+    public static func open(
+        storage: any RecordStorage, keyProvider: any DeviceKeyProvider,
+        now: @escaping @Sendable () -> Int64 = {
+            Int64(Date().timeIntervalSince1970 * 1000)
+        }
+    ) throws -> RecordStore {
+        let key = try keyProvider.loadOrCreate()
+        let items = try storage.readAll()
+
+        func read(_ type: String, _ id: String) -> Data? {
+            guard
+                let item = items.first(where: {
+                    $0.kind == "meta" && $0.type == type && $0.id == id
+                })
+            else {
+                return nil
+            }
+            return try? Sealing.open(item.sealed, key: key, aad: Sealing.aad(type: type, id: id))
+        }
+        func write(_ type: String, _ id: String, _ data: Data) throws {
+            let sealed = try Sealing.seal(data, key: key, aad: Sealing.aad(type: type, id: id))
+            try storage.write(StoredItem(kind: "meta", type: type, id: id, sealed: sealed))
+        }
+
+        let deviceId: String
+        if let data = read("meta", "deviceId"), let text = String(data: data, encoding: .utf8) {
+            deviceId = text
+        } else {
+            deviceId = UUID().uuidString.lowercased()
+            try write("meta", "deviceId", Data(deviceId.utf8))
+        }
+        let saved = read("meta", "clock").flatMap { String(data: $0, encoding: .utf8) }
+            .flatMap(Stamp.init(text:))
+        guard let clock = saved ?? Stamp(wall: 0, counter: 0, node: deviceId) else {
+            throw StoreError.emptyType
+        }
+        let state = load(items, key: key)
+        return RecordStore(
+            storage: storage, key: key, deviceId: deviceId, clock: clock, now: now,
+            records: state.records, log: state.log, unreadable: state.unreadable)
+    }
+
+    private init(
+        storage: any RecordStorage, key: SymmetricKey, deviceId: String, clock: Stamp,
+        now: @escaping @Sendable () -> Int64, records: [String: VersionedRecord],
+        log: [String: ChangeLogEntry], unreadable: [StoredItem]
+    ) {
+        self.records = records
+        self.log = log
+        self.unreadableItems = unreadable
+        self.storage = storage
+        self.key = key
+        self.deviceId = deviceId
+        self.clock = clock
+        self.nowMs = now
+    }
+
+    /// Opens every stored item. An item that does not open is kept apart, never dropped.
+    private static func load(_ items: [StoredItem], key: SymmetricKey) -> (
+        records: [String: VersionedRecord], log: [String: ChangeLogEntry], unreadable: [StoredItem]
+    ) {
+        var records: [String: VersionedRecord] = [:]
+        var log: [String: ChangeLogEntry] = [:]
+        var unreadable: [StoredItem] = []
+        for item in items where item.kind != "meta" {
+            let plain = try? Sealing.open(
+                item.sealed, key: key, aad: Sealing.aad(type: item.type, id: item.id))
+            switch item.kind {
+            case "record":
+                if let plain,
+                    let record = try? JSONDecoder().decode(VersionedRecord.self, from: plain),
+                    record.id == item.id, record.type == item.type
+                {
+                    records["\(record.type)/\(record.id)"] = record
+                } else {
+                    unreadable.append(item)
+                }
+            case "changeLog":
+                if let plain,
+                    let entry = try? JSONDecoder().decode(ChangeLogEntry.self, from: plain),
+                    entry.id == item.id
+                {
+                    log[entry.id] = entry
+                } else {
+                    unreadable.append(item)
+                }
+            default:
+                unreadable.append(item)
+            }
+        }
+        return (records, log, unreadable)
+    }
+
+    // MARK: Reading
+
+    public func record(type: String, id: String) -> VersionedRecord? { records["\(type)/\(id)"] }
+
+    /// Live records of a type, by id. Deleted ones are not shown.
+    public func records(ofType type: String) -> [VersionedRecord] {
+        records.values.filter { $0.type == type && !$0.isDeleted }
+            .sorted { $0.id.bytewiseLess(than: $1.id) }
+    }
+
+    /// Every record, deleted ones included (tombstones), by type then id.
+    public func allRecords() -> [VersionedRecord] {
+        records.values.sorted {
+            ($0.type, $0.id) < ($1.type, $1.id)
+        }
+    }
+
+    public func changeLogEntries() -> [ChangeLogEntry] { log.values.sorted { $0.stamp < $1.stamp } }
+
+    public func counts() -> StoreCounts {
+        var byType: [String: Int] = [:]
+        var tombstones = 0
+        for record in records.values {
+            if record.isDeleted { tombstones += 1 } else { byType[record.type, default: 0] += 1 }
+        }
+        let unknown = byType.filter { !KnownRecordTypes.all.contains($0.key) }.values.reduce(0, +)
+        return StoreCounts(
+            records: byType, tombstones: tombstones, changeLog: log.count, unknownTypes: unknown,
+            unreadable: unreadableItems.count)
+    }
+
+    // MARK: Writing
+
+    /// A new record. Every record carries `dataVersion` (2).
+    @discardableResult
+    public func create(
+        type: String, id: String = UUID().uuidString.lowercased(), values: [String: AuraJSON]
+    ) throws -> VersionedRecord {
+        guard !type.isEmpty else { throw StoreError.emptyType }
+        guard records["\(type)/\(id)"] == nil else { throw StoreError.alreadyExists }
+        let stamp = try nextStamp()
+        var fields = values.mapValues { FieldValue(value: $0, stamp: stamp) }
+        fields[Self.dataVersionField] = FieldValue(value: .int(AuraData.version), stamp: stamp)
+        let record = VersionedRecord(id: id, type: type, fields: fields)
+        try persist(record)
+        try appendLog(kind: .create, record: record, fields: fields.keys.sorted(), stamp: stamp)
+        return record
+    }
+
+    /// Changes some fields of a live record; a value that did not change is not an edit.
+    @discardableResult
+    public func update(type: String, id: String, changes: [String: AuraJSON]) throws
+        -> VersionedRecord
+    {
+        guard var record = records["\(type)/\(id)"], !record.isDeleted else {
+            throw StoreError.notFound
+        }
+        let changed = changes.filter { record.fields[$0.key]?.value != $0.value }
+        guard !changed.isEmpty else { return record }
+        let stamp = try nextStamp()
+        for (name, value) in changed {
+            record.fields[name] = FieldValue(value: value, stamp: stamp)
+        }
+        try persist(record)
+        try appendLog(kind: .update, record: record, fields: changed.keys.sorted(), stamp: stamp)
+        return record
+    }
+
+    /// Deletes a record: a tombstone that is final. Its fields stay.
+    public func delete(type: String, id: String) throws {
+        guard var record = records["\(type)/\(id)"], !record.isDeleted else {
+            throw StoreError.notFound
+        }
+        let stamp = try nextStamp()
+        record.deletedAt = stamp
+        try persist(record)
+        try appendLog(kind: .delete, record: record, fields: [], stamp: stamp)
+    }
+
+    /// Takes in a record from elsewhere (a backup, a sync): merged field by field with what is
+    /// here. A record without `dataVersion` (2) is refused and nothing is written.
+    @discardableResult
+    public func merge(_ incoming: VersionedRecord, logImport: Bool = true) throws -> VersionedRecord
+    {
+        try Self.requireDataVersion([incoming])
+        for stamp in incoming.fields.values.map(\.stamp) + [incoming.deletedAt].compactMap({ $0 }) {
+            clock = try HybridClock.receive(local: clock, remote: stamp, nowMs: nowMs())
+        }
+        let key = "\(incoming.type)/\(incoming.id)"
+        let rules = incoming.type == "doseLog" ? RecordMerge.doseLogRules : [:]
+        let merged =
+            try records[key].map { try RecordMerge.merge($0, incoming, rules: rules) } ?? incoming
+        if merged != records[key] {
+            try persist(merged)
+            if logImport {
+                let stamp = try nextStamp()
+                try appendLog(
+                    kind: .import, record: merged, fields: incoming.fields.keys.sorted(),
+                    stamp: stamp)
+            }
+        }
+        try persistClock()
+        return merged
+    }
+
+    /// Adds change-log lines from elsewhere (a backup): a union by id, never losing a line.
+    public func addChangeLog(_ entries: [ChangeLogEntry]) throws {
+        for entry in entries where log[entry.id] == nil { try persistLog(entry) }
+    }
+
+    /// Refuses records from before 7.0.8: no `dataVersion`, or not 2.
+    public static func requireDataVersion(_ records: [VersionedRecord]) throws {
+        let bad = records.filter { $0.fields[dataVersionField]?.value.intValue != AuraData.version }
+        if !bad.isEmpty { throw StoreError.missingDataVersion(bad.map(\.id)) }
+    }
+
+    // MARK: Persistence
+
+    private func nextStamp() throws -> Stamp {
+        clock = try HybridClock.tick(local: clock, nowMs: nowMs())
+        try persistClock()
+        return clock
+    }
+
+    private func persistClock() throws {
+        let aad = Sealing.aad(type: "meta", id: "clock")
+        let sealed = try Sealing.seal(Data(clock.text.utf8), key: key, aad: aad)
+        try storage.write(StoredItem(kind: "meta", type: "meta", id: "clock", sealed: sealed))
+    }
+
+    private func persist(_ record: VersionedRecord) throws {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        let sealed = try Sealing.seal(
+            try encoder.encode(record), key: key,
+            aad: Sealing.aad(type: record.type, id: record.id))
+        try storage.write(
+            StoredItem(kind: "record", type: record.type, id: record.id, sealed: sealed))
+        records["\(record.type)/\(record.id)"] = record
+    }
+
+    private func appendLog(
+        kind: ChangeLogEntry.Kind, record: VersionedRecord, fields: [String], stamp: Stamp
+    ) throws {
+        let entry = ChangeLogEntry(
+            id: UUID().uuidString.lowercased(), stamp: stamp, at: nowMs(), recordType: record.type,
+            recordId: record.id, kind: kind, fields: fields)
+        try persistLog(entry)
+    }
+
+    private func persistLog(_ entry: ChangeLogEntry) throws {
+        let sealed = try Sealing.seal(
+            try JSONEncoder().encode(entry), key: key,
+            aad: Sealing.aad(type: "changeLog", id: entry.id))
+        try storage.write(
+            StoredItem(kind: "changeLog", type: "changeLog", id: entry.id, sealed: sealed))
+        log[entry.id] = entry
+    }
+}

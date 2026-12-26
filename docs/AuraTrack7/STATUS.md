@@ -4,10 +4,12 @@
 
 - **Repository:** `AuraTrack7-iOS` (this one), split from the web repository on 2026-12-24 (D-23). This copy of the plan is the live one. `AuraTrack7-Apple/` in these documents means the root here.
 - **Direction: iOS first (D-21, 2026-12-24).** Android deferred to Phase A.
+- **N5 built 2026-12-26 (`N5.md`, `N5-signoff.md`):** `AuraCrypto` (sealing, recovery kit, backup file, drop box), `AuraStore` (hybrid clock, merge, sealed record store, change log, backup service, app lock) and the lock screen and privacy cover in `AuraKit`; all crypto and merge vectors pass. **Needs your device check of the lock screen (Face ID/passcode); the simulator has none.** Next: N6 (recording engine screens, the first usable build), needs your approval.
+- **N4 built 2026-12-26 (`N4.md`, `N4-signoff.md`):** the model types, the catalogue, the clinical rules and the recording engine in Swift (`AuraModel`, `AuraRules`); all rule, recording and code vectors pass (`swift test` in each package), plus property tests. **Next: N5 (secure store and app lock), then N6 (first usable build). Needs your approval of the N5 plan.**
 - **Current milestone:** N0, Apple part of Part B (waiting on Apple's answers, your device run and the CI decision). **N1 built 2026-12-26 (`N1.md`, `N1-signoff.md`), waiting for your read-through, commit and the first CI run.** **N3 built 2026-12-26 (`N3.md`, `N3-signoff.md`): five package skeletons, design tokens with unit-tested contrast, four components, a kitchen-sink screen, the layout and accessibility audit (5 text sizes x light/dark, landscape, 7 screen sizes all passing, with a self-test that the audit catches broken screens) and a placeholder widget extension. Not built: Notification Service, push provider, App Intents, app group (they come with N6, N17, N10).** **N2 written 2026-12-26 (`N2.md`, `N2-signoff.md`, D-25): every slice done except the screen-message strings (proposed to come screen by screen from N4). 277 vector cases in 19 files; all 277 cases `approved` 2026-12-26 at your request (the 180 non-clinical ones before reading); the spec is in `docs/spec/` (`codes`, `data-model`, `rules`, `recording`, `crypto`, `merge`, `csv`).** The crypto vectors rest on NIST/RFC test vectors and OpenSSL/Python cross-checks; the rest are worked out by hand. The lint passes; no Swift implementation has run against them yet (N4 onwards). `Labels.xcstrings` (325 labels x 9 languages) is in AuraKit; 248 per language are model-drafted and need a native check. **Decided 2026-12-26:** K1 (no separate app PIN), message strings screen by screen from N4, native label checks before beta. **Waiting for you:** read the cases when you can and name any change (see `N2-signoff.md`); check the clinical definitions with your adviser. Decided 2026-12-26 as recommended: R1 (length is null with no seizure end), R2 (stored length rounds to nearest second), R3 (cluster window edges inclusive). To run the package tests in Xcode, add `Packages/AuraVectors` as a local package and its test target to the test plan; until then `swift test --package-path Packages/AuraVectors` and CI. The Apple project is built, tested and on `main`.
 - **Roadmap:** approved 2026-11-03 (`ROADMAP.md`); changed to iOS first on 2026-12-24.
 - **PWA:** paused 2026-11-03. Its open checks are listed in `docs/plan/STATUS.md`.
-- **Last updated:** 2026-12-24 (Mac, second session). PWA version 7.0.8.
+- **Last updated:** 2026-12-26 (Mac). PWA version 7.0.8.
 
 ## Next step
 Done on 2026-12-24 (Mac): iOS/watchOS 27.3 simulator runtimes installed; team set in Xcode; Developer Mode on the iPhone (iPhone 17e, iOS 27.2.1, is the run destination); app icons added (draft, see below). Build, tests (iPhone 17, iOS 27.3) and `swift-format lint --strict` pass.
@@ -55,9 +57,9 @@ Baseline (all green):
 | N0 | Six-folder move (A); accounts, machines, decisions (B) | A done (your phone check left); B in progress, Apple only |
 | N1 | Governance and rules | not started |
 | N2 | Specification and test vectors | written 2026-12-26, waiting for your approval of the cases (`N2-signoff.md`) |
-| N3 | Project skeletons and design system | built 2026-12-26, waiting for your read-through and commit (`N3.md`, `N3-signoff.md`) |
-| N4 | Model, codes, rules | not started |
-| N5 | Secure store and app lock | not started |
+| N3 | Project skeletons and design system | built and committed; native glass styles and slate-blue accent added 2026-12-26 (`N3-signoff.md`) |
+| N4 | Model, codes, rules | built 2026-12-26, vectors pass (`N4.md`, `N4-signoff.md`) |
+| N5 | Secure store and app lock | built 2026-12-26, vectors pass; lock needs your device check (`N5.md`, `N5-signoff.md`) |
 | N6 | Recording engine, Home and recording screens | not started |
 | N7 | Lock screen and system entry points | not started |
 | N8 | Seizure editor and logging | not started |

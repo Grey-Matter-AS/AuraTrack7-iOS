@@ -9,7 +9,8 @@ let package = Package(
     platforms: [.iOS(.v26), .watchOS(.v26)],
     products: [.library(name: "AuraRules", targets: ["AuraRules"])],
     dependencies: [
-        .package(path: "../AuraModel")
+        .package(path: "../AuraModel"),
+        .package(path: "../AuraVectors"),
     ],
     targets: [
         .target(
@@ -21,7 +22,11 @@ let package = Package(
         ),
         .testTarget(
             name: "AuraRulesTests",
-            dependencies: ["AuraRules"],
+            dependencies: [
+                "AuraRules",
+                .product(name: "AuraModel", package: "AuraModel"),
+                .product(name: "AuraVectors", package: "AuraVectors"),
+            ],
             swiftSettings: [.swiftLanguageMode(.v6)]
         ),
     ]

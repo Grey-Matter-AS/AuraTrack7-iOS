@@ -11,9 +11,15 @@ let package = Package(
     products: [
         .library(name: "AuraKit", targets: ["AuraKit"])
     ],
+    dependencies: [
+        .package(path: "../AuraStore")
+    ],
     targets: [
         .target(
             name: "AuraKit",
+            dependencies: [
+                .product(name: "AuraStore", package: "AuraStore")
+            ],
             resources: [.process("Resources")],
             swiftSettings: [.swiftLanguageMode(.v6)]
         )

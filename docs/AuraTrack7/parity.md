@@ -159,12 +159,12 @@ Columns: **ID · feature · milestone · Apple · Android · state**
 ## Security and data core (F-1000)
 | ID | Feature | N | Apple | Android | State |
 |---|---|---|---|---|---|
-| F-1001 | Encrypted at rest | N5 | Secure Enclave-wrapped key, AES-GCM per record, file protection | Keystore/StrongBox key, AES-GCM per record | not started |
-| F-1002 | App lock (PIN, biometrics) | N5 | LocalAuthentication | BiometricPrompt | not started |
+| F-1001 | Encrypted at rest | N5 | Secure Enclave-wrapped key, AES-GCM per record, file protection | Keystore/StrongBox key, AES-GCM per record | built in N5 (store, merge, backup, lock; lock UI needs your device check) |
+| F-1002 | App lock (Face ID, Touch ID or device passcode; no separate PIN, K1) | N5 | LocalAuthentication | BiometricPrompt | built in N5 (store, merge, backup, lock; lock UI needs your device check) |
 | F-1003 | Start from the lock screen | N7 | Live Activity, Control Center, Lock Screen widget, App Intents, Action Button | QS tile, lock-screen shortcut, `showWhenLocked`, ongoing notification | not started |
-| F-1004 | Field-level merge and audit trail | N5 | Vectors | Vectors | not started |
+| F-1004 | Field-level merge and audit trail | N5 | Vectors | Vectors | built in N5 (store, merge, backup, lock; lock UI needs your device check) |
 | F-1005 | Crash-proof recording | N6 | One write per tap | One write per tap | not started |
-| F-1007 | Records this device cannot show (from a newer version) are kept, synced, backed up and counted on Home; records from before 7.0.8 (no `dataVersion`) are deleted at load, with a notice (D-18) | N5, N12 | Store keeps unknown types and values | Store keeps unknown types and values | not started |
+| F-1007 | Records this device cannot show (from a newer version) are kept, synced, backed up and counted on Home; records from before 7.0.8 (no `dataVersion`) are refused before anything is written and never deleted on load (D-24) | N5, N12 | Store keeps unknown types and values | Store keeps unknown types and values | built in N5 (store, merge, backup, lock; lock UI needs your device check) |
 | F-1006 | 6.1 importer | removed (D-18) | | | removed |
 
 ## Household (F-1100)

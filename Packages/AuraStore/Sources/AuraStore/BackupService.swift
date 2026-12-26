@@ -1,0 +1,132 @@
+// SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-AuraTrack7-AppStore-Exception
+
+import AuraCrypto
+import AuraModel
+import Foundation
+
+public enum BackupError: Error, Sendable, Equatable {
+    /// A wrong passphrase and a damaged file look the same ("wrong passphrase or damaged file").
+    case wrongPassphraseOrDamaged
+    case passphraseTooShort
+    /// The file opened but its contents are not a valid backup (the reason is for the log).
+    case invalid(String)
+    /// The counts in the file do not match what is in it.
+    case countsMismatch
+    /// The backup holds records without `dataVersion`: refused before anything is written.
+    case recordsFromBefore708([String])
+}
+
+/// What a restore did.
+public struct RestoreReport: Sendable, Equatable {
+    public var restored: Int
+    public var tombstones: Int
+    public var changeLogLines: Int
+    /// Records of a type this version does not know: restored as they are, counted.
+    public var unknownTypeRecords: Int
+    /// Records that merged into something different from the backup's copy (the store already had
+    /// newer edits of them). Empty when restoring into a fresh store.
+    public var differsFromBackup: [String]
+}
+
+/// Making and restoring the encrypted backup (docs/spec/crypto.md#backup-file). The payload is one
+/// JSON text: records with their per-field stamps, tombstones and the whole change log.
+public enum BackupService {
+    public static let payloadSchema = "auratrack.backup"
+
+    /// A backup of everything in the store, sealed under the passphrase. Counts are checked as it is
+    /// made.
+    public static func export(
+        from store: RecordStore, passphrase: String, catalogueVersion: Int,
+        householdId: String? = nil, nowMs: Int64 = Int64(Date().timeIntervalSince1970 * 1000)
+    ) async throws -> BackupFile {
+        let records = await store.allRecords()
+        let log = await store.changeLogEntries()
+        let deviceId = store.deviceId
+        let encoder = JSONEncoder()
+        func json<T: Encodable>(_ value: T) throws -> AuraJSON {
+            try JSONDecoder().decode(AuraJSON.self, from: encoder.encode(value))
+        }
+        var perType: [String: Int] = [:]
+        var tombstones = 0
+        for record in records {
+            if record.isDeleted { tombstones += 1 } else { perType[record.type, default: 0] += 1 }
+        }
+        let payload: AuraJSON = .object([
+            "schema": .string(payloadSchema), "version": .int(1), "exportedAt": .int(Int(nowMs)),
+            "catalogueVersion": .int(catalogueVersion),
+            "householdId": householdId.map(AuraJSON.string) ?? .null, "deviceId": .string(deviceId),
+            "counts": .object([
+                "records": .object(perType.mapValues { .int($0) }), "tombstones": .int(tombstones),
+                "changeLog": .int(log.count),
+            ]),
+            "records": .array(try records.map(json)), "changeLog": .array(try log.map(json)),
+        ])
+        do {
+            return try BackupCrypto.seal(payload: payload.stableText, passphrase: passphrase)
+        } catch AuraCryptoError.passphraseTooShort {
+            throw BackupError.passphraseTooShort
+        }
+    }
+
+    /// Restores a backup into the store. Everything is checked before anything is written: the
+    /// counts, the change-log lines, and that every record carries `dataVersion`. Records of an
+    /// unknown type or with unknown values are restored as they are and counted.
+    public static func restore(
+        _ file: BackupFile, passphrase: String, into store: RecordStore
+    ) async throws -> RestoreReport {
+        let text: String
+        do {
+            text = try BackupCrypto.open(file, passphrase: passphrase)
+        } catch {
+            throw BackupError.wrongPassphraseOrDamaged
+        }
+        let decoder = JSONDecoder()
+        guard let root = try? decoder.decode(AuraJSON.self, from: Data(text.utf8)),
+            let object = root.objectValue, object["schema"]?.stringValue == payloadSchema,
+            object["version"]?.intValue == 1,
+            case .array(let rawRecords)? = object["records"],
+            case .array(let rawLog)? = object["changeLog"],
+            let counts = object["counts"]?.objectValue
+        else { throw BackupError.invalid("not a backup payload") }
+
+        func decodeAll<T: Decodable>(_ type: T.Type, _ items: [AuraJSON], _ what: String) throws
+            -> [T]
+        {
+            try items.map { item in
+                do {
+                    return try decoder.decode(T.self, from: JSONEncoder().encode(item))
+                } catch {
+                    throw BackupError.invalid("a \(what) is not valid")
+                }
+            }
+        }
+        let records = try decodeAll(VersionedRecord.self, rawRecords, "record")
+        let log = try decodeAll(ChangeLogEntry.self, rawLog, "change-log line")
+
+        var perType: [String: Int] = [:]
+        var tombstones = 0
+        for record in records {
+            if record.isDeleted { tombstones += 1 } else { perType[record.type, default: 0] += 1 }
+        }
+        let wanted = (counts["records"]?.objectValue ?? [:]).compactMapValues(\.intValue)
+        guard wanted == perType, counts["tombstones"]?.intValue == tombstones,
+            counts["changeLog"]?.intValue == log.count
+        else { throw BackupError.countsMismatch }
+
+        let bad = records.filter { $0.fields["dataVersion"]?.value.intValue != AuraData.version }
+        guard bad.isEmpty else { throw BackupError.recordsFromBefore708(bad.map(\.id)) }
+
+        var differs: [String] = []
+        for record in records {
+            let merged = try await store.merge(record, logImport: false)
+            if merged != record { differs.append("\(record.type)/\(record.id)") }
+        }
+        try await store.addChangeLog(log)
+        return RestoreReport(
+            restored: records.count - tombstones, tombstones: tombstones, changeLogLines: log.count,
+            unknownTypeRecords: records.filter {
+                !$0.isDeleted && !KnownRecordTypes.all.contains($0.type)
+            }.count,
+            differsFromBackup: differs)
+    }
+}

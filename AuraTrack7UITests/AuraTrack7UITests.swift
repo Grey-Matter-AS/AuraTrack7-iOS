@@ -10,6 +10,7 @@ final class AuraTrack7UITests: XCTestCase {
     @MainActor
     func testTitleIsShownAndPassesAccessibilityAudit() throws {
         let app = XCUIApplication()
+        app.launchArguments += ["-aura-lock-off"]
         app.launch()
 
         let title = app.staticTexts["aura.title"]

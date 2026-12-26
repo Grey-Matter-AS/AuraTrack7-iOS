@@ -1,0 +1,128 @@
+// SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-AuraTrack7-AppStore-Exception
+
+import AuraModel
+import Foundation
+
+public enum DoseStatus: String, Sendable, Equatable {
+    case taken, assumed, late, missed
+}
+
+/// A dose due on a day.
+public struct ScheduledDose: Sendable, Equatable {
+    public let medicationId: String
+    public let time: String
+    public let slotMs: Int64
+    public let dose: Double
+    public let unit: String
+}
+
+/// A log the store should write for a dose never logged (a plan only; the store writes it once).
+public struct MissedDoseDraft: Sendable, Equatable {
+    public let medicationId: String
+    public let scheduledTime: String
+    public let day: String
+    public let slotMs: Int64
+    public let status: DoseStatus
+    /// The dose and unit as they were then.
+    public let dose: Double
+    public let unit: String
+}
+
+/// Scheduled doses and their status (docs/spec/rules.md#scheduled-doses-and-their-status).
+public enum DoseRules {
+    /// A dose logged up to this long after its slot (inclusive) is `taken`; later is `late`.
+    public static let graceMs: Int64 = 90 * 60_000
+    /// Back-filling goes back at most this many days.
+    public static let maxBackfillDays = 31
+
+    /// Never logged: missed. Logged up to 90 minutes after the slot, or early: taken. Later: late.
+    public static func status(slotMs: Int64, loggedAtMs: Int64?) -> DoseStatus {
+        guard let loggedAtMs else { return .missed }
+        return loggedAtMs <= slotMs + graceMs ? .taken : .late
+    }
+
+    /// The day whose slot is nearest to when the dose was taken, so a 23:00 dose taken at 00:20
+    /// belongs to the evening before.
+    public static func slotDay(scheduledTime: String, takenAtMs: Int64, zone: TimeZone) -> String? {
+        let takenDay = LocalDates.dateKey(ms: takenAtMs, zone: zone)
+        var best: (day: String, distance: Int64)?
+        for offset in [-1, 0, 1] {
+            guard let day = LocalDates.addingDays(offset, to: takenDay, zone: zone),
+                let slot = LocalDates.instant(day: day, time: scheduledTime, zone: zone)
+            else { continue }
+            let distance = abs(slot - takenAtMs)
+            if distance < (best?.distance ?? .max) { best = (day, distance) }
+        }
+        return best?.day
+    }
+
+    /// Doses due on a day, in time order. Active, not rescue, not PRN, and the weekday listed; each
+    /// slot uses the regimen in force at that slot's time.
+    public static func scheduled(
+        day: String, medications: [Medication], changes: [MedicationChange], zone: TimeZone
+    ) -> [ScheduledDose] {
+        guard let weekday = LocalDates.weekday(of: day, zone: zone) else { return [] }
+        var doses: [ScheduledDose] = []
+        for medication in medications where medication.active && !medication.isRescue {
+            let own = changes.filter { $0.medicationId == medication.id }
+            var times = Set(medication.regimen.scheduledTimes)
+            for change in own {
+                times.formUnion(change.from?.scheduledTimes ?? [])
+                times.formUnion(change.to?.scheduledTimes ?? [])
+            }
+            for time in times {
+                guard let slot = LocalDates.instant(day: day, time: time, zone: zone),
+                    let regimen = RegimenRules.regimen(
+                        at: slot, medication: medication, changes: own),
+                    regimen.frequency != "PRN", regimen.scheduledTimes.contains(time),
+                    regimen.scheduledDays.isEmpty || regimen.scheduledDays.contains(weekday)
+                else { continue }
+                doses.append(
+                    ScheduledDose(
+                        medicationId: medication.id, time: time, slotMs: slot,
+                        dose: RegimenRules.slotDose(regimen, time: time),
+                        unit: RegimenRules.slotUnit(regimen, time: time)))
+            }
+        }
+        return doses.sorted { ($0.slotMs, $0.medicationId) < ($1.slotMs, $1.medicationId) }
+    }
+
+    /// Doses never logged. A dose is due once its 90 minutes have passed (a slot exactly 90 minutes
+    /// old is due). Without `assume` only today is filled; with it, days back to `assumeSince`, at
+    /// most 31 days.
+    public static func planMissed(
+        nowMs: Int64, medications: [Medication], changes: [MedicationChange], logs: [DoseLog],
+        assume: Bool, assumeSince: String?, zone: TimeZone
+    ) -> [MissedDoseDraft] {
+        let today = LocalDates.dateKey(ms: nowMs, zone: zone)
+        var firstDay = today
+        if assume, let since = assumeSince {
+            let limit = LocalDates.addingDays(-maxBackfillDays, to: today, zone: zone) ?? since
+            firstDay = max(since, limit)
+        }
+        let cutoff = nowMs - graceMs
+        let loggedSlots: Set<String> = Set(
+            logs.compactMap { log in
+                slotDay(scheduledTime: log.scheduledTime, takenAtMs: log.takenAtMs, zone: zone)
+                    .map { "\(log.medicationId)|\(log.scheduledTime)|\($0)" }
+            })
+
+        var drafts: [MissedDoseDraft] = []
+        var day = firstDay
+        while day <= today {
+            for dose in scheduled(day: day, medications: medications, changes: changes, zone: zone)
+            where dose.slotMs <= cutoff
+                && !loggedSlots.contains("\(dose.medicationId)|\(dose.time)|\(day)")
+            {
+                drafts.append(
+                    MissedDoseDraft(
+                        medicationId: dose.medicationId, scheduledTime: dose.time, day: day,
+                        slotMs: dose.slotMs, status: assume ? .assumed : .missed,
+                        dose: dose.dose, unit: dose.unit))
+            }
+            guard let next = LocalDates.addingDays(1, to: day, zone: zone) else { break }
+            day = next
+        }
+        return drafts
+    }
+}
