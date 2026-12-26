@@ -1,0 +1,296 @@
+{
+  "area": "rules-cluster",
+  "specVersion": 1,
+  "dataVersion": 2,
+  "cases": [
+    {
+      "id": "rules-cluster-001",
+      "rule": "rules.md#cluster",
+      "title": "Starts at 0, 7 and 14 minutes are not a cluster of 3 in 8 minutes",
+      "why": "The settled rule (D-19): three starts no more than 8 minutes apart from first to last. 0 to 14 minutes is too long. Any 8-minute window holds at most two of them (0 and 7, or 7 and 14), so each count is 2. The old PWA rule counted 3 here, which was the error D-19 fixed.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": { "settings": {}, "startsSec": [0, 420, 840] },
+      "expected": { "counts": [2, 2, 2], "inCluster": [false, false, false] }
+    },
+    {
+      "id": "rules-cluster-002",
+      "rule": "rules.md#cluster",
+      "title": "Starts at 0, 4 and 8 minutes are a cluster (the edge counts)",
+      "why": "0 to 8 minutes from first to last is exactly the window, and both ends are inclusive (decided point R3 in rules.md). Count 3 for each.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": { "settings": {}, "startsSec": [0, 240, 480] },
+      "expected": { "counts": [3, 3, 3], "inCluster": [true, true, true] }
+    },
+    {
+      "id": "rules-cluster-003",
+      "rule": "rules.md#cluster",
+      "title": "One second past the window is not a cluster",
+      "why": "0, 240 and 481 seconds: the first and last are 481 s apart, one second more than 480 s. The windows 0 to 240 and 240 to 481 hold two each.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": { "settings": {}, "startsSec": [0, 240, 481] },
+      "expected": { "counts": [2, 2, 2], "inCluster": [false, false, false] }
+    },
+    {
+      "id": "rules-cluster-004",
+      "rule": "rules.md#cluster",
+      "title": "The order of the input does not matter",
+      "why": "The same three starts as the 0, 4, 8 case, given out of order. Counts are reported in the order of the input.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": { "settings": {}, "startsSec": [480, 0, 240] },
+      "expected": { "counts": [3, 3, 3], "inCluster": [true, true, true] }
+    },
+    {
+      "id": "rules-cluster-005",
+      "rule": "rules.md#cluster",
+      "title": "A cluster and, much later, a separate pair",
+      "why": "0, 60 and 120 s are a cluster of 3. 3000 and 3060 s are a pair far later, so they count 2 and are not a cluster.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": { "settings": {}, "startsSec": [0, 60, 120, 3000, 3060] },
+      "expected": {
+        "counts": [3, 3, 3, 2, 2],
+        "inCluster": [true, true, true, false, false]
+      }
+    },
+    {
+      "id": "rules-cluster-006",
+      "rule": "rules.md#cluster",
+      "title": "A chain of seizures does not add up",
+      "why": "Starts every 5 minutes (0, 300, 600, 900 s) with an 8-minute window: each window holds two at most, because three would span 10 minutes. A long chain is not a cluster of 3.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": { "settings": {}, "startsSec": [0, 300, 600, 900] },
+      "expected": { "counts": [2, 2, 2, 2], "inCluster": [false, false, false, false] }
+    },
+    {
+      "id": "rules-cluster-007",
+      "rule": "rules.md#cluster",
+      "title": "Four close seizures count 4 each",
+      "why": "0, 100, 200 and 300 s all fit in one 480 s window.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": { "settings": {}, "startsSec": [0, 100, 200, 300] },
+      "expected": { "counts": [4, 4, 4, 4], "inCluster": [true, true, true, true] }
+    },
+    {
+      "id": "rules-cluster-008",
+      "rule": "rules.md#cluster",
+      "title": "Seizures with the same start all count",
+      "why": "Three records with an identical start time are three seizures in one window.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": { "settings": {}, "startsSec": [0, 0, 0] },
+      "expected": { "counts": [3, 3, 3], "inCluster": [true, true, true] }
+    },
+    {
+      "id": "rules-cluster-009",
+      "rule": "rules.md#cluster",
+      "title": "A custom plan: 2 in 60 minutes, exactly 60 minutes apart",
+      "why": "The person's own plan is a cluster of 2 inside 60 minutes. 0 and 3600 s are exactly one window apart, which counts (inclusive).",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "settings": { "clusterMinCount": 2, "clusterWindowMinutes": 60 },
+        "startsSec": [0, 3600]
+      },
+      "expected": { "counts": [2, 2], "inCluster": [true, true] }
+    },
+    {
+      "id": "rules-cluster-010",
+      "rule": "rules.md#cluster",
+      "title": "A custom plan: one second past 60 minutes is not a cluster",
+      "why": "0 and 3601 s are 3601 s apart, one second more than the 3600 s window.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "settings": { "clusterMinCount": 2, "clusterWindowMinutes": 60 },
+        "startsSec": [0, 3601]
+      },
+      "expected": { "counts": [1, 1], "inCluster": [false, false] }
+    },
+    {
+      "id": "rules-cluster-011",
+      "rule": "rules.md#cluster",
+      "title": "A single seizure counts 1 and is not a cluster",
+      "why": "The count is at least 1: the seizure itself.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": { "settings": {}, "startsSec": [0] },
+      "expected": { "counts": [1], "inCluster": [false] }
+    },
+    {
+      "id": "rules-cluster-012",
+      "rule": "rules.md#cluster",
+      "title": "The minimum count is the person's own setting",
+      "why": "With a cluster count of 4, three close seizures (count 3) are not yet a cluster.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": { "settings": { "clusterMinCount": 4 }, "startsSec": [0, 100, 200] },
+      "expected": { "counts": [3, 3, 3], "inCluster": [false, false, false] }
+    },
+    {
+      "id": "rules-cluster-013",
+      "rule": "rules.md#cluster",
+      "title": "A seizure takes the best window it belongs to",
+      "why": "0, 200 and 400 s fit one 480 s window (count 3). The seizure at 700 s only fits a window with the one at 400 s (300 s apart), which holds two. So the counts are 3, 3, 3 and 2.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": { "settings": {}, "startsSec": [0, 200, 400, 700] },
+      "expected": { "counts": [3, 3, 3, 2], "inCluster": [true, true, true, false] }
+    },
+    {
+      "id": "rules-cluster-014",
+      "rule": "rules.md#cluster-warning-at-start",
+      "title": "Start with no earlier seizure: no warning",
+      "why": "The count is 1 (this recording), below the cluster count of 3.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": { "settings": {}, "nowSec": 1000, "previousStartsSec": [] },
+      "expected": { "count": 1, "warn": false }
+    },
+    {
+      "id": "rules-cluster-015",
+      "rule": "rules.md#cluster-warning-at-start",
+      "title": "Start after two seizures in the last 8 minutes: warn at once",
+      "why": "Now is 1000 s. The earlier seizures were 200 s and 400 s ago, both inside 480 s. With this recording the count is 3, which reaches the cluster count.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": { "settings": {}, "nowSec": 1000, "previousStartsSec": [800, 600] },
+      "expected": { "count": 3, "warn": true }
+    },
+    {
+      "id": "rules-cluster-016",
+      "rule": "rules.md#cluster-warning-at-start",
+      "title": "A seizure exactly one window ago still counts",
+      "why": "Starts at 520 s and 900 s, now 1000 s: 480 s and 100 s ago. Both count (inclusive), so the count is 3.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": { "settings": {}, "nowSec": 1000, "previousStartsSec": [520, 900] },
+      "expected": { "count": 3, "warn": true }
+    },
+    {
+      "id": "rules-cluster-017",
+      "rule": "rules.md#cluster-warning-at-start",
+      "title": "A seizure one second more than a window ago does not count",
+      "why": "A start at 519 s is 481 s before now (1000 s): outside the window. Only the one at 900 s counts, so the count is 2 and there is no warning.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": { "settings": {}, "nowSec": 1000, "previousStartsSec": [519, 900] },
+      "expected": { "count": 2, "warn": false }
+    },
+    {
+      "id": "rules-cluster-018",
+      "rule": "rules.md#cluster-warning-at-start",
+      "title": "A saved start in the future is ignored",
+      "why": "A start stamped after now (1001 s) cannot be an earlier seizure and is not counted, for instance after a clock change. Only 900 s counts, so the count is 2.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": { "settings": {}, "nowSec": 1000, "previousStartsSec": [1001, 900] },
+      "expected": { "count": 2, "warn": false }
+    },
+    {
+      "id": "rules-cluster-019",
+      "rule": "rules.md#cluster-warning-at-start",
+      "title": "A custom plan of 2: one earlier seizure is enough to warn",
+      "why": "With a cluster count of 2 and a start 100 s ago, this recording makes 2.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": { "settings": { "clusterMinCount": 2 }, "nowSec": 1000, "previousStartsSec": [900] },
+      "expected": { "count": 2, "warn": true }
+    },
+    {
+      "id": "rules-cluster-020",
+      "rule": "rules.md#cluster-warning-at-start",
+      "title": "An earlier seizure with exactly the same start counts",
+      "why": "A start at the same instant as now is not in the future and is 0 s ago, so it counts.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": { "settings": {}, "nowSec": 1000, "previousStartsSec": [1000] },
+      "expected": { "count": 2, "warn": false }
+    },
+    {
+      "id": "rules-cluster-021",
+      "rule": "rules.md#danger-flags",
+      "title": "Flags for three seizures in a cluster, two of them long",
+      "why": "All three starts (0, 120, 240 s) fit one window, so each is in a cluster of 3. a lasted 300 s (long). b lasted 60 s (not long). c was stopped by the 12-minute rule (long, end unknown). Flags are listed in the order long_duration, then cluster.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "settings": {},
+        "seizures": [
+          { "id": "a", "startSec": 0, "seizureLengthSec": 300, "isEmergencyStop": false },
+          { "id": "b", "startSec": 120, "seizureLengthSec": 60, "isEmergencyStop": false },
+          { "id": "c", "startSec": 240, "seizureLengthSec": null, "isEmergencyStop": true }
+        ]
+      },
+      "expected": {
+        "flags": {
+          "a": { "flags": ["long_duration", "cluster"], "clusterCount": 3 },
+          "b": { "flags": ["cluster"], "clusterCount": 3 },
+          "c": { "flags": ["long_duration", "cluster"], "clusterCount": 3 }
+        }
+      }
+    },
+    {
+      "id": "rules-cluster-022",
+      "rule": "rules.md#danger-flags",
+      "title": "A short single seizure has no flags",
+      "why": "Not long (100 s) and alone (count 1), so no flag and the cluster count is reported as 0.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "settings": {},
+        "seizures": [{ "id": "a", "startSec": 0, "seizureLengthSec": 100, "isEmergencyStop": false }]
+      },
+      "expected": { "flags": { "a": { "flags": [], "clusterCount": 0 } } }
+    },
+    {
+      "id": "rules-cluster-023",
+      "rule": "rules.md#danger-flags",
+      "title": "A long seizure that is not in a cluster has only the long flag",
+      "why": "600 s is long. The second seizure is 3000 s later, far outside the window, so the first has count 1 and its cluster count is reported as 0.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "settings": {},
+        "seizures": [
+          { "id": "a", "startSec": 0, "seizureLengthSec": 600, "isEmergencyStop": false },
+          { "id": "b", "startSec": 3000, "seizureLengthSec": 50, "isEmergencyStop": false }
+        ]
+      },
+      "expected": {
+        "flags": {
+          "a": { "flags": ["long_duration"], "clusterCount": 0 },
+          "b": { "flags": [], "clusterCount": 0 }
+        }
+      }
+    }
+  ]
+}

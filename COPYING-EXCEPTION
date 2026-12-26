@@ -1,0 +1,48 @@
+AuraTrack7: additional permission under GNU GPL version 3, section 7
+SPDX identifier: AdditionRef-AuraTrack7-AppStore-Exception
+
+AuraTrack7 is licensed under the GNU General Public License, version 3 or
+(at your option) any later version (see the file LICENSE). As the copyright
+holder, Grey-Matter AS gives you the following additional permission and
+makes the following statement about names, under section 7 of that licence.
+
+1. App-store distribution
+
+   You may convey the program, or a work based on it, as an application
+   through an application store or similar distribution service (for example
+   the Apple App Store, TestFlight, Google Play or F-Droid), and the store's
+   standard end-user terms and technical restrictions (such as digital
+   signatures, sandboxing and the store's licence to end users) do not by
+   themselves count as further restrictions on the rights granted by the GNU
+   General Public License, provided that:
+
+   a. you keep all notices in the source files, including this permission and
+      the SPDX identifier line;
+   b. the Corresponding Source of the version you convey is available to the
+      public, free of charge, as the GNU General Public License requires
+      (for example in a public repository), and the application's description
+      or its About screen says where to find it; and
+   c. you comply with the GNU General Public License and this file in every
+      other respect.
+
+2. Names and logo (GPLv3 section 7(e))
+
+   This licence does not grant any right under trademark law to use the trade
+   names, trademarks or service marks AuraTrack, AuraTrack7 or the AuraTrack7
+   logo. The policy is in the file TRADEMARKS.md.
+
+3. Removing this permission
+
+   As section 7 of the GNU General Public License allows, if you convey a copy
+   of the program you may remove this additional permission from that copy or
+   from any part of it. If you do, delete this file and the SPDX identifier
+   line "WITH AdditionRef-AuraTrack7-AppStore-Exception" from the files you
+   change. The additional permission then no longer applies to that copy.
+
+4. Contributions
+
+   Contributions are accepted under the same licence and this additional
+   permission (see CONTRIBUTING.md).
+
+This file is not legal advice and does not change the GNU General Public
+License; it only adds the permission and the statement above.

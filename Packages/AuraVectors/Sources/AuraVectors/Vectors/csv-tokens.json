@@ -1,0 +1,313 @@
+{
+  "area": "csv-tokens",
+  "specVersion": 1,
+  "dataVersion": 2,
+  "cases": [
+    {
+      "id": "csv-tokens-001",
+      "rule": "csv.md#tokens",
+      "title": "Area: region only",
+      "why": "Area: region only. The expected value follows directly from the rule and is worked out by hand.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "areaToken",
+        "area": {
+          "region": "body.arm",
+          "subRegion": null,
+          "part": null
+        }
+      },
+      "expected": {
+        "token": "body.arm"
+      }
+    },
+    {
+      "id": "csv-tokens-002",
+      "rule": "csv.md#tokens",
+      "title": "Area: region and sub-region",
+      "why": "Area: region and sub-region. The expected value follows directly from the rule and is worked out by hand.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "areaToken",
+        "area": {
+          "region": "body.arm",
+          "subRegion": "body.arm.hand",
+          "part": null
+        }
+      },
+      "expected": {
+        "token": "body.arm/body.arm.hand"
+      }
+    },
+    {
+      "id": "csv-tokens-003",
+      "rule": "csv.md#tokens",
+      "title": "Area: region, sub-region and part",
+      "why": "Area: region, sub-region and part. The expected value follows directly from the rule and is worked out by hand.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "areaToken",
+        "area": {
+          "region": "body.arm",
+          "subRegion": "body.arm.hand",
+          "part": "body.arm.hand.thumb"
+        }
+      },
+      "expected": {
+        "token": "body.arm/body.arm.hand/body.arm.hand.thumb"
+      }
+    },
+    {
+      "id": "csv-tokens-004",
+      "rule": "csv.md#tokens",
+      "title": "Area: a part without a sub-region keeps the empty slot",
+      "why": "Two slashes keep the part in the third place.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "areaToken",
+        "area": {
+          "region": "r",
+          "subRegion": null,
+          "part": "p"
+        }
+      },
+      "expected": {
+        "token": "r//p"
+      }
+    },
+    {
+      "id": "csv-tokens-005",
+      "rule": "csv.md#tokens",
+      "title": "Area: no area is an empty cell",
+      "why": "Area: no area is an empty cell. The expected value follows directly from the rule and is worked out by hand.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "areaToken",
+        "area": null
+      },
+      "expected": {
+        "token": ""
+      }
+    },
+    {
+      "id": "csv-tokens-006",
+      "rule": "csv.md#tokens",
+      "title": "Area: reading tolerates spaces",
+      "why": "Area: reading tolerates spaces. The expected value follows directly from the rule and is worked out by hand.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "parseArea",
+        "token": " r / s / p "
+      },
+      "expected": {
+        "area": {
+          "region": "r",
+          "subRegion": "s",
+          "part": "p"
+        }
+      }
+    },
+    {
+      "id": "csv-tokens-007",
+      "rule": "csv.md#tokens",
+      "title": "Area: reading the empty-slot form",
+      "why": "Area: reading the empty-slot form. The expected value follows directly from the rule and is worked out by hand.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "parseArea",
+        "token": "r//p"
+      },
+      "expected": {
+        "area": {
+          "region": "r",
+          "subRegion": null,
+          "part": "p"
+        }
+      }
+    },
+    {
+      "id": "csv-tokens-008",
+      "rule": "csv.md#tokens",
+      "title": "Area: an empty token is no area",
+      "why": "Area: an empty token is no area. The expected value follows directly from the rule and is worked out by hand.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "parseArea",
+        "token": "  "
+      },
+      "expected": {
+        "area": null
+      }
+    },
+    {
+      "id": "csv-tokens-009",
+      "rule": "csv.md#tokens",
+      "title": "Symptom: code, area and phase",
+      "why": "Written as code, @area, #phase.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "symptomToken",
+        "code": "symptom.x",
+        "area": {
+          "region": "body.arm",
+          "subRegion": null,
+          "part": null
+        },
+        "phase": "aura"
+      },
+      "expected": {
+        "token": "symptom.x@body.arm#aura"
+      }
+    },
+    {
+      "id": "csv-tokens-010",
+      "rule": "csv.md#tokens",
+      "title": "Symptom: code only",
+      "why": "Symptom: code only. The expected value follows directly from the rule and is worked out by hand.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "parseSymptom",
+        "token": "symptom.x"
+      },
+      "expected": {
+        "code": "symptom.x",
+        "area": null,
+        "phase": null
+      }
+    },
+    {
+      "id": "csv-tokens-011",
+      "rule": "csv.md#tokens",
+      "title": "Symptom: reading code, area and phase",
+      "why": "Symptom: reading code, area and phase. The expected value follows directly from the rule and is worked out by hand.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "parseSymptom",
+        "token": "symptom.x@body.arm/body.arm.hand#seizure"
+      },
+      "expected": {
+        "code": "symptom.x",
+        "area": {
+          "region": "body.arm",
+          "subRegion": "body.arm.hand",
+          "part": null
+        },
+        "phase": "seizure"
+      }
+    },
+    {
+      "id": "csv-tokens-012",
+      "rule": "csv.md#tokens",
+      "title": "Symptom: a phase that is not one of the four is kept and reported",
+      "why": "The import lists it as a problem and never drops it silently. The four phases are prodrome, aura, seizure, recovery.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "parseSymptom",
+        "token": "symptom.x#dream"
+      },
+      "expected": {
+        "code": "symptom.x",
+        "area": null,
+        "phase": null,
+        "badPhase": "dream"
+      }
+    },
+    {
+      "id": "csv-tokens-013",
+      "rule": "csv.md#tokens",
+      "title": "Finding: code and places",
+      "why": "Several places are joined with a plus sign.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "findingToken",
+        "code": "after.x",
+        "areas": [
+          {
+            "region": "a",
+            "subRegion": null,
+            "part": null
+          },
+          {
+            "region": "b",
+            "subRegion": "c",
+            "part": null
+          }
+        ]
+      },
+      "expected": {
+        "token": "after.x@a+b/c"
+      }
+    },
+    {
+      "id": "csv-tokens-014",
+      "rule": "csv.md#tokens",
+      "title": "Finding: reading code and places",
+      "why": "Finding: reading code and places. The expected value follows directly from the rule and is worked out by hand.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "parseFinding",
+        "token": "after.x@a+b/c"
+      },
+      "expected": {
+        "code": "after.x",
+        "areas": [
+          {
+            "region": "a",
+            "subRegion": null,
+            "part": null
+          },
+          {
+            "region": "b",
+            "subRegion": "c",
+            "part": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "csv-tokens-015",
+      "rule": "csv.md#tokens",
+      "title": "Finding: code only",
+      "why": "Finding: code only. The expected value follows directly from the rule and is worked out by hand.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "parseFinding",
+        "token": "after.x"
+      },
+      "expected": {
+        "code": "after.x",
+        "areas": []
+      }
+    }
+  ]
+}

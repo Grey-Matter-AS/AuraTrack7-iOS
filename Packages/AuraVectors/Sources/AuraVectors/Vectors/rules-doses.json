@@ -1,0 +1,1068 @@
+{
+  "area": "rules-doses",
+  "specVersion": 1,
+  "dataVersion": 2,
+  "cases": [
+    {
+      "id": "rules-doses-001",
+      "rule": "rules.md#scheduled-doses-and-their-status",
+      "title": "Taken: logged at the slot",
+      "why": "Slot 08:00, logged 08:05.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "status",
+        "timeZone": "Europe/Oslo",
+        "scheduledTime": "08:00",
+        "day": "2026-06-15",
+        "loggedAt": "2026-06-15T08:05"
+      },
+      "expected": {
+        "status": "taken"
+      }
+    },
+    {
+      "id": "rules-doses-002",
+      "rule": "rules.md#scheduled-doses-and-their-status",
+      "title": "Taken: exactly 90 minutes after is still taken",
+      "why": "Slot 08:00, logged 09:30. The limit is inclusive.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "status",
+        "timeZone": "Europe/Oslo",
+        "scheduledTime": "08:00",
+        "day": "2026-06-15",
+        "loggedAt": "2026-06-15T09:30"
+      },
+      "expected": {
+        "status": "taken"
+      }
+    },
+    {
+      "id": "rules-doses-003",
+      "rule": "rules.md#scheduled-doses-and-their-status",
+      "title": "Late: one minute past the limit",
+      "why": "Slot 08:00, logged 09:31 is late.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "status",
+        "timeZone": "Europe/Oslo",
+        "scheduledTime": "08:00",
+        "day": "2026-06-15",
+        "loggedAt": "2026-06-15T09:31"
+      },
+      "expected": {
+        "status": "late"
+      }
+    },
+    {
+      "id": "rules-doses-004",
+      "rule": "rules.md#scheduled-doses-and-their-status",
+      "title": "Taken early",
+      "why": "Logged before the slot counts as taken.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "status",
+        "timeZone": "Europe/Oslo",
+        "scheduledTime": "08:00",
+        "day": "2026-06-15",
+        "loggedAt": "2026-06-15T07:00"
+      },
+      "expected": {
+        "status": "taken"
+      }
+    },
+    {
+      "id": "rules-doses-005",
+      "rule": "rules.md#scheduled-doses-and-their-status",
+      "title": "Never logged is missed",
+      "why": "No log time.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "status",
+        "timeZone": "Europe/Oslo",
+        "scheduledTime": "08:00",
+        "day": "2026-06-15",
+        "loggedAt": null
+      },
+      "expected": {
+        "status": "missed"
+      }
+    },
+    {
+      "id": "rules-doses-006",
+      "rule": "rules.md#scheduled-doses-and-their-status",
+      "title": "Late evening dose taken just after midnight belongs to the evening before",
+      "why": "Slot 23:00, taken 00:20 on 16 June. The nearest slot is 23:00 on 15 June (1 h 20 min away; the 16th is 22 h 40 min away).",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "slotDay",
+        "timeZone": "Europe/Oslo",
+        "scheduledTime": "23:00",
+        "takenAt": "2026-06-16T00:20"
+      },
+      "expected": {
+        "day": "2026-06-15"
+      }
+    },
+    {
+      "id": "rules-doses-007",
+      "rule": "rules.md#scheduled-doses-and-their-status",
+      "title": "Morning dose taken in the morning belongs to that day",
+      "why": "Slot 08:00, taken 00:10 on the 16th: the nearest 08:00 is that same day (7 h 50 min versus 16 h 10 min).",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "slotDay",
+        "timeZone": "Europe/Oslo",
+        "scheduledTime": "08:00",
+        "takenAt": "2026-06-16T00:10"
+      },
+      "expected": {
+        "day": "2026-06-16"
+      }
+    },
+    {
+      "id": "rules-doses-008",
+      "rule": "rules.md#scheduled-doses-and-their-status",
+      "title": "Scheduled doses for a day, in time order",
+      "why": "A twice-a-day medicine, 2026-06-15.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "scheduled",
+        "timeZone": "Europe/Oslo",
+        "medications": [
+          {
+            "id": "m1",
+            "name": "Med",
+            "active": true,
+            "isRescue": false,
+            "startedAt": null,
+            "frequency": "BD",
+            "dose": 100,
+            "unit": "mg",
+            "slotDoses": {},
+            "slotUnits": {},
+            "scheduledTimes": [
+              "08:00",
+              "20:00"
+            ],
+            "scheduledDays": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ]
+          }
+        ],
+        "changes": [],
+        "day": "2026-06-15"
+      },
+      "expected": {
+        "doses": [
+          {
+            "time": "08:00",
+            "dose": 100
+          },
+          {
+            "time": "20:00",
+            "dose": 100
+          }
+        ]
+      }
+    },
+    {
+      "id": "rules-doses-009",
+      "rule": "rules.md#scheduled-doses-and-their-status",
+      "title": "A change effective from the evening dose leaves the morning on the old dose",
+      "why": "From 20:00 on 15 June the dose goes from 100 to 200. The 08:00 dose is still 100.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "scheduled",
+        "timeZone": "Europe/Oslo",
+        "medications": [
+          {
+            "id": "m1",
+            "name": "Med",
+            "active": true,
+            "isRescue": false,
+            "startedAt": null,
+            "frequency": "BD",
+            "dose": 200,
+            "unit": "mg",
+            "slotDoses": {},
+            "slotUnits": {},
+            "scheduledTimes": [
+              "08:00",
+              "20:00"
+            ],
+            "scheduledDays": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ]
+          }
+        ],
+        "changes": [
+          {
+            "id": "c1",
+            "medicationId": "m1",
+            "type": "changed",
+            "effectiveAt": "2026-06-15T20:00",
+            "recordedAt": "2026-06-15T19:00",
+            "from": {
+              "name": "Med",
+              "activeIngredient": "",
+              "form": null,
+              "dose": 100,
+              "unit": "mg",
+              "slotDoses": {},
+              "slotUnits": {},
+              "frequency": "BD",
+              "scheduledTimes": [
+                "08:00",
+                "20:00"
+              ]
+            },
+            "to": {
+              "name": "Med",
+              "activeIngredient": "",
+              "form": null,
+              "dose": 200,
+              "unit": "mg",
+              "slotDoses": {},
+              "slotUnits": {},
+              "frequency": "BD",
+              "scheduledTimes": [
+                "08:00",
+                "20:00"
+              ]
+            }
+          }
+        ],
+        "day": "2026-06-15"
+      },
+      "expected": {
+        "doses": [
+          {
+            "time": "08:00",
+            "dose": 100
+          },
+          {
+            "time": "20:00",
+            "dose": 200
+          }
+        ]
+      }
+    },
+    {
+      "id": "rules-doses-010",
+      "rule": "rules.md#scheduled-doses-and-their-status",
+      "title": "A weekday that is not listed has no doses",
+      "why": "2026-06-15 is a Monday; the medicine is for Mondays only. On the Tuesday there are none.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "scheduled",
+        "timeZone": "Europe/Oslo",
+        "medications": [
+          {
+            "id": "m1",
+            "name": "Med",
+            "active": true,
+            "isRescue": false,
+            "startedAt": null,
+            "frequency": "OD",
+            "dose": 100,
+            "unit": "mg",
+            "slotDoses": {},
+            "slotUnits": {},
+            "scheduledTimes": [
+              "08:00"
+            ],
+            "scheduledDays": [
+              1
+            ]
+          }
+        ],
+        "changes": [],
+        "day": "2026-06-16"
+      },
+      "expected": {
+        "doses": []
+      }
+    },
+    {
+      "id": "rules-doses-011",
+      "rule": "rules.md#scheduled-doses-and-their-status",
+      "title": "Monday listed gives the dose",
+      "why": "The same medicine on the Monday.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "scheduled",
+        "timeZone": "Europe/Oslo",
+        "medications": [
+          {
+            "id": "m1",
+            "name": "Med",
+            "active": true,
+            "isRescue": false,
+            "startedAt": null,
+            "frequency": "OD",
+            "dose": 100,
+            "unit": "mg",
+            "slotDoses": {},
+            "slotUnits": {},
+            "scheduledTimes": [
+              "08:00"
+            ],
+            "scheduledDays": [
+              1
+            ]
+          }
+        ],
+        "changes": [],
+        "day": "2026-06-15"
+      },
+      "expected": {
+        "doses": [
+          {
+            "time": "08:00",
+            "dose": 100
+          }
+        ]
+      }
+    },
+    {
+      "id": "rules-doses-012",
+      "rule": "rules.md#scheduled-doses-and-their-status",
+      "title": "A rescue medicine is never scheduled",
+      "why": "Rescue medicines are taken when needed.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "scheduled",
+        "timeZone": "Europe/Oslo",
+        "medications": [
+          {
+            "id": "m1",
+            "name": "Med",
+            "active": true,
+            "isRescue": true,
+            "startedAt": null,
+            "frequency": "BD",
+            "dose": 100,
+            "unit": "mg",
+            "slotDoses": {},
+            "slotUnits": {},
+            "scheduledTimes": [
+              "08:00",
+              "20:00"
+            ],
+            "scheduledDays": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ]
+          }
+        ],
+        "changes": [],
+        "day": "2026-06-15"
+      },
+      "expected": {
+        "doses": []
+      }
+    },
+    {
+      "id": "rules-doses-013",
+      "rule": "rules.md#scheduled-doses-and-their-status",
+      "title": "A stopped medicine is never scheduled",
+      "why": "Not active and no records.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "scheduled",
+        "timeZone": "Europe/Oslo",
+        "medications": [
+          {
+            "id": "m1",
+            "name": "Med",
+            "active": false,
+            "isRescue": false,
+            "startedAt": null,
+            "frequency": "BD",
+            "dose": 100,
+            "unit": "mg",
+            "slotDoses": {},
+            "slotUnits": {},
+            "scheduledTimes": [
+              "08:00",
+              "20:00"
+            ],
+            "scheduledDays": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ]
+          }
+        ],
+        "changes": [],
+        "day": "2026-06-15"
+      },
+      "expected": {
+        "doses": []
+      }
+    },
+    {
+      "id": "rules-doses-014",
+      "rule": "rules.md#scheduled-doses-and-their-status",
+      "title": "Missed: both doses past their grace period",
+      "why": "Now 21:40. Cut-off is 20:10. Both the 08:00 and 20:00 slots are at or before it.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "planMissed",
+        "timeZone": "Europe/Oslo",
+        "medications": [
+          {
+            "id": "m1",
+            "name": "Med",
+            "active": true,
+            "isRescue": false,
+            "startedAt": null,
+            "frequency": "BD",
+            "dose": 100,
+            "unit": "mg",
+            "slotDoses": {},
+            "slotUnits": {},
+            "scheduledTimes": [
+              "08:00",
+              "20:00"
+            ],
+            "scheduledDays": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ]
+          }
+        ],
+        "changes": [],
+        "logs": [],
+        "now": "2026-06-15T21:40",
+        "assume": false,
+        "assumeSince": null
+      },
+      "expected": {
+        "drafts": [
+          {
+            "scheduledTime": "08:00",
+            "date": "2026-06-15",
+            "status": "missed"
+          },
+          {
+            "scheduledTime": "20:00",
+            "date": "2026-06-15",
+            "status": "missed"
+          }
+        ]
+      }
+    },
+    {
+      "id": "rules-doses-015",
+      "rule": "rules.md#scheduled-doses-and-their-status",
+      "title": "Missed: a dose still inside its 90 minutes is not due",
+      "why": "Now 21:29. Cut-off is 19:59. The 20:00 slot is later than that.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "planMissed",
+        "timeZone": "Europe/Oslo",
+        "medications": [
+          {
+            "id": "m1",
+            "name": "Med",
+            "active": true,
+            "isRescue": false,
+            "startedAt": null,
+            "frequency": "BD",
+            "dose": 100,
+            "unit": "mg",
+            "slotDoses": {},
+            "slotUnits": {},
+            "scheduledTimes": [
+              "08:00",
+              "20:00"
+            ],
+            "scheduledDays": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ]
+          }
+        ],
+        "changes": [],
+        "logs": [],
+        "now": "2026-06-15T21:29",
+        "assume": false,
+        "assumeSince": null
+      },
+      "expected": {
+        "drafts": [
+          {
+            "scheduledTime": "08:00",
+            "date": "2026-06-15",
+            "status": "missed"
+          }
+        ]
+      }
+    },
+    {
+      "id": "rules-doses-016",
+      "rule": "rules.md#scheduled-doses-and-their-status",
+      "title": "Missed: exactly 90 minutes after the slot is due",
+      "why": "Now 21:30. Cut-off is 20:00. The 20:00 slot is not later than the cut-off, so it is due.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "planMissed",
+        "timeZone": "Europe/Oslo",
+        "medications": [
+          {
+            "id": "m1",
+            "name": "Med",
+            "active": true,
+            "isRescue": false,
+            "startedAt": null,
+            "frequency": "BD",
+            "dose": 100,
+            "unit": "mg",
+            "slotDoses": {},
+            "slotUnits": {},
+            "scheduledTimes": [
+              "08:00",
+              "20:00"
+            ],
+            "scheduledDays": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ]
+          }
+        ],
+        "changes": [],
+        "logs": [],
+        "now": "2026-06-15T21:30",
+        "assume": false,
+        "assumeSince": null
+      },
+      "expected": {
+        "drafts": [
+          {
+            "scheduledTime": "08:00",
+            "date": "2026-06-15",
+            "status": "missed"
+          },
+          {
+            "scheduledTime": "20:00",
+            "date": "2026-06-15",
+            "status": "missed"
+          }
+        ]
+      }
+    },
+    {
+      "id": "rules-doses-017",
+      "rule": "rules.md#scheduled-doses-and-their-status",
+      "title": "A dose that was logged is not filled in",
+      "why": "The morning dose was taken 08:10. Only the evening one is missed.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "planMissed",
+        "timeZone": "Europe/Oslo",
+        "medications": [
+          {
+            "id": "m1",
+            "name": "Med",
+            "active": true,
+            "isRescue": false,
+            "startedAt": null,
+            "frequency": "BD",
+            "dose": 100,
+            "unit": "mg",
+            "slotDoses": {},
+            "slotUnits": {},
+            "scheduledTimes": [
+              "08:00",
+              "20:00"
+            ],
+            "scheduledDays": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ]
+          }
+        ],
+        "changes": [],
+        "logs": [
+          {
+            "medicationId": "m1",
+            "scheduledTime": "08:00",
+            "takenAt": "2026-06-15T08:10"
+          }
+        ],
+        "now": "2026-06-15T21:40",
+        "assume": false,
+        "assumeSince": null
+      },
+      "expected": {
+        "drafts": [
+          {
+            "scheduledTime": "20:00",
+            "date": "2026-06-15",
+            "status": "missed"
+          }
+        ]
+      }
+    },
+    {
+      "id": "rules-doses-018",
+      "rule": "rules.md#scheduled-doses-and-their-status",
+      "title": "Assume taken: the status is assumed",
+      "why": "Same as the first case, with the setting on and turned on today.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "planMissed",
+        "timeZone": "Europe/Oslo",
+        "medications": [
+          {
+            "id": "m1",
+            "name": "Med",
+            "active": true,
+            "isRescue": false,
+            "startedAt": null,
+            "frequency": "BD",
+            "dose": 100,
+            "unit": "mg",
+            "slotDoses": {},
+            "slotUnits": {},
+            "scheduledTimes": [
+              "08:00",
+              "20:00"
+            ],
+            "scheduledDays": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ]
+          }
+        ],
+        "changes": [],
+        "logs": [],
+        "now": "2026-06-15T21:40",
+        "assume": true,
+        "assumeSince": "2026-06-15"
+      },
+      "expected": {
+        "drafts": [
+          {
+            "scheduledTime": "08:00",
+            "date": "2026-06-15",
+            "status": "assumed"
+          },
+          {
+            "scheduledTime": "20:00",
+            "date": "2026-06-15",
+            "status": "assumed"
+          }
+        ]
+      }
+    },
+    {
+      "id": "rules-doses-019",
+      "rule": "rules.md#scheduled-doses-and-their-status",
+      "title": "Assume taken fills in days the app was not opened",
+      "why": "Turned on 13 June, now 10:00 on 15 June, once a day at 08:00: three days.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "planMissed",
+        "timeZone": "Europe/Oslo",
+        "medications": [
+          {
+            "id": "m1",
+            "name": "Med",
+            "active": true,
+            "isRescue": false,
+            "startedAt": null,
+            "frequency": "OD",
+            "dose": 100,
+            "unit": "mg",
+            "slotDoses": {},
+            "slotUnits": {},
+            "scheduledTimes": [
+              "08:00"
+            ],
+            "scheduledDays": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ]
+          }
+        ],
+        "changes": [],
+        "logs": [],
+        "now": "2026-06-15T10:00",
+        "assume": true,
+        "assumeSince": "2026-06-13"
+      },
+      "expected": {
+        "drafts": [
+          {
+            "scheduledTime": "08:00",
+            "date": "2026-06-13",
+            "status": "assumed"
+          },
+          {
+            "scheduledTime": "08:00",
+            "date": "2026-06-14",
+            "status": "assumed"
+          },
+          {
+            "scheduledTime": "08:00",
+            "date": "2026-06-15",
+            "status": "assumed"
+          }
+        ]
+      }
+    },
+    {
+      "id": "rules-doses-020",
+      "rule": "rules.md#scheduled-doses-and-their-status",
+      "title": "Without assume taken only today is filled in",
+      "why": "Days the app was not opened are not touched.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "planMissed",
+        "timeZone": "Europe/Oslo",
+        "medications": [
+          {
+            "id": "m1",
+            "name": "Med",
+            "active": true,
+            "isRescue": false,
+            "startedAt": null,
+            "frequency": "OD",
+            "dose": 100,
+            "unit": "mg",
+            "slotDoses": {},
+            "slotUnits": {},
+            "scheduledTimes": [
+              "08:00"
+            ],
+            "scheduledDays": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ]
+          }
+        ],
+        "changes": [],
+        "logs": [],
+        "now": "2026-06-15T10:00",
+        "assume": false,
+        "assumeSince": null
+      },
+      "expected": {
+        "drafts": [
+          {
+            "scheduledTime": "08:00",
+            "date": "2026-06-15",
+            "status": "missed"
+          }
+        ]
+      }
+    },
+    {
+      "id": "rules-doses-021",
+      "rule": "rules.md#scheduled-doses-and-their-status",
+      "title": "Back-filling stops after 31 days",
+      "why": "Turned on 1 January, now 10:00 on 15 June. Only 31 days back are filled in: 15 May to 15 June, 32 days with today.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "planMissed",
+        "timeZone": "Europe/Oslo",
+        "medications": [
+          {
+            "id": "m1",
+            "name": "Med",
+            "active": true,
+            "isRescue": false,
+            "startedAt": null,
+            "frequency": "OD",
+            "dose": 100,
+            "unit": "mg",
+            "slotDoses": {},
+            "slotUnits": {},
+            "scheduledTimes": [
+              "08:00"
+            ],
+            "scheduledDays": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ]
+          }
+        ],
+        "changes": [],
+        "logs": [],
+        "now": "2026-06-15T10:00",
+        "assume": true,
+        "assumeSince": "2026-01-01"
+      },
+      "expected": {
+        "drafts": [
+          {
+            "scheduledTime": "08:00",
+            "date": "2026-05-15",
+            "status": "assumed"
+          },
+          {
+            "scheduledTime": "08:00",
+            "date": "2026-05-16",
+            "status": "assumed"
+          },
+          {
+            "scheduledTime": "08:00",
+            "date": "2026-05-17",
+            "status": "assumed"
+          },
+          {
+            "scheduledTime": "08:00",
+            "date": "2026-05-18",
+            "status": "assumed"
+          },
+          {
+            "scheduledTime": "08:00",
+            "date": "2026-05-19",
+            "status": "assumed"
+          },
+          {
+            "scheduledTime": "08:00",
+            "date": "2026-05-20",
+            "status": "assumed"
+          },
+          {
+            "scheduledTime": "08:00",
+            "date": "2026-05-21",
+            "status": "assumed"
+          },
+          {
+            "scheduledTime": "08:00",
+            "date": "2026-05-22",
+            "status": "assumed"
+          },
+          {
+            "scheduledTime": "08:00",
+            "date": "2026-05-23",
+            "status": "assumed"
+          },
+          {
+            "scheduledTime": "08:00",
+            "date": "2026-05-24",
+            "status": "assumed"
+          },
+          {
+            "scheduledTime": "08:00",
+            "date": "2026-05-25",
+            "status": "assumed"
+          },
+          {
+            "scheduledTime": "08:00",
+            "date": "2026-05-26",
+            "status": "assumed"
+          },
+          {
+            "scheduledTime": "08:00",
+            "date": "2026-05-27",
+            "status": "assumed"
+          },
+          {
+            "scheduledTime": "08:00",
+            "date": "2026-05-28",
+            "status": "assumed"
+          },
+          {
+            "scheduledTime": "08:00",
+            "date": "2026-05-29",
+            "status": "assumed"
+          },
+          {
+            "scheduledTime": "08:00",
+            "date": "2026-05-30",
+            "status": "assumed"
+          },
+          {
+            "scheduledTime": "08:00",
+            "date": "2026-05-31",
+            "status": "assumed"
+          },
+          {
+            "scheduledTime": "08:00",
+            "date": "2026-06-01",
+            "status": "assumed"
+          },
+          {
+            "scheduledTime": "08:00",
+            "date": "2026-06-02",
+            "status": "assumed"
+          },
+          {
+            "scheduledTime": "08:00",
+            "date": "2026-06-03",
+            "status": "assumed"
+          },
+          {
+            "scheduledTime": "08:00",
+            "date": "2026-06-04",
+            "status": "assumed"
+          },
+          {
+            "scheduledTime": "08:00",
+            "date": "2026-06-05",
+            "status": "assumed"
+          },
+          {
+            "scheduledTime": "08:00",
+            "date": "2026-06-06",
+            "status": "assumed"
+          },
+          {
+            "scheduledTime": "08:00",
+            "date": "2026-06-07",
+            "status": "assumed"
+          },
+          {
+            "scheduledTime": "08:00",
+            "date": "2026-06-08",
+            "status": "assumed"
+          },
+          {
+            "scheduledTime": "08:00",
+            "date": "2026-06-09",
+            "status": "assumed"
+          },
+          {
+            "scheduledTime": "08:00",
+            "date": "2026-06-10",
+            "status": "assumed"
+          },
+          {
+            "scheduledTime": "08:00",
+            "date": "2026-06-11",
+            "status": "assumed"
+          },
+          {
+            "scheduledTime": "08:00",
+            "date": "2026-06-12",
+            "status": "assumed"
+          },
+          {
+            "scheduledTime": "08:00",
+            "date": "2026-06-13",
+            "status": "assumed"
+          },
+          {
+            "scheduledTime": "08:00",
+            "date": "2026-06-14",
+            "status": "assumed"
+          },
+          {
+            "scheduledTime": "08:00",
+            "date": "2026-06-15",
+            "status": "assumed"
+          }
+        ]
+      }
+    }
+  ]
+}

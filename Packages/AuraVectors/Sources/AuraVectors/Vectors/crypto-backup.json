@@ -1,0 +1,184 @@
+{
+  "area": "crypto-backup",
+  "specVersion": 1,
+  "dataVersion": 2,
+  "cases": [
+    {
+      "id": "crypto-backup-001",
+      "rule": "crypto.md#backup-file",
+      "title": "Encrypted backup file, 600,000 rounds",
+      "why": "The key is PBKDF2-HMAC-SHA-256 of the passphrase (NFKC-normalised, UTF-8), the salt and 600,000 rounds, 32 bytes. The payload text is sealed with AES-256-GCM, the additional data being the ASCII text auratrack.backup; the stored ciphertext is the encrypted bytes followed by the 16-byte tag, in base64url without padding. Expected values come from Python (hashlib PBKDF2 and an independent AES-GCM that reproduces NIST test case 16).",
+      "source": "crosscheck",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "tool": "Python 3 hashlib.pbkdf2_hmac and an independent pure-Python AES-GCM checked against NIST GCM test case 16",
+      "input": {
+        "op": "backupSeal",
+        "passphrase": "correct horse battery staple",
+        "saltHex": "000102030405060708090a0b0c0d0e0f",
+        "ivHex": "a0a1a2a3a4a5a6a7a8a9aaab",
+        "iterations": 600000,
+        "payloadText": "{\"schema\":\"auratrack.backup\",\"version\":1,\"exportedAt\":1781517600000,\"note\":\"fake data only\"}"
+      },
+      "expected": {
+        "derivedKeyHex": "ef177144eec9420cbc1093d2a8b344a92bc506d0d4ec9c028dd19f8324d8c1e6",
+        "file": {
+          "schema": "auratrack.encrypted-backup",
+          "version": 1,
+          "kdf": {
+            "name": "PBKDF2",
+            "hash": "SHA-256",
+            "iterations": 600000,
+            "salt": "AAECAwQFBgcICQoLDA0ODw"
+          },
+          "cipher": {
+            "name": "AES-GCM",
+            "iv": "oKGio6Slpqeoqaqr"
+          },
+          "ciphertext": "0EzA4xNQqIkVEDDTcedsx4o_jF7XfujWMKdVyxIUV5ogsvlB3WMezmLZadmiGVdcg_PVfY_mxeYdtnyaEec0KuaqY5lIcH3zXlPeajXqcrjaqr0h0aKo5IfEkp6WR_JpYvAdtlK8LH4bjkTG"
+        }
+      }
+    },
+    {
+      "id": "crypto-backup-002",
+      "rule": "crypto.md#backup-file",
+      "title": "Opening the backup with the right passphrase",
+      "why": "Opening the file above gives the payload text back exactly.",
+      "source": "crosscheck",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "tool": "Python 3, as the previous case",
+      "input": {
+        "op": "backupOpen",
+        "passphrase": "correct horse battery staple",
+        "file": {
+          "schema": "auratrack.encrypted-backup",
+          "version": 1,
+          "kdf": {
+            "name": "PBKDF2",
+            "hash": "SHA-256",
+            "iterations": 600000,
+            "salt": "AAECAwQFBgcICQoLDA0ODw"
+          },
+          "cipher": {
+            "name": "AES-GCM",
+            "iv": "oKGio6Slpqeoqaqr"
+          },
+          "ciphertext": "0EzA4xNQqIkVEDDTcedsx4o_jF7XfujWMKdVyxIUV5ogsvlB3WMezmLZadmiGVdcg_PVfY_mxeYdtnyaEec0KuaqY5lIcH3zXlPeajXqcrjaqr0h0aKo5IfEkp6WR_JpYvAdtlK8LH4bjkTG"
+        }
+      },
+      "expected": {
+        "opens": true,
+        "payloadText": "{\"schema\":\"auratrack.backup\",\"version\":1,\"exportedAt\":1781517600000,\"note\":\"fake data only\"}"
+      }
+    },
+    {
+      "id": "crypto-backup-003",
+      "rule": "crypto.md#backup-file",
+      "title": "Opening the backup with a wrong passphrase fails",
+      "why": "One letter different. The tag does not match, so it fails with the wrong-passphrase error and nothing is returned.",
+      "source": "crosscheck",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "tool": "Python 3, as the previous case",
+      "input": {
+        "op": "backupOpen",
+        "passphrase": "correct horse battery stapl3",
+        "file": {
+          "schema": "auratrack.encrypted-backup",
+          "version": 1,
+          "kdf": {
+            "name": "PBKDF2",
+            "hash": "SHA-256",
+            "iterations": 600000,
+            "salt": "AAECAwQFBgcICQoLDA0ODw"
+          },
+          "cipher": {
+            "name": "AES-GCM",
+            "iv": "oKGio6Slpqeoqaqr"
+          },
+          "ciphertext": "0EzA4xNQqIkVEDDTcedsx4o_jF7XfujWMKdVyxIUV5ogsvlB3WMezmLZadmiGVdcg_PVfY_mxeYdtnyaEec0KuaqY5lIcH3zXlPeajXqcrjaqr0h0aKo5IfEkp6WR_JpYvAdtlK8LH4bjkTG"
+        }
+      },
+      "expected": {
+        "opens": false,
+        "error": "wrongPassphraseOrDamaged"
+      }
+    },
+    {
+      "id": "crypto-backup-004",
+      "rule": "crypto.md#backup-file",
+      "title": "A passphrase is normalised before use (NFKC)",
+      "why": "'Café au lait 123' typed as one composed character and as e plus a combining accent give the same key and the same file; the two ciphertexts are identical.",
+      "source": "crosscheck",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "tool": "Python 3 unicodedata.normalize and hashlib, as the previous case",
+      "input": {
+        "op": "backupSealTwice",
+        "passphraseA": "Café au lait 123",
+        "passphraseB": "Café au lait 123",
+        "saltHex": "000102030405060708090a0b0c0d0e0f",
+        "ivHex": "a0a1a2a3a4a5a6a7a8a9aaab",
+        "iterations": 600000,
+        "payloadText": "{\"schema\":\"auratrack.backup\",\"version\":1,\"exportedAt\":1781517600000,\"note\":\"fake data only\"}"
+      },
+      "expected": {
+        "ciphertextBase64Url": "xmEDVcXrwPW5dHNEFB1caYJEFshkGH8LhbYqFpKD2TmP1acgZdwDHBY5Ik2qhqGoWUtKAEKk3Sb_RMl6KxZDpKLfCCVCbCcXUCq-C58LV-vLlP6Bma-NS-4Erb2D1n0gA8CrsQbYWHgQHlnu",
+        "same": true
+      }
+    },
+    {
+      "id": "crypto-backup-005",
+      "rule": "crypto.md#backup-file",
+      "title": "A passphrase shorter than 8 characters is refused",
+      "why": "The passphrase must have at least 8 characters after normalisation. Nothing is sealed.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "backupSeal",
+        "passphrase": "short",
+        "saltHex": "000102030405060708090a0b0c0d0e0f",
+        "ivHex": "a0a1a2a3a4a5a6a7a8a9aaab",
+        "iterations": 600000,
+        "payloadText": "{\"schema\":\"auratrack.backup\",\"version\":1,\"exportedAt\":1781517600000,\"note\":\"fake data only\"}"
+      },
+      "expected": {
+        "error": "passphraseTooShort"
+      }
+    },
+    {
+      "id": "crypto-backup-006",
+      "rule": "crypto.md#backup-file",
+      "title": "A file asking for more than 2,000,000 rounds is refused before any work",
+      "why": "A hostile or damaged file could freeze the app. The limit is 2,000,000 rounds; a larger number is refused as damaged without deriving a key.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "backupOpen",
+        "passphrase": "correct horse battery staple",
+        "file": {
+          "schema": "auratrack.encrypted-backup",
+          "version": 1,
+          "kdf": {
+            "name": "PBKDF2",
+            "hash": "SHA-256",
+            "iterations": 2000001,
+            "salt": "AAECAwQFBgcICQoLDA0ODw"
+          },
+          "cipher": {
+            "name": "AES-GCM",
+            "iv": "oKGio6Slpqeoqaqr"
+          },
+          "ciphertext": "0EzA4xNQqIkVEDDTcedsx4o_jF7XfujWMKdVyxIUV5ogsvlB3WMezmLZadmiGVdcg_PVfY_mxeYdtnyaEec0KuaqY5lIcH3zXlPeajXqcrjaqr0h0aKo5IfEkp6WR_JpYvAdtlK8LH4bjkTG"
+        }
+      },
+      "expected": {
+        "opens": false,
+        "error": "wrongPassphraseOrDamaged"
+      }
+    }
+  ]
+}

@@ -1,0 +1,59 @@
+# Data model: records, ids, stamps, versions
+
+**Draft, 2026-12-26.** N2 slice 3. The field list is taken from the PWA's model schemas (read, not a dependency, D-25);
+the Swift types in N3 follow this file. Settled rules: `CLAUDE.md` (D-18, D-24).
+
+## Principles
+1. **Medical data integrity first.** A record is never lost or silently changed. Corrections are new edits that keep history.
+2. **One shape.** Every record has one shape. No field may be missing because an older record lacked it.
+3. **Codes, not text.** See `codes.md`.
+4. **Times are instants** (epoch milliseconds) **and the zone is kept** with the record where it matters
+   (`timeZone`, an IANA name). Calendar days are local days (`rules.md#local-calendar-dates`).
+5. **Ids are random UUIDs**, lower case. Records made by a CSV import get derived ids (`csv.md#ids-and-duplicates`).
+
+## Every record
+`id`, `householdId`, `patientId`, `deviceId`, `createdAt` (instant), `dataVersion`.
+
+- **`dataVersion` is 2.** A record **without** `dataVersion` is from before 7.0.8. **The native app does not take such
+  data in:** a file or backup holding it is **refused with a clear message before anything is written** (D-24).
+  **The native app never deletes records on load.**
+- **Forward compatibility.** A record of an **unknown type**, or one with a **value this version does not know**, is **kept,
+  synced, backed up and counted on Home. Never dropped.** Fields this version does not know are kept as they are.
+- **No silent hiding:** anything not shown is announced.
+
+## Record types
+| Type | Holds |
+|---|---|
+| `seizure` | `timeZone`; `phases` (start, auraEnd, seizureEnd, recoveryEnd, each with an instant and a `source`: `timed`, `edited` or `entered-later`); `status` (`in_progress`, `recorded`, `complete`); `ilae2025` (answers, `rules.md`); `profile` (snapshot: id and name then); `symptoms` (code, body area, phase, order, moment); `afterFindings`; `prodromeSecondsBefore` (0 to one week); `quickNotes`; `triggerCodes`; `notes`; `video`; `recordedWhileLocked`; `cancelled`; `recoveryOngoing`; `isManualEntry`; `isEmergencyStop` (ended by the 12-minute rule); `recordedBy` (`self` or `carer`); `eegSessionId` |
+| `interictalEvent` | A symptom between seizures: `occurredAt`, `timeZone`, `symptomCode`, `area`, `notes`, `recordedBy` |
+| `symptomSet` | A named set of symptoms for quick choosing |
+| `seizureProfile` | `name`, ILAE answers it pre-fills, `signs`, `position` (at most 12; 3 shown in a row) |
+| `medication` | The regimen (`rules.md`) plus `isRescue`, `showInEmergency`, `reminderEnabled`, `active`, `startedAt`, `stoppedAt` |
+| `medicationChange` | Append-only: `medicationId`, `type` (`started`, `changed`, `stopped`, `correction`), `effectiveAt`, `recordedAt`, `from`, `to`, `changedFields`, `note`, `isBaseline` |
+| `doseLog` | `medicationId`, `scheduledTime`, `takenAt`, `status` (`taken`, `assumed`, `late`, `missed`), `note`, `doseSnapshot`, `unitSnapshot` |
+| `patient` | `name`, `dateOfBirth`, `emergencyContact`, `emergencyPhone`, `color` |
+| `wellbeingEntry` | `recordedAt`, `dayKey` (local day), `moodCode`, `intensity`, `factors`, `notes` |
+| `eegSession` / `eegActivity` | The EEG diary: times, `durationPreset`, `status`; activities with `kind`, `activityCode`, `linkedSeizureId` |
+| `setting` | `scope` (`device`, `patient`, `household`), `key`, `value` |
+| `customCode` | `kind`, `code`, `label`, `parentCode` (`codes.md`) |
+| `changeLog` | Append-only audit trail: `stamp`, `at`, `recordType`, `recordId`, `kind` (`create`, `update`, `delete`, `import`), `fields` |
+| tombstone | `recordType`, `recordId`, `deletedAt` (stamp), `deviceId`: a deletion is final (`merge.md`) |
+
+Rules:
+1. A seizure's `phases.start` always exists. The three other marks may be absent. Lengths are in `rules.md`.
+2. A seizure with `isEmergencyStop` has no `seizureEnd` (the end is unknown, `recording.md`).
+3. `medicationChange` is never edited; a mistake is fixed with a `correction`.
+4. A `doseLog` made by the app for a dose never logged is `missed` or `assumed` and carries the dose and unit as they were then.
+
+## Canonical JSON
+For comparing and counting, values are written with **keys sorted** and no extra spaces (`merge.md`, `stableStringify`).
+Stored and exported files may be pretty-printed; only comparison uses the sorted form.
+
+## Crash recovery and Log past seizure
+*Proposed here; the exact steps are part of N5 and get their vectors then.*
+1. **Every event is saved as it happens** so the recording can be rebuilt after a crash. On launch, any seizure
+   with status `in_progress` is rebuilt into a session by replaying its saved events with `reduce`, then `settle`
+   (`recording.md`) ends it at once if the 12 minutes have already passed. Nothing is invented.
+2. **Log past seizure** makes a record with `isManualEntry` true. Each time the person types gets source
+   `entered-later`; status is `recorded` until the person has looked at the details, then `complete`.
+   Times may be in the past and never in the future.

@@ -1,0 +1,83 @@
+{
+  "area": "crypto-dropbox",
+  "specVersion": 1,
+  "dataVersion": 2,
+  "cases": [
+    {
+      "id": "crypto-dropbox-001",
+      "rule": "crypto.md#dropbox",
+      "title": "A posted event sealed to the drop box key",
+      "why": "The sender makes a one-time P-256 key. The shared secret is ECDH(sender private key, recipient public key) (x coordinate, checked with OpenSSL). The AES key is HKDF-SHA-256 of that secret with the sender's one-time public key (uncompressed, 65 bytes) as salt and the text 'auratrack dropbox v1' as info, 32 bytes. The event is sealed with AES-256-GCM, additional data 'dropbox:' plus the entry id. Stored: entry id, one-time public key, nonce, ciphertext followed by tag (base64url, no padding).",
+      "source": "crosscheck",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "tool": "OpenSSL (LibreSSL 3.3.6) pkeyutl -derive for the shared secret; Python 3 hmac/hashlib for HKDF; independent pure-Python AES-GCM",
+      "input": {
+        "op": "dropboxSeal",
+        "recipientPublicKeyHex": "0467b6707cb4e0ac5281bd5da401db99fec40d83c14c54567018f65190b84488e2838afb0c33fe09afaa834749cc6319ddddb9fc29c75d6eb7883e5ca555db9d02",
+        "senderPrivateKeyHex": "45f8bf0d3d182b1465f37c92fcf234042f4280eaad864bd7c74173e8830a86a9",
+        "eid": "3f2b8c1e-6d1a-4e55-9b0e-2a7c5d9e1f10",
+        "ivHex": "101112131415161718191a1b",
+        "postedText": "{\"recording\":\"7d2f0b9a-1c3e-4a6b-8f5d-0e9c4b2a1d33\",\"event\":{\"kind\":\"start\",\"id\":\"e1\",\"at\":1781517600000}}"
+      },
+      "expected": {
+        "sharedSecretHex": "0590fa6bbcad10bffde62fa475c206fdd732c70c692b3c25b1486cbe4fe6e541",
+        "aesKeyHex": "e32e530e8548ea110a9ad90cd783b2c838fba8ae91da5661d4db949e94feb9f9",
+        "row": {
+          "eid": "3f2b8c1e-6d1a-4e55-9b0e-2a7c5d9e1f10",
+          "epk": "BOJ9bsRkSDtTSB0SPjeaycD23N1OiVaFWGHrt5ON0lcYMlJXTDca6Z2ae8e7x0gohrdmDNmhmww5jK4hslne26I",
+          "iv": "EBESExQVFhcYGRob",
+          "ct": "VEKvWY7o02sdvg62WkIAQK0WzHrOZ3Kh0QnuultaRmRI0mjfP_oeF-lAtdn-etp-YkTKcFtPy8C6oRgUhBI6ywzs3UL6TyB8p-vefWI7iSaiOJRjqtiDyRlH7iJQe84oXXJJnxphpr-p-8oFAxQ1OOBiaf0zG-pwt3M"
+        }
+      }
+    },
+    {
+      "id": "crypto-dropbox-002",
+      "rule": "crypto.md#dropbox",
+      "title": "The key holder opens the entry",
+      "why": "With the recipient private key and the entry above, the posted text comes back exactly.",
+      "source": "crosscheck",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "tool": "As the previous case",
+      "input": {
+        "op": "dropboxOpen",
+        "recipientPrivateKeyHex": "905adc7d7de4c06ee5e8b494da81ce5ed48d725d1b6af8cf154b31f714d693b0",
+        "row": {
+          "eid": "3f2b8c1e-6d1a-4e55-9b0e-2a7c5d9e1f10",
+          "epk": "BOJ9bsRkSDtTSB0SPjeaycD23N1OiVaFWGHrt5ON0lcYMlJXTDca6Z2ae8e7x0gohrdmDNmhmww5jK4hslne26I",
+          "iv": "EBESExQVFhcYGRob",
+          "ct": "VEKvWY7o02sdvg62WkIAQK0WzHrOZ3Kh0QnuultaRmRI0mjfP_oeF-lAtdn-etp-YkTKcFtPy8C6oRgUhBI6ywzs3UL6TyB8p-vefWI7iSaiOJRjqtiDyRlH7iJQe84oXXJJnxphpr-p-8oFAxQ1OOBiaf0zG-pwt3M"
+        }
+      },
+      "expected": {
+        "opens": true,
+        "postedText": "{\"recording\":\"7d2f0b9a-1c3e-4a6b-8f5d-0e9c4b2a1d33\",\"event\":{\"kind\":\"start\",\"id\":\"e1\",\"at\":1781517600000}}"
+      }
+    },
+    {
+      "id": "crypto-dropbox-003",
+      "rule": "crypto.md#dropbox",
+      "title": "An entry opened under another entry id fails",
+      "why": "The additional data ties the ciphertext to its entry id. The same ciphertext presented with a different id does not open, so a stored entry cannot be moved or replayed under another id.",
+      "source": "crosscheck",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "tool": "As the previous case",
+      "input": {
+        "op": "dropboxOpen",
+        "recipientPrivateKeyHex": "905adc7d7de4c06ee5e8b494da81ce5ed48d725d1b6af8cf154b31f714d693b0",
+        "row": {
+          "eid": "00000000-0000-4000-8000-000000000000",
+          "epk": "BOJ9bsRkSDtTSB0SPjeaycD23N1OiVaFWGHrt5ON0lcYMlJXTDca6Z2ae8e7x0gohrdmDNmhmww5jK4hslne26I",
+          "iv": "EBESExQVFhcYGRob",
+          "ct": "VEKvWY7o02sdvg62WkIAQK0WzHrOZ3Kh0QnuultaRmRI0mjfP_oeF-lAtdn-etp-YkTKcFtPy8C6oRgUhBI6ywzs3UL6TyB8p-vefWI7iSaiOJRjqtiDyRlH7iJQe84oXXJJnxphpr-p-8oFAxQ1OOBiaf0zG-pwt3M"
+        }
+      },
+      "expected": {
+        "opens": false,
+        "error": "unreadableEntry"
+      }
+    }
+  ]
+}

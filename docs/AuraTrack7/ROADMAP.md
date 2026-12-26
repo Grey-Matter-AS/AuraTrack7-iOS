@@ -14,6 +14,7 @@ This is the **permanent roadmap**: the base document every coding session (on WS
 - **The specification and test vectors (N2) stay.** They check the Swift code against the PWA today, and are what lets Android catch up later without guessing.
 - **The acceptance list for iOS** is `ios-requirements.md` (its decisions are answered, D-22 and D-23; the full list is still for your review).
 - **One machine is enough:** the Mac does the Swift work and, with Node 24 and pnpm, the shared TypeScript work too.
+- **The PWA is deprecated and Android is skipped for now (D-24, 2026-12-26).** The first release is for households of iPhone, iPad and Apple Watch. A parent on Android has no route to household alerts until Phase A; people without the app get the SMS that the iPhone prepares (A5, route 4). The app, Set-up and the store listing say so plainly. The PWA's TypeScript packages stay the reference for rules and vectors (N2). Lines below about mixed households and the PWA (A5, D-11, N15, N16, N27) are on hold: see D-24 for what follows.
 
 ---
 
@@ -46,7 +47,7 @@ AuraTrack7/                    (repository root)
 ├── AuraTrack7-Apple/          iPhone, iPad, Apple Watch, widgets, extensions: one Xcode project + local Swift packages
 ├── AuraTrack7-Android/        phone, tablet, Wear OS: one Gradle project (:app, :wear, :core:*, :feature:*), flavours play / fdroid
 ├── AuraTrack7-Server/         the generic household hub (today apps/server) + tray (today apps/tray)
-├── AuraTrack7-Relay/          the push relay (TypeScript, Node built-ins only), Cloud Run
+├── AuraTrack7-Relay/          the push relay (TypeScript, Node built-ins only), Cloud Run. **Its own public repository (D-24), not a folder here**
 ├── AuraTrack7-Shared/
 │   ├── spec/                  protocol and data specification (Markdown) + vectors/*.json
 │   ├── packages/              the TS reference (model, store, sync, i18n, reports, ui) + vectors (generator)
@@ -68,16 +69,17 @@ Root scripts (`pnpm dev`, `build`, `test`, `lint`, `typecheck`) keep working ove
 - Every release has an SBOM and a threat-model check; F-Droid builds are reproducible.
 
 ## A4. Data and migration
-- **Main way in:** the encrypted **v7 backup file** from the PWA (lossless), followed by a comparison report.
-- **Also:** CSV import in the v7 format (for spreadsheets; lossy by nature).
+- **~~Main way in: the encrypted v7 backup file from the PWA~~ no longer holds (D-25, 2026-12-26):** the app does not read PWA backups or import the PWA's CSV; it has its own backup format and its own CSV format. Where N5 and N15 below mention a PWA backup, D-25 replaces it.
+- **Also:** CSV import and export in our own format (for spreadsheets and clinicians; lossy by nature).
 - No 6.1 importer anywhere (removed from the PWA too, D-18): 6.1 data is not carried over.
 - **Only the current format is read** (the 7.0.8 backup and CSV): no legacy paths, aliases or guesses (D-18).
 - No Argon2id natively (keys sit in hardware). v7 backups stay PBKDF2-SHA256 (600,000 rounds) + AES-GCM, so any backup opens on any platform.
 
 ## A5. Household, hub, alerts
 - One household with iPhone, Android and PWA devices as members, using **one protocol**.
-- Native ↔ native on the same Wi-Fi: Bonjour/mDNS (Network.framework / NsdManager) + TLS with the household keys.
+- Native ↔ native on the same Wi-Fi: Bonjour/mDNS (Network.framework / NsdManager) + TLS with the household keys. **Bonjour service names are random or generic, never a patient or family name (D-24).**
 - **Native ↔ PWA:** through the hub, or the update file/QR. (The PWA's direct link is WebRTC, which isn't native on either platform; the PWA is being phased down.) Recorded as decision D-11.
+- **The hub sees sealed data only (D-24):** it stores and forwards what it cannot read, like the relay; the hub protocol (N2) is written that way.
 - **The hub:** the existing Node hub is the single, generic hub for every computer (Mac, Windows, Linux single executable; Docker for Pi/NAS). A written hub protocol that all apps speak.
 - **Alert routes, layered:**
   1. the recording phone or watch: its own alarms (local notifications, scheduled at Start)
@@ -108,7 +110,7 @@ Root scripts (`pnpm dev`, `build`, `test`, `lint`, `typecheck`) keep working ove
 
 ## A9. Compatibility and platform-only features (binding; D-18, D-19, D-20)
 - **No compatibility with versions before 7.0.8**, in the PWA or natively (D-18). Superseded items are removed, not kept: ILAE 2025 is the only classification (no ILAE 2017, no plain-language type); no 6.1 importer; every record has one shape (no fields that may be missing because old records lacked them); medicine forms are codes.
-- **Forward compatibility always:** every record carries `dataVersion` (2 since 7.0.8). A record of an unknown type or with a value this version does not know is kept, synced, backed up and counted on Home ("Records this device cannot show yet"), never dropped or edited away. A record **without** a data version is from before 7.0.8 and is deleted at load, with a notice on Home (D-18). From 7.0.8 on, a model change converts the records it changes. Same rules in Swift, Kotlin and TypeScript, with vectors.
+- **Forward compatibility always:** every record carries `dataVersion` (2 since 7.0.8). A record of an unknown type or with a value this version does not know is kept, synced, backed up and counted on Home ("Records this device cannot show yet"), never dropped or edited away. A record **without** a data version is from before 7.0.8 and is deleted at load, with a notice on Home (D-18, the PWA). **The native app does not take in data older than 7.0.8: a file or backup holding such records is refused with a clear message before anything is written, and the native app never deletes records on load (D-24).** From 7.0.8 on, a model change converts the records it changes. Same rules in Swift, Kotlin and TypeScript, with vectors.
 - **The cluster rule counts inside one window** (default 3 seizures within 8 minutes of each other, first to last) (D-19).
 - **Every platform-only extra states what it needs and what happens without it** (`extras.md`); safety never depends on an extra; missing permissions the alert relies on are shown in Set-up and in the recording settings (D-20).
 - **Data from a platform-only feature gets a shared code in the spec before it is built**, so the other platform, the PWA and older versions can show or count it (e.g. start source `detected`).
@@ -415,7 +417,7 @@ Each extra states what it needs and what happens without it (D-20; `extras.md`).
 - **Both:** X-701 health data views and statistics · X-702 dose reminders with "Taken" from the notification · X-703 real background alerts.
 
 # Decisions recorded (one note each in `decisions/`)
-D-1 native apps named AuraTrack7, PWA paused · D-2 tools and minimum OS · D-3 monorepo in six folders (PWA, Apple, Android, Server, Relay, Shared) and spec-with-vectors · D-4 privacy rules (A3) · D-5 hosted-server rule wording and the sealed relay (Cloud Run, europe-north1) · D-6 generic hub · D-7 GPL-3.0 + app-store exception + name policy (™, §7(e), registration later) · D-8 Class I self-declared, regulatory track · D-9 Play + F-Droid builds · D-10 v7 backup main import, CSV too, no 6.1 natively · D-11 native ↔ PWA through the hub or file · D-12 watches with the phones; detection early, hidden; auto-start from estimated onset · D-13 health data read-only, views + simple statistics · D-14 GitHub Actions only, signing via API key · D-15 parallel platforms per milestone · D-16 type fills in ILAE answers (replaced) · D-17 ILAE 2025 and seizure profiles · D-18 break with the past (nothing before 7.0.8), keep the future (unknown records kept and counted) · D-19 cluster rule inside one window · D-20 platform-only features state their needs and fallbacks · D-21 iOS first, Android deferred (replaces D-15) · D-22 first iOS release: household and Watch in, minimum OS 26, version 7.0.x, fallbacks accepted · D-23 Apple app in its own repository with copied shared files.
+D-1 native apps named AuraTrack7, PWA paused · D-2 tools and minimum OS · D-3 monorepo in six folders (PWA, Apple, Android, Server, Relay, Shared) and spec-with-vectors · D-4 privacy rules (A3) · D-5 hosted-server rule wording and the sealed relay (Cloud Run, europe-north1) · D-6 generic hub · D-7 GPL-3.0 + app-store exception + name policy (™, §7(e), registration later) · D-8 Class I self-declared, regulatory track · D-9 Play + F-Droid builds · D-10 v7 backup main import, CSV too, no 6.1 natively · D-11 native ↔ PWA through the hub or file · D-12 watches with the phones; detection early, hidden; auto-start from estimated onset · D-13 health data read-only, views + simple statistics · D-14 GitHub Actions only, signing via API key · D-15 parallel platforms per milestone · D-16 type fills in ILAE answers (replaced) · D-17 ILAE 2025 and seizure profiles · D-18 break with the past (nothing before 7.0.8), keep the future (unknown records kept and counted) · D-19 cluster rule inside one window · D-20 platform-only features state their needs and fallbacks · D-21 iOS first, Android deferred (replaces D-15) · D-22 first iOS release: household and Watch in, minimum OS 26, version 7.0.x, fallbacks accepted · D-23 Apple app in its own repository with copied shared files · D-25 native-only specification owned here, no Node until the relay, no PWA import (own backup and CSV formats), sync and hub protocol moved to N16 · D-24 answers to the threat-model questions: locked card default, sealed-only hub, no pre-7.0.8 data in the native app, relay in its own repository, debug-only content logging, random Bonjour names, actions pinned by hash, PWA deprecated and Android skipped for now.
 
 # How sessions carry on (multi-session, two machines)
 - Every native session starts by reading `docs/AuraTrack7/STATUS.md`, then the current `N<n>.md`.
@@ -436,4 +438,6 @@ The roadmap changes only with your approval. Each change is logged here with its
 | 2026-11-06 | Review against the PWA, at your request: A4 and new A9 (D-18 no compatibility before 7.0.8 and forward compatibility; D-19 cluster rule; D-20 platform needs and fallbacks); N2, N3, N5, N6, N8, N10, N11 updated to the PWA after M8 (four phases, seizure length, one-timeline editor, profiles up to 12, seconds, per-time units, History chart); missing F-IDs added to the done-when lists (F-103, F-214, F-584, F-803, F-804, F-1001, F-1002, F-1004, F-1007, F-1204); F-110 in N12; bundle id `eu.greymatter.auratrack7`; new extras X-109, X-110, X-408 |
 | 2026-12-15 | N0 slice 6a (throwaway Apple hello app) dropped at your request: `AuraTrack7-Apple` starts as the real project with the N3 structure growing from it |
 | 2026-12-24 | **iOS first (D-21), at your request:** Android, Wear OS, F-Droid and the Google accounts deferred to a new Phase A after N24; milestones close on Apple alone (replaces D-15); new build order (N9 Watch after N16–N17; N2 and N3 side by side); N0, N23, N24 done-when lines are Apple-only; `ios-requirements.md` named as the iOS acceptance list (draft); Xcode 27.x |
+| 2026-12-26 | **D-25, at your answers to the N2 questions:** the specification and vectors are written and owned in this repository (`docs/spec/`, JSON vectors read by the Swift tests), no TypeScript reference and no Node until the relay; no PWA backup or CSV import (own formats; own CSV import and export stay); sync and hub protocol move from N2 to N16; N2's "done when" no longer includes the TypeScript reference; N5 and N15 lines about PWA backups are superseded (A4 marked) |
+| 2026-12-26 | **D-24, at your answers to the threat-model questions:** PWA deprecated, Android skipped for now (the first release is for iPhone, iPad and Watch households; no route for an Android parent); hub sees sealed data only; the native app refuses data older than 7.0.8 and never deletes on load; the relay is its own public repository `AuraTrack7-Relay`; record content may be logged in debug builds only; Bonjour names never contain names; actions pinned by commit hash; locked-card default unchanged |
 | 2026-12-24 | D-22, at your answers: minimum iOS/iPadOS/watchOS 26 (was 18/11); version 7.0.x; household sync and Watch in the first release; alert fallbacks accepted. D-23: Apple app to move to `AuraTrack7-iOS` with copied shared files |

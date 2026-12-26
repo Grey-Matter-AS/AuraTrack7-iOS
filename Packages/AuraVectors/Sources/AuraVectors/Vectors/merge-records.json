@@ -1,0 +1,828 @@
+{
+  "area": "merge-records",
+  "specVersion": 1,
+  "dataVersion": 2,
+  "cases": [
+    {
+      "id": "merge-records-001",
+      "rule": "merge.md#merging-two-copies-of-a-record",
+      "title": "Edits to different fields both survive",
+      "why": "Phone A changed the name at time 30; phone B changed the dose at time 20. After merging each field keeps its own latest edit.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "a": {
+          "id": "r1",
+          "type": "medication",
+          "fields": {
+            "name": {
+              "value": "Y",
+              "stamp": "000000000000030-00000-A"
+            },
+            "dose": {
+              "value": 100,
+              "stamp": "000000000000010-00000-A"
+            }
+          },
+          "deletedAt": null
+        },
+        "b": {
+          "id": "r1",
+          "type": "medication",
+          "fields": {
+            "name": {
+              "value": "X",
+              "stamp": "000000000000010-00000-A"
+            },
+            "dose": {
+              "value": 150,
+              "stamp": "000000000000020-00000-B"
+            }
+          },
+          "deletedAt": null
+        }
+      },
+      "expected": {
+        "record": {
+          "id": "r1",
+          "type": "medication",
+          "fields": {
+            "name": {
+              "value": "Y",
+              "stamp": "000000000000030-00000-A"
+            },
+            "dose": {
+              "value": 150,
+              "stamp": "000000000000020-00000-B"
+            }
+          },
+          "deletedAt": null
+        }
+      }
+    },
+    {
+      "id": "merge-records-002",
+      "rule": "merge.md#merging-two-copies-of-a-record",
+      "title": "The same field: the later stamp wins",
+      "why": "Time 20 is later than time 10, whatever order the copies are given in.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "a": {
+          "id": "r1",
+          "type": "medication",
+          "fields": {
+            "dose": {
+              "value": 100,
+              "stamp": "000000000000010-00000-A"
+            }
+          },
+          "deletedAt": null
+        },
+        "b": {
+          "id": "r1",
+          "type": "medication",
+          "fields": {
+            "dose": {
+              "value": 150,
+              "stamp": "000000000000020-00000-B"
+            }
+          },
+          "deletedAt": null
+        }
+      },
+      "expected": {
+        "record": {
+          "id": "r1",
+          "type": "medication",
+          "fields": {
+            "dose": {
+              "value": 150,
+              "stamp": "000000000000020-00000-B"
+            }
+          },
+          "deletedAt": null
+        }
+      }
+    },
+    {
+      "id": "merge-records-003",
+      "rule": "merge.md#merging-two-copies-of-a-record",
+      "title": "Same time and counter: the device name decides",
+      "why": "Stamps differ only in the device: 'B' is after 'A', so B's value wins on every device.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "a": {
+          "id": "r1",
+          "type": "medication",
+          "fields": {
+            "dose": {
+              "value": 100,
+              "stamp": "000000000000010-00000-A"
+            }
+          },
+          "deletedAt": null
+        },
+        "b": {
+          "id": "r1",
+          "type": "medication",
+          "fields": {
+            "dose": {
+              "value": 150,
+              "stamp": "000000000000010-00000-B"
+            }
+          },
+          "deletedAt": null
+        }
+      },
+      "expected": {
+        "record": {
+          "id": "r1",
+          "type": "medication",
+          "fields": {
+            "dose": {
+              "value": 150,
+              "stamp": "000000000000010-00000-B"
+            }
+          },
+          "deletedAt": null
+        }
+      }
+    },
+    {
+      "id": "merge-records-004",
+      "rule": "merge.md#merging-two-copies-of-a-record",
+      "title": "Identical stamps with different values: the larger text wins",
+      "why": "This should not happen, but the result must still be the same on every device. The two values are compared as written in JSON: \"b\" is after \"a\".",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "a": {
+          "id": "r1",
+          "type": "medication",
+          "fields": {
+            "name": {
+              "value": "a",
+              "stamp": "000000000000010-00000-A"
+            }
+          },
+          "deletedAt": null
+        },
+        "b": {
+          "id": "r1",
+          "type": "medication",
+          "fields": {
+            "name": {
+              "value": "b",
+              "stamp": "000000000000010-00000-A"
+            }
+          },
+          "deletedAt": null
+        }
+      },
+      "expected": {
+        "record": {
+          "id": "r1",
+          "type": "medication",
+          "fields": {
+            "name": {
+              "value": "b",
+              "stamp": "000000000000010-00000-A"
+            }
+          },
+          "deletedAt": null
+        }
+      }
+    },
+    {
+      "id": "merge-records-005",
+      "rule": "merge.md#merging-two-copies-of-a-record",
+      "title": "A field only one copy has is kept",
+      "why": "The other copy has never seen the field.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "a": {
+          "id": "r1",
+          "type": "medication",
+          "fields": {
+            "name": {
+              "value": "X",
+              "stamp": "000000000000010-00000-A"
+            }
+          },
+          "deletedAt": null
+        },
+        "b": {
+          "id": "r1",
+          "type": "medication",
+          "fields": {
+            "name": {
+              "value": "X",
+              "stamp": "000000000000010-00000-A"
+            },
+            "note": {
+              "value": "hello",
+              "stamp": "000000000000020-00000-B"
+            }
+          },
+          "deletedAt": null
+        }
+      },
+      "expected": {
+        "record": {
+          "id": "r1",
+          "type": "medication",
+          "fields": {
+            "name": {
+              "value": "X",
+              "stamp": "000000000000010-00000-A"
+            },
+            "note": {
+              "value": "hello",
+              "stamp": "000000000000020-00000-B"
+            }
+          },
+          "deletedAt": null
+        }
+      }
+    },
+    {
+      "id": "merge-records-006",
+      "rule": "merge.md#merging-two-copies-of-a-record",
+      "title": "The order of merging does not matter",
+      "why": "Merging a with b and b with a give the same record; merging a with itself changes nothing.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "allOrders",
+        "a": {
+          "id": "r1",
+          "type": "medication",
+          "fields": {
+            "name": {
+              "value": "Y",
+              "stamp": "000000000000030-00000-A"
+            },
+            "dose": {
+              "value": 100,
+              "stamp": "000000000000010-00000-A"
+            }
+          },
+          "deletedAt": null
+        },
+        "b": {
+          "id": "r1",
+          "type": "medication",
+          "fields": {
+            "name": {
+              "value": "X",
+              "stamp": "000000000000010-00000-A"
+            },
+            "dose": {
+              "value": 150,
+              "stamp": "000000000000020-00000-B"
+            }
+          },
+          "deletedAt": null
+        }
+      },
+      "expected": {
+        "record": {
+          "id": "r1",
+          "type": "medication",
+          "fields": {
+            "name": {
+              "value": "Y",
+              "stamp": "000000000000030-00000-A"
+            },
+            "dose": {
+              "value": 150,
+              "stamp": "000000000000020-00000-B"
+            }
+          },
+          "deletedAt": null
+        },
+        "commutative": true,
+        "idempotent": true
+      }
+    },
+    {
+      "id": "merge-records-007",
+      "rule": "merge.md#merging-two-copies-of-a-record",
+      "title": "Dose status: taken beats missed even with an older stamp",
+      "why": "Phone A logged 'taken' at time 10; phone B's automatic fill-in wrote 'missed' at time 99. 'taken' wins, so a real log is never overwritten.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "rules": {
+          "status": [
+            "taken",
+            "late",
+            "assumed",
+            "missed"
+          ]
+        },
+        "a": {
+          "id": "r1",
+          "type": "doseLog",
+          "fields": {
+            "status": {
+              "value": "taken",
+              "stamp": "000000000000010-00000-A"
+            }
+          },
+          "deletedAt": null
+        },
+        "b": {
+          "id": "r1",
+          "type": "doseLog",
+          "fields": {
+            "status": {
+              "value": "missed",
+              "stamp": "000000000000099-00000-B"
+            }
+          },
+          "deletedAt": null
+        }
+      },
+      "expected": {
+        "record": {
+          "id": "r1",
+          "type": "doseLog",
+          "fields": {
+            "status": {
+              "value": "taken",
+              "stamp": "000000000000010-00000-A"
+            }
+          },
+          "deletedAt": null
+        }
+      }
+    },
+    {
+      "id": "merge-records-008",
+      "rule": "merge.md#merging-two-copies-of-a-record",
+      "title": "Dose status: late beats assumed",
+      "why": "The ranking is taken, then late, then assumed, then missed.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "rules": {
+          "status": [
+            "taken",
+            "late",
+            "assumed",
+            "missed"
+          ]
+        },
+        "a": {
+          "id": "r1",
+          "type": "doseLog",
+          "fields": {
+            "status": {
+              "value": "assumed",
+              "stamp": "000000000000099-00000-A"
+            }
+          },
+          "deletedAt": null
+        },
+        "b": {
+          "id": "r1",
+          "type": "doseLog",
+          "fields": {
+            "status": {
+              "value": "late",
+              "stamp": "000000000000010-00000-B"
+            }
+          },
+          "deletedAt": null
+        }
+      },
+      "expected": {
+        "record": {
+          "id": "r1",
+          "type": "doseLog",
+          "fields": {
+            "status": {
+              "value": "late",
+              "stamp": "000000000000010-00000-B"
+            }
+          },
+          "deletedAt": null
+        }
+      }
+    },
+    {
+      "id": "merge-records-009",
+      "rule": "merge.md#merging-two-copies-of-a-record",
+      "title": "Dose status: assumed beats missed",
+      "why": "The ranking is taken, then late, then assumed, then missed.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "rules": {
+          "status": [
+            "taken",
+            "late",
+            "assumed",
+            "missed"
+          ]
+        },
+        "a": {
+          "id": "r1",
+          "type": "doseLog",
+          "fields": {
+            "status": {
+              "value": "missed",
+              "stamp": "000000000000099-00000-A"
+            }
+          },
+          "deletedAt": null
+        },
+        "b": {
+          "id": "r1",
+          "type": "doseLog",
+          "fields": {
+            "status": {
+              "value": "assumed",
+              "stamp": "000000000000010-00000-B"
+            }
+          },
+          "deletedAt": null
+        }
+      },
+      "expected": {
+        "record": {
+          "id": "r1",
+          "type": "doseLog",
+          "fields": {
+            "status": {
+              "value": "assumed",
+              "stamp": "000000000000010-00000-B"
+            }
+          },
+          "deletedAt": null
+        }
+      }
+    },
+    {
+      "id": "merge-records-010",
+      "rule": "merge.md#merging-two-copies-of-a-record",
+      "title": "Dose status: a value not in the list loses",
+      "why": "A status this version does not know loses to any listed value, but is not lost when both are unknown (then the later stamp wins).",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "rules": {
+          "status": [
+            "taken",
+            "late",
+            "assumed",
+            "missed"
+          ]
+        },
+        "a": {
+          "id": "r1",
+          "type": "doseLog",
+          "fields": {
+            "status": {
+              "value": "future_status",
+              "stamp": "000000000000099-00000-A"
+            }
+          },
+          "deletedAt": null
+        },
+        "b": {
+          "id": "r1",
+          "type": "doseLog",
+          "fields": {
+            "status": {
+              "value": "missed",
+              "stamp": "000000000000010-00000-B"
+            }
+          },
+          "deletedAt": null
+        }
+      },
+      "expected": {
+        "record": {
+          "id": "r1",
+          "type": "doseLog",
+          "fields": {
+            "status": {
+              "value": "missed",
+              "stamp": "000000000000010-00000-B"
+            }
+          },
+          "deletedAt": null
+        }
+      }
+    },
+    {
+      "id": "merge-records-011",
+      "rule": "merge.md#merging-two-copies-of-a-record",
+      "title": "A deletion is final",
+      "why": "Phone A deleted the record at time 20; phone B edited it at time 30. The record stays deleted (the later stamp of the two deletions, or the one there is). The edit is kept in the fields but is not shown.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "a": {
+          "id": "r1",
+          "type": "medication",
+          "fields": {
+            "dose": {
+              "value": 100,
+              "stamp": "000000000000010-00000-A"
+            }
+          },
+          "deletedAt": "000000000000020-00000-B"
+        },
+        "b": {
+          "id": "r1",
+          "type": "medication",
+          "fields": {
+            "dose": {
+              "value": 150,
+              "stamp": "000000000000030-00000-A"
+            }
+          },
+          "deletedAt": null
+        }
+      },
+      "expected": {
+        "record": {
+          "id": "r1",
+          "type": "medication",
+          "fields": {
+            "dose": {
+              "value": 150,
+              "stamp": "000000000000030-00000-A"
+            }
+          },
+          "deletedAt": "000000000000020-00000-B"
+        }
+      }
+    },
+    {
+      "id": "merge-records-012",
+      "rule": "merge.md#merging-two-copies-of-a-record",
+      "title": "Two deletions: the later one",
+      "why": "Both phones deleted it; the later stamp is kept.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "a": {
+          "id": "r1",
+          "type": "medication",
+          "fields": {
+            "dose": {
+              "value": 100,
+              "stamp": "000000000000010-00000-A"
+            }
+          },
+          "deletedAt": "000000000000020-00000-B"
+        },
+        "b": {
+          "id": "r1",
+          "type": "medication",
+          "fields": {
+            "dose": {
+              "value": 100,
+              "stamp": "000000000000010-00000-A"
+            }
+          },
+          "deletedAt": "000000000000030-00000-A"
+        }
+      },
+      "expected": {
+        "record": {
+          "id": "r1",
+          "type": "medication",
+          "fields": {
+            "dose": {
+              "value": 100,
+              "stamp": "000000000000010-00000-A"
+            }
+          },
+          "deletedAt": "000000000000030-00000-A"
+        }
+      }
+    },
+    {
+      "id": "merge-records-013",
+      "rule": "merge.md#merging-two-copies-of-a-record",
+      "title": "Different ids are refused",
+      "why": "Two records with different ids are never merged into one.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "a": {
+          "id": "r1",
+          "type": "medication",
+          "fields": {
+            "dose": {
+              "value": 1,
+              "stamp": "000000000000010-00000-A"
+            }
+          },
+          "deletedAt": null
+        },
+        "b": {
+          "id": "r2",
+          "type": "medication",
+          "fields": {
+            "dose": {
+              "value": 1,
+              "stamp": "000000000000010-00000-A"
+            }
+          },
+          "deletedAt": null
+        }
+      },
+      "expected": {
+        "error": "differentRecords"
+      }
+    },
+    {
+      "id": "merge-records-014",
+      "rule": "merge.md#merging-two-copies-of-a-record",
+      "title": "Different types under one id are refused",
+      "why": "The same id with two types is reported, never merged.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "a": {
+          "id": "r1",
+          "type": "medication",
+          "fields": {
+            "dose": {
+              "value": 1,
+              "stamp": "000000000000010-00000-A"
+            }
+          },
+          "deletedAt": null
+        },
+        "b": {
+          "id": "r1",
+          "type": "doseLog",
+          "fields": {
+            "dose": {
+              "value": 1,
+              "stamp": "000000000000010-00000-A"
+            }
+          },
+          "deletedAt": null
+        }
+      },
+      "expected": {
+        "error": "differentRecords"
+      }
+    },
+    {
+      "id": "merge-records-015",
+      "rule": "merge.md#merging-two-copies-of-a-record",
+      "title": "Stable text: keys are sorted",
+      "why": "Equal values always give equal text. Used to compare values and to check counts.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "stableStringify",
+        "value": {
+          "b": 1,
+          "a": [
+            2,
+            {
+              "d": 1,
+              "c": 2
+            }
+          ]
+        }
+      },
+      "expected": {
+        "text": "{\"a\":[2,{\"c\":2,\"d\":1}],\"b\":1}"
+      }
+    },
+    {
+      "id": "merge-records-016",
+      "rule": "merge.md#merging-two-copies-of-a-record",
+      "title": "Append-only records: union by id",
+      "why": "Medication changes and the change log are only added to. Two lists merge into the union; nothing is dropped.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "appendOnly",
+        "a": [
+          {
+            "id": "x",
+            "n": 1
+          }
+        ],
+        "b": [
+          {
+            "id": "y",
+            "n": 2
+          }
+        ]
+      },
+      "expected": {
+        "merged": [
+          {
+            "id": "x",
+            "n": 1
+          },
+          {
+            "id": "y",
+            "n": 2
+          }
+        ],
+        "conflicts": []
+      }
+    },
+    {
+      "id": "merge-records-017",
+      "rule": "merge.md#merging-two-copies-of-a-record",
+      "title": "Append-only records: the same id with different content is reported",
+      "why": "Neither copy is silently lost: the id is reported for review. The smaller serialisation is kept on every device, so devices still agree.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "appendOnly",
+        "a": [
+          {
+            "id": "x",
+            "n": 2
+          }
+        ],
+        "b": [
+          {
+            "id": "x",
+            "n": 1
+          }
+        ]
+      },
+      "expected": {
+        "merged": [
+          {
+            "id": "x",
+            "n": 1
+          }
+        ],
+        "conflicts": [
+          "x"
+        ]
+      }
+    },
+    {
+      "id": "merge-records-018",
+      "rule": "merge.md#merging-two-copies-of-a-record",
+      "title": "Append-only records: the same record on both sides is not a conflict",
+      "why": "Identical content is just the same record.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "appendOnly",
+        "a": [
+          {
+            "id": "x",
+            "n": 1
+          }
+        ],
+        "b": [
+          {
+            "id": "x",
+            "n": 1
+          }
+        ]
+      },
+      "expected": {
+        "merged": [
+          {
+            "id": "x",
+            "n": 1
+          }
+        ],
+        "conflicts": []
+      }
+    }
+  ]
+}

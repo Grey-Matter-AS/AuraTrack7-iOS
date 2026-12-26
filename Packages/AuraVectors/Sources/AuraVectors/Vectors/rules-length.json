@@ -1,0 +1,224 @@
+{
+  "area": "rules-length",
+  "specVersion": 1,
+  "dataVersion": 2,
+  "cases": [
+    {
+      "id": "rules-length-001",
+      "rule": "rules.md#lengths",
+      "title": "No aura: the seizure length is Start to the end of the seizure, recovery is separate",
+      "why": "Start at 0. The seizure ends at 90 s and the person is back to usual 120 s later (at 210 s). The seizure length is 90 s: recovery is never counted. The recovery is 120 s. With no aura mark the seizure phase equals the seizure length. The whole recorded event is 210 s.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": { "phases": { "auraEndMs": null, "seizureEndMs": 90000, "recoveryEndMs": 210000 } },
+      "expected": {
+        "seizureLengthSec": 90, "auraSec": null, "recoverySec": 120,
+        "seizurePhaseSec": 90, "totalSec": 210
+      }
+    },
+    {
+      "id": "rules-length-002",
+      "rule": "rules.md#lengths",
+      "title": "An aura is part of the seizure length",
+      "why": "The aura lasts 30 s and the seizure ends at 100 s. The seizure length is 100 s (the aura is included, settled rule). The seizure phase on its own is 100 − 30 = 70 s and is only a breakdown. There is no recovery mark, so the recovery is unknown and the total is 100 s.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": { "phases": { "auraEndMs": 30000, "seizureEndMs": 100000, "recoveryEndMs": null } },
+      "expected": {
+        "seizureLengthSec": 100, "auraSec": 30, "recoverySec": null,
+        "seizurePhaseSec": 70, "totalSec": 100
+      }
+    },
+    {
+      "id": "rules-length-003",
+      "rule": "rules.md#lengths",
+      "title": "A seizure that has not ended has no length",
+      "why": "Only the aura end is known (20 s). Every length that needs the end of the seizure is unknown (null), never 0 and never a guess.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": { "phases": { "auraEndMs": 20000, "seizureEndMs": null, "recoveryEndMs": null } },
+      "expected": {
+        "seizureLengthSec": null, "auraSec": 20, "recoverySec": null,
+        "seizurePhaseSec": null, "totalSec": null
+      }
+    },
+    {
+      "id": "rules-length-004",
+      "rule": "rules.md#lengths",
+      "title": "299.4 s is stored as 299 s",
+      "why": "A stored length rounds to the nearest second, half up. 299.4 rounds down. The live timer rounds down instead (decided point R2 in rules.md).",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": { "phases": { "auraEndMs": null, "seizureEndMs": 299400, "recoveryEndMs": null } },
+      "expected": {
+        "seizureLengthSec": 299, "auraSec": null, "recoverySec": null,
+        "seizurePhaseSec": 299, "totalSec": 299
+      }
+    },
+    {
+      "id": "rules-length-005",
+      "rule": "rules.md#lengths",
+      "title": "299.5 s is stored as 300 s (half rounds up)",
+      "why": "Exactly half goes up. See decided point R2 in rules.md.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": { "phases": { "auraEndMs": null, "seizureEndMs": 299500, "recoveryEndMs": null } },
+      "expected": {
+        "seizureLengthSec": 300, "auraSec": null, "recoverySec": null,
+        "seizurePhaseSec": 300, "totalSec": 300
+      }
+    },
+    {
+      "id": "rules-length-006",
+      "rule": "rules.md#lengths",
+      "title": "299.6 s is stored as 300 s",
+      "why": "Rounds up. See decided point R2 in rules.md.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": { "phases": { "auraEndMs": null, "seizureEndMs": 299600, "recoveryEndMs": null } },
+      "expected": {
+        "seizureLengthSec": 300, "auraSec": null, "recoverySec": null,
+        "seizurePhaseSec": 300, "totalSec": 300
+      }
+    },
+    {
+      "id": "rules-length-007",
+      "rule": "rules.md#lengths",
+      "title": "A recovery mark without an end of seizure does not make a seizure length",
+      "why": "Decided point R1 (rules.md). This shape cannot come from the app's own recordings. If it appears in damaged data, the seizure length is unknown (null): counting recovery as seizure would break the settled rule. The PWA used the recovery end instead (200 s here); this case records the decided behaviour. The recovery is unknown too, because it needs the end of the seizure. The whole recorded event is 200 s.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": { "phases": { "auraEndMs": null, "seizureEndMs": null, "recoveryEndMs": 200000 } },
+      "expected": {
+        "seizureLengthSec": null, "auraSec": null, "recoverySec": null,
+        "seizurePhaseSec": null, "totalSec": 200
+      }
+    },
+    {
+      "id": "rules-length-008",
+      "rule": "rules.md#lengths",
+      "title": "A length is never negative",
+      "why": "If a clock was changed so that the end is before the start (here 5 s before), the length is 0, not −5.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": { "phases": { "auraEndMs": null, "seizureEndMs": -5000, "recoveryEndMs": null } },
+      "expected": {
+        "seizureLengthSec": 0, "auraSec": null, "recoverySec": null,
+        "seizurePhaseSec": 0, "totalSec": 0
+      }
+    },
+    {
+      "id": "rules-length-009",
+      "rule": "rules.md#long-seizure",
+      "title": "299 s is not long with the default plan",
+      "why": "A seizure is long when its length reaches the alert time (300 s by default).",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "settings": {},
+        "phases": { "auraEndMs": null, "seizureEndMs": 299000, "recoveryEndMs": null },
+        "isEmergencyStop": false
+      },
+      "expected": { "long": false }
+    },
+    {
+      "id": "rules-length-010",
+      "rule": "rules.md#long-seizure",
+      "title": "300 s is long with the default plan",
+      "why": "Inclusive: a length equal to the alert time is long.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "settings": {},
+        "phases": { "auraEndMs": null, "seizureEndMs": 300000, "recoveryEndMs": null },
+        "isEmergencyStop": false
+      },
+      "expected": { "long": true }
+    },
+    {
+      "id": "rules-length-011",
+      "rule": "rules.md#long-seizure",
+      "title": "A recording stopped by the 12-minute rule is long, although its end is unknown",
+      "why": "After the auto-stop the end of the seizure is unknown (null), but the seizure ran at least 12 minutes. It must still count as long.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "settings": {},
+        "phases": { "auraEndMs": null, "seizureEndMs": null, "recoveryEndMs": null },
+        "isEmergencyStop": true
+      },
+      "expected": { "long": true }
+    },
+    {
+      "id": "rules-length-012",
+      "rule": "rules.md#long-seizure",
+      "title": "With a 7-minute alert, 400 s is not long",
+      "why": "The alert time is the person's own setting: 420 s here.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "settings": { "emergencyAlertMinutes": 7 },
+        "phases": { "auraEndMs": null, "seizureEndMs": 400000, "recoveryEndMs": null },
+        "isEmergencyStop": false
+      },
+      "expected": { "long": false }
+    },
+    {
+      "id": "rules-length-013",
+      "rule": "rules.md#long-seizure",
+      "title": "With a 7-minute alert, 420 s is long",
+      "why": "Inclusive at the person's own alert time.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "settings": { "emergencyAlertMinutes": 7 },
+        "phases": { "auraEndMs": null, "seizureEndMs": 420000, "recoveryEndMs": null },
+        "isEmergencyStop": false
+      },
+      "expected": { "long": true }
+    },
+    {
+      "id": "rules-length-014",
+      "rule": "rules.md#long-seizure",
+      "title": "A seizure with no end and no auto-stop is not called long",
+      "why": "An unknown length is not guessed. It counts as not long until an end is known or the auto-stop happens.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "settings": {},
+        "phases": { "auraEndMs": null, "seizureEndMs": null, "recoveryEndMs": null },
+        "isEmergencyStop": false
+      },
+      "expected": { "long": false }
+    },
+    {
+      "id": "rules-length-015",
+      "rule": "rules.md#long-seizure",
+      "title": "299.6 s is stored as 300 s, so it is flagged long",
+      "why": "Decided point R2 (rules.md). The stored length rounds to 300 s, which reaches the alert time, although the live alert had not fired yet at 299.6 s. Kept on purpose, because a report that shows 5:00 must flag the seizure.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "settings": {},
+        "phases": { "auraEndMs": null, "seizureEndMs": 299600, "recoveryEndMs": null },
+        "isEmergencyStop": false
+      },
+      "expected": { "long": true }
+    }
+  ]
+}

@@ -1,0 +1,843 @@
+{
+  "area": "recording",
+  "specVersion": 1,
+  "dataVersion": 2,
+  "cases": [
+    {
+      "id": "recording-001",
+      "rule": "recording.md#reduce-applying-one-event",
+      "title": "Start alone makes a running recording with no marks",
+      "why": "Nothing is invented: no aura end, seizure end or recovery end exists until the person taps them.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "events": [
+          { "kind": "start", "id": "e1", "atSec": 0, "seizureId": "s1", "patientId": "p1", "recordedBy": "carer", "timeZone": "Europe/Oslo" }
+        ]
+      },
+      "expected": {
+        "session": {
+          "status": "running", "seizureId": "s1", "auraEndSec": null, "seizureEndSec": null,
+          "recoveryEndSec": null, "autoStopped": false, "endedAtSec": null
+        }
+      }
+    },
+    {
+      "id": "recording-002",
+      "rule": "recording.md#reduce-applying-one-event",
+      "title": "End aura, then End seizure",
+      "why": "The aura ends at 30 s and the seizure at 90 s. The recording keeps running (the person is now in recovery) until Back to normal or Finish.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "events": [
+          { "kind": "start", "id": "e1", "atSec": 0, "seizureId": "s1", "patientId": "p1", "recordedBy": "carer", "timeZone": "Europe/Oslo" },
+          { "kind": "end_aura", "id": "e2", "atSec": 30 },
+          { "kind": "end_seizure", "id": "e3", "atSec": 90 }
+        ]
+      },
+      "expected": {
+        "session": {
+          "status": "running", "auraEndSec": 30, "seizureEndSec": 90,
+          "recoveryEndSec": null, "autoStopped": false, "endedAtSec": null
+        }
+      }
+    },
+    {
+      "id": "recording-003",
+      "rule": "recording.md#reduce-applying-one-event",
+      "title": "End seizure without an aura: the aura ends at Start",
+      "why": "With no aura the seizure began at Start. End seizure at 90 s sets the aura end to the start (0 s) so the phases stay consistent.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "events": [
+          { "kind": "start", "id": "e1", "atSec": 0, "seizureId": "s1", "patientId": "p1", "recordedBy": "carer", "timeZone": "Europe/Oslo" },
+          { "kind": "end_seizure", "id": "e2", "atSec": 90 }
+        ]
+      },
+      "expected": {
+        "session": {
+          "status": "running", "auraEndSec": 0, "seizureEndSec": 90,
+          "recoveryEndSec": null, "autoStopped": false, "endedAtSec": null
+        }
+      }
+    },
+    {
+      "id": "recording-004",
+      "rule": "recording.md#reduce-applying-one-event",
+      "title": "A second End aura changes nothing",
+      "why": "Only the first End aura counts. The second (at 40 s) is ignored, so the aura still ended at 30 s.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "events": [
+          { "kind": "start", "id": "e1", "atSec": 0, "seizureId": "s1", "patientId": "p1", "recordedBy": "carer", "timeZone": "Europe/Oslo" },
+          { "kind": "end_aura", "id": "e2", "atSec": 30 },
+          { "kind": "end_aura", "id": "e3", "atSec": 40 }
+        ]
+      },
+      "expected": {
+        "session": {
+          "status": "running", "auraEndSec": 30, "seizureEndSec": null,
+          "recoveryEndSec": null, "autoStopped": false, "endedAtSec": null
+        }
+      }
+    },
+    {
+      "id": "recording-005",
+      "rule": "recording.md#reduce-applying-one-event",
+      "title": "End aura after End seizure is ignored",
+      "why": "Once the seizure has ended, an aura end makes no sense. End seizure at 60 s had already set the aura end to Start (0 s); the late End aura at 70 s changes nothing.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "events": [
+          { "kind": "start", "id": "e1", "atSec": 0, "seizureId": "s1", "patientId": "p1", "recordedBy": "carer", "timeZone": "Europe/Oslo" },
+          { "kind": "end_seizure", "id": "e2", "atSec": 60 },
+          { "kind": "end_aura", "id": "e3", "atSec": 70 }
+        ]
+      },
+      "expected": {
+        "session": {
+          "status": "running", "auraEndSec": 0, "seizureEndSec": 60,
+          "recoveryEndSec": null, "autoStopped": false, "endedAtSec": null
+        }
+      }
+    },
+    {
+      "id": "recording-006",
+      "rule": "recording.md#reduce-applying-one-event",
+      "title": "The full sequence ends with Back to normal",
+      "why": "Aura 20 s, seizure end 80 s, back to usual self at 200 s. Back to normal finishes the recording at that moment.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "events": [
+          { "kind": "start", "id": "e1", "atSec": 0, "seizureId": "s1", "patientId": "p1", "recordedBy": "carer", "timeZone": "Europe/Oslo" },
+          { "kind": "end_aura", "id": "e2", "atSec": 20 },
+          { "kind": "end_seizure", "id": "e3", "atSec": 80 },
+          { "kind": "back_to_normal", "id": "e4", "atSec": 200 }
+        ]
+      },
+      "expected": {
+        "session": {
+          "status": "finished", "auraEndSec": 20, "seizureEndSec": 80,
+          "recoveryEndSec": 200, "autoStopped": false, "endedAtSec": 200
+        }
+      }
+    },
+    {
+      "id": "recording-007",
+      "rule": "recording.md#reduce-applying-one-event",
+      "title": "Back to normal when End seizure was missed",
+      "why": "Back to normal means the seizure is over. If the person forgot End seizure, the seizure end becomes the same moment (150 s) and the aura end becomes Start. The seizure length is then 150 s, never longer.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "events": [
+          { "kind": "start", "id": "e1", "atSec": 0, "seizureId": "s1", "patientId": "p1", "recordedBy": "carer", "timeZone": "Europe/Oslo" },
+          { "kind": "back_to_normal", "id": "e2", "atSec": 150 }
+        ]
+      },
+      "expected": {
+        "session": {
+          "status": "finished", "auraEndSec": 0, "seizureEndSec": 150,
+          "recoveryEndSec": 150, "autoStopped": false, "endedAtSec": 150
+        }
+      }
+    },
+    {
+      "id": "recording-008",
+      "rule": "recording.md#reduce-applying-one-event",
+      "title": "The same event id twice changes nothing",
+      "why": "Replaying a saved event (after a crash, or from the dropbox) must not move a mark. The second e2 (at 90 s) is ignored; the seizure end stays 60 s.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "events": [
+          { "kind": "start", "id": "e1", "atSec": 0, "seizureId": "s1", "patientId": "p1", "recordedBy": "carer", "timeZone": "Europe/Oslo" },
+          { "kind": "end_seizure", "id": "e2", "atSec": 60 },
+          { "kind": "end_seizure", "id": "e2", "atSec": 90 }
+        ]
+      },
+      "expected": {
+        "session": {
+          "status": "running", "auraEndSec": 0, "seizureEndSec": 60,
+          "recoveryEndSec": null, "autoStopped": false, "endedAtSec": null
+        }
+      }
+    },
+    {
+      "id": "recording-009",
+      "rule": "recording.md#reduce-applying-one-event",
+      "title": "A second End seizure with a new id is also ignored",
+      "why": "Only the first end of the seizure counts, so the recorded seizure length cannot be changed by a stray tap. It stays 60 s.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "events": [
+          { "kind": "start", "id": "e1", "atSec": 0, "seizureId": "s1", "patientId": "p1", "recordedBy": "carer", "timeZone": "Europe/Oslo" },
+          { "kind": "end_seizure", "id": "e2", "atSec": 60 },
+          { "kind": "end_seizure", "id": "e3", "atSec": 90 }
+        ]
+      },
+      "expected": {
+        "session": {
+          "status": "running", "auraEndSec": 0, "seizureEndSec": 60,
+          "recoveryEndSec": null, "autoStopped": false, "endedAtSec": null
+        }
+      }
+    },
+    {
+      "id": "recording-010",
+      "rule": "recording.md#principles",
+      "title": "A mark never lands before an earlier mark",
+      "why": "The aura ends at 50 s. An End seizure stamped 40 s (a clock that went back) is moved to 50 s, so the marks stay in order.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "events": [
+          { "kind": "start", "id": "e1", "atSec": 0, "seizureId": "s1", "patientId": "p1", "recordedBy": "carer", "timeZone": "Europe/Oslo" },
+          { "kind": "end_aura", "id": "e2", "atSec": 50 },
+          { "kind": "end_seizure", "id": "e3", "atSec": 40 }
+        ]
+      },
+      "expected": {
+        "session": {
+          "status": "running", "auraEndSec": 50, "seizureEndSec": 50,
+          "recoveryEndSec": null, "autoStopped": false, "endedAtSec": null
+        }
+      }
+    },
+    {
+      "id": "recording-011",
+      "rule": "recording.md#reduce-applying-one-event",
+      "title": "The 12-minute stop ends the recording and leaves the seizure end unknown",
+      "why": "The settled 12-minute auto-stop at 720 s. The seizure end stays null: a guess must never become a medical fact. The record is marked auto-stopped.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "events": [
+          { "kind": "start", "id": "e1", "atSec": 0, "seizureId": "s1", "patientId": "p1", "recordedBy": "carer", "timeZone": "Europe/Oslo" },
+          { "kind": "auto_stop", "id": "e2", "atSec": 720 }
+        ]
+      },
+      "expected": {
+        "session": {
+          "status": "finished", "auraEndSec": null, "seizureEndSec": null,
+          "recoveryEndSec": null, "autoStopped": true, "endedAtSec": 720
+        }
+      }
+    },
+    {
+      "id": "recording-012",
+      "rule": "recording.md#reduce-applying-one-event",
+      "title": "An auto-stop stamped too early still ends at 12 minutes",
+      "why": "The recording ends at the later of the event's time and Start + 12 minutes. A stamp of 100 s (a wrong clock) is moved to 720 s, so a recording is never shorter than the rule says.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "events": [
+          { "kind": "start", "id": "e1", "atSec": 0, "seizureId": "s1", "patientId": "p1", "recordedBy": "carer", "timeZone": "Europe/Oslo" },
+          { "kind": "auto_stop", "id": "e2", "atSec": 100 }
+        ]
+      },
+      "expected": {
+        "session": {
+          "status": "finished", "auraEndSec": null, "seizureEndSec": null,
+          "recoveryEndSec": null, "autoStopped": true, "endedAtSec": 720
+        }
+      }
+    },
+    {
+      "id": "recording-013",
+      "rule": "recording.md#reduce-applying-one-event",
+      "title": "No auto-stop once the seizure has ended",
+      "why": "The 12-minute rule is for a seizure that has not ended. After End seizure at 60 s, an auto-stop at 720 s is ignored: the person is in recovery and the recording keeps running.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "events": [
+          { "kind": "start", "id": "e1", "atSec": 0, "seizureId": "s1", "patientId": "p1", "recordedBy": "carer", "timeZone": "Europe/Oslo" },
+          { "kind": "end_seizure", "id": "e2", "atSec": 60 },
+          { "kind": "auto_stop", "id": "e3", "atSec": 720 }
+        ]
+      },
+      "expected": {
+        "session": {
+          "status": "running", "auraEndSec": 0, "seizureEndSec": 60,
+          "recoveryEndSec": null, "autoStopped": false, "endedAtSec": null
+        }
+      }
+    },
+    {
+      "id": "recording-014",
+      "rule": "recording.md#reduce-applying-one-event",
+      "title": "Finish ends the recording without a recovery end",
+      "why": "The person finishes at 100 s without tapping Back to normal. The recovery end stays unknown (null).",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "events": [
+          { "kind": "start", "id": "e1", "atSec": 0, "seizureId": "s1", "patientId": "p1", "recordedBy": "carer", "timeZone": "Europe/Oslo" },
+          { "kind": "end_seizure", "id": "e2", "atSec": 60 },
+          { "kind": "finish", "id": "e3", "atSec": 100 }
+        ]
+      },
+      "expected": {
+        "session": {
+          "status": "finished", "auraEndSec": 0, "seizureEndSec": 60,
+          "recoveryEndSec": null, "autoStopped": false, "endedAtSec": 100
+        }
+      }
+    },
+    {
+      "id": "recording-015",
+      "rule": "recording.md#reduce-applying-one-event",
+      "title": "Cancel ends the recording as cancelled",
+      "why": "A cancelled recording is kept and flagged (decision 8 in locked-start.md), not deleted. Here it ends at 10 s.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "events": [
+          { "kind": "start", "id": "e1", "atSec": 0, "seizureId": "s1", "patientId": "p1", "recordedBy": "carer", "timeZone": "Europe/Oslo" },
+          { "kind": "cancel", "id": "e2", "atSec": 10 }
+        ]
+      },
+      "expected": {
+        "session": {
+          "status": "cancelled", "auraEndSec": null, "seizureEndSec": null,
+          "recoveryEndSec": null, "autoStopped": false, "endedAtSec": 10
+        }
+      }
+    },
+    {
+      "id": "recording-016",
+      "rule": "recording.md#principles",
+      "title": "A finished recording accepts no more events",
+      "why": "After Finish at 50 s, an End seizure at 60 s is ignored; the seizure end stays unknown.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "events": [
+          { "kind": "start", "id": "e1", "atSec": 0, "seizureId": "s1", "patientId": "p1", "recordedBy": "carer", "timeZone": "Europe/Oslo" },
+          { "kind": "finish", "id": "e2", "atSec": 50 },
+          { "kind": "end_seizure", "id": "e3", "atSec": 60 }
+        ]
+      },
+      "expected": {
+        "session": {
+          "status": "finished", "auraEndSec": null, "seizureEndSec": null,
+          "recoveryEndSec": null, "autoStopped": false, "endedAtSec": 50
+        }
+      }
+    },
+    {
+      "id": "recording-017",
+      "rule": "recording.md#reduce-applying-one-event",
+      "title": "An event before Start is ignored",
+      "why": "Only Start does anything when nothing has been recorded. The End seizure that arrives first (for instance out of order from the dropbox) is dropped, and the session starts clean.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "events": [
+          { "kind": "end_seizure", "id": "e0", "atSec": 10 },
+          { "kind": "start", "id": "e1", "atSec": 0, "seizureId": "s1", "patientId": "p1", "recordedBy": "carer", "timeZone": "Europe/Oslo" }
+        ]
+      },
+      "expected": {
+        "session": {
+          "status": "running", "auraEndSec": null, "seizureEndSec": null,
+          "recoveryEndSec": null, "autoStopped": false, "endedAtSec": null
+        }
+      }
+    },
+    {
+      "id": "recording-018",
+      "rule": "recording.md#reduce-applying-one-event",
+      "title": "A second Start does not restart the recording",
+      "why": "A repeated tap on Start must not reset the clock. The recording keeps the first start (0 s) and the first seizure id.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "events": [
+          { "kind": "start", "id": "e1", "atSec": 0, "seizureId": "s1", "patientId": "p1", "recordedBy": "carer", "timeZone": "Europe/Oslo" },
+          { "kind": "start", "id": "e2", "atSec": 100, "seizureId": "s2", "patientId": "p1", "recordedBy": "carer", "timeZone": "Europe/Oslo" }
+        ]
+      },
+      "expected": {
+        "session": {
+          "status": "running", "seizureId": "s1", "startSec": 0, "auraEndSec": null,
+          "seizureEndSec": null, "recoveryEndSec": null, "autoStopped": false, "endedAtSec": null
+        }
+      }
+    },
+    {
+      "id": "recording-019",
+      "rule": "recording.md#reduce-applying-one-event",
+      "title": "A symptom and a quick note are kept with their times",
+      "why": "A symptom (code and phase) at 45 s and a quick note at 50 s are added to the session. The codes here are placeholders; real codes come from the catalogue.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "events": [
+          { "kind": "start", "id": "e1", "atSec": 0, "seizureId": "s1", "patientId": "p1", "recordedBy": "carer", "timeZone": "Europe/Oslo" },
+          { "kind": "symptom", "id": "e2", "atSec": 45, "code": "code-a", "phase": "seizure" },
+          { "kind": "quick_note", "id": "e3", "atSec": 50, "label": "note-a" }
+        ]
+      },
+      "expected": {
+        "session": {
+          "status": "running", "auraEndSec": null, "seizureEndSec": null,
+          "recoveryEndSec": null, "autoStopped": false, "endedAtSec": null,
+          "symptoms": [{ "code": "code-a", "phase": "seizure", "atSec": 45 }],
+          "quickNotes": [{ "label": "note-a", "atSec": 50 }]
+        }
+      }
+    },
+    {
+      "id": "recording-020",
+      "rule": "recording.md#reduce-applying-one-event",
+      "title": "A symptom or note stamped before Start is moved to Start",
+      "why": "Nothing in a recording can happen before its start. A symptom at −5 s and a note at −3 s are both placed at 0 s.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "events": [
+          { "kind": "start", "id": "e1", "atSec": 0, "seizureId": "s1", "patientId": "p1", "recordedBy": "carer", "timeZone": "Europe/Oslo" },
+          { "kind": "symptom", "id": "e2", "atSec": -5, "code": "code-a", "phase": "aura" },
+          { "kind": "quick_note", "id": "e3", "atSec": -3, "label": "note-a" }
+        ]
+      },
+      "expected": {
+        "session": {
+          "status": "running", "auraEndSec": null, "seizureEndSec": null,
+          "recoveryEndSec": null, "autoStopped": false, "endedAtSec": null,
+          "symptoms": [{ "code": "code-a", "phase": "aura", "atSec": 0 }],
+          "quickNotes": [{ "label": "note-a", "atSec": 0 }]
+        }
+      }
+    },
+    {
+      "id": "recording-021",
+      "rule": "recording.md#reduce-applying-one-event",
+      "title": "A mark typed in afterwards is remembered as late",
+      "why": "End seizure was typed in later (late true) and Back to normal was timed live. The record keeps that difference so it can say 'entered later'.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "events": [
+          { "kind": "start", "id": "e1", "atSec": 0, "seizureId": "s1", "patientId": "p1", "recordedBy": "carer", "timeZone": "Europe/Oslo" },
+          { "kind": "end_seizure", "id": "e2", "atSec": 60, "late": true },
+          { "kind": "back_to_normal", "id": "e3", "atSec": 120 }
+        ]
+      },
+      "expected": {
+        "session": {
+          "status": "finished", "auraEndSec": 0, "seizureEndSec": 60,
+          "recoveryEndSec": 120, "autoStopped": false, "endedAtSec": 120,
+          "late": { "auraEnd": false, "seizureEnd": true, "recoveryEnd": false }
+        }
+      }
+    },
+    {
+      "id": "recording-022",
+      "rule": "recording.md#reduce-applying-one-event",
+      "title": "A late Back to normal also makes the missed seizure end late",
+      "why": "Back to normal typed in afterwards (late true), with End seizure never tapped: the seizure end was filled in from it, so it is late too.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "events": [
+          { "kind": "start", "id": "e1", "atSec": 0, "seizureId": "s1", "patientId": "p1", "recordedBy": "carer", "timeZone": "Europe/Oslo" },
+          { "kind": "back_to_normal", "id": "e2", "atSec": 150, "late": true }
+        ]
+      },
+      "expected": {
+        "session": {
+          "status": "finished", "auraEndSec": 0, "seizureEndSec": 150,
+          "recoveryEndSec": 150, "autoStopped": false, "endedAtSec": 150,
+          "late": { "auraEnd": false, "seizureEnd": true, "recoveryEnd": true }
+        }
+      }
+    },
+    {
+      "id": "recording-023",
+      "rule": "recording.md#principles",
+      "title": "Replaying the whole list twice gives the same result as once",
+      "why": "After a crash the same events may be applied again. Every id is already seen, so nothing moves: aura end 30 s, seizure end 90 s.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "events": [
+          { "kind": "start", "id": "e1", "atSec": 0, "seizureId": "s1", "patientId": "p1", "recordedBy": "carer", "timeZone": "Europe/Oslo" },
+          { "kind": "end_aura", "id": "e2", "atSec": 30 },
+          { "kind": "end_seizure", "id": "e3", "atSec": 90 },
+          { "kind": "start", "id": "e1", "atSec": 0, "seizureId": "s1", "patientId": "p1", "recordedBy": "carer", "timeZone": "Europe/Oslo" },
+          { "kind": "end_aura", "id": "e2", "atSec": 30 },
+          { "kind": "end_seizure", "id": "e3", "atSec": 90 }
+        ]
+      },
+      "expected": {
+        "session": {
+          "status": "running", "auraEndSec": 30, "seizureEndSec": 90,
+          "recoveryEndSec": null, "autoStopped": false, "endedAtSec": null
+        }
+      }
+    },
+    {
+      "id": "recording-024",
+      "rule": "recording.md#derive-what-the-screen-shows",
+      "title": "100 s in, no marks: the aura stage, plain recording",
+      "why": "Before any mark the screen is in the aura stage (the seizure has not been separated from the aura yet). 100 s is before the warning at 240 s.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "events": [
+          { "kind": "start", "id": "e1", "atSec": 0, "seizureId": "s1", "patientId": "p1", "recordedBy": "carer", "timeZone": "Europe/Oslo" }
+        ],
+        "nowSec": 100, "settings": {}
+      },
+      "expected": {
+        "view": { "stage": "aura", "elapsedSec": 100, "stageSec": 100, "alert": "recording", "autoStopDue": false }
+      }
+    },
+    {
+      "id": "recording-025",
+      "rule": "recording.md#derive-what-the-screen-shows",
+      "title": "250 s in: the one-minute warning",
+      "why": "The default warning starts at 240 s.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "events": [
+          { "kind": "start", "id": "e1", "atSec": 0, "seizureId": "s1", "patientId": "p1", "recordedBy": "carer", "timeZone": "Europe/Oslo" }
+        ],
+        "nowSec": 250, "settings": {}
+      },
+      "expected": {
+        "view": { "stage": "aura", "elapsedSec": 250, "stageSec": 250, "alert": "warning", "autoStopDue": false }
+      }
+    },
+    {
+      "id": "recording-026",
+      "rule": "recording.md#derive-what-the-screen-shows",
+      "title": "After the aura ended: the seizure stage",
+      "why": "The aura ended at 20 s. At 100 s the stage is the seizure, 80 s in, and the total elapsed since Start is 100 s.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "events": [
+          { "kind": "start", "id": "e1", "atSec": 0, "seizureId": "s1", "patientId": "p1", "recordedBy": "carer", "timeZone": "Europe/Oslo" },
+          { "kind": "end_aura", "id": "e2", "atSec": 20 }
+        ],
+        "nowSec": 100, "settings": {}
+      },
+      "expected": {
+        "view": { "stage": "seizure", "elapsedSec": 100, "stageSec": 80, "alert": "recording", "autoStopDue": false }
+      }
+    },
+    {
+      "id": "recording-027",
+      "rule": "recording.md#derive-what-the-screen-shows",
+      "title": "The alert counts from Start, not from the end of the aura",
+      "why": "Settled rule: alert at 5 minutes counted from Start, an aura included. The aura ended at 20 s, but at 300 s since Start the alert is on (the seizure stage is 280 s old). It must not wait until 320 s.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "events": [
+          { "kind": "start", "id": "e1", "atSec": 0, "seizureId": "s1", "patientId": "p1", "recordedBy": "carer", "timeZone": "Europe/Oslo" },
+          { "kind": "end_aura", "id": "e2", "atSec": 20 }
+        ],
+        "nowSec": 300, "settings": {}
+      },
+      "expected": {
+        "view": { "stage": "seizure", "elapsedSec": 300, "stageSec": 280, "alert": "alert", "autoStopDue": false }
+      }
+    },
+    {
+      "id": "recording-028",
+      "rule": "recording.md#derive-what-the-screen-shows",
+      "title": "At 12 minutes the auto-stop is due",
+      "why": "At 720 s with no end of seizure the state is auto_stop and the caller must send an auto_stop event. derive itself changes nothing.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "events": [
+          { "kind": "start", "id": "e1", "atSec": 0, "seizureId": "s1", "patientId": "p1", "recordedBy": "carer", "timeZone": "Europe/Oslo" }
+        ],
+        "nowSec": 720, "settings": {}
+      },
+      "expected": {
+        "view": { "stage": "aura", "elapsedSec": 720, "stageSec": 720, "alert": "auto_stop", "autoStopDue": true }
+      }
+    },
+    {
+      "id": "recording-029",
+      "rule": "recording.md#derive-what-the-screen-shows",
+      "title": "After the seizure ends: recovery, with no alert",
+      "why": "The seizure ended at 90 s. At 150 s the screen is in recovery, 60 s since the seizure end. The alert is off: once the seizure has ended the emergency plan no longer applies.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "events": [
+          { "kind": "start", "id": "e1", "atSec": 0, "seizureId": "s1", "patientId": "p1", "recordedBy": "carer", "timeZone": "Europe/Oslo" },
+          { "kind": "end_seizure", "id": "e2", "atSec": 90 }
+        ],
+        "nowSec": 150, "settings": {}
+      },
+      "expected": {
+        "view": { "stage": "recovery", "elapsedSec": 150, "stageSec": 60, "alert": "recording", "autoStopDue": false }
+      }
+    },
+    {
+      "id": "recording-030",
+      "rule": "recording.md#derive-what-the-screen-shows",
+      "title": "Long in recovery: still no alert and no auto-stop",
+      "why": "The seizure ended at 60 s. Even at 2000 s the person is still in recovery (1940 s since the seizure end). The 12-minute rule never applies after the seizure has ended.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "events": [
+          { "kind": "start", "id": "e1", "atSec": 0, "seizureId": "s1", "patientId": "p1", "recordedBy": "carer", "timeZone": "Europe/Oslo" },
+          { "kind": "end_seizure", "id": "e2", "atSec": 60 }
+        ],
+        "nowSec": 2000, "settings": {}
+      },
+      "expected": {
+        "view": { "stage": "recovery", "elapsedSec": 2000, "stageSec": 1940, "alert": "recording", "autoStopDue": false }
+      }
+    },
+    {
+      "id": "recording-031",
+      "rule": "recording.md#derive-what-the-screen-shows",
+      "title": "A finished recording shows the time it lasted, not the time since",
+      "why": "Finished at 200 s. At 1000 s the screen is done and the time stays at 200 s.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "events": [
+          { "kind": "start", "id": "e1", "atSec": 0, "seizureId": "s1", "patientId": "p1", "recordedBy": "carer", "timeZone": "Europe/Oslo" },
+          { "kind": "finish", "id": "e2", "atSec": 200 }
+        ],
+        "nowSec": 1000, "settings": {}
+      },
+      "expected": {
+        "view": { "stage": "done", "elapsedSec": 200, "stageSec": 0, "alert": "recording", "autoStopDue": false }
+      }
+    },
+    {
+      "id": "recording-032",
+      "rule": "recording.md#derive-what-the-screen-shows",
+      "title": "A cancelled recording",
+      "why": "Cancelled at 30 s. The view is cancelled with no alert. Its elapsed time is measured to now (100 s), as the PWA did.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "events": [
+          { "kind": "start", "id": "e1", "atSec": 0, "seizureId": "s1", "patientId": "p1", "recordedBy": "carer", "timeZone": "Europe/Oslo" },
+          { "kind": "cancel", "id": "e2", "atSec": 30 }
+        ],
+        "nowSec": 100, "settings": {}
+      },
+      "expected": {
+        "view": { "stage": "cancelled", "elapsedSec": 100, "stageSec": 0, "alert": "recording", "autoStopDue": false }
+      }
+    },
+    {
+      "id": "recording-033",
+      "rule": "recording.md#derive-what-the-screen-shows",
+      "title": "An auto-stopped recording shows exactly 12 minutes",
+      "why": "Stopped at 720 s. At 5000 s the screen is done and the time is fixed at 720 s (Start + 12 minutes), however late it is looked at.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "events": [
+          { "kind": "start", "id": "e1", "atSec": 0, "seizureId": "s1", "patientId": "p1", "recordedBy": "carer", "timeZone": "Europe/Oslo" },
+          { "kind": "auto_stop", "id": "e2", "atSec": 720 }
+        ],
+        "nowSec": 5000, "settings": {}
+      },
+      "expected": {
+        "view": { "stage": "done", "elapsedSec": 720, "stageSec": 0, "alert": "recording", "autoStopDue": false }
+      }
+    },
+    {
+      "id": "recording-034",
+      "rule": "recording.md#derive-what-the-screen-shows",
+      "title": "Elapsed time rounds down: 299.9 s is still the warning",
+      "why": "The live timer counts whole seconds rounded down, so 299.9 s shows 4:59 and the alert has not started. The alert starts at exactly 300 s.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "events": [
+          { "kind": "start", "id": "e1", "atSec": 0, "seizureId": "s1", "patientId": "p1", "recordedBy": "carer", "timeZone": "Europe/Oslo" }
+        ],
+        "nowSec": 299.9, "settings": {}
+      },
+      "expected": {
+        "view": { "stage": "aura", "elapsedSec": 299, "stageSec": 299, "alert": "warning", "autoStopDue": false }
+      }
+    },
+    {
+      "id": "recording-035",
+      "rule": "recording.md#derive-what-the-screen-shows",
+      "title": "A 1-minute alert is in warning at the very start",
+      "why": "With the shortest alert setting the warning time is 0 s, so even at 0 s the state is warning.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "events": [
+          { "kind": "start", "id": "e1", "atSec": 0, "seizureId": "s1", "patientId": "p1", "recordedBy": "carer", "timeZone": "Europe/Oslo" }
+        ],
+        "nowSec": 0, "settings": { "emergencyAlertMinutes": 1 }
+      },
+      "expected": {
+        "view": { "stage": "aura", "elapsedSec": 0, "stageSec": 0, "alert": "warning", "autoStopDue": false }
+      }
+    },
+    {
+      "id": "recording-036",
+      "rule": "recording.md#settle-a-recording-found-later",
+      "title": "A recording found after 12 minutes with no seizure end is auto-stopped",
+      "why": "The app was closed. Found at 2000 s with no end of seizure, it is auto-stopped as of Start + 12 minutes (720 s), not as of now. The seizure end stays unknown.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "events": [
+          { "kind": "start", "id": "e1", "atSec": 0, "seizureId": "s1", "patientId": "p1", "recordedBy": "carer", "timeZone": "Europe/Oslo" }
+        ],
+        "nowSec": 2000, "settleEventId": "settle-1"
+      },
+      "expected": {
+        "session": {
+          "status": "finished", "auraEndSec": null, "seizureEndSec": null,
+          "recoveryEndSec": null, "autoStopped": true, "endedAtSec": 720
+        }
+      }
+    },
+    {
+      "id": "recording-037",
+      "rule": "recording.md#settle-a-recording-found-later",
+      "title": "Found at 719 s: not yet auto-stopped",
+      "why": "One second before the 12 minutes the recording keeps running.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "events": [
+          { "kind": "start", "id": "e1", "atSec": 0, "seizureId": "s1", "patientId": "p1", "recordedBy": "carer", "timeZone": "Europe/Oslo" }
+        ],
+        "nowSec": 719, "settleEventId": "settle-1"
+      },
+      "expected": {
+        "session": {
+          "status": "running", "auraEndSec": null, "seizureEndSec": null,
+          "recoveryEndSec": null, "autoStopped": false, "endedAtSec": null
+        }
+      }
+    },
+    {
+      "id": "recording-038",
+      "rule": "recording.md#settle-a-recording-found-later",
+      "title": "Found at exactly 720 s: auto-stopped",
+      "why": "Inclusive: at Start + 12 minutes the rule applies.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "events": [
+          { "kind": "start", "id": "e1", "atSec": 0, "seizureId": "s1", "patientId": "p1", "recordedBy": "carer", "timeZone": "Europe/Oslo" }
+        ],
+        "nowSec": 720, "settleEventId": "settle-1"
+      },
+      "expected": {
+        "session": {
+          "status": "finished", "auraEndSec": null, "seizureEndSec": null,
+          "recoveryEndSec": null, "autoStopped": true, "endedAtSec": 720
+        }
+      }
+    },
+    {
+      "id": "recording-039",
+      "rule": "recording.md#settle-a-recording-found-later",
+      "title": "A recording whose seizure had ended is never auto-stopped",
+      "why": "The seizure ended at 60 s, so the 12-minute rule does not apply, even when found at 2000 s. It stays running (in recovery).",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "events": [
+          { "kind": "start", "id": "e1", "atSec": 0, "seizureId": "s1", "patientId": "p1", "recordedBy": "carer", "timeZone": "Europe/Oslo" },
+          { "kind": "end_seizure", "id": "e2", "atSec": 60 }
+        ],
+        "nowSec": 2000, "settleEventId": "settle-1"
+      },
+      "expected": {
+        "session": {
+          "status": "running", "auraEndSec": 0, "seizureEndSec": 60,
+          "recoveryEndSec": null, "autoStopped": false, "endedAtSec": null
+        }
+      }
+    },
+    {
+      "id": "recording-040",
+      "rule": "recording.md#settle-a-recording-found-later",
+      "title": "An already finished recording is left as it is",
+      "why": "Finished by the person at 100 s. Found at 2000 s, it is not touched: still finished at 100 s and not auto-stopped.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "events": [
+          { "kind": "start", "id": "e1", "atSec": 0, "seizureId": "s1", "patientId": "p1", "recordedBy": "carer", "timeZone": "Europe/Oslo" },
+          { "kind": "finish", "id": "e2", "atSec": 100 }
+        ],
+        "nowSec": 2000, "settleEventId": "settle-1"
+      },
+      "expected": {
+        "session": {
+          "status": "finished", "auraEndSec": null, "seizureEndSec": null,
+          "recoveryEndSec": null, "autoStopped": false, "endedAtSec": 100
+        }
+      }
+    }
+  ]
+}

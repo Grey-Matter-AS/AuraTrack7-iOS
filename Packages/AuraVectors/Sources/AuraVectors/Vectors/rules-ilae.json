@@ -1,0 +1,464 @@
+{
+  "area": "rules-ilae",
+  "specVersion": 1,
+  "dataVersion": 2,
+  "cases": [
+    {
+      "id": "rules-ilae-001",
+      "rule": "rules.md#ilae-2025-classification",
+      "title": "Nothing answered: not classified",
+      "why": "No class is chosen, so there is no type, no consciousness and no observable answer.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "answers": {
+          "class": null,
+          "recall": null,
+          "responsive": null,
+          "bilateralTonicClonic": null,
+          "observable": null,
+          "generalized": null
+        }
+      },
+      "expected": {
+        "type": null,
+        "consciousness": null,
+        "observable": null,
+        "auraLike": false
+      }
+    },
+    {
+      "id": "rules-ilae-002",
+      "rule": "rules.md#ilae-2025-classification",
+      "title": "Focal, aware and responsive, nothing visible",
+      "why": "Both recall and responsive are yes, so consciousness is preserved. Observable is the answer given (no). A focal seizure with preserved consciousness and observable no is aura-like.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "answers": {
+          "class": "focal",
+          "recall": "yes",
+          "responsive": "yes",
+          "bilateralTonicClonic": "no",
+          "observable": "no",
+          "generalized": null
+        }
+      },
+      "expected": {
+        "type": "focal_preserved_consciousness",
+        "consciousness": "preserved",
+        "observable": "no",
+        "auraLike": true
+      }
+    },
+    {
+      "id": "rules-ilae-003",
+      "rule": "rules.md#ilae-2025-classification",
+      "title": "Not remembering makes consciousness impaired",
+      "why": "Recall is no. Impaired wins even if responsive is yes. Impaired consciousness means observable manifestations by definition, whatever was answered.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "answers": {
+          "class": "focal",
+          "recall": "no",
+          "responsive": "yes",
+          "bilateralTonicClonic": "no",
+          "observable": "no",
+          "generalized": null
+        }
+      },
+      "expected": {
+        "type": "focal_impaired_consciousness",
+        "consciousness": "impaired",
+        "observable": "yes",
+        "auraLike": false
+      }
+    },
+    {
+      "id": "rules-ilae-004",
+      "rule": "rules.md#ilae-2025-classification",
+      "title": "Only one of the two consciousness answers: type is the class alone",
+      "why": "Recall is yes but responsive is not answered, so consciousness is unknown and the type is just focal. Observable is the answer given (unknown).",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "answers": {
+          "class": "focal",
+          "recall": "yes",
+          "responsive": null,
+          "bilateralTonicClonic": null,
+          "observable": "unknown",
+          "generalized": null
+        }
+      },
+      "expected": {
+        "type": "focal",
+        "consciousness": null,
+        "observable": "unknown",
+        "auraLike": false
+      }
+    },
+    {
+      "id": "rules-ilae-005",
+      "rule": "rules.md#ilae-2025-classification",
+      "title": "Focal that became bilateral tonic-clonic",
+      "why": "Bilateral tonic-clonic yes takes the type before consciousness is looked at. Observable is yes by definition.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "answers": {
+          "class": "focal",
+          "recall": "yes",
+          "responsive": "yes",
+          "bilateralTonicClonic": "yes",
+          "observable": "no",
+          "generalized": null
+        }
+      },
+      "expected": {
+        "type": "focal_to_bilateral_tonic_clonic",
+        "consciousness": "preserved",
+        "observable": "yes",
+        "auraLike": false
+      }
+    },
+    {
+      "id": "rules-ilae-006",
+      "rule": "rules.md#ilae-2025-classification",
+      "title": "Unknown onset that became bilateral tonic-clonic",
+      "why": "The same rule for class unknown.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "answers": {
+          "class": "unknown",
+          "recall": null,
+          "responsive": null,
+          "bilateralTonicClonic": "yes",
+          "observable": null,
+          "generalized": null
+        }
+      },
+      "expected": {
+        "type": "unknown_bilateral_tonic_clonic",
+        "consciousness": null,
+        "observable": "yes",
+        "auraLike": false
+      }
+    },
+    {
+      "id": "rules-ilae-007",
+      "rule": "rules.md#ilae-2025-classification",
+      "title": "Unknown onset with impaired consciousness",
+      "why": "Class unknown follows the same naming as focal.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "answers": {
+          "class": "unknown",
+          "recall": null,
+          "responsive": "no",
+          "bilateralTonicClonic": null,
+          "observable": null,
+          "generalized": null
+        }
+      },
+      "expected": {
+        "type": "unknown_impaired_consciousness",
+        "consciousness": "impaired",
+        "observable": "yes",
+        "auraLike": false
+      }
+    },
+    {
+      "id": "rules-ilae-008",
+      "rule": "rules.md#ilae-2025-classification",
+      "title": "Generalized with no kind",
+      "why": "The type is generalized. Observable has no answer for generalized seizures.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "answers": {
+          "class": "generalized",
+          "recall": null,
+          "responsive": null,
+          "bilateralTonicClonic": null,
+          "observable": null,
+          "generalized": null
+        }
+      },
+      "expected": {
+        "type": "generalized",
+        "consciousness": null,
+        "observable": null,
+        "auraLike": false
+      }
+    },
+    {
+      "id": "rules-ilae-009",
+      "rule": "rules.md#ilae-2025-classification",
+      "title": "Generalized with a kind",
+      "why": "The type is g. followed by the kind.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "answers": {
+          "class": "generalized",
+          "recall": null,
+          "responsive": null,
+          "bilateralTonicClonic": null,
+          "observable": null,
+          "generalized": "tonic_clonic"
+        }
+      },
+      "expected": {
+        "type": "g.tonic_clonic",
+        "consciousness": null,
+        "observable": null,
+        "auraLike": false
+      }
+    },
+    {
+      "id": "rules-ilae-010",
+      "rule": "rules.md#ilae-2025-classification",
+      "title": "Which questions apply: focal with preserved consciousness",
+      "why": "Recall, responsive and bilateral tonic-clonic apply. Observable applies because consciousness is not impaired and it did not become bilateral tonic-clonic. Generalized does not apply.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "answers": {
+          "class": "focal",
+          "recall": "yes",
+          "responsive": "yes",
+          "bilateralTonicClonic": "no",
+          "observable": null,
+          "generalized": null
+        },
+        "op": "questions"
+      },
+      "expected": {
+        "questions": {
+          "recall": true,
+          "responsive": true,
+          "bilateralTonicClonic": true,
+          "observable": true,
+          "generalized": false
+        }
+      }
+    },
+    {
+      "id": "rules-ilae-011",
+      "rule": "rules.md#ilae-2025-classification",
+      "title": "Which questions apply: impaired consciousness hides observable",
+      "why": "Observable is hidden when consciousness is impaired.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "answers": {
+          "class": "focal",
+          "recall": "no",
+          "responsive": null,
+          "bilateralTonicClonic": null,
+          "observable": null,
+          "generalized": null
+        },
+        "op": "questions"
+      },
+      "expected": {
+        "questions": {
+          "recall": true,
+          "responsive": true,
+          "bilateralTonicClonic": true,
+          "observable": false,
+          "generalized": false
+        }
+      }
+    },
+    {
+      "id": "rules-ilae-012",
+      "rule": "rules.md#ilae-2025-classification",
+      "title": "Which questions apply: generalized",
+      "why": "Only the kind question applies.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "answers": {
+          "class": "generalized",
+          "recall": null,
+          "responsive": null,
+          "bilateralTonicClonic": null,
+          "observable": null,
+          "generalized": null
+        },
+        "op": "questions"
+      },
+      "expected": {
+        "questions": {
+          "recall": false,
+          "responsive": false,
+          "bilateralTonicClonic": false,
+          "observable": false,
+          "generalized": true
+        }
+      }
+    },
+    {
+      "id": "rules-ilae-013",
+      "rule": "rules.md#ilae-2025-classification",
+      "title": "Saving drops answers to questions that do not apply",
+      "why": "The person answered observable yes, then changed the class to generalized. Observable no longer applies and is not saved. The kind is kept.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "answers": {
+          "class": "generalized",
+          "recall": "yes",
+          "responsive": null,
+          "bilateralTonicClonic": null,
+          "observable": "yes",
+          "generalized": "clonic"
+        },
+        "op": "forSaving"
+      },
+      "expected": {
+        "saved": {
+          "class": "generalized",
+          "recall": null,
+          "responsive": null,
+          "bilateralTonicClonic": null,
+          "observable": null,
+          "generalized": "clonic"
+        }
+      }
+    },
+    {
+      "id": "rules-ilae-014",
+      "rule": "rules.md#ilae-2025-classification",
+      "title": "Saving nothing answered gives no classification",
+      "why": "Every answer is null, so the whole value is null.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "answers": {
+          "class": null,
+          "recall": null,
+          "responsive": null,
+          "bilateralTonicClonic": null,
+          "observable": null,
+          "generalized": null
+        },
+        "op": "forSaving"
+      },
+      "expected": {
+        "saved": null
+      }
+    },
+    {
+      "id": "rules-ilae-015",
+      "rule": "rules.md#ilae-2025-classification",
+      "title": "Switching profile: an answer nobody changed is cleared",
+      "why": "The old profile answered class focal and recall yes. The new profile answers class generalized only. Recall is still the old profile's value, so it is cleared. Class is set by the new profile.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "switch",
+        "current": {
+          "class": "focal",
+          "recall": "yes",
+          "responsive": null,
+          "bilateralTonicClonic": null,
+          "observable": null,
+          "generalized": null
+        },
+        "from": {
+          "class": "focal",
+          "recall": "yes",
+          "responsive": null,
+          "bilateralTonicClonic": null,
+          "observable": null,
+          "generalized": null
+        },
+        "to": {
+          "class": "generalized",
+          "recall": null,
+          "responsive": null,
+          "bilateralTonicClonic": null,
+          "observable": null,
+          "generalized": null
+        }
+      },
+      "expected": {
+        "answers": {
+          "class": "generalized",
+          "recall": null,
+          "responsive": null,
+          "bilateralTonicClonic": null,
+          "observable": null,
+          "generalized": null
+        }
+      }
+    },
+    {
+      "id": "rules-ilae-016",
+      "rule": "rules.md#ilae-2025-classification",
+      "title": "Switching profile: an answer given by hand is kept",
+      "why": "The old profile left observable open and the person answered observable no by hand. Switching to a profile that also leaves it open keeps the hand answer.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "switch",
+        "current": {
+          "class": "focal",
+          "recall": null,
+          "responsive": null,
+          "bilateralTonicClonic": null,
+          "observable": "no",
+          "generalized": null
+        },
+        "from": {
+          "class": "focal",
+          "recall": null,
+          "responsive": null,
+          "bilateralTonicClonic": null,
+          "observable": null,
+          "generalized": null
+        },
+        "to": {
+          "class": "focal",
+          "recall": "yes",
+          "responsive": null,
+          "bilateralTonicClonic": null,
+          "observable": null,
+          "generalized": null
+        }
+      },
+      "expected": {
+        "answers": {
+          "class": "focal",
+          "recall": "yes",
+          "responsive": null,
+          "bilateralTonicClonic": null,
+          "observable": "no",
+          "generalized": null
+        }
+      }
+    }
+  ]
+}

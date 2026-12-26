@@ -1,0 +1,61 @@
+name: apple
+
+# Lint, build and test the iPhone, iPad and Apple Watch app on macOS.
+# No signing and no secrets: CODE_SIGNING_ALLOWED=NO (CLAUDE.md).
+# Runs on pull requests and by hand (the "Run workflow" button), not on every push.
+# Release signing comes later (N24), in a separate protected setup.
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: apple-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apple:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      # Pinned by commit hash (threat model T26, decision D-24); the comment is the version.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Show the toolchain
+        run: |
+          xcodebuild -version
+          swift --version
+
+      - name: Lint (swift-format, strict)
+        run: xcrun swift-format lint --recursive --strict .
+
+      - name: Test the vectors package (vector lint)
+        run: swift test --package-path Packages/AuraVectors
+
+      - name: Pick an iPhone simulator
+        id: sim
+        run: |
+          # The first available iPhone, so the job does not depend on one model's name.
+          name=$(xcrun simctl list devices available | sed -n 's/^ *\(iPhone[^(]*[^ (]\) (.*/\1/p' | head -n 1)
+          test -n "$name" || { echo "No iPhone simulator on this runner"; exit 1; }
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+
+      - name: Build and test the iPhone app
+        run: |
+          xcodebuild test \
+            -project AuraTrack7.xcodeproj \
+            -scheme AuraTrack7 \
+            -destination "platform=iOS Simulator,name=${{ steps.sim.outputs.name }}" \
+            -derivedDataPath "$RUNNER_TEMP/dd" \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Build the Watch app
+        run: |
+          xcodebuild build \
+            -project AuraTrack7.xcodeproj \
+            -scheme AuraTrack7Watch \
+            -destination 'generic/platform=watchOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/dd-watch" \
+            CODE_SIGNING_ALLOWED=NO

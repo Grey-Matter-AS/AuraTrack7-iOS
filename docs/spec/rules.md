@@ -1,0 +1,208 @@
+# Rules: emergency plan, lengths, clusters, ILAE 2025, dates, regimens and doses
+
+**Draft, 2026-12-26.** `rules.md` (N2 slice 4). Part 1: emergency plan, lengths, clusters.
+Part 2: ILAE 2025, local dates, regimen history and doses. The recording engine is in
+`recording.md`.
+
+The clinical numbers here are the settled ones in `CLAUDE.md`; this file restates them and
+never changes them. The vectors are `rules-emergency.json`, `rules-length.json` and
+`rules-cluster.json` (format: `README.md`). Where this file differs from, or deliberately keeps, what
+the PWA did, it says so under **Decided points** (R1 to R3, decided 2026-12-26).
+
+All times are instants (epoch milliseconds in the app). Lengths are whole seconds. "Round" means
+round half up (0.5 goes up); a length is never negative.
+
+## Emergency settings
+Three settings make the emergency plan. A user may change them; the plan is always read from the
+clamped values.
+
+| Setting | Default | Limits (inclusive) |
+|---|---|---|
+| `emergencyAlertMinutes` | 5 | 1 to 11 |
+| `clusterMinCount` | 3 | 2 to 20 |
+| `clusterWindowMinutes` | 8 | 1 to 10,080 (one week) |
+
+Rules:
+1. A missing setting uses its default.
+2. A value outside the limits is moved to the nearest limit (never rejected, never wrapped).
+3. The alert time is limited to 11 minutes so it always stays below the 12-minute auto-stop.
+4. The plan has: `alertSec` = `emergencyAlertMinutes` × 60; `warnSec` = `alertSec` − 60 (never below 0),
+   the one-minute-earlier warning; `clusterWindowMs` = `clusterWindowMinutes` × 60,000.
+
+## Recording state by elapsed time
+`elapsedSec` is the whole seconds since Start (a partial second does not count). The state is:
+
+| Elapsed | State |
+|---|---|
+| 720 s or more | `auto_stop` |
+| `alertSec` or more | `alert` |
+| `warnSec` or more | `warning` |
+| otherwise | `recording` |
+
+Rules:
+1. The alert is counted **from Start**, an aura included (settled rule). It does not restart at the
+   end of an aura.
+2. The tests are inclusive: at exactly 300 s (default plan) the state is `alert`; at exactly 720 s it is
+   `auto_stop`.
+3. With the shortest alert time (1 minute) `warnSec` is 0, so the state is `warning` from the first second.
+4. The state only describes a seizure that has not ended. Once the seizure has ended, the
+   recording screen shows recovery and no alert (see `recording.md`).
+
+## Lengths
+From the marks of a record: `start`, `auraEnd`, `seizureEnd`, `recoveryEnd` (each may be absent except
+`start`).
+
+| Length | From | To | Absent when |
+|---|---|---|---|
+| **Seizure length** | `start` | `seizureEnd` | `seizureEnd` is absent |
+| Aura | `start` | `auraEnd` | no aura end |
+| Recovery | `seizureEnd` | `recoveryEnd` | either is absent |
+| Seizure phase (breakdown only) | `auraEnd`, or `start` if none | `seizureEnd` | `seizureEnd` is absent |
+| Total | `start` | `recoveryEnd`, else `seizureEnd` | both absent |
+
+Rules:
+1. **The seizure length is from Start to the end of the seizure. An aura is part of it. Recovery is never counted.** It is the number shown on every screen and report.
+2. The seizure phase is a breakdown only and is never called the seizure length.
+3. A length is the difference in milliseconds divided by 1000 and **rounded**, and never below 0.
+4. A length is `null` (unknown), not 0, when an end is missing. Nothing is guessed.
+
+## Long seizure
+A record is **long** when its seizure length is `alertSec` or more, **or** the 12-minute auto-stop ended it
+(`isEmergencyStop`; the end is then unknown, but the seizure ran past the alert).
+
+## Cluster
+For each seizure the **cluster count** is the most seizures (itself included) that fit in one window of
+the plan's length while also containing this seizure. A window is measured **from the first start to
+the last start** in it, and **both ends are inclusive**: starts exactly one window apart fit.
+
+Rules:
+1. Only start times are used. Order of the input does not matter; seizures with the same start all count.
+2. Chains do not add up: starts at 0, 5, 10 and 15 minutes with an 8-minute window never hold more than two
+   (10 minutes from first to last would not fit).
+3. A seizure is part of a **cluster** when its count is at least `clusterMinCount`.
+4. The count for a seizure is at least 1 (itself).
+5. The rule is the settled one (D-19): "3 in 8 minutes" means three starts no more than 8 minutes
+   apart from first to last. Starts at 0, 7 and 14 minutes are **not** a cluster; 0, 4 and 8 are.
+
+## Danger flags
+A record has the flag `long_duration` when it is long, and `cluster` when its cluster count is at least
+`clusterMinCount`. Flags are in that order. The count is reported only when the record is part of a
+cluster (otherwise 0).
+
+## Cluster warning at Start
+When a recording is started, `previousStarts` are the start instants of the seizures already saved.
+The recording screen warns at once if, counting this new recording, the number of seizures whose start
+is within `clusterWindowMs` of now reaches `clusterMinCount`.
+1. The count is 1 (this recording) plus the previous starts that are not in the future and not more than
+   `clusterWindowMs` before now (inclusive).
+2. `warn` is true when the count is at least `clusterMinCount`.
+
+## Decided points (2026-12-26, by you: "as recommended")
+**R1. Seizure length when `seizureEnd` is missing but `recoveryEnd` is present: the length is `null`.**
+The PWA fell back to `recoveryEnd`, which counts recovery as part of the seizure and breaks the settled
+rule: a 2-minute seizure with 10 minutes of recovery would read as 12 minutes. In the app's own recordings
+the shape cannot occur (Back to normal always sets the end of the seizure), so this only matters for
+damaged or imported data. A blank cannot mislead a clinician; a wrong number can. Vector `rules-length-007`.
+
+**R2. A stored length rounds to the nearest second (half up); the live timer rounds down.** A seizure
+of 299.6 s is stored as 300 s and flagged long, although the live alert had not yet fired. Kept on purpose:
+a report that shows 5:00 must flag the seizure as long, and the difference errs on the side of caution.
+Vectors `rules-length-004` to `-006` and `-015`.
+
+**R3. The window edges are inclusive.** Starts exactly one window apart count as a cluster (0 and 480
+seconds in an 8-minute window; 0, 4 and 8 minutes is a cluster). A borderline pattern raises the warning;
+the cost of being inclusive is an occasional extra warning, while a missed one could matter in an emergency.
+Vectors `rules-cluster-002`, `-003`, `-009`, `-010`, `-016`, `-017`.
+
+None of the three changes a settled rule in `CLAUDE.md`. **To confirm with your clinical adviser:** that the
+5-minute line, the cluster definition and the way recovery is counted match how your neurologist wants
+them reported (cluster definitions vary between clinics; the app lets each person set their own count
+and window).
+
+# Part 2
+
+## ILAE 2025 classification
+The basic version of the ILAE 2025 classification (Beniczky et al., Epilepsia 2025; D-17) is the only
+classification. The **answers are stored** (`class`, `recall`, `responsive`, `bilateralTonicClonic`,
+`observable`, `generalized`); the type and every other word is **worked out from them**, so the
+editor, History and reports always agree. Vectors: `rules-ilae.json`.
+
+Answers: `class` is `focal`, `generalized`, `unknown` or `null` (not answered). `recall`, `responsive`,
+`bilateralTonicClonic`, `observable` are `yes`, `no`, `unknown` or `null`. `generalized` is one of the kinds in
+`codes.md` (`absence`, `typical_absence`, `tonic_clonic`, and so on) or `null`.
+
+1. **Consciousness** is `impaired` if `recall` is `no` or `responsive` is `no`; `preserved` only if both are `yes`;
+   otherwise unknown (`null`). Impaired wins over preserved.
+2. **Type.** In this order:
+   1. `class` generalized: `g.<kind>` if a kind is answered, else `generalized`.
+   2. `class` null: no type (not classified).
+   3. `bilateralTonicClonic` is `yes`: `focal_to_bilateral_tonic_clonic` for focal, `unknown_bilateral_tonic_clonic` for unknown.
+   4. Consciousness known: `<class>_preserved_consciousness` or `<class>_impaired_consciousness`.
+   5. Otherwise the class alone (`focal` or `unknown`).
+3. **Observable manifestations.** Generalized or not classified: no answer (`null`). Impaired consciousness or
+   bilateral tonic-clonic: `yes` by definition. Otherwise the answer given.
+4. **Which questions apply** (the others are hidden and **their answers are not saved**):
+   `recall`, `responsive`, `bilateralTonicClonic`: class focal or unknown. `observable`: focal or unknown, consciousness
+   not impaired and not bilateral tonic-clonic. `generalized`: class generalized.
+5. **Saving.** An answer to a question that does not apply is set to `null`. If every answer is `null`, the whole
+   `ilae2025` is `null`.
+6. **Aura-like.** A focal seizure with preserved consciousness and observable `no`. Its editor has no During tab.
+7. **Switching profile.** A seizure profile can pre-answer some questions. When the chosen profile changes
+   from `from` to `to` (either may be none): each answer `to` sets is set; an answer `from` set that `to` leaves open
+   is cleared **only if nobody changed it since**; answers given by hand are kept.
+
+A profile is a saved set of answers plus a name (at most 12 profiles, 3 shown in a row). A saved seizure keeps a
+**snapshot** of the profile it was chosen from (`id` and `name` at that time), so renaming or deleting the profile
+never changes an old record.
+
+## Local calendar dates
+A calendar day is always the **local day in the time zone in force**, never the UTC day. A record keeps its
+`timeZone` (an IANA name) when it has one; reports use the viewer's zone for days.
+
+1. `dateKey(instant, zone)` is `YYYY-MM-DD` of the local day; `monthKey` is its first 7 characters.
+2. A date text `YYYY-MM-DD` is read as **local midnight**, never as UTC. Anything else is invalid.
+3. The start of a day is local 00:00; the end is the last millisecond before the next day's start.
+4. The next day is the next calendar day's start. **Never add 24 hours**: the day the clocks change is 23 or 25 hours.
+5. Near midnight the local date can differ from the UTC date; the local date is the right one.
+6. File names use the local date.
+
+## Regimen history
+A **regimen** is the clinically relevant part of a medication: `name`, `activeIngredient`, `form`, `dose`, `unit`,
+`slotDoses` (a dose per time), `slotUnits`, `frequency`, `scheduledTimes`, `scheduledDays` (0 = Sunday to 6 = Saturday).
+Every confirmed change stores the whole regimen before (`from`) and after (`to`) as an append-only change record
+(`type`: `started`, `changed`, `stopped`, `correction`). Vectors: `rules-regimen.json`.
+
+1. **Default times** by frequency: `OD` 08:00; `BD` 08:00, 20:00; `TDS` 08:00, 14:00, 20:00;
+   `QDS` 08:00, 12:00, 16:00, 20:00; `PRN` none. Days default to all seven.
+2. **Slot dose** is the slot's own dose if set, else the medication's dose. **Slot unit** likewise.
+3. **Daily total** is per unit, and doses in different units are never added together. A PRN medicine has none. Sums
+   round to 3 decimals.
+4. **What changed** (`diffRegimen`): the fields that differ, in this order: `name`, `activeIngredient`
+   (ignoring upper/lower case), `form`, `unit`, `frequency`, then `slotDose:<time>` for each time both regimens share
+   (or `dose` when none are shared, or PRN), `slotUnit:<time>` where either side set a unit, `scheduledTimes`,
+   `scheduledDays` (lists compare as sets).
+5. **Regimen in force at an instant** (`regimenAt`), changes ordered by `effectiveAt` then `recordedAt`:
+   1. No change records: the current medication if active and started by then, else none.
+   2. Before the first record: none if it is `started` (or before `startedAt`); otherwise the first record's `from`.
+   3. Else the latest record effective at or before then: `stopped` gives none; the **last** record gives the live
+      medication (if active); an earlier one gives its `to`.
+
+## Scheduled doses and their status
+Vectors: `rules-doses.json`.
+
+1. **Status of a logged dose.** Never logged: `missed`. Logged **up to 90 minutes after** its slot (inclusive):
+   `taken`. After that: `late`. Logged early is `taken`.
+2. **Scheduled for a day.** Active, not rescue, not PRN, and the weekday listed (no days, or all seven, is daily).
+   Each slot uses the regimen in force **at that slot's time**: a change effective from the 20:00 dose leaves
+   the same day's 08:00 dose on the old regimen. Doses are in time order.
+3. **Which day a log belongs to** (`slotDay`): the day whose slot is nearest to when it was taken, so a 23:00 dose
+   taken at 00:20 belongs to the evening before and does not leave that slot "missed".
+4. **Filling in doses never logged** (`planMissedDoses`, a pure plan; the store writes it once). A scheduled dose is
+   due once its 90 minutes have passed (a slot exactly 90 minutes old is due). For each due dose with no log for that medicine, time and day: add a log with status `missed`, or `assumed`
+   when "assume taken" is on, at the slot time, with the dose and unit then. Without "assume taken" only **today** is
+   filled. With it, days are filled back to the day it was switched on, at most **31 days**.
+
+   The cut-off is `now − 90 minutes`; a dose whose slot is **later than** the cut-off is skipped.
+
+## Not yet in this file
+Crash recovery from a saved record and Log past seizure are in `data-model.md`.

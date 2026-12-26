@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-AuraTrack7-AppStore-Exception
+
 import SwiftUI
 
 /// The first screen's content, shared by the iPhone/iPad app and the Watch app.

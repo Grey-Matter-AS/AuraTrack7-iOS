@@ -1,0 +1,381 @@
+{
+  "area": "csv-reading",
+  "specVersion": 1,
+  "dataVersion": 2,
+  "cases": [
+    {
+      "id": "csv-reading-001",
+      "rule": "csv.md#reading-the-file",
+      "title": "Two rows, comma separated",
+      "why": "Each line is a row; the line numbers start at 1.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "rows",
+        "text": "a,b\n1,2",
+        "delimiter": ","
+      },
+      "expected": {
+        "rows": [
+          {
+            "cells": [
+              "a",
+              "b"
+            ],
+            "line": 1
+          },
+          {
+            "cells": [
+              "1",
+              "2"
+            ],
+            "line": 2
+          }
+        ]
+      }
+    },
+    {
+      "id": "csv-reading-002",
+      "rule": "csv.md#reading-the-file",
+      "title": "A quoted cell may hold the separator and a new line",
+      "why": "\"x,y\" is one cell, and the quoted new line stays inside the cell. The next row starts on line 4 because the file has a new line inside the cell.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "rows",
+        "text": "a,b\n\"x,y\",\"l1\nl2\"\nz,w",
+        "delimiter": ","
+      },
+      "expected": {
+        "rows": [
+          {
+            "cells": [
+              "a",
+              "b"
+            ],
+            "line": 1
+          },
+          {
+            "cells": [
+              "x,y",
+              "l1\nl2"
+            ],
+            "line": 2
+          },
+          {
+            "cells": [
+              "z",
+              "w"
+            ],
+            "line": 4
+          }
+        ]
+      }
+    },
+    {
+      "id": "csv-reading-003",
+      "rule": "csv.md#reading-the-file",
+      "title": "A doubled quote inside quotes is one quote",
+      "why": "\"say \"\"hi\"\"\" reads as say \"hi\".",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "rows",
+        "text": "\"say \"\"hi\"\"\"",
+        "delimiter": ","
+      },
+      "expected": {
+        "rows": [
+          {
+            "cells": [
+              "say \"hi\""
+            ],
+            "line": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "csv-reading-004",
+      "rule": "csv.md#reading-the-file",
+      "title": "Windows line endings, and no empty row at the end",
+      "why": "CRLF counts as one line break; a final line break does not make an empty row.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "rows",
+        "text": "a,b\r\n1,2\r\n",
+        "delimiter": ","
+      },
+      "expected": {
+        "rows": [
+          {
+            "cells": [
+              "a",
+              "b"
+            ],
+            "line": 1
+          },
+          {
+            "cells": [
+              "1",
+              "2"
+            ],
+            "line": 2
+          }
+        ]
+      }
+    },
+    {
+      "id": "csv-reading-005",
+      "rule": "csv.md#reading-the-file",
+      "title": "A blank line is a row with one empty cell",
+      "why": "The block reader uses it to end a block.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "rows",
+        "text": "a\n\nb",
+        "delimiter": ","
+      },
+      "expected": {
+        "rows": [
+          {
+            "cells": [
+              "a"
+            ],
+            "line": 1
+          },
+          {
+            "cells": [
+              ""
+            ],
+            "line": 2
+          },
+          {
+            "cells": [
+              "b"
+            ],
+            "line": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "csv-reading-006",
+      "rule": "csv.md#reading-the-file",
+      "title": "Delimiter: semicolons",
+      "why": "A spreadsheet in many European languages saves with semicolons.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "delimiter",
+        "text": "a;b;c\n1;2;3"
+      },
+      "expected": {
+        "delimiter": ";"
+      }
+    },
+    {
+      "id": "csv-reading-007",
+      "rule": "csv.md#reading-the-file",
+      "title": "Delimiter: commas",
+      "why": "Delimiter: commas. The expected value follows directly from the rule and is worked out by hand.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "delimiter",
+        "text": "a,b,c\n1,2,3"
+      },
+      "expected": {
+        "delimiter": ","
+      }
+    },
+    {
+      "id": "csv-reading-008",
+      "rule": "csv.md#reading-the-file",
+      "title": "Delimiter: tabs",
+      "why": "Delimiter: tabs. The expected value follows directly from the rule and is worked out by hand.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "delimiter",
+        "text": "a\tb\tc\n1\t2\t3"
+      },
+      "expected": {
+        "delimiter": "\t"
+      }
+    },
+    {
+      "id": "csv-reading-009",
+      "rule": "csv.md#reading-the-file",
+      "title": "Delimiter: separators inside quotes are not counted",
+      "why": "The semicolons are inside quotes, so the commas decide.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "delimiter",
+        "text": "\"a;b;c\",d\n1,2"
+      },
+      "expected": {
+        "delimiter": ","
+      }
+    },
+    {
+      "id": "csv-reading-010",
+      "rule": "csv.md#reading-the-file",
+      "title": "Blocks: a title, a heading line, then rows; a blank line ends the block",
+      "why": "The title is a single upper-case word. Rows are matched to the heading by name. Line numbers are of the row in the file.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "blocks",
+        "text": "SEIZURES\nid,date\ns1,2026-06-15\n\nBETWEEN_SEIZURES\nid,symptom\nb1,x"
+      },
+      "expected": {
+        "blocks": [
+          {
+            "section": "SEIZURES",
+            "rows": [
+              {
+                "line": 3,
+                "values": {
+                  "id": "s1",
+                  "date": "2026-06-15"
+                }
+              }
+            ]
+          },
+          {
+            "section": "BETWEEN_SEIZURES",
+            "rows": [
+              {
+                "line": 7,
+                "values": {
+                  "id": "b1",
+                  "symptom": "x"
+                }
+              }
+            ]
+          }
+        ],
+        "unknownSections": [],
+        "problems": []
+      }
+    },
+    {
+      "id": "csv-reading-011",
+      "rule": "csv.md#reading-the-file",
+      "title": "Blocks: a byte-order mark and a lower-case title are accepted",
+      "why": "A file saved by a spreadsheet may start with a byte-order mark; titles are read without regard to case.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "blocks",
+        "text": "﻿seizures\nid\ns1"
+      },
+      "expected": {
+        "blocks": [
+          {
+            "section": "SEIZURES",
+            "rows": [
+              {
+                "line": 3,
+                "values": {
+                  "id": "s1"
+                }
+              }
+            ]
+          }
+        ],
+        "unknownSections": [],
+        "problems": []
+      }
+    },
+    {
+      "id": "csv-reading-012",
+      "rule": "csv.md#reading-the-file",
+      "title": "Blocks: an unknown title is listed and its rows left out",
+      "why": "The import never guesses. The unknown block is reported by its title.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "blocks",
+        "text": "NOTES\nfoo,bar\n1,2"
+      },
+      "expected": {
+        "blocks": [],
+        "unknownSections": [
+          "NOTES"
+        ],
+        "problems": []
+      }
+    },
+    {
+      "id": "csv-reading-013",
+      "rule": "csv.md#reading-the-file",
+      "title": "Blocks: a row outside any block is a problem",
+      "why": "Reported with its line and the reason.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "blocks",
+        "text": "a,b"
+      },
+      "expected": {
+        "blocks": [],
+        "unknownSections": [],
+        "problems": [
+          {
+            "section": "file",
+            "line": 1,
+            "reason": "is not under a block title such as SEIZURES"
+          }
+        ]
+      }
+    },
+    {
+      "id": "csv-reading-014",
+      "rule": "csv.md#reading-the-file",
+      "title": "Cells: the formula guard is removed",
+      "why": "The export puts a ' before a text that starts with =, +, - or @, so a spreadsheet does not run it. The import takes it off again; no other leading ' is touched.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "cleanCell",
+        "cells": [
+          "'=1+1",
+          "'+a",
+          "'-b",
+          "'@c",
+          "'hello",
+          " 'x "
+        ]
+      },
+      "expected": {
+        "cleaned": [
+          "=1+1",
+          "+a",
+          "-b",
+          "@c",
+          "'hello",
+          "'x"
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,362 @@
+{
+  "area": "merge-hlc",
+  "specVersion": 1,
+  "dataVersion": 2,
+  "cases": [
+    {
+      "id": "merge-hlc-001",
+      "rule": "merge.md#the-clock-hlc",
+      "title": "Written form: 15-digit time, 5 hex digits of counter, device",
+      "why": "Time 1781517600000 (13 digits) is padded with zeros to 15 digits. Counter 255 is 'ff', padded to 5 hex digits (lower case). The device text follows.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "encode",
+        "wall": 1781517600000,
+        "counter": 255,
+        "node": "dev-a"
+      },
+      "expected": {
+        "text": "001781517600000-000ff-dev-a"
+      }
+    },
+    {
+      "id": "merge-hlc-002",
+      "rule": "merge.md#the-clock-hlc",
+      "title": "Reading a stamp back",
+      "why": "The same text gives back the three parts.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "decode",
+        "text": "001781517600000-000ff-dev-a"
+      },
+      "expected": {
+        "wall": 1781517600000,
+        "counter": 255,
+        "node": "dev-a"
+      }
+    },
+    {
+      "id": "merge-hlc-003",
+      "rule": "merge.md#the-clock-hlc",
+      "title": "A text that is not a stamp is refused",
+      "why": "The time must be exactly 15 digits and the counter exactly 5 lower-case hex digits.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "decode",
+        "text": "1781517600000-ff-dev-a"
+      },
+      "expected": {
+        "error": "notAStamp"
+      }
+    },
+    {
+      "id": "merge-hlc-004",
+      "rule": "merge.md#the-clock-hlc",
+      "title": "Order: a later time wins",
+      "why": "Plain text comparison orders stamps because the fields have a fixed width.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "compare",
+        "a": "000000000001000-00000-a",
+        "b": "000000000002000-00000-a"
+      },
+      "expected": {
+        "sign": -1
+      }
+    },
+    {
+      "id": "merge-hlc-005",
+      "rule": "merge.md#the-clock-hlc",
+      "title": "Order: a higher counter wins at the same time",
+      "why": "Counter 255 (000ff) is older than counter 256 (00100).",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "compare",
+        "a": "000000000001000-000ff-a",
+        "b": "000000000001000-00100-a"
+      },
+      "expected": {
+        "sign": -1
+      }
+    },
+    {
+      "id": "merge-hlc-006",
+      "rule": "merge.md#the-clock-hlc",
+      "title": "Order: the device breaks a tie",
+      "why": "Same time and counter: 'a' is before 'b', so the order is the same on every device.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "compare",
+        "a": "000000000001000-00003-a",
+        "b": "000000000001000-00003-b"
+      },
+      "expected": {
+        "sign": -1
+      }
+    },
+    {
+      "id": "merge-hlc-007",
+      "rule": "merge.md#the-clock-hlc",
+      "title": "Order: equal only when identical",
+      "why": "The same stamp compares equal.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "compare",
+        "a": "000000000001000-00003-a",
+        "b": "000000000001000-00003-a"
+      },
+      "expected": {
+        "sign": 0
+      }
+    },
+    {
+      "id": "merge-hlc-008",
+      "rule": "merge.md#the-clock-hlc",
+      "title": "A local edit in the same millisecond bumps the counter",
+      "why": "Local clock (1000, 5); the device clock reads 1000 again. Time stays 1000 and the counter becomes 6.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "tick",
+        "local": {
+          "wall": 1000,
+          "counter": 5,
+          "node": "a"
+        },
+        "now": 1000
+      },
+      "expected": {
+        "wall": 1000,
+        "counter": 6,
+        "node": "a"
+      }
+    },
+    {
+      "id": "merge-hlc-009",
+      "rule": "merge.md#the-clock-hlc",
+      "title": "A local edit after time has moved on restarts the counter",
+      "why": "The device clock reads 2000, later than 1000. The time moves to 2000 and the counter is 0.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "tick",
+        "local": {
+          "wall": 1000,
+          "counter": 5,
+          "node": "a"
+        },
+        "now": 2000
+      },
+      "expected": {
+        "wall": 2000,
+        "counter": 0,
+        "node": "a"
+      }
+    },
+    {
+      "id": "merge-hlc-010",
+      "rule": "merge.md#the-clock-hlc",
+      "title": "A device clock that runs backwards never goes back",
+      "why": "The device clock reads 500, earlier than 1000. The stamp keeps time 1000 and counts up, so it still sorts after the last one.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "tick",
+        "local": {
+          "wall": 1000,
+          "counter": 5,
+          "node": "a"
+        },
+        "now": 500
+      },
+      "expected": {
+        "wall": 1000,
+        "counter": 6,
+        "node": "a"
+      }
+    },
+    {
+      "id": "merge-hlc-011",
+      "rule": "merge.md#the-clock-hlc",
+      "title": "Receiving a stamp with the same time on both sides",
+      "why": "Local (1000, 5), remote (1000, 9), clock 1000: the counter is the larger one plus 1.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "receive",
+        "local": {
+          "wall": 1000,
+          "counter": 5,
+          "node": "a"
+        },
+        "remote": {
+          "wall": 1000,
+          "counter": 9,
+          "node": "b"
+        },
+        "now": 1000
+      },
+      "expected": {
+        "wall": 1000,
+        "counter": 10,
+        "node": "a"
+      }
+    },
+    {
+      "id": "merge-hlc-012",
+      "rule": "merge.md#the-clock-hlc",
+      "title": "Receiving a stamp from the future (within a day)",
+      "why": "Local (1000, 5), remote (2000, 3), clock 1500. The time becomes the remote 2000, and the counter is the remote counter plus 1.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "receive",
+        "local": {
+          "wall": 1000,
+          "counter": 5,
+          "node": "a"
+        },
+        "remote": {
+          "wall": 2000,
+          "counter": 3,
+          "node": "b"
+        },
+        "now": 1500
+      },
+      "expected": {
+        "wall": 2000,
+        "counter": 4,
+        "node": "a"
+      }
+    },
+    {
+      "id": "merge-hlc-013",
+      "rule": "merge.md#the-clock-hlc",
+      "title": "Receiving an older stamp when the local time is ahead",
+      "why": "Local (3000, 5), remote (2000, 9), clock 1000. The local time stays 3000 and the counter is the local one plus 1.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "receive",
+        "local": {
+          "wall": 3000,
+          "counter": 5,
+          "node": "a"
+        },
+        "remote": {
+          "wall": 2000,
+          "counter": 9,
+          "node": "b"
+        },
+        "now": 1000
+      },
+      "expected": {
+        "wall": 3000,
+        "counter": 6,
+        "node": "a"
+      }
+    },
+    {
+      "id": "merge-hlc-014",
+      "rule": "merge.md#the-clock-hlc",
+      "title": "Receiving when the device clock is the latest",
+      "why": "Local (1000, 5), remote (2000, 9), clock 4000. The clock is the latest, so the time is 4000 and the counter is 0.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "receive",
+        "local": {
+          "wall": 1000,
+          "counter": 5,
+          "node": "a"
+        },
+        "remote": {
+          "wall": 2000,
+          "counter": 9,
+          "node": "b"
+        },
+        "now": 4000
+      },
+      "expected": {
+        "wall": 4000,
+        "counter": 0,
+        "node": "a"
+      }
+    },
+    {
+      "id": "merge-hlc-015",
+      "rule": "merge.md#the-clock-hlc",
+      "title": "A stamp exactly 24 hours ahead is accepted",
+      "why": "Remote time is the clock plus 86,400,000 ms. The limit is inclusive.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "receive",
+        "local": {
+          "wall": 0,
+          "counter": 0,
+          "node": "a"
+        },
+        "remote": {
+          "wall": 86401000,
+          "counter": 0,
+          "node": "b"
+        },
+        "now": 1000
+      },
+      "expected": {
+        "wall": 86401000,
+        "counter": 1,
+        "node": "a"
+      }
+    },
+    {
+      "id": "merge-hlc-016",
+      "rule": "merge.md#the-clock-hlc",
+      "title": "A stamp one millisecond more than 24 hours ahead is refused",
+      "why": "A device with a clock far in the future cannot overwrite newer data. The stamp is refused with a clock-drift error.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "receive",
+        "local": {
+          "wall": 0,
+          "counter": 0,
+          "node": "a"
+        },
+        "remote": {
+          "wall": 86401001,
+          "counter": 0,
+          "node": "b"
+        },
+        "now": 1000
+      },
+      "expected": {
+        "error": "clockDrift"
+      }
+    }
+  ]
+}

@@ -1,0 +1,904 @@
+{
+  "area": "rules-regimen",
+  "specVersion": 1,
+  "dataVersion": 2,
+  "cases": [
+    {
+      "id": "rules-regimen-001",
+      "rule": "rules.md#regimen-history",
+      "title": "Default times by frequency",
+      "why": "Twice a day gets 08:00 and 20:00 when no times are set.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "defaultTimes",
+        "frequency": "BD"
+      },
+      "expected": {
+        "times": [
+          "08:00",
+          "20:00"
+        ]
+      }
+    },
+    {
+      "id": "rules-regimen-002",
+      "rule": "rules.md#regimen-history",
+      "title": "As-needed medicine has no default times",
+      "why": "PRN has none.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "defaultTimes",
+        "frequency": "PRN"
+      },
+      "expected": {
+        "times": []
+      }
+    },
+    {
+      "id": "rules-regimen-003",
+      "rule": "rules.md#regimen-history",
+      "title": "Daily total uses a slot's own dose",
+      "why": "500 mg twice a day, but the 20:00 dose is 750 mg: 500 + 750 = 1250 mg.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "dailyTotals",
+        "regimen": {
+          "name": "Med",
+          "activeIngredient": "",
+          "form": null,
+          "dose": 500,
+          "unit": "mg",
+          "slotDoses": {
+            "20:00": 750
+          },
+          "slotUnits": {},
+          "frequency": "BD",
+          "scheduledTimes": [
+            "08:00",
+            "20:00"
+          ]
+        }
+      },
+      "expected": {
+        "totals": [
+          [
+            "mg",
+            1250
+          ]
+        ]
+      }
+    },
+    {
+      "id": "rules-regimen-004",
+      "rule": "rules.md#regimen-history",
+      "title": "Different units are never added together",
+      "why": "100 mg at 08:00 and 1 tablet at 20:00 stay two totals.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "dailyTotals",
+        "regimen": {
+          "name": "Med",
+          "activeIngredient": "",
+          "form": null,
+          "dose": 100,
+          "unit": "mg",
+          "slotDoses": {
+            "20:00": 1
+          },
+          "slotUnits": {
+            "20:00": "tablet"
+          },
+          "frequency": "BD",
+          "scheduledTimes": [
+            "08:00",
+            "20:00"
+          ]
+        }
+      },
+      "expected": {
+        "totals": [
+          [
+            "mg",
+            100
+          ],
+          [
+            "tablet",
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "id": "rules-regimen-005",
+      "rule": "rules.md#regimen-history",
+      "title": "An as-needed medicine has no daily total",
+      "why": "PRN gives an empty list.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "dailyTotals",
+        "regimen": {
+          "name": "Med",
+          "activeIngredient": "",
+          "form": null,
+          "dose": 10,
+          "unit": "mg",
+          "slotDoses": {},
+          "slotUnits": {},
+          "frequency": "PRN",
+          "scheduledTimes": []
+        }
+      },
+      "expected": {
+        "totals": []
+      }
+    },
+    {
+      "id": "rules-regimen-006",
+      "rule": "rules.md#regimen-history",
+      "title": "What changed: one dose",
+      "why": "100 mg to 150 mg once a day at 08:00. Only that slot's dose differs.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "diff",
+        "from": {
+          "name": "Med",
+          "activeIngredient": "",
+          "form": null,
+          "dose": 100,
+          "unit": "mg",
+          "slotDoses": {},
+          "slotUnits": {},
+          "frequency": "OD",
+          "scheduledTimes": [
+            "08:00"
+          ]
+        },
+        "to": {
+          "name": "Med",
+          "activeIngredient": "",
+          "form": null,
+          "dose": 150,
+          "unit": "mg",
+          "slotDoses": {},
+          "slotUnits": {},
+          "frequency": "OD",
+          "scheduledTimes": [
+            "08:00"
+          ]
+        }
+      },
+      "expected": {
+        "fields": [
+          "slotDose:08:00"
+        ]
+      }
+    },
+    {
+      "id": "rules-regimen-007",
+      "rule": "rules.md#regimen-history",
+      "title": "What changed: spelling case of the ingredient is not a change",
+      "why": "lamotrigine and Lamotrigine are the same medicine.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "diff",
+        "from": {
+          "name": "Med",
+          "activeIngredient": "lamotrigine",
+          "form": null,
+          "dose": 100,
+          "unit": "mg",
+          "slotDoses": {},
+          "slotUnits": {},
+          "frequency": "OD",
+          "scheduledTimes": [
+            "08:00"
+          ]
+        },
+        "to": {
+          "name": "Med",
+          "activeIngredient": "Lamotrigine",
+          "form": null,
+          "dose": 100,
+          "unit": "mg",
+          "slotDoses": {},
+          "slotUnits": {},
+          "frequency": "OD",
+          "scheduledTimes": [
+            "08:00"
+          ]
+        }
+      },
+      "expected": {
+        "fields": []
+      }
+    },
+    {
+      "id": "rules-regimen-008",
+      "rule": "rules.md#regimen-history",
+      "title": "What changed: twice a day to three times a day",
+      "why": "Frequency and the list of times differ. The shared slots keep the same dose, so no dose field is listed.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "diff",
+        "from": {
+          "name": "Med",
+          "activeIngredient": "",
+          "form": null,
+          "dose": 100,
+          "unit": "mg",
+          "slotDoses": {},
+          "slotUnits": {},
+          "frequency": "BD",
+          "scheduledTimes": [
+            "08:00",
+            "20:00"
+          ]
+        },
+        "to": {
+          "name": "Med",
+          "activeIngredient": "",
+          "form": null,
+          "dose": 100,
+          "unit": "mg",
+          "slotDoses": {},
+          "slotUnits": {},
+          "frequency": "TDS",
+          "scheduledTimes": [
+            "08:00",
+            "14:00",
+            "20:00"
+          ]
+        }
+      },
+      "expected": {
+        "fields": [
+          "frequency",
+          "scheduledTimes"
+        ]
+      }
+    },
+    {
+      "id": "rules-regimen-009",
+      "rule": "rules.md#regimen-history",
+      "title": "What changed: weekdays compare as sets",
+      "why": "Monday and Wednesday in a different order is the same days.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "diff",
+        "from": {
+          "name": "Med",
+          "activeIngredient": "",
+          "form": null,
+          "dose": 100,
+          "unit": "mg",
+          "slotDoses": {},
+          "slotUnits": {},
+          "frequency": "OD",
+          "scheduledTimes": [
+            "08:00"
+          ],
+          "scheduledDays": [
+            1,
+            3
+          ]
+        },
+        "to": {
+          "name": "Med",
+          "activeIngredient": "",
+          "form": null,
+          "dose": 100,
+          "unit": "mg",
+          "slotDoses": {},
+          "slotUnits": {},
+          "frequency": "OD",
+          "scheduledTimes": [
+            "08:00"
+          ],
+          "scheduledDays": [
+            3,
+            1
+          ]
+        }
+      },
+      "expected": {
+        "fields": []
+      }
+    },
+    {
+      "id": "rules-regimen-010",
+      "rule": "rules.md#regimen-history",
+      "title": "Before the medicine was started",
+      "why": "The first record is a start on 2026-01-01. Before it, nothing was being taken.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "regimenAt",
+        "timeZone": "Europe/Oslo",
+        "medication": {
+          "active": true,
+          "startedAt": null,
+          "name": "Med",
+          "activeIngredient": "",
+          "form": null,
+          "dose": 150,
+          "unit": "mg",
+          "slotDoses": {},
+          "slotUnits": {},
+          "frequency": "OD",
+          "scheduledTimes": [
+            "08:00"
+          ]
+        },
+        "changes": [
+          {
+            "type": "started",
+            "effectiveAt": "2026-01-01T08:00",
+            "recordedAt": "2026-01-01T08:00",
+            "from": null,
+            "to": {
+              "name": "Med",
+              "activeIngredient": "",
+              "form": null,
+              "dose": 100,
+              "unit": "mg",
+              "slotDoses": {},
+              "slotUnits": {},
+              "frequency": "OD",
+              "scheduledTimes": [
+                "08:00"
+              ]
+            }
+          },
+          {
+            "type": "changed",
+            "effectiveAt": "2026-03-01T08:00",
+            "recordedAt": "2026-03-01T09:00",
+            "from": {
+              "name": "Med",
+              "activeIngredient": "",
+              "form": null,
+              "dose": 100,
+              "unit": "mg",
+              "slotDoses": {},
+              "slotUnits": {},
+              "frequency": "OD",
+              "scheduledTimes": [
+                "08:00"
+              ]
+            },
+            "to": {
+              "name": "Med",
+              "activeIngredient": "",
+              "form": null,
+              "dose": 150,
+              "unit": "mg",
+              "slotDoses": {},
+              "slotUnits": {},
+              "frequency": "OD",
+              "scheduledTimes": [
+                "08:00"
+              ]
+            }
+          }
+        ],
+        "at": "2025-12-31T12:00"
+      },
+      "expected": {
+        "inForce": false,
+        "dose": null
+      }
+    },
+    {
+      "id": "rules-regimen-011",
+      "rule": "rules.md#regimen-history",
+      "title": "Between the start and the change",
+      "why": "On 2026-02-01 the first regimen (100) was in force.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "regimenAt",
+        "timeZone": "Europe/Oslo",
+        "medication": {
+          "active": true,
+          "startedAt": null,
+          "name": "Med",
+          "activeIngredient": "",
+          "form": null,
+          "dose": 150,
+          "unit": "mg",
+          "slotDoses": {},
+          "slotUnits": {},
+          "frequency": "OD",
+          "scheduledTimes": [
+            "08:00"
+          ]
+        },
+        "changes": [
+          {
+            "type": "started",
+            "effectiveAt": "2026-01-01T08:00",
+            "recordedAt": "2026-01-01T08:00",
+            "from": null,
+            "to": {
+              "name": "Med",
+              "activeIngredient": "",
+              "form": null,
+              "dose": 100,
+              "unit": "mg",
+              "slotDoses": {},
+              "slotUnits": {},
+              "frequency": "OD",
+              "scheduledTimes": [
+                "08:00"
+              ]
+            }
+          },
+          {
+            "type": "changed",
+            "effectiveAt": "2026-03-01T08:00",
+            "recordedAt": "2026-03-01T09:00",
+            "from": {
+              "name": "Med",
+              "activeIngredient": "",
+              "form": null,
+              "dose": 100,
+              "unit": "mg",
+              "slotDoses": {},
+              "slotUnits": {},
+              "frequency": "OD",
+              "scheduledTimes": [
+                "08:00"
+              ]
+            },
+            "to": {
+              "name": "Med",
+              "activeIngredient": "",
+              "form": null,
+              "dose": 150,
+              "unit": "mg",
+              "slotDoses": {},
+              "slotUnits": {},
+              "frequency": "OD",
+              "scheduledTimes": [
+                "08:00"
+              ]
+            }
+          }
+        ],
+        "at": "2026-02-01T12:00"
+      },
+      "expected": {
+        "inForce": true,
+        "dose": 100
+      }
+    },
+    {
+      "id": "rules-regimen-012",
+      "rule": "rules.md#regimen-history",
+      "title": "After the latest change",
+      "why": "From 2026-03-01 the live medicine (150) is in force.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "regimenAt",
+        "timeZone": "Europe/Oslo",
+        "medication": {
+          "active": true,
+          "startedAt": null,
+          "name": "Med",
+          "activeIngredient": "",
+          "form": null,
+          "dose": 150,
+          "unit": "mg",
+          "slotDoses": {},
+          "slotUnits": {},
+          "frequency": "OD",
+          "scheduledTimes": [
+            "08:00"
+          ]
+        },
+        "changes": [
+          {
+            "type": "started",
+            "effectiveAt": "2026-01-01T08:00",
+            "recordedAt": "2026-01-01T08:00",
+            "from": null,
+            "to": {
+              "name": "Med",
+              "activeIngredient": "",
+              "form": null,
+              "dose": 100,
+              "unit": "mg",
+              "slotDoses": {},
+              "slotUnits": {},
+              "frequency": "OD",
+              "scheduledTimes": [
+                "08:00"
+              ]
+            }
+          },
+          {
+            "type": "changed",
+            "effectiveAt": "2026-03-01T08:00",
+            "recordedAt": "2026-03-01T09:00",
+            "from": {
+              "name": "Med",
+              "activeIngredient": "",
+              "form": null,
+              "dose": 100,
+              "unit": "mg",
+              "slotDoses": {},
+              "slotUnits": {},
+              "frequency": "OD",
+              "scheduledTimes": [
+                "08:00"
+              ]
+            },
+            "to": {
+              "name": "Med",
+              "activeIngredient": "",
+              "form": null,
+              "dose": 150,
+              "unit": "mg",
+              "slotDoses": {},
+              "slotUnits": {},
+              "frequency": "OD",
+              "scheduledTimes": [
+                "08:00"
+              ]
+            }
+          }
+        ],
+        "at": "2026-04-01T12:00"
+      },
+      "expected": {
+        "inForce": true,
+        "dose": 150
+      }
+    },
+    {
+      "id": "rules-regimen-013",
+      "rule": "rules.md#regimen-history",
+      "title": "Exactly at a change",
+      "why": "A change is in force from its effective instant, inclusive.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "regimenAt",
+        "timeZone": "Europe/Oslo",
+        "medication": {
+          "active": true,
+          "startedAt": null,
+          "name": "Med",
+          "activeIngredient": "",
+          "form": null,
+          "dose": 150,
+          "unit": "mg",
+          "slotDoses": {},
+          "slotUnits": {},
+          "frequency": "OD",
+          "scheduledTimes": [
+            "08:00"
+          ]
+        },
+        "changes": [
+          {
+            "type": "started",
+            "effectiveAt": "2026-01-01T08:00",
+            "recordedAt": "2026-01-01T08:00",
+            "from": null,
+            "to": {
+              "name": "Med",
+              "activeIngredient": "",
+              "form": null,
+              "dose": 100,
+              "unit": "mg",
+              "slotDoses": {},
+              "slotUnits": {},
+              "frequency": "OD",
+              "scheduledTimes": [
+                "08:00"
+              ]
+            }
+          },
+          {
+            "type": "changed",
+            "effectiveAt": "2026-03-01T08:00",
+            "recordedAt": "2026-03-01T09:00",
+            "from": {
+              "name": "Med",
+              "activeIngredient": "",
+              "form": null,
+              "dose": 100,
+              "unit": "mg",
+              "slotDoses": {},
+              "slotUnits": {},
+              "frequency": "OD",
+              "scheduledTimes": [
+                "08:00"
+              ]
+            },
+            "to": {
+              "name": "Med",
+              "activeIngredient": "",
+              "form": null,
+              "dose": 150,
+              "unit": "mg",
+              "slotDoses": {},
+              "slotUnits": {},
+              "frequency": "OD",
+              "scheduledTimes": [
+                "08:00"
+              ]
+            }
+          }
+        ],
+        "at": "2026-03-01T08:00"
+      },
+      "expected": {
+        "inForce": true,
+        "dose": 150
+      }
+    },
+    {
+      "id": "rules-regimen-014",
+      "rule": "rules.md#regimen-history",
+      "title": "After a stop",
+      "why": "A stop record ends the regimen.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "regimenAt",
+        "timeZone": "Europe/Oslo",
+        "medication": {
+          "active": false,
+          "startedAt": null,
+          "name": "Med",
+          "activeIngredient": "",
+          "form": null,
+          "dose": 150,
+          "unit": "mg",
+          "slotDoses": {},
+          "slotUnits": {},
+          "frequency": "OD",
+          "scheduledTimes": [
+            "08:00"
+          ]
+        },
+        "changes": [
+          {
+            "type": "started",
+            "effectiveAt": "2026-01-01T08:00",
+            "recordedAt": "2026-01-01T08:00",
+            "from": null,
+            "to": {
+              "name": "Med",
+              "activeIngredient": "",
+              "form": null,
+              "dose": 100,
+              "unit": "mg",
+              "slotDoses": {},
+              "slotUnits": {},
+              "frequency": "OD",
+              "scheduledTimes": [
+                "08:00"
+              ]
+            }
+          },
+          {
+            "type": "changed",
+            "effectiveAt": "2026-03-01T08:00",
+            "recordedAt": "2026-03-01T09:00",
+            "from": {
+              "name": "Med",
+              "activeIngredient": "",
+              "form": null,
+              "dose": 100,
+              "unit": "mg",
+              "slotDoses": {},
+              "slotUnits": {},
+              "frequency": "OD",
+              "scheduledTimes": [
+                "08:00"
+              ]
+            },
+            "to": {
+              "name": "Med",
+              "activeIngredient": "",
+              "form": null,
+              "dose": 150,
+              "unit": "mg",
+              "slotDoses": {},
+              "slotUnits": {},
+              "frequency": "OD",
+              "scheduledTimes": [
+                "08:00"
+              ]
+            }
+          },
+          {
+            "type": "stopped",
+            "effectiveAt": "2026-05-01T08:00",
+            "recordedAt": "2026-05-01T08:00",
+            "from": {
+              "name": "Med",
+              "activeIngredient": "",
+              "form": null,
+              "dose": 150,
+              "unit": "mg",
+              "slotDoses": {},
+              "slotUnits": {},
+              "frequency": "OD",
+              "scheduledTimes": [
+                "08:00"
+              ]
+            },
+            "to": null
+          }
+        ],
+        "at": "2026-06-01T12:00"
+      },
+      "expected": {
+        "inForce": false,
+        "dose": null
+      }
+    },
+    {
+      "id": "rules-regimen-015",
+      "rule": "rules.md#regimen-history",
+      "title": "Before a first record that is a change",
+      "why": "No start is on file, so the medicine was already being taken on the change's from regimen.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "regimenAt",
+        "timeZone": "Europe/Oslo",
+        "medication": {
+          "active": true,
+          "startedAt": null,
+          "name": "Med",
+          "activeIngredient": "",
+          "form": null,
+          "dose": 150,
+          "unit": "mg",
+          "slotDoses": {},
+          "slotUnits": {},
+          "frequency": "OD",
+          "scheduledTimes": [
+            "08:00"
+          ]
+        },
+        "changes": [
+          {
+            "type": "changed",
+            "effectiveAt": "2026-03-01T08:00",
+            "recordedAt": "2026-03-01T09:00",
+            "from": {
+              "name": "Med",
+              "activeIngredient": "",
+              "form": null,
+              "dose": 100,
+              "unit": "mg",
+              "slotDoses": {},
+              "slotUnits": {},
+              "frequency": "OD",
+              "scheduledTimes": [
+                "08:00"
+              ]
+            },
+            "to": {
+              "name": "Med",
+              "activeIngredient": "",
+              "form": null,
+              "dose": 150,
+              "unit": "mg",
+              "slotDoses": {},
+              "slotUnits": {},
+              "frequency": "OD",
+              "scheduledTimes": [
+                "08:00"
+              ]
+            }
+          }
+        ],
+        "at": "2025-12-31T12:00"
+      },
+      "expected": {
+        "inForce": true,
+        "dose": 100
+      }
+    },
+    {
+      "id": "rules-regimen-016",
+      "rule": "rules.md#regimen-history",
+      "title": "No change records: the current medicine",
+      "why": "An active medicine without records, started 2026-02-01, is read from its current state after the start and not before.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "regimenAt",
+        "timeZone": "Europe/Oslo",
+        "medication": {
+          "active": true,
+          "startedAt": "2026-02-01T00:00",
+          "name": "Med",
+          "activeIngredient": "",
+          "form": null,
+          "dose": 150,
+          "unit": "mg",
+          "slotDoses": {},
+          "slotUnits": {},
+          "frequency": "OD",
+          "scheduledTimes": [
+            "08:00"
+          ]
+        },
+        "changes": [],
+        "at": "2026-03-01T12:00"
+      },
+      "expected": {
+        "inForce": true,
+        "dose": 150
+      }
+    },
+    {
+      "id": "rules-regimen-017",
+      "rule": "rules.md#regimen-history",
+      "title": "No change records and not yet started",
+      "why": "Before startedAt there is nothing in force.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "regimenAt",
+        "timeZone": "Europe/Oslo",
+        "medication": {
+          "active": true,
+          "startedAt": "2026-02-01T00:00",
+          "name": "Med",
+          "activeIngredient": "",
+          "form": null,
+          "dose": 150,
+          "unit": "mg",
+          "slotDoses": {},
+          "slotUnits": {},
+          "frequency": "OD",
+          "scheduledTimes": [
+            "08:00"
+          ]
+        },
+        "changes": [],
+        "at": "2026-01-15T12:00"
+      },
+      "expected": {
+        "inForce": false,
+        "dose": null
+      }
+    }
+  ]
+}

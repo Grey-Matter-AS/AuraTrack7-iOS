@@ -1,0 +1,226 @@
+{
+  "area": "codes",
+  "specVersion": 1,
+  "dataVersion": 2,
+  "cases": [
+    {
+      "id": "codes-001",
+      "rule": "codes.md#code-form",
+      "title": "A catalogue code is valid",
+      "why": "Lower case letters, digits, dot, underscore, colon and hyphen; starts with a letter or digit.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "validCode",
+        "code": "symptom.small_twitching.muscle_flickering"
+      },
+      "expected": {
+        "valid": true
+      }
+    },
+    {
+      "id": "codes-002",
+      "rule": "codes.md#code-form",
+      "title": "A household's own code is valid",
+      "why": "Own codes start with custom. and follow the same form.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "validCode",
+        "code": "custom.my_trigger"
+      },
+      "expected": {
+        "valid": true
+      }
+    },
+    {
+      "id": "codes-003",
+      "rule": "codes.md#code-form",
+      "title": "Upper case is not valid",
+      "why": "Codes are lower case; a label is never a code.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "validCode",
+        "code": "Symptom.x"
+      },
+      "expected": {
+        "valid": false
+      }
+    },
+    {
+      "id": "codes-004",
+      "rule": "codes.md#code-form",
+      "title": "A code may not start with a dot",
+      "why": "A code may not start with a dot. The expected value follows directly from the rule and is worked out by hand.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "validCode",
+        "code": ".x"
+      },
+      "expected": {
+        "valid": false
+      }
+    },
+    {
+      "id": "codes-005",
+      "rule": "codes.md#code-form",
+      "title": "An empty code is not valid",
+      "why": "An empty code is not valid. The expected value follows directly from the rule and is worked out by hand.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "validCode",
+        "code": ""
+      },
+      "expected": {
+        "valid": false
+      }
+    },
+    {
+      "id": "codes-006",
+      "rule": "codes.md#code-form",
+      "title": "A space is not valid",
+      "why": "A space is not valid. The expected value follows directly from the rule and is worked out by hand.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "validCode",
+        "code": "a b"
+      },
+      "expected": {
+        "valid": false
+      }
+    },
+    {
+      "id": "codes-007",
+      "rule": "codes.md#code-form",
+      "title": "120 characters is the longest",
+      "why": "A code of exactly 120 characters is valid.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "validCode",
+        "code": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "expected": {
+        "valid": true
+      }
+    },
+    {
+      "id": "codes-008",
+      "rule": "codes.md#code-form",
+      "title": "121 characters is too long",
+      "why": "121 characters is too long. The expected value follows directly from the rule and is worked out by hand.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "validCode",
+        "code": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "expected": {
+        "valid": false
+      }
+    },
+    {
+      "id": "codes-009",
+      "rule": "codes.md#code-form",
+      "title": "Custom prefix",
+      "why": "A code is the household's own when it starts with custom.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "isCustom",
+        "code": "custom.x"
+      },
+      "expected": {
+        "custom": true
+      }
+    },
+    {
+      "id": "codes-010",
+      "rule": "codes.md#code-form",
+      "title": "Known code: catalogue or custom",
+      "why": "A code the app does not know is kept and shown as it is; it is never dropped. Only catalogue codes and custom. codes are 'known'.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "isKnown",
+        "code": "symptom.unknown_future"
+      },
+      "expected": {
+        "known": false
+      }
+    },
+    {
+      "id": "codes-011",
+      "rule": "codes.md#the-catalogue",
+      "title": "Catalogue version and sizes",
+      "why": "The catalogue (docs/spec/catalogue.json) is version 2. The number of entries in each list is fixed by this version: a change is a new version, and codes are never renamed or reused. Counted by a script over the original catalogue, not typed in.",
+      "source": "crosscheck",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "tool": "Python 3 script reading the PWA's catalogue.ts and the converted catalogue.json",
+      "input": {
+        "op": "catalogueCounts"
+      },
+      "expected": {
+        "catalogueVersion": 2,
+        "counts": {
+          "symptomGroups": 15,
+          "symptoms": 61,
+          "bodyRegions": 5,
+          "triggers": 11,
+          "findingGroups": 8,
+          "findings": 26,
+          "moods": 12,
+          "wellbeingFactors": 10,
+          "eegActivities": 105,
+          "medicationForms": 10,
+          "ilae2025Generalized": 15
+        }
+      }
+    },
+    {
+      "id": "codes-012",
+      "rule": "codes.md#the-catalogue",
+      "title": "Every catalogue code has a label in all nine languages",
+      "why": "There are 325 codes (symptom, group, category, body region, sub-region and part, trigger, finding, group, mood, factor, activity, form). Each has a non-empty label in en, nb, nn, da, sv, fi, de, fr and es in Labels.xcstrings. 248 of the 325 labels in each language other than English were drafted by a model and not yet checked by a native speaker (state needs_review).",
+      "source": "crosscheck",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "tool": "Python 3 script over labels/*.json and drafted.json",
+      "input": {
+        "op": "labelsComplete",
+        "languages": [
+          "en",
+          "nb",
+          "nn",
+          "da",
+          "sv",
+          "fi",
+          "de",
+          "fr",
+          "es"
+        ]
+      },
+      "expected": {
+        "codeCount": 325,
+        "missing": 0,
+        "empty": 0,
+        "needsReviewPerLanguage": 248
+      }
+    }
+  ]
+}

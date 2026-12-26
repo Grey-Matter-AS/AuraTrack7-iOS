@@ -1,9 +1,11 @@
 # AuraTrack7 for Apple: instructions for Claude
 
 This repository (`AuraTrack7-iOS`) is the iPhone, iPad and Apple Watch app of AuraTrack7, a
-privacy-first seizure-tracking app for people with epilepsy and their carers. The web app, the
-server, the relay and the shared packages live in the web repository (`Grey-Matter-AS/AuraTrack7`),
-which was also this app's home until 2026-12-24 (D-23).
+privacy-first seizure-tracking app for people with epilepsy and their carers. The web app (the PWA,
+deprecated since 2026-12-26, D-24), the server and the shared packages live in the web repository
+(`Grey-Matter-AS/AuraTrack7`), which was also this app's home until 2026-12-24 (D-23). The push
+relay will be its own public repository, `AuraTrack7-Relay` (D-24). Android is skipped for now: the
+first release is for iPhone, iPad and Apple Watch households.
 
 ## Start of every session
 
@@ -25,6 +27,8 @@ In the plan documents, a path starting `AuraTrack7-Apple/` means the root of thi
 | PWA feature to milestone map; platform extras | `docs/AuraTrack7/parity.md`, `extras.md` |
 | Decisions (D-1 onwards) | `docs/AuraTrack7/decisions/` |
 | Apple entitlement request drafts | `docs/AuraTrack7/apple-requests.md` |
+| What we protect and from whom | `docs/AuraTrack7/threat-model.md` |
+| Licence, names, contributing, security reports | `LICENSE`, `COPYING-EXCEPTION`, `TRADEMARKS.md`, `CONTRIBUTING.md`, `SECURITY.md` |
 
 ## Copies from the web repository: never edit them here
 
@@ -41,7 +45,7 @@ The PWA is the reference implementation: for behaviour and wording, read `AuraTr
 
 - **Milestone by milestone.** The user approves a milestone's plan before it starts. The user commits.
 - **Medical data integrity first.** Never lose or silently change a record.
-- **No compatibility before 7.0.8; forward compatibility always** (D-18). Old shapes are not read or guessed at, and superseded items are removed, not kept: ILAE 2025 is the only classification (no ILAE 2017, no plain-language type), there is no 6.1 importer, and every record has one shape (no field may be missing because old records lacked it). Every record carries `dataVersion` (2). A record of an unknown type, or with a value this version doesn't know, is kept, synced, backed up and counted on Home; never dropped. A record without `dataVersion` is from before 7.0.8: it is deleted at load, with a notice on Home. Nothing is ever hidden without a notice. A CSV value the import can't read is listed as a problem, never dropped.
+- **No compatibility before 7.0.8; forward compatibility always** (D-18). Old shapes are not read or guessed at, and superseded items are removed, not kept: ILAE 2025 is the only classification (no ILAE 2017, no plain-language type), there is no 6.1 importer, and every record has one shape (no field may be missing because old records lacked it). Every record carries `dataVersion` (2). A record of an unknown type, or with a value this version doesn't know, is kept, synced, backed up and counted on Home; never dropped. A record without `dataVersion` is from before 7.0.8: **the native app does not take such data in** (a file or backup holding it is refused with a clear message before anything is written), and **the native app never deletes records on load** (D-24; the PWA's deletion at load stays as D-18 says). Nothing is ever hidden without a notice. A CSV value the import can't read is listed as a problem, never dropped.
 - **Codes, not English text, in stored data.** Labels come from `AuraTrack7-Shared/packages/i18n` (a copy, see below), in 9 languages: en, nb, nn, da, sv, fi, de, fr, es.
 - **Clinical rules are settled.** Don't change them without asking:
   - emergency plan: alert 5 min (counted from Start, aura included), cluster 3 inside one 8-minute window (D-19), both settings
@@ -57,6 +61,9 @@ The PWA is the reference implementation: for behaviour and wording, read `AuraTr
 - **Health data:** read from HealthKit and Health Connect only; never write.
 - **Platform-only features** state what they need and what happens without it (`docs/AuraTrack7/extras.md`, D-20); safety never depends on one.
 - **Dates:** never use `toISOString()` for a calendar day; use the local-date helpers.
+- **Licence headers:** every new source file starts with `// SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-AuraTrack7-AppStore-Exception` (in `Package.swift`, after the tools-version line).
+- **Logging (D-24):** record content may be logged in debug builds only, with fake data; a release build logs none. Never use real medical data. The hub sees sealed data only. Bonjour service names are random or generic, never a name. Native apps never read or delete data from before 7.0.8.
+- **CI (D-24):** GitHub Actions stay (`.github/workflows/apple.yml`, pull requests and by hand, no secrets); every action is pinned by full commit hash with the version in a comment.
 - **Versions always have three parts** (`7.0.8`, never `7.2` or `7.0`). This app is 7.0.x, continuing the PWA's numbering (D-22).
 
 ## The project (facts)

@@ -1,0 +1,247 @@
+{
+  "area": "rules-emergency",
+  "specVersion": 1,
+  "dataVersion": 2,
+  "cases": [
+    {
+      "id": "rules-emergency-001",
+      "rule": "rules.md#emergency-settings",
+      "title": "No settings: the default plan",
+      "why": "The settled defaults are alert at 5 minutes and a cluster of 3 inside 8 minutes. The one-minute warning is 60 seconds before the alert, so at 240 s. 8 minutes is 480,000 ms.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": { "settings": {} },
+      "expected": {
+        "plan": {
+          "alertMinutes": 5, "alertSec": 300, "warnSec": 240,
+          "clusterMinCount": 3, "clusterWindowMinutes": 8, "clusterWindowMs": 480000
+        }
+      }
+    },
+    {
+      "id": "rules-emergency-002",
+      "rule": "rules.md#emergency-settings",
+      "title": "Settings inside the limits are used as they are",
+      "why": "A 7-minute alert gives 420 s and a warning at 360 s. A cluster of 4 inside 30 minutes is 1,800,000 ms.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "settings": { "emergencyAlertMinutes": 7, "clusterMinCount": 4, "clusterWindowMinutes": 30 }
+      },
+      "expected": {
+        "plan": {
+          "alertMinutes": 7, "alertSec": 420, "warnSec": 360,
+          "clusterMinCount": 4, "clusterWindowMinutes": 30, "clusterWindowMs": 1800000
+        }
+      }
+    },
+    {
+      "id": "rules-emergency-003",
+      "rule": "rules.md#emergency-settings",
+      "title": "Values below the limits move up to the smallest allowed",
+      "why": "The limits are 1 minute for the alert, 2 for the cluster count and 1 minute for the window. A value below is moved to the limit, never rejected. A 1-minute alert has its warning at 0 s.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "settings": { "emergencyAlertMinutes": 0, "clusterMinCount": 1, "clusterWindowMinutes": 0 }
+      },
+      "expected": {
+        "plan": {
+          "alertMinutes": 1, "alertSec": 60, "warnSec": 0,
+          "clusterMinCount": 2, "clusterWindowMinutes": 1, "clusterWindowMs": 60000
+        }
+      }
+    },
+    {
+      "id": "rules-emergency-004",
+      "rule": "rules.md#emergency-settings",
+      "title": "Values above the limits move down to the largest allowed",
+      "why": "The alert may be at most 11 minutes so it stays below the 12-minute auto-stop. The cluster count may be at most 20 and the window at most 10,080 minutes (one week, 604,800,000 ms).",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "settings": { "emergencyAlertMinutes": 12, "clusterMinCount": 21, "clusterWindowMinutes": 20000 }
+      },
+      "expected": {
+        "plan": {
+          "alertMinutes": 11, "alertSec": 660, "warnSec": 600,
+          "clusterMinCount": 20, "clusterWindowMinutes": 10080, "clusterWindowMs": 604800000
+        }
+      }
+    },
+    {
+      "id": "rules-emergency-005",
+      "rule": "rules.md#emergency-settings",
+      "title": "A setting that is missing uses its own default",
+      "why": "Only the alert time is set. The cluster count and window keep 3 and 8, so one changed setting never changes the others.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": { "settings": { "emergencyAlertMinutes": 10 } },
+      "expected": {
+        "plan": {
+          "alertMinutes": 10, "alertSec": 600, "warnSec": 540,
+          "clusterMinCount": 3, "clusterWindowMinutes": 8, "clusterWindowMs": 480000
+        }
+      }
+    },
+    {
+      "id": "rules-emergency-006",
+      "rule": "rules.md#recording-state-by-elapsed-time",
+      "title": "At the start, the default plan is just recording",
+      "why": "Before the warning time nothing is shown beyond the timer.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": { "settings": {}, "elapsedSec": 0 },
+      "expected": { "state": "recording" }
+    },
+    {
+      "id": "rules-emergency-007",
+      "rule": "rules.md#recording-state-by-elapsed-time",
+      "title": "One second before the warning: still recording",
+      "why": "The warning starts at 240 s, so 239 s is still plain recording.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": { "settings": {}, "elapsedSec": 239 },
+      "expected": { "state": "recording" }
+    },
+    {
+      "id": "rules-emergency-008",
+      "rule": "rules.md#recording-state-by-elapsed-time",
+      "title": "At exactly 4:00 the one-minute warning starts",
+      "why": "The tests are inclusive: at exactly the warning time the state is already warning.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": { "settings": {}, "elapsedSec": 240 },
+      "expected": { "state": "warning" }
+    },
+    {
+      "id": "rules-emergency-009",
+      "rule": "rules.md#recording-state-by-elapsed-time",
+      "title": "One second before the alert: still a warning",
+      "why": "The alert starts at 300 s, so 299 s is the last second of the warning.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": { "settings": {}, "elapsedSec": 299 },
+      "expected": { "state": "warning" }
+    },
+    {
+      "id": "rules-emergency-010",
+      "rule": "rules.md#recording-state-by-elapsed-time",
+      "title": "At exactly 5:00 the alert starts",
+      "why": "The settled emergency plan: the alert is at 5 minutes. Inclusive, so 300 s is already the alert.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": { "settings": {}, "elapsedSec": 300 },
+      "expected": { "state": "alert" }
+    },
+    {
+      "id": "rules-emergency-011",
+      "rule": "rules.md#recording-state-by-elapsed-time",
+      "title": "The alert lasts until the 12-minute stop",
+      "why": "719 s is the last second before the auto-stop, and it is still the alert.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": { "settings": {}, "elapsedSec": 719 },
+      "expected": { "state": "alert" }
+    },
+    {
+      "id": "rules-emergency-012",
+      "rule": "rules.md#recording-state-by-elapsed-time",
+      "title": "At exactly 12:00 the recording stops by itself",
+      "why": "The settled 12-minute auto-stop. Inclusive: 720 s is the stop.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": { "settings": {}, "elapsedSec": 720 },
+      "expected": { "state": "auto_stop" }
+    },
+    {
+      "id": "rules-emergency-013",
+      "rule": "rules.md#recording-state-by-elapsed-time",
+      "title": "A 1-minute alert warns from the first second",
+      "why": "Its warning time is 60 − 60 = 0 s, so the state is warning at 0 s. This edge must not be treated as plain recording.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": { "settings": { "emergencyAlertMinutes": 1 }, "elapsedSec": 0 },
+      "expected": { "state": "warning" }
+    },
+    {
+      "id": "rules-emergency-014",
+      "rule": "rules.md#recording-state-by-elapsed-time",
+      "title": "A 1-minute alert: 59 s is still the warning",
+      "why": "The alert is at 60 s, so 59 s is the last warning second.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": { "settings": { "emergencyAlertMinutes": 1 }, "elapsedSec": 59 },
+      "expected": { "state": "warning" }
+    },
+    {
+      "id": "rules-emergency-015",
+      "rule": "rules.md#recording-state-by-elapsed-time",
+      "title": "A 1-minute alert: 60 s is the alert",
+      "why": "Inclusive: 60 s is the alert time.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": { "settings": { "emergencyAlertMinutes": 1 }, "elapsedSec": 60 },
+      "expected": { "state": "alert" }
+    },
+    {
+      "id": "rules-emergency-016",
+      "rule": "rules.md#recording-state-by-elapsed-time",
+      "title": "An 11-minute alert: 599 s is still recording",
+      "why": "Its warning time is 660 − 60 = 600 s.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": { "settings": { "emergencyAlertMinutes": 11 }, "elapsedSec": 599 },
+      "expected": { "state": "recording" }
+    },
+    {
+      "id": "rules-emergency-017",
+      "rule": "rules.md#recording-state-by-elapsed-time",
+      "title": "An 11-minute alert: 600 s is the warning",
+      "why": "Inclusive at the warning time.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": { "settings": { "emergencyAlertMinutes": 11 }, "elapsedSec": 600 },
+      "expected": { "state": "warning" }
+    },
+    {
+      "id": "rules-emergency-018",
+      "rule": "rules.md#recording-state-by-elapsed-time",
+      "title": "An 11-minute alert: 660 s is the alert",
+      "why": "The latest allowed alert time still leaves a minute before the auto-stop.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": { "settings": { "emergencyAlertMinutes": 11 }, "elapsedSec": 660 },
+      "expected": { "state": "alert" }
+    },
+    {
+      "id": "rules-emergency-019",
+      "rule": "rules.md#recording-state-by-elapsed-time",
+      "title": "An 11-minute alert: the auto-stop still comes at 720 s",
+      "why": "The auto-stop does not move with the alert setting.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": { "settings": { "emergencyAlertMinutes": 11 }, "elapsedSec": 720 },
+      "expected": { "state": "auto_stop" }
+    }
+  ]
+}

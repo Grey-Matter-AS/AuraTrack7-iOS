@@ -1,0 +1,114 @@
+# Recording: events, state and what the screen shows
+
+**Draft, 2026-12-26.** N2 slice 5. The vectors are `recording.json` (format: `README.md`). Settled
+rules (`CLAUDE.md`, `docs/decisions/locked-start.md`) are restated here, never changed.
+
+A recording is a **list of events**. One pure function, `reduce`, turns the list into one **session**
+the same way whether the events were saved one by one, replayed after a crash, or taken out of the
+locked-start dropbox. A second pure function, `derive`, turns a session and the clock into what the
+screen shows. Neither reads a clock, a store or the screen.
+
+## Principles
+1. **Time comes from the stamps on the events, never from counting ticks.** A backgrounded app cannot drift.
+2. **An event applied twice changes nothing.** Every event has an id; an id already applied is ignored.
+3. **A mark never lands before an earlier one.** A new mark time is the later of its own stamp and the
+   latest mark so far.
+4. **Nothing is invented.** When the 12-minute rule ends a recording, the end of the seizure stays unknown (`null`).
+5. A finished or cancelled recording accepts no more events.
+6. The functions return a new value and never change the old one.
+
+## Events
+Every event has an `id` (unique) and an instant `at`.
+
+| Kind | Extra fields | Meaning |
+|---|---|---|
+| `start` | `seizureId`, `patientId`, `recordedBy` (`self` or `carer`), `timeZone` | Start tapped |
+| `end_aura` | `late` (optional) | The aura ended |
+| `end_seizure` | `late` | The seizure ended |
+| `back_to_normal` | `late` | Back to usual self (recovery ended) |
+| `auto_stop` | | The 12-minute rule ended the recording |
+| `finish` | | The user ended the recording |
+| `cancel` | | The user cancelled it |
+| `quick_note` | `label` (1 to 24 characters) | A quick note |
+| `symptom` | `code`, `phase` | A symptom tapped, in a phase |
+
+`late: true` means the mark was typed in afterwards (for example after a lost recording), not timed
+live; the record keeps that fact.
+
+## Session
+`seizureId`, `patientId`, `recordedBy`, `timeZone`; `start`; `auraEnd`, `seizureEnd`, `recoveryEnd`
+(each an instant or `null`); `late` for each of the three marks; `symptoms`; `quickNotes`; `status`
+(`running`, `finished`, `cancelled`); `autoStopped`; `endedAt` (instant or `null` while running);
+the ids already applied.
+
+## reduce: applying one event
+`reduce(session, event)`. `session` is `null` when nothing has been recorded.
+
+1. **`start`:** with no session, create one: `status` running, all marks `null`, `autoStopped` false.
+   With a session already there, change nothing (a second Start does not restart the recording).
+2. **Any other event with no session, or with a session that is not running, or whose id was already
+   applied: change nothing.** (A limit of 1,000 events per recording also stops further events.)
+3. Otherwise record the event id, and let `mark` = the later of the event's `at` and the latest mark so far
+   (the start and every mark).
+4. **`end_aura`:** only if there is no aura end and no seizure end yet: `auraEnd` = `mark`.
+5. **`end_seizure`:** only if there is no seizure end: `auraEnd` = its old value, or `start` if there was no
+   aura (the seizure began at Start); `seizureEnd` = `mark`.
+6. **`back_to_normal`:** only if there is no recovery end: `auraEnd` as above; `seizureEnd` = its old value, or
+   `mark` if it was missed (back to normal means the seizure is over); `recoveryEnd` = `mark`;
+   `status` finished; `endedAt` = `mark`.
+7. **`auto_stop`:** only if there is no seizure end: `autoStopped` true; `status` finished;
+   `endedAt` = the later of `mark` and `start` + 12 minutes. **`seizureEnd` stays `null`.**
+8. **`finish`:** `status` finished; `endedAt` = `mark`.
+9. **`cancel`:** `status` cancelled; `endedAt` = `mark`.
+10. **`quick_note`:** append `label` at the later of its `at` and `start` (up to 200 notes).
+11. **`symptom`:** append `code` and `phase` at the later of its `at` and `start` (up to 200 symptoms).
+
+## derive: what the screen shows
+`derive(session, now, plan)`. `elapsedSec` = whole seconds from `start` to `now` (rounded down, never below 0).
+
+| Session | `stage` | `elapsedSec` | `stageSec` | `alert` | `autoStopDue` |
+|---|---|---|---|---|---|
+| cancelled | `cancelled` | since Start | 0 | `recording` | false |
+| finished | `done` | from `start` to the end (`start` + 12 minutes if auto-stopped, else `endedAt`) | 0 | `recording` | false |
+| running, seizure ended | `recovery` | since Start | seconds since `seizureEnd` | `recording` | false |
+| running, aura ended | `seizure` | since Start | seconds since `auraEnd` | state from `elapsedSec` and the plan | true when the state is `auto_stop` |
+| running, no aura end | `aura` | since Start | `elapsedSec` | as above | as above |
+
+1. While the seizure has not ended, the alert state counts **from Start**, an aura included (`rules.md`).
+2. **Once the seizure has ended, there is no alert**: the stage is `recovery` and `alert` is `recording`.
+3. `autoStopDue` tells the caller to send an `auto_stop` event; `derive` itself changes nothing.
+
+## settle: a recording found later
+`settle(session, now, eventId)`. For a recording found after the app was closed or locked for a long time. If the session is running,
+has no seizure end, and `now` is at or after `start` + 12 minutes, apply an `auto_stop` event stamped at
+`start` + 12 minutes. Otherwise return the session unchanged. A recording that was ended or has a
+seizure end is never auto-stopped.
+
+## Vector shape
+Times in vectors are **seconds after a base instant** (`atSec`, `nowSec`), so that the cases are easy to
+read. A fractional `nowSec` (for example 299.9) is allowed.
+
+`input`:
+```json
+{ "events": [ { "kind": "start", "id": "e1", "atSec": 0, "seizureId": "s1", "patientId": "p1",
+                "recordedBy": "carer", "timeZone": "Europe/Oslo" } ],
+  "nowSec": 100, "settings": { } }
+```
+`expected` has a `session` object (times as `…Sec` after the base, `null` when absent), or a `view`
+object (the `derive` result), as the case says.
+
+- A case with `nowSec` and `settings` and no `settleEventId` tests `derive`; the plan comes from
+  `settings` (`rules.md#emergency-settings`).
+- A case with `settleEventId` tests `settle` at `nowSec`; `expected.session` is the result.
+- Every `session` lists `status`, `auraEndSec`, `seizureEndSec`, `recoveryEndSec`, `autoStopped`
+  and `endedAtSec`. `seizureId`, `startSec`, `symptoms`, `quickNotes` and `late` are listed only in the
+  cases about them; **a field a case does not list is not checked**.
+- `symptoms` and `quickNotes` entries use `atSec`; the symptom and phase codes in the vectors are
+  placeholders until the catalogue is written (`codes.md`).
+
+## Elsewhere
+Crash recovery from a saved record and Log past seizure: `data-model.md`. The saved seizure's fields: `data-model.md`.
+The locked-start drop box: `crypto.md`.
+
+## Open points
+None. R1 to R3 (decided 2026-12-26, `rules.md`) touch the recording screen only through the alert state.

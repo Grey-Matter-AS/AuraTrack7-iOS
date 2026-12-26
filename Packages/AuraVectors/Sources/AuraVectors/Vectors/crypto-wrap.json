@@ -1,0 +1,90 @@
+{
+  "area": "crypto-wrap",
+  "specVersion": 1,
+  "dataVersion": 2,
+  "cases": [
+    {
+      "id": "crypto-wrap-001",
+      "rule": "crypto.md#device-key-and-recovery-kit",
+      "title": "Recovery kit: the device key wrapped under a recovery secret",
+      "why": "The recovery secret is 32 random bytes. The wrapping key is HKDF-SHA-256 of the secret, with a 16-byte salt and info 'auratrack device key', 32 bytes. The 32-byte device key is sealed with AES-256-GCM, no additional data. Stored: salt, nonce, wrapped key followed by tag (base64url, no padding).",
+      "source": "crosscheck",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "tool": "Python 3 hmac/hashlib for HKDF; independent pure-Python AES-GCM",
+      "input": {
+        "op": "wrapWithSecret",
+        "secretHex": "202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+        "saltHex": "404142434445464748494a4b4c4d4e4f",
+        "ivHex": "505152535455565758595a5b",
+        "deviceKeyHex": "808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9f"
+      },
+      "expected": {
+        "wrappingKeyHex": "9e626a8bf46b29ea4c72535e0fad5c1291159206e525d0b5b2b2bb6272dca7e3",
+        "wrapped": {
+          "version": 1,
+          "kdf": {
+            "name": "HKDF",
+            "salt": "QEFCQ0RFRkdISUpLTE1OTw"
+          },
+          "iv": "UFFSU1RVVldYWVpb",
+          "wrapped": "F9zLC_qV13iBIYoXuML_yhm8DuJNF5DLjyMhDJhDEzg4R_KazUjyAbzTYvZ2LfIj"
+        }
+      }
+    },
+    {
+      "id": "crypto-wrap-002",
+      "rule": "crypto.md#device-key-and-recovery-kit",
+      "title": "Unwrapping with the right secret gives the device key back",
+      "why": "The wrapped key above is opened with the same secret.",
+      "source": "crosscheck",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "tool": "As the previous case",
+      "input": {
+        "op": "unwrapWithSecret",
+        "secretHex": "202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+        "wrapped": {
+          "version": 1,
+          "kdf": {
+            "name": "HKDF",
+            "salt": "QEFCQ0RFRkdISUpLTE1OTw"
+          },
+          "iv": "UFFSU1RVVldYWVpb",
+          "wrapped": "F9zLC_qV13iBIYoXuML_yhm8DuJNF5DLjyMhDJhDEzg4R_KazUjyAbzTYvZ2LfIj"
+        }
+      },
+      "expected": {
+        "opens": true,
+        "deviceKeyHex": "808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9f"
+      }
+    },
+    {
+      "id": "crypto-wrap-003",
+      "rule": "crypto.md#device-key-and-recovery-kit",
+      "title": "Unwrapping with another secret fails",
+      "why": "One byte of the secret differs. The tag does not match and nothing is returned.",
+      "source": "crosscheck",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "tool": "As the previous case",
+      "input": {
+        "op": "unwrapWithSecret",
+        "secretHex": "212122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+        "wrapped": {
+          "version": 1,
+          "kdf": {
+            "name": "HKDF",
+            "salt": "QEFCQ0RFRkdISUpLTE1OTw"
+          },
+          "iv": "UFFSU1RVVldYWVpb",
+          "wrapped": "F9zLC_qV13iBIYoXuML_yhm8DuJNF5DLjyMhDJhDEzg4R_KazUjyAbzTYvZ2LfIj"
+        }
+      },
+      "expected": {
+        "opens": false,
+        "error": "wrongSecret"
+      }
+    }
+  ]
+}

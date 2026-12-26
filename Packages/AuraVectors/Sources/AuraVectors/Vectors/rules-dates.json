@@ -1,0 +1,172 @@
+{
+  "area": "rules-dates",
+  "specVersion": 1,
+  "dataVersion": 2,
+  "cases": [
+    {
+      "id": "rules-dates-001",
+      "rule": "rules.md#local-calendar-dates",
+      "title": "Near midnight the local date differs from the UTC date",
+      "why": "2026-06-15 22:30 UTC is 00:30 on 16 June in Oslo (UTC+2 in summer). The calendar day is the local one, 2026-06-16, not the UTC date.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "dateKey",
+        "instant": "2026-06-15T22:30:00Z",
+        "timeZone": "Europe/Oslo"
+      },
+      "expected": {
+        "dateKey": "2026-06-16",
+        "monthKey": "2026-06"
+      }
+    },
+    {
+      "id": "rules-dates-002",
+      "rule": "rules.md#local-calendar-dates",
+      "title": "The same instant in another zone",
+      "why": "2026-06-15 22:30 UTC in Los Angeles (UTC-7 in summer) is 15:30 on 15 June.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "dateKey",
+        "instant": "2026-06-15T22:30:00Z",
+        "timeZone": "America/Los_Angeles"
+      },
+      "expected": {
+        "dateKey": "2026-06-15",
+        "monthKey": "2026-06"
+      }
+    },
+    {
+      "id": "rules-dates-003",
+      "rule": "rules.md#local-calendar-dates",
+      "title": "Month key at a month boundary",
+      "why": "2026-12-31 23:30 UTC is 00:30 on 1 January 2027 in Oslo (UTC+1). The month is 2027-01.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "dateKey",
+        "instant": "2026-12-31T23:30:00Z",
+        "timeZone": "Europe/Oslo"
+      },
+      "expected": {
+        "dateKey": "2027-01-01",
+        "monthKey": "2027-01"
+      }
+    },
+    {
+      "id": "rules-dates-004",
+      "rule": "rules.md#local-calendar-dates",
+      "title": "Spring forward: the day is 23 hours",
+      "why": "In Oslo the clocks went forward on 2026-03-29. Local midnight that day is 2026-03-28 23:00 UTC; next day's midnight is 2026-03-29 22:00 UTC. That is 23 hours: adding 24 hours would be wrong.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "dayBounds",
+        "date": "2026-03-29",
+        "timeZone": "Europe/Oslo"
+      },
+      "expected": {
+        "startUtc": "2026-03-28T23:00:00Z",
+        "nextDayStartUtc": "2026-03-29T22:00:00Z",
+        "hours": 23
+      }
+    },
+    {
+      "id": "rules-dates-005",
+      "rule": "rules.md#local-calendar-dates",
+      "title": "Fall back: the day is 25 hours",
+      "why": "In Oslo the clocks went back on 2026-10-25. Midnight that day is 2026-10-24 22:00 UTC; next midnight is 2026-10-25 23:00 UTC: 25 hours.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "dayBounds",
+        "date": "2026-10-25",
+        "timeZone": "Europe/Oslo"
+      },
+      "expected": {
+        "startUtc": "2026-10-24T22:00:00Z",
+        "nextDayStartUtc": "2026-10-25T23:00:00Z",
+        "hours": 25
+      }
+    },
+    {
+      "id": "rules-dates-006",
+      "rule": "rules.md#local-calendar-dates",
+      "title": "An ordinary day is 24 hours",
+      "why": "2026-06-15 in Oslo, no change of clocks.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "dayBounds",
+        "date": "2026-06-15",
+        "timeZone": "Europe/Oslo"
+      },
+      "expected": {
+        "startUtc": "2026-06-14T22:00:00Z",
+        "nextDayStartUtc": "2026-06-15T22:00:00Z",
+        "hours": 24
+      }
+    },
+    {
+      "id": "rules-dates-007",
+      "rule": "rules.md#local-calendar-dates",
+      "title": "A date text is local midnight",
+      "why": "2026-06-15 read in Oslo is 2026-06-14 22:00 UTC, not 2026-06-15 00:00 UTC.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "parseDate",
+        "text": "2026-06-15",
+        "timeZone": "Europe/Oslo"
+      },
+      "expected": {
+        "valid": true,
+        "instantUtc": "2026-06-14T22:00:00Z"
+      }
+    },
+    {
+      "id": "rules-dates-008",
+      "rule": "rules.md#local-calendar-dates",
+      "title": "A date text that is not YYYY-MM-DD is invalid",
+      "why": "Anything else is invalid, including a date with a time and a short month.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "parseDate",
+        "text": "2026-6-15",
+        "timeZone": "Europe/Oslo"
+      },
+      "expected": {
+        "valid": false,
+        "instantUtc": null
+      }
+    },
+    {
+      "id": "rules-dates-009",
+      "rule": "rules.md#local-calendar-dates",
+      "title": "A date text with a time is invalid",
+      "why": "Only the exact 10-character form is read.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "parseDate",
+        "text": "2026-06-15T10:00",
+        "timeZone": "Europe/Oslo"
+      },
+      "expected": {
+        "valid": false,
+        "instantUtc": null
+      }
+    }
+  ]
+}

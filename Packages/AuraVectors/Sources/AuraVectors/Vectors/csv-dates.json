@@ -1,0 +1,343 @@
+{
+  "area": "csv-dates",
+  "specVersion": 1,
+  "dataVersion": 2,
+  "cases": [
+    {
+      "id": "csv-dates-001",
+      "rule": "csv.md#dates-and-times",
+      "title": "Date '2026-04-03' with dmy",
+      "why": "Year first is always clear, whatever the date setting.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "day",
+        "text": "2026-04-03",
+        "order": "dmy",
+        "column": "date"
+      },
+      "expected": {
+        "date": "2026-04-03"
+      }
+    },
+    {
+      "id": "csv-dates-002",
+      "rule": "csv.md#dates-and-times",
+      "title": "Date '2026-04-03' with mdy",
+      "why": "Year first is read the same in every setting.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "day",
+        "text": "2026-04-03",
+        "order": "mdy",
+        "column": "date"
+      },
+      "expected": {
+        "date": "2026-04-03"
+      }
+    },
+    {
+      "id": "csv-dates-003",
+      "rule": "csv.md#dates-and-times",
+      "title": "Date '2026/4/3' with dmy",
+      "why": "A slash or a dot may separate year first.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "day",
+        "text": "2026/4/3",
+        "order": "dmy",
+        "column": "date"
+      },
+      "expected": {
+        "date": "2026-04-03"
+      }
+    },
+    {
+      "id": "csv-dates-004",
+      "rule": "csv.md#dates-and-times",
+      "title": "Date '3.4.2026' with dmy",
+      "why": "Day, dot, month, dot, year is the European way: always day first.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "day",
+        "text": "3.4.2026",
+        "order": "dmy",
+        "column": "date"
+      },
+      "expected": {
+        "date": "2026-04-03"
+      }
+    },
+    {
+      "id": "csv-dates-005",
+      "rule": "csv.md#dates-and-times",
+      "title": "Date '03/04/2026' with dmy",
+      "why": "Slashes: the person's date setting decides. Day first: 3 April.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "day",
+        "text": "03/04/2026",
+        "order": "dmy",
+        "column": "date"
+      },
+      "expected": {
+        "date": "2026-04-03"
+      }
+    },
+    {
+      "id": "csv-dates-006",
+      "rule": "csv.md#dates-and-times",
+      "title": "Date '03/04/2026' with mdy",
+      "why": "The same text with month first is 4 March.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "day",
+        "text": "03/04/2026",
+        "order": "mdy",
+        "column": "date"
+      },
+      "expected": {
+        "date": "2026-03-04"
+      }
+    },
+    {
+      "id": "csv-dates-007",
+      "rule": "csv.md#dates-and-times",
+      "title": "Date '03/04/2026' with ymd",
+      "why": "With a year-first setting and a date that could be either, the import refuses to guess.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "day",
+        "text": "03/04/2026",
+        "order": "ymd",
+        "column": "date"
+      },
+      "expected": {
+        "problem": "date: \"03/04/2026\" could be read two ways; write it as year-month-day, like 2026-04-03"
+      }
+    },
+    {
+      "id": "csv-dates-008",
+      "rule": "csv.md#dates-and-times",
+      "title": "Date '2026-02-30' with dmy",
+      "why": "There is no 30 February.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "day",
+        "text": "2026-02-30",
+        "order": "dmy",
+        "column": "date"
+      },
+      "expected": {
+        "problem": "date: \"2026-02-30\" is not a real date"
+      }
+    },
+    {
+      "id": "csv-dates-009",
+      "rule": "csv.md#dates-and-times",
+      "title": "Date 'April 3' with dmy",
+      "why": "Words are not read.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "day",
+        "text": "April 3",
+        "order": "dmy",
+        "column": "date"
+      },
+      "expected": {
+        "problem": "date: \"April 3\" is not a date (write it like 2026-04-03)"
+      }
+    },
+    {
+      "id": "csv-dates-010",
+      "rule": "csv.md#dates-and-times",
+      "title": "Time '14:05'",
+      "why": "24-hour time.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "clock",
+        "text": "14:05",
+        "column": "time"
+      },
+      "expected": {
+        "time": "14:05:00"
+      }
+    },
+    {
+      "id": "csv-dates-011",
+      "rule": "csv.md#dates-and-times",
+      "title": "Time '14:05:30'",
+      "why": "Seconds are read when given.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "clock",
+        "text": "14:05:30",
+        "column": "time"
+      },
+      "expected": {
+        "time": "14:05:30"
+      }
+    },
+    {
+      "id": "csv-dates-012",
+      "rule": "csv.md#dates-and-times",
+      "title": "Time '2.05 PM'",
+      "why": "12-hour time with a dot; PM adds 12.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "clock",
+        "text": "2.05 PM",
+        "column": "time"
+      },
+      "expected": {
+        "time": "14:05:00"
+      }
+    },
+    {
+      "id": "csv-dates-013",
+      "rule": "csv.md#dates-and-times",
+      "title": "Time '12:00 AM'",
+      "why": "12 AM is midnight.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "clock",
+        "text": "12:00 AM",
+        "column": "time"
+      },
+      "expected": {
+        "time": "00:00:00"
+      }
+    },
+    {
+      "id": "csv-dates-014",
+      "rule": "csv.md#dates-and-times",
+      "title": "Time '12:30 PM'",
+      "why": "12 PM is noon.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "clock",
+        "text": "12:30 PM",
+        "column": "time"
+      },
+      "expected": {
+        "time": "12:30:00"
+      }
+    },
+    {
+      "id": "csv-dates-015",
+      "rule": "csv.md#dates-and-times",
+      "title": "Time '13:00 PM'",
+      "why": "13 is not a valid 12-hour hour.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "clock",
+        "text": "13:00 PM",
+        "column": "time"
+      },
+      "expected": {
+        "problem": "time: \"13:00 PM\" is not a time"
+      }
+    },
+    {
+      "id": "csv-dates-016",
+      "rule": "csv.md#dates-and-times",
+      "title": "Time '24:00'",
+      "why": "The hour must be 0 to 23.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "clock",
+        "text": "24:00",
+        "column": "time"
+      },
+      "expected": {
+        "problem": "time: \"24:00\" is not a time"
+      }
+    },
+    {
+      "id": "csv-dates-017",
+      "rule": "csv.md#dates-and-times",
+      "title": "Time '9'",
+      "why": "An hour alone is not read.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "clock",
+        "text": "9",
+        "column": "time"
+      },
+      "expected": {
+        "problem": "time: \"9\" is not a time (write it like 14:05)"
+      }
+    },
+    {
+      "id": "csv-dates-018",
+      "rule": "csv.md#dates-and-times",
+      "title": "A time that did not exist is refused",
+      "why": "In Oslo the clocks went forward on 2026-03-29: 02:30 did not exist that day. The row is a problem, never moved by an hour.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "instant",
+        "date": "2026-03-29",
+        "time": "02:30",
+        "timeZone": "Europe/Oslo",
+        "column": "time"
+      },
+      "expected": {
+        "problem": "time: 02:30 did not exist on that day (the clocks changed)"
+      }
+    },
+    {
+      "id": "csv-dates-019",
+      "rule": "csv.md#dates-and-times",
+      "title": "A time that exists twice is read as the first",
+      "why": "In Oslo the clocks went back on 2026-10-25: 02:30 happened twice (UTC+2, then UTC+1). The first one, 00:30 UTC, is used.",
+      "source": "hand",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "input": {
+        "op": "instant",
+        "date": "2026-10-25",
+        "time": "02:30",
+        "timeZone": "Europe/Oslo",
+        "column": "time"
+      },
+      "expected": {
+        "instantUtc": "2026-10-25T00:30:00Z"
+      }
+    }
+  ]
+}

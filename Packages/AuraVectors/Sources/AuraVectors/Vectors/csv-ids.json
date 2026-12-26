@@ -1,0 +1,74 @@
+{
+  "area": "csv-ids",
+  "specVersion": 1,
+  "dataVersion": 2,
+  "cases": [
+    {
+      "id": "csv-ids-001",
+      "rule": "csv.md#ids-and-duplicates",
+      "title": "The same row always gets the same id",
+      "why": "The id comes from the household, the word csv, the record type, the person and the text that identifies the row, joined with a zero byte and hashed with SHA-256; the first 16 bytes become a version-5 UUID (the version nibble is 5 and the top two bits of the variant byte are 10). Importing the same file again finds the same ids and adds nothing.",
+      "source": "crosscheck",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "tool": "Python 3 hashlib.sha256 and bit operations",
+      "input": {
+        "op": "derivedId",
+        "parts": [
+          "house-1",
+          "csv",
+          "seizure",
+          "patient-1",
+          "2026-06-15 10:00"
+        ]
+      },
+      "expected": {
+        "id": "c093fc5a-f792-5187-85de-9bcb9fde3141"
+      }
+    },
+    {
+      "id": "csv-ids-002",
+      "rule": "csv.md#ids-and-duplicates",
+      "title": "A different row gets a different id",
+      "why": "One minute later gives another id.",
+      "source": "crosscheck",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "tool": "Python 3 hashlib.sha256 and bit operations",
+      "input": {
+        "op": "derivedId",
+        "parts": [
+          "house-1",
+          "csv",
+          "seizure",
+          "patient-1",
+          "2026-06-15 10:01"
+        ]
+      },
+      "expected": {
+        "id": "2640ed7a-874b-56fa-932c-6cb1d44b6ade"
+      }
+    },
+    {
+      "id": "csv-ids-003",
+      "rule": "csv.md#ids-and-duplicates",
+      "title": "The parts are separated, not run together",
+      "why": "'ab' + 'c' and 'a' + 'bc' must not give the same id.",
+      "source": "crosscheck",
+      "status": "approved",
+      "approvedOn": "2026-12-26",
+      "tool": "Python 3 hashlib.sha256 and bit operations",
+      "input": {
+        "op": "derivedId",
+        "parts": [
+          "ab",
+          "c"
+        ]
+      },
+      "expected": {
+        "id": "6c032e63-1d39-514d-85af-f7e319546af7",
+        "differsFrom": "40bb547d-936b-5d31-b18e-e37ac8799e7e"
+      }
+    }
+  ]
+}
