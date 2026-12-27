@@ -36,6 +36,18 @@
                     )
                 }
                 Section {
+                    NavigationLink("Seizure Profiles") { AuraProfilesView(model: model) }
+                        .accessibilityIdentifier("aura.setup.profiles")
+                    NavigationLink("Saved Symptom Sets") { AuraSymptomSetsView(model: model) }
+                        .accessibilityIdentifier("aura.setup.sets")
+                } header: {
+                    Text("Seizure Details")
+                } footer: {
+                    Text(
+                        "Profiles and sets are made in the seizure editor. They move to Settings later."
+                    )
+                }
+                Section {
                     Toggle(
                         "Sound Alarms",
                         isOn: Binding(

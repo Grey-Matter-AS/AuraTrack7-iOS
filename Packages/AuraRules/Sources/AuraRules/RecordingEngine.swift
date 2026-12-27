@@ -85,11 +85,12 @@ public enum RecordingEngine {
             s.endedAtMs = mark
         case .quickNote(let label):
             if s.quickNotes.count < maxNotes {
-                s.quickNotes.append(RecordedQuickNote(label: label, atMs: noteTime))
+                s.quickNotes.append(RecordedQuickNote(label: label, atMs: noteTime, id: event.id))
             }
         case .symptom(let code, let phase):
             if s.symptoms.count < maxSymptoms {
-                s.symptoms.append(RecordedSymptom(code: code, phase: phase, atMs: noteTime))
+                s.symptoms.append(
+                    RecordedSymptom(code: code, phase: phase, atMs: noteTime, id: event.id))
             }
         }
         return s

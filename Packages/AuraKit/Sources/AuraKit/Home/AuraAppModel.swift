@@ -135,6 +135,7 @@
             }
             unknownRecords = await store.counts().unknownTypes
             permissions = await scheduler.permissions()
+            await refreshDetails()
         }
 
         public func start() {
@@ -166,8 +167,8 @@
         /// Log past seizure: saves a seizure typed in afterwards. Every time is marked as entered later.
         public func saveManual(
             startMs: Int64, prodromeSec: Int, auraSec: Int, seizureSec: Int, recoverySec: Int
-        ) async -> Bool {
-            guard let store else { return false }
+        ) async -> String? {
+            guard let store else { return nil }
             let phases = SeizurePhases(
                 startMs: startMs, auraEndMs: auraSec > 0 ? startMs + Int64(auraSec) * 1000 : nil,
                 seizureEndMs: startMs + Int64(seizureSec) * 1000,
@@ -177,12 +178,150 @@
                 patientId: patientId, timeZone: TimeZone.current.identifier, startMs: startMs,
                 phases: phases, prodromeSecondsBefore: prodromeSec)
             do {
-                try await store.create(type: SeizureRecordMapper.recordType, values: fields)
+                let made = try await store.create(
+                    type: SeizureRecordMapper.recordType, values: fields)
                 await refresh()
+                return made.id
+            } catch {
+                return nil
+            }
+        }
+
+        // MARK: Editor (N8)
+
+        /// The code catalogue shipped with the app; `nil` only if the bundle is broken.
+        @ObservationIgnored public private(set) lazy var catalogue: Catalogue? =
+            try? Catalogue.bundled()
+
+        /// Seizures saved but not yet looked at (status `recorded`), newest first: Home asks for
+        /// their details. Cancelled ones are left to their own question.
+        public private(set) var needDetails: [SeizureRecord] = []
+        /// Between-seizures entries, newest first (shown on Home until the History chart, N10).
+        public private(set) var betweenEntries: [InterictalEvent] = []
+        public private(set) var ownSymptoms: [CustomCode] = []
+
+        /// The editor for one seizure, or `nil` if it cannot be opened.
+        func editor(for id: String) async -> AuraEditorModel? {
+            guard let store, let catalogue, let seizure = await store.seizure(id: id) else {
+                return nil
+            }
+            return AuraEditorModel(store: store, catalogue: catalogue, seizure: seizure)
+        }
+
+        func seizure(id: String) async -> SeizureRecord? { await store?.seizure(id: id) }
+
+        func history(id: String) async -> [EditHistoryLine] {
+            await store?.editHistory(type: SeizureRecord.type, id: id) ?? []
+        }
+
+        func refreshDetails() async {
+            guard let store else { return }
+            needDetails = await store.seizures(patientId: patientId).filter {
+                $0.status == "recorded" && !$0.cancelled
+            }
+            betweenEntries = await store.interictalEvents(patientId: patientId)
+            ownSymptoms = await store.customCodes(kind: "symptom")
+        }
+
+        /// A between-seizures entry (F-313). Refused in the future.
+        func saveBetween(
+            occurredAtMs: Int64, symptomCode: String, area: BodyArea?, notes: String
+        ) async -> Bool {
+            guard let store else { return false }
+            let event = InterictalEvent(
+                id: UUID().uuidString.lowercased(), patientId: patientId,
+                occurredAtMs: occurredAtMs, timeZone: TimeZone.current.identifier,
+                symptomCode: symptomCode, area: area, notes: notes,
+                recordedBy: recordedBy.rawValue)
+            do {
+                try await store.addInterictalEvent(event, nowMs: nowMs())
+                await refreshDetails()
                 return true
             } catch {
                 return false
             }
+        }
+
+        func addOwnSymptom(_ label: String) async -> String? {
+            guard let store,
+                let code = try? await store.addCustomCode(kind: "symptom", label: label)
+            else { return nil }
+            ownSymptoms = await store.customCodes(kind: "symptom")
+            return code.code
+        }
+
+        /// A seizure with symptoms, findings and two profiles, all fake, for the editor's audit
+        /// screens. Returns its id.
+        func seedEditorPreview() async -> String? {
+            guard let store, let catalogue else { return nil }
+            let start = nowMs() - 3_600_000
+            _ = try? await store.addProfile(
+                patientId: patientId, name: "Usual Seizure",
+                ilae: IlaeAnswers(seizureClass: "focal", recall: "no"),
+                signs: [SignItem(code: "symptom.eyes.staring_blankly", phase: "seizure")])
+            _ = try? await store.addProfile(
+                patientId: patientId, name: "Big One",
+                ilae: IlaeAnswers(seizureClass: "generalized", generalized: "tonic_clonic"),
+                signs: [])
+            var fields = SeizureRecordMapper.manualFields(
+                patientId: patientId, timeZone: "UTC", startMs: start,
+                phases: SeizurePhases(
+                    startMs: start, auraEndMs: start + 20_000, seizureEndMs: start + 95_000,
+                    recoveryEndMs: start + 400_000),
+                prodromeSecondsBefore: 600)
+            let items = [
+                DraftItem(
+                    id: "p1", code: "symptom.awareness.confused_dream_like", phase: "prodrome"),
+                DraftItem(id: "a1", code: "symptom.hearing_and_smell.strange_smell", phase: "aura"),
+                DraftItem(
+                    id: "s1", code: "symptom.eyes.staring_blankly", phase: "seizure",
+                    area: SeizureEditing.startingArea(
+                        code: "symptom.eyes.staring_blankly", catalogue: catalogue),
+                    gap: .s10),
+                DraftItem(
+                    id: "s2", code: "symptom.big_shaking_jerking.rhythmic_shaking",
+                    phase: "seizure",
+                    area: BodyArea(region: "body.arms", subRegion: "body.arms.left_arm"), gap: .same
+                ),
+                DraftItem(
+                    id: "r1", code: "symptom.awareness.total_blackout", phase: "recovery", gap: .m1),
+            ]
+            fields["symptoms"] = .array(SeizureEditing.entries(items).map(\.json))
+            fields["afterFindings"] = .array([FindingEntry(code: "after.drowsy").json])
+            fields["notes"] = .string("Fake note for the audit.")
+            let made = try? await store.create(type: SeizureRecord.type, values: fields)
+            await refresh()
+            return made?.id
+        }
+
+        // MARK: Profiles and saved sets screens
+
+        func profiles() async -> [SeizureProfile] {
+            await store?.profiles(patientId: patientId) ?? []
+        }
+
+        func saveProfile(_ profile: SeizureProfile) async -> Bool {
+            (try? await store?.saveProfile(profile)) != nil
+        }
+
+        func deleteProfile(_ id: String) async -> Bool {
+            (try? await store?.delete(type: SeizureProfile.type, id: id)) != nil
+        }
+
+        func reorderProfiles(_ ids: [String]) async -> Bool {
+            (try? await store?.reorderProfiles(ids)) != nil
+        }
+
+        func symptomSets() async -> [SymptomSet] {
+            await store?.symptomSets(patientId: patientId) ?? []
+        }
+
+        func saveSymptomSet(_ set: SymptomSet) async -> Bool {
+            (try? await store?.saveSymptomSet(set)) != nil
+        }
+
+        func deleteSymptomSet(_ id: String) async -> Bool {
+            (try? await store?.delete(type: SymptomSet.type, id: id)) != nil
         }
 
         /// A model with an in-memory store, for previews and the audit. `startedSecondsAgo` begins a

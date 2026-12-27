@@ -1,0 +1,2353 @@
+{
+  "area": "editor",
+  "specVersion": 1,
+  "dataVersion": 2,
+  "cases": [
+    {
+      "id": "editor-001",
+      "rule": "editor.md#entries",
+      "title": "Symptoms are saved in seizure order, with moments and gaps",
+      "why": "Typed in the order seizure, aura, seizure, seizure. Saved phase by phase: the aura symptom b first. b is the first sign (isFirst, gap unknown, moment 0). a follows with an unknown gap (moment 1). c was 'same time' as a: exact 0 ms and the same moment 1. d was 'about 10 s': approximate 10 000 ms, moment 2.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "entries",
+        "items": [
+          {
+            "id": "a",
+            "code": "symptom.big_shaking_jerking.rhythmic_shaking",
+            "phase": "seizure",
+            "gap": "unknown"
+          },
+          {
+            "id": "b",
+            "code": "symptom.awareness.confused_dream_like",
+            "phase": "aura",
+            "gap": "unknown"
+          },
+          {
+            "id": "c",
+            "code": "symptom.small_twitching.single_muscle_jerks",
+            "phase": "seizure",
+            "gap": "same"
+          },
+          {
+            "id": "d",
+            "code": "symptom.face_and_mouth.tongue_biting",
+            "phase": "seizure",
+            "gap": "s10"
+          }
+        ]
+      },
+      "expected": {
+        "entries": [
+          {
+            "id": "b",
+            "order": 0,
+            "moment": 0,
+            "isFirst": true,
+            "sincePrevious": {
+              "kind": "unknown",
+              "ms": null
+            }
+          },
+          {
+            "id": "a",
+            "order": 1,
+            "moment": 1,
+            "isFirst": false,
+            "sincePrevious": {
+              "kind": "unknown",
+              "ms": null
+            }
+          },
+          {
+            "id": "c",
+            "order": 2,
+            "moment": 1,
+            "isFirst": false,
+            "sincePrevious": {
+              "kind": "exact",
+              "ms": 0
+            }
+          },
+          {
+            "id": "d",
+            "order": 3,
+            "moment": 2,
+            "isFirst": false,
+            "sincePrevious": {
+              "kind": "approximate",
+              "ms": 10000
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "editor-002",
+      "rule": "editor.md#entries",
+      "title": "Warning signs are never the first sign and have no gap",
+      "why": "Two warning signs, then a seizure symptom. Warning signs come before Start: their gap is always unknown, even if 'about a minute' or 'same time' was chosen, and each starts its own moment. The seizure symptom is the first sign: isFirst, gap unknown even though 'about 30 s' was chosen (there is nothing before it inside the seizure).",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "entries",
+        "items": [
+          {
+            "id": "p1",
+            "code": "symptom.awareness.confused_dream_like",
+            "phase": "prodrome",
+            "gap": "m1"
+          },
+          {
+            "id": "p2",
+            "code": "symptom.small_twitching.single_muscle_jerks",
+            "phase": "prodrome",
+            "gap": "same"
+          },
+          {
+            "id": "s1",
+            "code": "symptom.big_shaking_jerking.rhythmic_shaking",
+            "phase": "seizure",
+            "gap": "s30"
+          }
+        ]
+      },
+      "expected": {
+        "entries": [
+          {
+            "id": "p1",
+            "order": 0,
+            "moment": 0,
+            "isFirst": false,
+            "sincePrevious": {
+              "kind": "unknown",
+              "ms": null
+            }
+          },
+          {
+            "id": "p2",
+            "order": 1,
+            "moment": 1,
+            "isFirst": false,
+            "sincePrevious": {
+              "kind": "unknown",
+              "ms": null
+            }
+          },
+          {
+            "id": "s1",
+            "order": 2,
+            "moment": 2,
+            "isFirst": true,
+            "sincePrevious": {
+              "kind": "unknown",
+              "ms": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "editor-003",
+      "rule": "editor.md#gaps",
+      "title": "A typed time is approximate; nothing typed is unknown",
+      "why": "y has a time typed as 00:01:35: saved as approximate 95 000 ms, never exact (typed from memory). z chose 'other time' but typed nothing: unknown, never 0.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "entries",
+        "items": [
+          {
+            "id": "x",
+            "code": "symptom.awareness.confused_dream_like",
+            "phase": "aura",
+            "gap": "unknown"
+          },
+          {
+            "id": "y",
+            "code": "symptom.big_shaking_jerking.rhythmic_shaking",
+            "phase": "aura",
+            "gap": "custom",
+            "customMs": 95000
+          },
+          {
+            "id": "z",
+            "code": "symptom.small_twitching.single_muscle_jerks",
+            "phase": "seizure",
+            "gap": "custom",
+            "customMs": null
+          }
+        ]
+      },
+      "expected": {
+        "entries": [
+          {
+            "id": "x",
+            "order": 0,
+            "moment": 0,
+            "isFirst": true,
+            "sincePrevious": {
+              "kind": "unknown",
+              "ms": null
+            }
+          },
+          {
+            "id": "y",
+            "order": 1,
+            "moment": 1,
+            "isFirst": false,
+            "sincePrevious": {
+              "kind": "approximate",
+              "ms": 95000
+            }
+          },
+          {
+            "id": "z",
+            "order": 2,
+            "moment": 2,
+            "isFirst": false,
+            "sincePrevious": {
+              "kind": "unknown",
+              "ms": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "editor-004",
+      "rule": "editor.md#gaps",
+      "title": "Times tapped live are kept exact",
+      "why": "Both symptoms were tapped during the recording and still carry their saved gaps: the first sign 4 s after Start, the second 7 s after it. They are kept exactly as saved (the first sign too), even though the second shows as a 'custom' gap. A saved gap below 0.5 s shows as 'same time', so it shares the moment.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "entries",
+        "items": [
+          {
+            "id": "x",
+            "code": "symptom.big_shaking_jerking.rhythmic_shaking",
+            "phase": "seizure",
+            "gap": "unknown",
+            "saved": {
+              "kind": "exact",
+              "ms": 4000
+            }
+          },
+          {
+            "id": "y",
+            "code": "symptom.small_twitching.single_muscle_jerks",
+            "phase": "seizure",
+            "gap": "custom",
+            "customMs": 7000,
+            "saved": {
+              "kind": "exact",
+              "ms": 7000
+            }
+          },
+          {
+            "id": "w",
+            "code": "symptom.face_and_mouth.tongue_biting",
+            "phase": "seizure",
+            "gap": "same",
+            "saved": {
+              "kind": "exact",
+              "ms": 300
+            }
+          }
+        ]
+      },
+      "expected": {
+        "entries": [
+          {
+            "id": "x",
+            "order": 0,
+            "moment": 0,
+            "isFirst": true,
+            "sincePrevious": {
+              "kind": "exact",
+              "ms": 4000
+            }
+          },
+          {
+            "id": "y",
+            "order": 1,
+            "moment": 1,
+            "isFirst": false,
+            "sincePrevious": {
+              "kind": "exact",
+              "ms": 7000
+            }
+          },
+          {
+            "id": "w",
+            "order": 2,
+            "moment": 1,
+            "isFirst": false,
+            "sincePrevious": {
+              "kind": "exact",
+              "ms": 300
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "editor-005",
+      "rule": "editor.md#draft",
+      "title": "Saved gaps are shown as the person would say them",
+      "why": "Read in saved order. p is first in the list and a is the first sign: both unknown. 400 ms exact is 'same time'. 30 000 approximate is 'about 30 s'; 3 000 approximate is 'a few seconds'. 45 000 approximate is not a preset, so it shows as its own time. 10 000 exact (a live tap) is not shown as 'about 10 s': only approximate values map to presets. Unknown stays unknown.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "draftGaps",
+        "entries": [
+          {
+            "id": "p",
+            "phase": "prodrome",
+            "order": 0,
+            "isFirst": false,
+            "sincePrevious": {
+              "kind": "exact",
+              "ms": 5000
+            }
+          },
+          {
+            "id": "a",
+            "phase": "aura",
+            "order": 1,
+            "isFirst": true,
+            "sincePrevious": {
+              "kind": "exact",
+              "ms": 4000
+            }
+          },
+          {
+            "id": "b",
+            "phase": "aura",
+            "order": 2,
+            "isFirst": false,
+            "sincePrevious": {
+              "kind": "exact",
+              "ms": 400
+            }
+          },
+          {
+            "id": "c",
+            "phase": "seizure",
+            "order": 3,
+            "isFirst": false,
+            "sincePrevious": {
+              "kind": "approximate",
+              "ms": 30000
+            }
+          },
+          {
+            "id": "h",
+            "phase": "seizure",
+            "order": 4,
+            "isFirst": false,
+            "sincePrevious": {
+              "kind": "approximate",
+              "ms": 3000
+            }
+          },
+          {
+            "id": "d",
+            "phase": "seizure",
+            "order": 5,
+            "isFirst": false,
+            "sincePrevious": {
+              "kind": "approximate",
+              "ms": 45000
+            }
+          },
+          {
+            "id": "g",
+            "phase": "seizure",
+            "order": 6,
+            "isFirst": false,
+            "sincePrevious": {
+              "kind": "exact",
+              "ms": 10000
+            }
+          },
+          {
+            "id": "f",
+            "phase": "recovery",
+            "order": 7,
+            "isFirst": false,
+            "sincePrevious": {
+              "kind": "unknown",
+              "ms": null
+            }
+          }
+        ]
+      },
+      "expected": {
+        "gaps": [
+          {
+            "id": "p",
+            "gap": "unknown",
+            "customMs": null
+          },
+          {
+            "id": "a",
+            "gap": "unknown",
+            "customMs": null
+          },
+          {
+            "id": "b",
+            "gap": "same",
+            "customMs": null
+          },
+          {
+            "id": "c",
+            "gap": "s30",
+            "customMs": null
+          },
+          {
+            "id": "h",
+            "gap": "few",
+            "customMs": null
+          },
+          {
+            "id": "d",
+            "gap": "custom",
+            "customMs": 45000
+          },
+          {
+            "id": "g",
+            "gap": "custom",
+            "customMs": 10000
+          },
+          {
+            "id": "f",
+            "gap": "unknown",
+            "customMs": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "editor-006",
+      "rule": "editor.md#draft",
+      "title": "The order is the saved order, not the list order",
+      "why": "Entries stored out of order are read by their `order`.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "draftGaps",
+        "entries": [
+          {
+            "id": "b",
+            "phase": "seizure",
+            "order": 1,
+            "isFirst": false,
+            "sincePrevious": {
+              "kind": "approximate",
+              "ms": 60000
+            }
+          },
+          {
+            "id": "a",
+            "phase": "seizure",
+            "order": 0,
+            "isFirst": true,
+            "sincePrevious": {
+              "kind": "unknown",
+              "ms": null
+            }
+          }
+        ]
+      },
+      "expected": {
+        "gaps": [
+          {
+            "id": "a",
+            "gap": "unknown",
+            "customMs": null
+          },
+          {
+            "id": "b",
+            "gap": "m1",
+            "customMs": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "editor-007",
+      "rule": "editor.md#patch",
+      "title": "Nothing changed: nothing is written",
+      "why": "Opening the editor and leaving it, or saving with no change, writes no field at all.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "patch",
+        "before": {
+          "phases": {
+            "start": {
+              "atSec": 0,
+              "source": "timed"
+            },
+            "auraEnd": null,
+            "seizureEnd": {
+              "atSec": 90,
+              "source": "timed"
+            },
+            "recoveryEnd": null
+          },
+          "notes": "",
+          "prodromeSec": null,
+          "status": "recorded",
+          "ilae2025": null,
+          "findings": [],
+          "customFindings": [],
+          "triggers": [],
+          "notBackYet": false
+        },
+        "now": {
+          "phases": {
+            "start": {
+              "atSec": 0,
+              "source": "timed"
+            },
+            "auraEnd": null,
+            "seizureEnd": {
+              "atSec": 90,
+              "source": "timed"
+            },
+            "recoveryEnd": null
+          },
+          "notes": "",
+          "prodromeSec": null,
+          "status": "recorded",
+          "ilae2025": null,
+          "findings": [],
+          "customFindings": [],
+          "triggers": [],
+          "notBackYet": false
+        }
+      },
+      "expected": {
+        "patch": {}
+      }
+    },
+    {
+      "id": "editor-008",
+      "rule": "editor.md#patch",
+      "title": "Editing the notes writes only the notes",
+      "why": "Only `notes` differs, so only `notes` is written. The symptoms, times and answers are not rewritten.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "patch",
+        "before": {
+          "phases": {
+            "start": {
+              "atSec": 0,
+              "source": "timed"
+            },
+            "auraEnd": null,
+            "seizureEnd": {
+              "atSec": 90,
+              "source": "timed"
+            },
+            "recoveryEnd": null
+          },
+          "notes": "",
+          "prodromeSec": null,
+          "status": "recorded",
+          "ilae2025": null,
+          "findings": [],
+          "customFindings": [],
+          "triggers": [],
+          "notBackYet": false
+        },
+        "now": {
+          "phases": {
+            "start": {
+              "atSec": 0,
+              "source": "timed"
+            },
+            "auraEnd": null,
+            "seizureEnd": {
+              "atSec": 90,
+              "source": "timed"
+            },
+            "recoveryEnd": null
+          },
+          "notes": "Fell asleep afterwards.",
+          "prodromeSec": null,
+          "status": "recorded",
+          "ilae2025": null,
+          "findings": [],
+          "customFindings": [],
+          "triggers": [],
+          "notBackYet": false
+        }
+      },
+      "expected": {
+        "patch": {
+          "notes": "Fell asleep afterwards."
+        }
+      }
+    },
+    {
+      "id": "editor-009",
+      "rule": "editor.md#patch",
+      "title": "An edited time becomes 'edited', a new one 'entered later'",
+      "why": "The seizure end moves from 90 s to 95 s: source `edited`. The recovery end was missing and is now 200 s: `entered-later`. Start did not change and stays `timed`. All four marks are written together; the aura end stays absent.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "patch",
+        "before": {
+          "phases": {
+            "start": {
+              "atSec": 0,
+              "source": "timed"
+            },
+            "auraEnd": null,
+            "seizureEnd": {
+              "atSec": 90,
+              "source": "timed"
+            },
+            "recoveryEnd": null
+          },
+          "notes": "",
+          "prodromeSec": null,
+          "status": "recorded",
+          "ilae2025": null,
+          "findings": [],
+          "customFindings": [],
+          "triggers": [],
+          "notBackYet": false
+        },
+        "now": {
+          "phases": {
+            "start": {
+              "atSec": 0,
+              "source": "timed"
+            },
+            "auraEnd": null,
+            "seizureEnd": {
+              "atSec": 95,
+              "source": "timed"
+            },
+            "recoveryEnd": {
+              "atSec": 200,
+              "source": "timed"
+            }
+          },
+          "notes": "",
+          "prodromeSec": null,
+          "status": "recorded",
+          "ilae2025": null,
+          "findings": [],
+          "customFindings": [],
+          "triggers": [],
+          "notBackYet": false
+        }
+      },
+      "expected": {
+        "patch": {
+          "phases": {
+            "start": {
+              "atSec": 0,
+              "source": "timed"
+            },
+            "auraEnd": null,
+            "seizureEnd": {
+              "atSec": 95,
+              "source": "edited"
+            },
+            "recoveryEnd": {
+              "atSec": 200,
+              "source": "entered-later"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "editor-010",
+      "rule": "editor.md#patch",
+      "title": "Removing a time keeps the other sources",
+      "why": "The aura end (30 s, timed) is removed. The four marks are written: aura end null, start and seizure end keep `timed` because they did not change.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "patch",
+        "before": {
+          "phases": {
+            "start": {
+              "atSec": 0,
+              "source": "timed"
+            },
+            "auraEnd": {
+              "atSec": 30,
+              "source": "timed"
+            },
+            "seizureEnd": {
+              "atSec": 90,
+              "source": "timed"
+            },
+            "recoveryEnd": null
+          },
+          "notes": "",
+          "prodromeSec": null,
+          "status": "recorded",
+          "ilae2025": null,
+          "findings": [],
+          "customFindings": [],
+          "triggers": [],
+          "notBackYet": false
+        },
+        "now": {
+          "phases": {
+            "start": {
+              "atSec": 0,
+              "source": "timed"
+            },
+            "auraEnd": null,
+            "seizureEnd": {
+              "atSec": 90,
+              "source": "timed"
+            },
+            "recoveryEnd": null
+          },
+          "notes": "",
+          "prodromeSec": null,
+          "status": "recorded",
+          "ilae2025": null,
+          "findings": [],
+          "customFindings": [],
+          "triggers": [],
+          "notBackYet": false
+        }
+      },
+      "expected": {
+        "patch": {
+          "phases": {
+            "start": {
+              "atSec": 0,
+              "source": "timed"
+            },
+            "auraEnd": null,
+            "seizureEnd": {
+              "atSec": 90,
+              "source": "timed"
+            },
+            "recoveryEnd": null
+          }
+        }
+      }
+    },
+    {
+      "id": "editor-011",
+      "rule": "editor.md#patch",
+      "title": "An unchanged time keeps 'entered later'",
+      "why": "A past seizure: every time was entered later. Only the recovery end changes (300 s to 360 s): it becomes `edited`; the others stay `entered-later`.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "patch",
+        "before": {
+          "phases": {
+            "start": {
+              "atSec": 0,
+              "source": "entered-later"
+            },
+            "auraEnd": {
+              "atSec": 20,
+              "source": "entered-later"
+            },
+            "seizureEnd": {
+              "atSec": 90,
+              "source": "entered-later"
+            },
+            "recoveryEnd": {
+              "atSec": 300,
+              "source": "entered-later"
+            }
+          },
+          "notes": "",
+          "prodromeSec": null,
+          "status": "recorded",
+          "ilae2025": null,
+          "findings": [],
+          "customFindings": [],
+          "triggers": [],
+          "notBackYet": false
+        },
+        "now": {
+          "phases": {
+            "start": {
+              "atSec": 0,
+              "source": "entered-later"
+            },
+            "auraEnd": {
+              "atSec": 20,
+              "source": "entered-later"
+            },
+            "seizureEnd": {
+              "atSec": 90,
+              "source": "entered-later"
+            },
+            "recoveryEnd": {
+              "atSec": 360,
+              "source": "entered-later"
+            }
+          },
+          "notes": "",
+          "prodromeSec": null,
+          "status": "recorded",
+          "ilae2025": null,
+          "findings": [],
+          "customFindings": [],
+          "triggers": [],
+          "notBackYet": false
+        }
+      },
+      "expected": {
+        "patch": {
+          "phases": {
+            "start": {
+              "atSec": 0,
+              "source": "entered-later"
+            },
+            "auraEnd": {
+              "atSec": 20,
+              "source": "entered-later"
+            },
+            "seizureEnd": {
+              "atSec": 90,
+              "source": "entered-later"
+            },
+            "recoveryEnd": {
+              "atSec": 360,
+              "source": "edited"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "editor-012",
+      "rule": "editor.md#patch",
+      "title": "Warning time: 0 is saved as none",
+      "why": "A warning time of 120 s is set to 0: saved as null (no warning entered), never as 0.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "patch",
+        "before": {
+          "phases": {
+            "start": {
+              "atSec": 0,
+              "source": "timed"
+            },
+            "auraEnd": null,
+            "seizureEnd": {
+              "atSec": 90,
+              "source": "timed"
+            },
+            "recoveryEnd": null
+          },
+          "notes": "",
+          "prodromeSec": 120,
+          "status": "recorded",
+          "ilae2025": null,
+          "findings": [],
+          "customFindings": [],
+          "triggers": [],
+          "notBackYet": false
+        },
+        "now": {
+          "phases": {
+            "start": {
+              "atSec": 0,
+              "source": "timed"
+            },
+            "auraEnd": null,
+            "seizureEnd": {
+              "atSec": 90,
+              "source": "timed"
+            },
+            "recoveryEnd": null
+          },
+          "notes": "",
+          "prodromeSec": 0,
+          "status": "recorded",
+          "ilae2025": null,
+          "findings": [],
+          "customFindings": [],
+          "triggers": [],
+          "notBackYet": false
+        }
+      },
+      "expected": {
+        "patch": {
+          "prodromeSecondsBefore": null
+        }
+      }
+    },
+    {
+      "id": "editor-013",
+      "rule": "editor.md#patch",
+      "title": "Warning time: whole seconds only",
+      "why": "None before, 7 200.4 s typed: saved as 7 200.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "patch",
+        "before": {
+          "phases": {
+            "start": {
+              "atSec": 0,
+              "source": "timed"
+            },
+            "auraEnd": null,
+            "seizureEnd": {
+              "atSec": 90,
+              "source": "timed"
+            },
+            "recoveryEnd": null
+          },
+          "notes": "",
+          "prodromeSec": null,
+          "status": "recorded",
+          "ilae2025": null,
+          "findings": [],
+          "customFindings": [],
+          "triggers": [],
+          "notBackYet": false
+        },
+        "now": {
+          "phases": {
+            "start": {
+              "atSec": 0,
+              "source": "timed"
+            },
+            "auraEnd": null,
+            "seizureEnd": {
+              "atSec": 90,
+              "source": "timed"
+            },
+            "recoveryEnd": null
+          },
+          "notes": "",
+          "prodromeSec": 7200.4,
+          "status": "recorded",
+          "ilae2025": null,
+          "findings": [],
+          "customFindings": [],
+          "triggers": [],
+          "notBackYet": false
+        }
+      },
+      "expected": {
+        "patch": {
+          "prodromeSecondsBefore": 7200
+        }
+      }
+    },
+    {
+      "id": "editor-014",
+      "rule": "editor.md#patch",
+      "title": "An answer to a question that does not apply is not a change",
+      "why": "Generalized, tonic. A recall answer is also set, but recall is not asked for a generalized seizure, so it is not saved and the saved answers are the same: nothing is written.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "patch",
+        "before": {
+          "phases": {
+            "start": {
+              "atSec": 0,
+              "source": "timed"
+            },
+            "auraEnd": null,
+            "seizureEnd": {
+              "atSec": 90,
+              "source": "timed"
+            },
+            "recoveryEnd": null
+          },
+          "notes": "",
+          "prodromeSec": null,
+          "status": "recorded",
+          "ilae2025": {
+            "class": "generalized",
+            "recall": null,
+            "responsive": null,
+            "bilateralTonicClonic": null,
+            "observable": null,
+            "generalized": "tonic"
+          },
+          "findings": [],
+          "customFindings": [],
+          "triggers": [],
+          "notBackYet": false
+        },
+        "now": {
+          "phases": {
+            "start": {
+              "atSec": 0,
+              "source": "timed"
+            },
+            "auraEnd": null,
+            "seizureEnd": {
+              "atSec": 90,
+              "source": "timed"
+            },
+            "recoveryEnd": null
+          },
+          "notes": "",
+          "prodromeSec": null,
+          "status": "recorded",
+          "ilae2025": {
+            "class": "generalized",
+            "recall": "yes",
+            "responsive": null,
+            "bilateralTonicClonic": null,
+            "observable": null,
+            "generalized": "tonic"
+          },
+          "findings": [],
+          "customFindings": [],
+          "triggers": [],
+          "notBackYet": false
+        }
+      },
+      "expected": {
+        "patch": {}
+      }
+    },
+    {
+      "id": "editor-015",
+      "rule": "editor.md#patch",
+      "title": "New answers are saved in their saved form",
+      "why": "No answers before; now focal, recall no, observable yes. Recall no means impaired consciousness, so 'observable' is not asked and is not saved.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "patch",
+        "before": {
+          "phases": {
+            "start": {
+              "atSec": 0,
+              "source": "timed"
+            },
+            "auraEnd": null,
+            "seizureEnd": {
+              "atSec": 90,
+              "source": "timed"
+            },
+            "recoveryEnd": null
+          },
+          "notes": "",
+          "prodromeSec": null,
+          "status": "recorded",
+          "ilae2025": null,
+          "findings": [],
+          "customFindings": [],
+          "triggers": [],
+          "notBackYet": false
+        },
+        "now": {
+          "phases": {
+            "start": {
+              "atSec": 0,
+              "source": "timed"
+            },
+            "auraEnd": null,
+            "seizureEnd": {
+              "atSec": 90,
+              "source": "timed"
+            },
+            "recoveryEnd": null
+          },
+          "notes": "",
+          "prodromeSec": null,
+          "status": "recorded",
+          "ilae2025": {
+            "class": "focal",
+            "recall": "no",
+            "responsive": null,
+            "bilateralTonicClonic": null,
+            "observable": "yes",
+            "generalized": null
+          },
+          "findings": [],
+          "customFindings": [],
+          "triggers": [],
+          "notBackYet": false
+        }
+      },
+      "expected": {
+        "patch": {
+          "ilae2025": {
+            "class": "focal",
+            "recall": "no",
+            "responsive": null,
+            "bilateralTonicClonic": null,
+            "observable": null,
+            "generalized": null
+          }
+        }
+      }
+    },
+    {
+      "id": "editor-016",
+      "rule": "editor.md#patch",
+      "title": "Findings keep their saved body areas",
+      "why": "Saved: weakness in the left arm, and confused. Now: weakness, drowsy, an empty own-words line and 'Felt cold'. Weakness keeps its areas; drowsy is new with none; confused goes; the empty line is dropped.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "patch",
+        "original": {
+          "afterFindings": [
+            {
+              "code": "after.weakness",
+              "customLabel": null,
+              "areas": [
+                {
+                  "region": "body.arms",
+                  "subRegion": "body.arms.left_arm",
+                  "part": null
+                }
+              ]
+            },
+            {
+              "code": "after.confused",
+              "customLabel": null,
+              "areas": []
+            }
+          ]
+        },
+        "before": {
+          "phases": {
+            "start": {
+              "atSec": 0,
+              "source": "timed"
+            },
+            "auraEnd": null,
+            "seizureEnd": {
+              "atSec": 90,
+              "source": "timed"
+            },
+            "recoveryEnd": null
+          },
+          "notes": "",
+          "prodromeSec": null,
+          "status": "recorded",
+          "ilae2025": null,
+          "findings": [
+            "after.weakness",
+            "after.confused"
+          ],
+          "customFindings": [],
+          "triggers": [],
+          "notBackYet": false
+        },
+        "now": {
+          "phases": {
+            "start": {
+              "atSec": 0,
+              "source": "timed"
+            },
+            "auraEnd": null,
+            "seizureEnd": {
+              "atSec": 90,
+              "source": "timed"
+            },
+            "recoveryEnd": null
+          },
+          "notes": "",
+          "prodromeSec": null,
+          "status": "recorded",
+          "ilae2025": null,
+          "findings": [
+            "after.weakness",
+            "after.drowsy"
+          ],
+          "customFindings": [
+            "",
+            "Felt cold"
+          ],
+          "triggers": [],
+          "notBackYet": false
+        }
+      },
+      "expected": {
+        "patch": {
+          "afterFindings": [
+            {
+              "code": "after.weakness",
+              "customLabel": null,
+              "areas": [
+                {
+                  "region": "body.arms",
+                  "subRegion": "body.arms.left_arm",
+                  "part": null
+                }
+              ]
+            },
+            {
+              "code": "after.drowsy",
+              "customLabel": null,
+              "areas": []
+            },
+            {
+              "code": "after.custom",
+              "customLabel": "Felt cold",
+              "areas": []
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "editor-017",
+      "rule": "editor.md#patch",
+      "title": "Saving the details marks the seizure complete",
+      "why": "Save after looking at the details sets status `complete`, even with nothing else changed. (Save timing only keeps `recorded`: then nothing is written, see case 'Nothing changed'.)",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "patch",
+        "before": {
+          "phases": {
+            "start": {
+              "atSec": 0,
+              "source": "timed"
+            },
+            "auraEnd": null,
+            "seizureEnd": {
+              "atSec": 90,
+              "source": "timed"
+            },
+            "recoveryEnd": null
+          },
+          "notes": "",
+          "prodromeSec": null,
+          "status": "recorded",
+          "ilae2025": null,
+          "findings": [],
+          "customFindings": [],
+          "triggers": [],
+          "notBackYet": false
+        },
+        "now": {
+          "phases": {
+            "start": {
+              "atSec": 0,
+              "source": "timed"
+            },
+            "auraEnd": null,
+            "seizureEnd": {
+              "atSec": 90,
+              "source": "timed"
+            },
+            "recoveryEnd": null
+          },
+          "notes": "",
+          "prodromeSec": null,
+          "status": "complete",
+          "ilae2025": null,
+          "findings": [],
+          "customFindings": [],
+          "triggers": [],
+          "notBackYet": false
+        }
+      },
+      "expected": {
+        "patch": {
+          "status": "complete"
+        }
+      }
+    },
+    {
+      "id": "editor-018",
+      "rule": "editor.md#patch",
+      "title": "Not back yet and triggers",
+      "why": "Ticking 'not back yet' and adding a trigger writes those two fields only.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "patch",
+        "before": {
+          "phases": {
+            "start": {
+              "atSec": 0,
+              "source": "timed"
+            },
+            "auraEnd": null,
+            "seizureEnd": {
+              "atSec": 90,
+              "source": "timed"
+            },
+            "recoveryEnd": null
+          },
+          "notes": "",
+          "prodromeSec": null,
+          "status": "recorded",
+          "ilae2025": null,
+          "findings": [],
+          "customFindings": [],
+          "triggers": [],
+          "notBackYet": false
+        },
+        "now": {
+          "phases": {
+            "start": {
+              "atSec": 0,
+              "source": "timed"
+            },
+            "auraEnd": null,
+            "seizureEnd": {
+              "atSec": 90,
+              "source": "timed"
+            },
+            "recoveryEnd": null
+          },
+          "notes": "",
+          "prodromeSec": null,
+          "status": "recorded",
+          "ilae2025": null,
+          "findings": [],
+          "customFindings": [],
+          "triggers": [
+            "trigger.stress"
+          ],
+          "notBackYet": true
+        }
+      },
+      "expected": {
+        "patch": {
+          "recoveryOngoing": true,
+          "triggerCodes": [
+            "trigger.stress"
+          ]
+        }
+      }
+    },
+    {
+      "id": "editor-019",
+      "rule": "editor.md#recovery",
+      "title": "Recovery from the marks",
+      "why": "Seizure end 90 s, back to usual at 210 s: 120 s.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "recovery",
+        "seizureEndSec": 90,
+        "recoveryEndSec": 210
+      },
+      "expected": {
+        "recoverySec": 120
+      }
+    },
+    {
+      "id": "editor-020",
+      "rule": "editor.md#recovery",
+      "title": "A recovery mark on the seizure end says nothing",
+      "why": "Both at 90 s (End Seizure was missed): unknown, not 0.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "recovery",
+        "seizureEndSec": 90,
+        "recoveryEndSec": 90
+      },
+      "expected": {
+        "recoverySec": null
+      }
+    },
+    {
+      "id": "editor-021",
+      "rule": "editor.md#recovery",
+      "title": "No seizure end, no recovery length",
+      "why": "Stopped by the timer with no end: unknown.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "recovery",
+        "seizureEndSec": null,
+        "recoveryEndSec": 300
+      },
+      "expected": {
+        "recoverySec": null
+      }
+    },
+    {
+      "id": "editor-022",
+      "rule": "editor.md#recovery",
+      "title": "Typing a recovery moves its mark",
+      "why": "Seizure end 90 s, 60 s typed: back to usual at 150 s.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "withRecovery",
+        "seizureEndSec": 90,
+        "recoveryEndSec": null,
+        "setSec": 60
+      },
+      "expected": {
+        "recoveryEndSec": 150
+      }
+    },
+    {
+      "id": "editor-023",
+      "rule": "editor.md#recovery",
+      "title": "A recovery of 0 removes the mark",
+      "why": "0 typed: no recovery mark.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "withRecovery",
+        "seizureEndSec": 90,
+        "recoveryEndSec": 150,
+        "setSec": 0
+      },
+      "expected": {
+        "recoveryEndSec": null
+      }
+    },
+    {
+      "id": "editor-024",
+      "rule": "editor.md#recovery",
+      "title": "Without a seizure end the mark is not moved",
+      "why": "No seizure end: nothing to count from, the recovery mark (300 s) stays.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "withRecovery",
+        "seizureEndSec": null,
+        "recoveryEndSec": 300,
+        "setSec": 60
+      },
+      "expected": {
+        "recoveryEndSec": 300
+      }
+    },
+    {
+      "id": "editor-025",
+      "rule": "editor.md#profiles",
+      "title": "Choosing a profile fills the answers and its signs",
+      "why": "Empty draft, 'Usual' chosen: its answers are set, its snapshot saved, its signs added once each (aura sign listed twice in the profile is added once). Tongue biting is not involved here.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "chooseProfile",
+        "draft": {
+          "ilae2025": {
+            "class": null,
+            "recall": null,
+            "responsive": null,
+            "bilateralTonicClonic": null,
+            "observable": null,
+            "generalized": null
+          },
+          "profile": null,
+          "items": [],
+          "profileItems": []
+        },
+        "to": "p1",
+        "profiles": [
+          {
+            "id": "p1",
+            "name": "Usual",
+            "position": 0,
+            "ilae": {
+              "class": "focal",
+              "recall": "yes",
+              "responsive": null,
+              "bilateralTonicClonic": null,
+              "observable": null,
+              "generalized": null
+            },
+            "signs": [
+              {
+                "code": "symptom.awareness.confused_dream_like",
+                "phase": "aura"
+              },
+              {
+                "code": "symptom.big_shaking_jerking.rhythmic_shaking",
+                "phase": "seizure"
+              },
+              {
+                "code": "symptom.awareness.confused_dream_like",
+                "phase": "aura"
+              }
+            ]
+          },
+          {
+            "id": "p2",
+            "name": "Big one",
+            "position": 1,
+            "ilae": {
+              "class": "generalized",
+              "recall": null,
+              "responsive": null,
+              "bilateralTonicClonic": null,
+              "observable": null,
+              "generalized": "tonic"
+            },
+            "signs": [
+              {
+                "code": "symptom.big_shaking_jerking.rhythmic_shaking",
+                "phase": "seizure"
+              },
+              {
+                "code": "symptom.face_and_mouth.tongue_biting",
+                "phase": "recovery"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "ilae2025": {
+          "class": "focal",
+          "recall": "yes",
+          "responsive": null,
+          "bilateralTonicClonic": null,
+          "observable": null,
+          "generalized": null
+        },
+        "profile": {
+          "id": "p1",
+          "name": "Usual"
+        },
+        "items": [
+          {
+            "code": "symptom.awareness.confused_dream_like",
+            "phase": "aura"
+          },
+          {
+            "code": "symptom.big_shaking_jerking.rhythmic_shaking",
+            "phase": "seizure"
+          }
+        ],
+        "keptIds": []
+      }
+    },
+    {
+      "id": "editor-026",
+      "rule": "editor.md#profiles",
+      "title": "Switching profile takes away the old signs nobody touched",
+      "why": "From 'Usual' to 'Big one'. i1 and i2 came from 'Usual' and were not changed, so they go. i3 was added by hand and stays. 'Big one' adds rhythmic shaking (seizure) and tongue biting (recovery, area set to the mouth). Answers: class set to generalized and kind tonic; recall came from 'Usual', was not changed and 'Big one' leaves it open, so it is cleared.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "chooseProfile",
+        "draft": {
+          "ilae2025": {
+            "class": "focal",
+            "recall": "yes",
+            "responsive": null,
+            "bilateralTonicClonic": null,
+            "observable": null,
+            "generalized": null
+          },
+          "profile": {
+            "id": "p1",
+            "name": "Usual"
+          },
+          "items": [
+            {
+              "id": "i1",
+              "code": "symptom.awareness.confused_dream_like",
+              "phase": "aura",
+              "area": null,
+              "saved": null
+            },
+            {
+              "id": "i2",
+              "code": "symptom.big_shaking_jerking.rhythmic_shaking",
+              "phase": "seizure",
+              "area": null,
+              "saved": null
+            },
+            {
+              "id": "i3",
+              "code": "symptom.small_twitching.single_muscle_jerks",
+              "phase": "seizure",
+              "area": null,
+              "saved": null
+            }
+          ],
+          "profileItems": [
+            "i1",
+            "i2"
+          ]
+        },
+        "to": "p2",
+        "profiles": [
+          {
+            "id": "p1",
+            "name": "Usual",
+            "position": 0,
+            "ilae": {
+              "class": "focal",
+              "recall": "yes",
+              "responsive": null,
+              "bilateralTonicClonic": null,
+              "observable": null,
+              "generalized": null
+            },
+            "signs": [
+              {
+                "code": "symptom.awareness.confused_dream_like",
+                "phase": "aura"
+              },
+              {
+                "code": "symptom.big_shaking_jerking.rhythmic_shaking",
+                "phase": "seizure"
+              },
+              {
+                "code": "symptom.awareness.confused_dream_like",
+                "phase": "aura"
+              }
+            ]
+          },
+          {
+            "id": "p2",
+            "name": "Big one",
+            "position": 1,
+            "ilae": {
+              "class": "generalized",
+              "recall": null,
+              "responsive": null,
+              "bilateralTonicClonic": null,
+              "observable": null,
+              "generalized": "tonic"
+            },
+            "signs": [
+              {
+                "code": "symptom.big_shaking_jerking.rhythmic_shaking",
+                "phase": "seizure"
+              },
+              {
+                "code": "symptom.face_and_mouth.tongue_biting",
+                "phase": "recovery"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "ilae2025": {
+          "class": "generalized",
+          "recall": null,
+          "responsive": null,
+          "bilateralTonicClonic": null,
+          "observable": null,
+          "generalized": "tonic"
+        },
+        "profile": {
+          "id": "p2",
+          "name": "Big one"
+        },
+        "items": [
+          {
+            "code": "symptom.small_twitching.single_muscle_jerks",
+            "phase": "seizure"
+          },
+          {
+            "code": "symptom.big_shaking_jerking.rhythmic_shaking",
+            "phase": "seizure"
+          },
+          {
+            "code": "symptom.face_and_mouth.tongue_biting",
+            "phase": "recovery",
+            "area": {
+              "region": "body.head_and_face",
+              "subRegion": "body.head_and_face.mouth",
+              "part": null
+            }
+          }
+        ],
+        "keptIds": [
+          "i3"
+        ]
+      }
+    },
+    {
+      "id": "editor-027",
+      "rule": "editor.md#profiles",
+      "title": "'Something different' keeps what was changed by hand",
+      "why": "From 'Usual' to none. i2 came from 'Usual' but its area was set to the left arm, so it stays; i1 goes. Answers: class and recall came from 'Usual' and are cleared; responsive 'no' was given by hand and stays.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "chooseProfile",
+        "draft": {
+          "ilae2025": {
+            "class": "focal",
+            "recall": "yes",
+            "responsive": "no",
+            "bilateralTonicClonic": null,
+            "observable": null,
+            "generalized": null
+          },
+          "profile": {
+            "id": "p1",
+            "name": "Usual"
+          },
+          "items": [
+            {
+              "id": "i1",
+              "code": "symptom.awareness.confused_dream_like",
+              "phase": "aura",
+              "area": null,
+              "saved": null
+            },
+            {
+              "id": "i2",
+              "code": "symptom.big_shaking_jerking.rhythmic_shaking",
+              "phase": "seizure",
+              "area": {
+                "region": "body.arms",
+                "subRegion": "body.arms.left_arm",
+                "part": null
+              },
+              "saved": null
+            }
+          ],
+          "profileItems": [
+            "i1",
+            "i2"
+          ]
+        },
+        "to": null,
+        "profiles": [
+          {
+            "id": "p1",
+            "name": "Usual",
+            "position": 0,
+            "ilae": {
+              "class": "focal",
+              "recall": "yes",
+              "responsive": null,
+              "bilateralTonicClonic": null,
+              "observable": null,
+              "generalized": null
+            },
+            "signs": [
+              {
+                "code": "symptom.awareness.confused_dream_like",
+                "phase": "aura"
+              },
+              {
+                "code": "symptom.big_shaking_jerking.rhythmic_shaking",
+                "phase": "seizure"
+              },
+              {
+                "code": "symptom.awareness.confused_dream_like",
+                "phase": "aura"
+              }
+            ]
+          },
+          {
+            "id": "p2",
+            "name": "Big one",
+            "position": 1,
+            "ilae": {
+              "class": "generalized",
+              "recall": null,
+              "responsive": null,
+              "bilateralTonicClonic": null,
+              "observable": null,
+              "generalized": "tonic"
+            },
+            "signs": [
+              {
+                "code": "symptom.big_shaking_jerking.rhythmic_shaking",
+                "phase": "seizure"
+              },
+              {
+                "code": "symptom.face_and_mouth.tongue_biting",
+                "phase": "recovery"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "ilae2025": {
+          "class": null,
+          "recall": null,
+          "responsive": "no",
+          "bilateralTonicClonic": null,
+          "observable": null,
+          "generalized": null
+        },
+        "profile": null,
+        "items": [
+          {
+            "code": "symptom.big_shaking_jerking.rhythmic_shaking",
+            "phase": "seizure",
+            "area": {
+              "region": "body.arms",
+              "subRegion": "body.arms.left_arm",
+              "part": null
+            }
+          }
+        ],
+        "keptIds": [
+          "i2"
+        ]
+      }
+    },
+    {
+      "id": "editor-028",
+      "rule": "editor.md#profiles",
+      "title": "A sign already there is not added twice",
+      "why": "The draft already has rhythmic shaking in the seizure phase (added by hand). Choosing 'Big one' adds only tongue biting.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "chooseProfile",
+        "draft": {
+          "ilae2025": {
+            "class": null,
+            "recall": null,
+            "responsive": null,
+            "bilateralTonicClonic": null,
+            "observable": null,
+            "generalized": null
+          },
+          "profile": null,
+          "items": [
+            {
+              "id": "i1",
+              "code": "symptom.big_shaking_jerking.rhythmic_shaking",
+              "phase": "seizure",
+              "area": null,
+              "saved": null
+            }
+          ],
+          "profileItems": []
+        },
+        "to": "p2",
+        "profiles": [
+          {
+            "id": "p1",
+            "name": "Usual",
+            "position": 0,
+            "ilae": {
+              "class": "focal",
+              "recall": "yes",
+              "responsive": null,
+              "bilateralTonicClonic": null,
+              "observable": null,
+              "generalized": null
+            },
+            "signs": [
+              {
+                "code": "symptom.awareness.confused_dream_like",
+                "phase": "aura"
+              },
+              {
+                "code": "symptom.big_shaking_jerking.rhythmic_shaking",
+                "phase": "seizure"
+              },
+              {
+                "code": "symptom.awareness.confused_dream_like",
+                "phase": "aura"
+              }
+            ]
+          },
+          {
+            "id": "p2",
+            "name": "Big one",
+            "position": 1,
+            "ilae": {
+              "class": "generalized",
+              "recall": null,
+              "responsive": null,
+              "bilateralTonicClonic": null,
+              "observable": null,
+              "generalized": "tonic"
+            },
+            "signs": [
+              {
+                "code": "symptom.big_shaking_jerking.rhythmic_shaking",
+                "phase": "seizure"
+              },
+              {
+                "code": "symptom.face_and_mouth.tongue_biting",
+                "phase": "recovery"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "ilae2025": {
+          "class": "generalized",
+          "recall": null,
+          "responsive": null,
+          "bilateralTonicClonic": null,
+          "observable": null,
+          "generalized": "tonic"
+        },
+        "profile": {
+          "id": "p2",
+          "name": "Big one"
+        },
+        "items": [
+          {
+            "code": "symptom.big_shaking_jerking.rhythmic_shaking",
+            "phase": "seizure"
+          },
+          {
+            "code": "symptom.face_and_mouth.tongue_biting",
+            "phase": "recovery",
+            "area": {
+              "region": "body.head_and_face",
+              "subRegion": "body.head_and_face.mouth",
+              "part": null
+            }
+          }
+        ],
+        "keptIds": [
+          "i1"
+        ]
+      }
+    },
+    {
+      "id": "editor-029",
+      "rule": "editor.md#profiles",
+      "title": "Twelve profiles; three in the row",
+      "why": "Fourteen profiles arrived by sync. All fourteen are shown (none dropped) with the over-limit note; the first three by position are in the row.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "profileRow",
+        "positions": [
+          5,
+          0,
+          13,
+          2,
+          1,
+          3,
+          4,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12
+        ]
+      },
+      "expected": {
+        "row": [
+          0,
+          1,
+          2
+        ],
+        "shown": 14,
+        "overLimit": true
+      }
+    },
+    {
+      "id": "editor-030",
+      "rule": "editor.md#move",
+      "title": "A moved symptom goes to the end of its new phase with an unknown gap",
+      "why": "a moves from the aura to the seizure: it goes after c, its gap becomes unknown and its saved gap is forgotten.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "move",
+        "items": [
+          {
+            "id": "a",
+            "phase": "aura",
+            "gap": "s10"
+          },
+          {
+            "id": "b",
+            "phase": "seizure",
+            "gap": "unknown"
+          },
+          {
+            "id": "c",
+            "phase": "seizure",
+            "gap": "s30"
+          }
+        ],
+        "id": "a",
+        "to": "seizure"
+      },
+      "expected": {
+        "items": [
+          {
+            "id": "b",
+            "phase": "seizure",
+            "gap": "unknown"
+          },
+          {
+            "id": "c",
+            "phase": "seizure",
+            "gap": "s30"
+          },
+          {
+            "id": "a",
+            "phase": "seizure",
+            "gap": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "id": "editor-031",
+      "rule": "editor.md#move",
+      "title": "Moving to the same phase changes nothing",
+      "why": "c is already in the seizure phase.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "move",
+        "items": [
+          {
+            "id": "b",
+            "phase": "seizure",
+            "gap": "unknown"
+          },
+          {
+            "id": "c",
+            "phase": "seizure",
+            "gap": "s30"
+          }
+        ],
+        "id": "c",
+        "to": "seizure"
+      },
+      "expected": {
+        "items": [
+          {
+            "id": "b",
+            "phase": "seizure",
+            "gap": "unknown"
+          },
+          {
+            "id": "c",
+            "phase": "seizure",
+            "gap": "s30"
+          }
+        ]
+      }
+    },
+    {
+      "id": "editor-032",
+      "rule": "editor.md#area",
+      "title": "Which symptoms ask for a body area",
+      "why": "A feeling (confused, dream-like) has no place on the body. Tongue biting is always the mouth. Rhythmic shaking asks. An own symptom asks. A code this version does not know asks.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "area",
+        "codes": [
+          "symptom.awareness.confused_dream_like",
+          "symptom.face_and_mouth.tongue_biting",
+          "symptom.big_shaking_jerking.rhythmic_shaking",
+          "custom.6f1c",
+          "symptom.newer.unknown"
+        ]
+      },
+      "expected": {
+        "rules": [
+          {
+            "kind": "none"
+          },
+          {
+            "kind": "fixed",
+            "area": {
+              "region": "body.head_and_face",
+              "subRegion": "body.head_and_face.mouth",
+              "part": null
+            }
+          },
+          {
+            "kind": "ask"
+          },
+          {
+            "kind": "ask"
+          },
+          {
+            "kind": "ask"
+          }
+        ]
+      }
+    },
+    {
+      "id": "editor-033",
+      "rule": "editor.md#timeline-phases",
+      "title": "An aura-like seizure has no Seizure band",
+      "why": "Focal, aware and responsive, nothing others could see: the bands are warning signs, aura, recovery.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "timelinePhases",
+        "ilae2025": {
+          "class": "focal",
+          "recall": "yes",
+          "responsive": "yes",
+          "bilateralTonicClonic": "no",
+          "observable": "no",
+          "generalized": null
+        },
+        "itemPhases": [
+          "aura"
+        ]
+      },
+      "expected": {
+        "phases": [
+          "prodrome",
+          "aura",
+          "recovery"
+        ]
+      }
+    },
+    {
+      "id": "editor-034",
+      "rule": "editor.md#timeline-phases",
+      "title": "Symptoms already in the Seizure band keep it",
+      "why": "The same answers, but a symptom is already in the seizure phase: nothing is hidden.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "timelinePhases",
+        "ilae2025": {
+          "class": "focal",
+          "recall": "yes",
+          "responsive": "yes",
+          "bilateralTonicClonic": "no",
+          "observable": "no",
+          "generalized": null
+        },
+        "itemPhases": [
+          "seizure"
+        ]
+      },
+      "expected": {
+        "phases": [
+          "prodrome",
+          "aura",
+          "seizure",
+          "recovery"
+        ]
+      }
+    },
+    {
+      "id": "editor-035",
+      "rule": "editor.md#timeline-phases",
+      "title": "Something others could see: all bands",
+      "why": "Focal and aware, but observable yes: all four bands.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "timelinePhases",
+        "ilae2025": {
+          "class": "focal",
+          "recall": "yes",
+          "responsive": "yes",
+          "bilateralTonicClonic": "no",
+          "observable": "yes",
+          "generalized": null
+        },
+        "itemPhases": []
+      },
+      "expected": {
+        "phases": [
+          "prodrome",
+          "aura",
+          "seizure",
+          "recovery"
+        ]
+      }
+    },
+    {
+      "id": "editor-036",
+      "rule": "editor.md#usual",
+      "title": "Usual symptoms: most often first, ties by code",
+      "why": "Aura phase over three seizures: y three times, x and z once. x comes before z by code. The seizure-phase x is not counted.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "usual",
+        "phase": "aura",
+        "profileId": null,
+        "seizures": [
+          {
+            "profileId": null,
+            "symptoms": [
+              {
+                "code": "x",
+                "phase": "aura"
+              },
+              {
+                "code": "y",
+                "phase": "aura"
+              }
+            ]
+          },
+          {
+            "profileId": null,
+            "symptoms": [
+              {
+                "code": "y",
+                "phase": "aura"
+              },
+              {
+                "code": "z",
+                "phase": "aura"
+              }
+            ]
+          },
+          {
+            "profileId": null,
+            "symptoms": [
+              {
+                "code": "y",
+                "phase": "aura"
+              },
+              {
+                "code": "x",
+                "phase": "seizure"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "codes": [
+          "y",
+          "x",
+          "z"
+        ]
+      }
+    },
+    {
+      "id": "editor-037",
+      "rule": "editor.md#usual",
+      "title": "With a profile: its seizures first, the rest after when fewer than three",
+      "why": "Profile p1's seizures give x and z (two, fewer than three), so the others' symptoms follow: y.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "usual",
+        "phase": "aura",
+        "profileId": "p1",
+        "seizures": [
+          {
+            "profileId": "p1",
+            "symptoms": [
+              {
+                "code": "x",
+                "phase": "aura"
+              }
+            ]
+          },
+          {
+            "profileId": "p1",
+            "symptoms": [
+              {
+                "code": "z",
+                "phase": "aura"
+              }
+            ]
+          },
+          {
+            "profileId": null,
+            "symptoms": [
+              {
+                "code": "y",
+                "phase": "aura"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "codes": [
+          "x",
+          "z",
+          "y"
+        ]
+      }
+    },
+    {
+      "id": "editor-038",
+      "rule": "editor.md#usual",
+      "title": "At most six",
+      "why": "Eight different symptoms once each: the first six by code.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "usual",
+        "phase": "seizure",
+        "profileId": null,
+        "seizures": [
+          {
+            "profileId": null,
+            "symptoms": [
+              {
+                "code": "h",
+                "phase": "seizure"
+              },
+              {
+                "code": "g",
+                "phase": "seizure"
+              },
+              {
+                "code": "f",
+                "phase": "seizure"
+              },
+              {
+                "code": "e",
+                "phase": "seizure"
+              },
+              {
+                "code": "d",
+                "phase": "seizure"
+              },
+              {
+                "code": "c",
+                "phase": "seizure"
+              },
+              {
+                "code": "b",
+                "phase": "seizure"
+              },
+              {
+                "code": "a",
+                "phase": "seizure"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "codes": [
+          "a",
+          "b",
+          "c",
+          "d",
+          "e",
+          "f"
+        ]
+      }
+    }
+  ]
+}

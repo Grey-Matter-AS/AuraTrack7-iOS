@@ -22,9 +22,17 @@ enum LayoutAudit {
         let frame: CGRect
     }
 
+    /// The navigation bars on screen. Their buttons are UIKit's own bar items: the touch area spans
+    /// the bar whatever the drawn frame (36 points), so the 44-point rule is not applied to them.
+    @MainActor
+    static func barFrames(in app: XCUIApplication) -> [CGRect] {
+        app.navigationBars.allElementsBoundByIndex.filter(\.exists).map(\.frame)
+    }
+
     @MainActor
     static func issues(in app: XCUIApplication) -> [String] {
         let screen = app.windows.firstMatch.frame
+        let bars = barFrames(in: app)
         var items: [Item] = []
         for type in leafTypes {
             for element in app.descendants(matching: type).allElementsBoundByIndex
@@ -39,7 +47,8 @@ enum LayoutAudit {
             if item.frame.minX < screen.minX - 1 || item.frame.maxX > screen.maxX + 1 {
                 found.append("\(item.label) leaves the screen sideways: \(item.frame)")
             }
-            if item.type == .button
+            let inBar = bars.contains { $0.insetBy(dx: -1, dy: -12).contains(item.frame) }
+            if item.type == .button && !inBar
                 && (item.frame.width < minimumTarget - 0.5
                     || item.frame.height < minimumTarget - 0.5)
             {

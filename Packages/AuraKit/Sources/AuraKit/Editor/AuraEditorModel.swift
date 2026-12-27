@@ -1,0 +1,280 @@
+// SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-AuraTrack7-AppStore-Exception
+
+#if os(iOS)
+    import AuraModel
+    import AuraRules
+    import AuraStore
+    import Foundation
+    import Observation
+
+    /// The seizure editor's state (F-300): the saved seizure, the draft as it was opened, the draft
+    /// as it is now, and what the sheets need. Nothing is written until Save; Save writes only what
+    /// changed (docs/spec/editor.md#patch).
+    @MainActor @Observable
+    final class AuraEditorModel {
+        let store: RecordStore
+        let catalogue: Catalogue
+        let original: SeizureRecord
+        let before: SeizureDraft
+        var draft: SeizureDraft
+        private(set) var profiles: [SeizureProfile] = []
+        private(set) var sets: [SymptomSet] = []
+        private(set) var ownSymptoms: [CustomCode] = []
+        private(set) var ownFindings: [CustomCode] = []
+        private(set) var history: [EditHistoryLine] = []
+        /// Other seizures' profile and symptoms, for the "Usual" row.
+        private var pastSymptoms: [(profileId: String?, symptoms: [SignItem])] = []
+        var problem: String?
+
+        init(store: RecordStore, catalogue: Catalogue, seizure: SeizureRecord) {
+            self.store = store
+            self.catalogue = catalogue
+            original = seizure
+            before = SeizureEditing.draft(from: seizure)
+            draft = before
+        }
+
+        var isDirty: Bool { draft != before }
+
+        /// Reads profiles, sets, own codes, the edit history and the other seizures.
+        func load() async {
+            profiles = await store.profiles(patientId: original.patientId)
+            sets = await store.symptomSets(patientId: original.patientId)
+            ownSymptoms = await store.customCodes(kind: "symptom")
+            ownFindings = await store.customCodes(kind: "finding")
+            history = await store.editHistory(type: SeizureRecord.type, id: original.id)
+            pastSymptoms = await store.seizures(patientId: original.patientId)
+                .filter { $0.id != original.id }
+                .map { s in
+                    (s.profile?.id, s.symptoms.map { SignItem(code: $0.code, phase: $0.phase) })
+                }
+        }
+
+        func usual(for phase: AuraPhase) -> [String] {
+            SeizureEditing.usualSymptoms(
+                seizures: pastSymptoms, profileId: draft.profile?.id, phase: phase.rawValue)
+        }
+
+        var visiblePhases: [SymptomPhase] {
+            SeizureEditing.timelinePhases(ilae: draft.ilae2025, items: draft.items)
+        }
+
+        func items(in phase: String) -> [DraftItem] {
+            SeizureEditing.inSeizureOrder(draft.items).filter { $0.phase == phase }
+        }
+
+        var firstSignId: String? { SeizureEditing.firstSign(draft.items)?.id }
+
+        // MARK: Classification
+
+        func choose(profile: SeizureProfile?) {
+            draft = SeizureEditing.choosingProfile(
+                draft, to: profile, profiles: profiles, catalogue: catalogue,
+                newId: { UUID().uuidString.lowercased() })
+        }
+
+        /// "Keep these answers as a profile" (F-301): the answers and the symptoms now in the
+        /// timeline become a new profile, chosen for this seizure.
+        func keepAsProfile(name: String) async -> Bool {
+            let signs = SeizureEditing.inSeizureOrder(draft.items).map {
+                SignItem(code: $0.code, phase: $0.phase)
+            }
+            do {
+                let made = try await store.addProfile(
+                    patientId: original.patientId, name: name,
+                    ilae: Ilae.forSaving(draft.ilae2025) ?? IlaeAnswers(), signs: signs)
+                profiles = await store.profiles(patientId: original.patientId)
+                draft.profile = ProfileSnapshot(id: made.id, name: made.name)
+                return true
+            } catch EditorStoreError.tooManyProfiles {
+                problem = String(localized: "There are already 12 profiles. Remove one first.")
+                return false
+            } catch {
+                problem = String(localized: "It could not be saved. Nothing was changed.")
+                return false
+            }
+        }
+
+        // MARK: Timeline
+
+        /// Adds a symptom; returns whether it asks where on the body.
+        @discardableResult
+        func add(code: String, phase: AuraPhase) -> DraftItem {
+            let item = SeizureEditing.newItem(
+                id: UUID().uuidString.lowercased(), code: code, phase: phase.rawValue,
+                catalogue: catalogue)
+            draft.items.append(item)
+            return item
+        }
+
+        func asksForArea(_ code: String) -> Bool {
+            SeizureEditing.areaRule(code: code, catalogue: catalogue) == .ask
+        }
+
+        func setArea(_ area: BodyArea?, for id: String) {
+            guard let index = draft.items.firstIndex(where: { $0.id == id }) else { return }
+            draft.items[index].area = area
+        }
+
+        func shift(_ id: String, by step: Int) {
+            draft.items = SeizureEditing.shifted(draft.items, id: id, by: step)
+        }
+
+        func move(_ id: String, to phase: AuraPhase) {
+            draft.items = SeizureEditing.moved(draft.items, id: id, to: phase.rawValue)
+        }
+
+        func remove(_ id: String) {
+            draft.items.removeAll { $0.id == id }
+        }
+
+        func setGap(_ id: String, gap: SymptomGap, customMs: Int64? = nil) {
+            draft.items = SeizureEditing.settingGap(
+                draft.items, id: id, gap: gap, customMs: customMs)
+        }
+
+        func fill(from set: SymptomSet) {
+            draft.items =
+                SeizureEditing.adding(
+                    set.items, to: draft.items, catalogue: catalogue,
+                    newId: { UUID().uuidString.lowercased() }
+                ).items
+        }
+
+        func saveAsSet(name: String) async -> Bool {
+            let items = SeizureEditing.inSeizureOrder(draft.items).map {
+                SignItem(code: $0.code, phase: $0.phase)
+            }
+            do {
+                try await store.addSymptomSet(
+                    patientId: original.patientId, name: name, items: items)
+                sets = await store.symptomSets(patientId: original.patientId)
+                return true
+            } catch {
+                problem = String(localized: "It could not be saved. Nothing was changed.")
+                return false
+            }
+        }
+
+        func addOwn(kind: String, label: String) async -> String? {
+            guard let code = try? await store.addCustomCode(kind: kind, label: label) else {
+                return nil
+            }
+            ownSymptoms = await store.customCodes(kind: "symptom")
+            ownFindings = await store.customCodes(kind: "finding")
+            return code.code
+        }
+
+        // MARK: Lengths (seconds; the marks move, docs/spec/editor.md#recovery)
+
+        var auraSec: Int? {
+            draft.auraEndMs.map { Int((Double($0 - draft.startMs) / 1000).rounded()) }
+                .flatMap { $0 > 0 ? $0 : nil }
+        }
+
+        var seizureSec: Int? {
+            draft.seizureEndMs.map { Int((Double($0 - draft.startMs) / 1000).rounded()) }
+                .flatMap { $0 > 0 ? $0 : nil }
+        }
+
+        var recoverySec: Int? {
+            SeizureEditing.recoverySeconds(
+                seizureEndMs: draft.seizureEndMs, recoveryEndMs: draft.recoveryEndMs)
+        }
+
+        /// Moving Start moves every mark with it: the lengths stay as typed.
+        func setStart(_ ms: Int64) {
+            let delta = ms - draft.startMs
+            guard delta != 0 else { return }
+            draft.startMs = ms
+            draft.auraEndMs = draft.auraEndMs.map { $0 + delta }
+            draft.seizureEndMs = draft.seizureEndMs.map { $0 + delta }
+            draft.recoveryEndMs = draft.recoveryEndMs.map { $0 + delta }
+        }
+
+        /// The seizure after the aura: from the end of the aura (or from Start with no aura) to
+        /// the end of the seizure. The stored length stays the total from Start (ILAE: the aura
+        /// is the start of the seizure).
+        var afterAuraSec: Int? {
+            draft.seizureEndMs.map {
+                Int((Double($0 - (draft.auraEndMs ?? draft.startMs)) / 1000).rounded())
+            }
+            .flatMap { $0 > 0 ? $0 : nil }
+        }
+
+        /// The aura's length; the seizure after the aura keeps its length (the end moves).
+        func setAura(_ sec: Int) {
+            let after = afterAuraSec
+            draft.auraEndMs = sec > 0 ? draft.startMs + Int64(sec) * 1000 : nil
+            if let after { setAfterAura(after) }
+        }
+
+        /// The length after the aura; the recovery keeps its length when the seizure end moves.
+        func setAfterAura(_ sec: Int) {
+            let recovery = recoverySec
+            let from = draft.auraEndMs ?? draft.startMs
+            draft.seizureEndMs = sec > 0 ? from + Int64(sec) * 1000 : nil
+            if let recovery, let end = draft.seizureEndMs {
+                draft.recoveryEndMs = end + Int64(recovery) * 1000
+            }
+        }
+
+        func setRecovery(_ sec: Int) {
+            draft.recoveryEndMs = SeizureEditing.recoveryEnd(
+                seizureEndMs: draft.seizureEndMs, recoveryEndMs: draft.recoveryEndMs,
+                settingSec: sec)
+        }
+
+        /// A reason the times cannot be saved, or nil.
+        var timeProblem: String? {
+            if let aura = auraSec, let seizure = seizureSec, aura > seizure {
+                return String(
+                    localized: "The aura is part of the seizure length, so it cannot be longer.")
+            }
+            if draft.startMs > Int64(Date().timeIntervalSince1970 * 1000) {
+                return String(localized: "A seizure cannot start in the future.")
+            }
+            return nil
+        }
+
+        // MARK: Saving
+
+        /// Save: the changed fields, and the seizure is complete.
+        func save() async -> Bool {
+            var now = draft
+            now.status = "complete"
+            return await write(
+                SeizureEditing.patch(
+                    before: before, now: now, originalFindings: original.afterFindings))
+        }
+
+        /// Save timing only: the times are saved, the details wait (status stays as it was).
+        func saveTimingOnly() async -> Bool {
+            let patch = SeizureEditing.patch(
+                before: before, now: draft, originalFindings: original.afterFindings)
+            return await write(
+                patch.filter {
+                    ["phases", "prodromeSecondsBefore", "recoveryOngoing"].contains($0.key)
+                })
+        }
+
+        /// Discard: the seizure is kept and marked cancelled; Home asks later whether to delete it.
+        func discard() async -> Bool {
+            await write(["cancelled": .bool(true)])
+        }
+
+        private func write(_ patch: [String: AuraJSON]) async -> Bool {
+            if let timeProblem, patch["phases"] != nil {
+                problem = timeProblem
+                return false
+            }
+            do {
+                try await store.saveSeizure(id: original.id, patch: patch)
+                return true
+            } catch {
+                problem = String(localized: "It could not be saved. Nothing was changed.")
+                return false
+            }
+        }
+    }
+#endif

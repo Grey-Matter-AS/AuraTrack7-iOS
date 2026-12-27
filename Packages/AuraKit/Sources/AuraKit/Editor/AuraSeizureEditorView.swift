@@ -1,0 +1,359 @@
+// SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-AuraTrack7-AppStore-Exception
+
+#if os(iOS)
+    import AuraModel
+    import AuraRules
+    import AuraStore
+    import SwiftUI
+
+    /// The seizure editor (F-300): three tabs, Classification, Timeline and Notes, a Review, and
+    /// Save from any tab (F-312). Nothing is written until Save; leaving with changes asks first.
+    struct AuraSeizureEditorView: View {
+        enum Tab: String, CaseIterable, Identifiable {
+            case classification, timeline, notes
+            var id: String { rawValue }
+            var title: LocalizedStringKey {
+                switch self {
+                case .classification: "Classification"
+                case .timeline: "Timeline"
+                case .notes: "Notes"
+                }
+            }
+        }
+
+        @State var model: AuraEditorModel
+        /// Called after a save or discard, so the list behind can refresh.
+        let onFinished: () -> Void
+        @Environment(\.dismiss) private var dismiss
+        /// Classification first, then the timeline (the person's choice, 2026-12-27).
+        @State var tab: Tab = .classification
+        @State private var adding: AuraPhase?
+        @State private var areaFor: DraftItem?
+        @State private var customGapFor: DraftItem?
+        @State private var customGapDigits = ""
+        @State private var confirmLeave = false
+        @State private var confirmDiscard = false
+        @State private var showReview = false
+        @State private var saving = false
+
+        var body: some View {
+            NavigationStack {
+                Form {
+                    Section {
+                        Picker("Seizure Sections", selection: $tab) {
+                            ForEach(Tab.allCases) { Text($0.title).tag($0) }
+                        }
+                        .pickerStyle(.segmented)
+                        .controlSize(.extraLarge)
+                        .accessibilityIdentifier("aura.editor.tabs")
+                    }
+                    if let problem = model.problem {
+                        Section { Text(problem).accessibilityIdentifier("aura.editor.problem") }
+                    }
+                    switch tab {
+                    case .classification:
+                        AuraClassificationTab(model: model) {
+                            withAnimation { tab = .timeline }
+                        }
+                    case .timeline:
+                        AuraTimelineTab(
+                            model: model, adding: $adding, areaFor: $areaFor,
+                            customGapFor: $customGapFor)
+                    case .notes: notes
+                    }
+                }
+                // Section titles in the text colour, large enough to pass the contrast audit.
+                .headerProminence(.increased)
+                .navigationTitle(model.draft.isPast ? "Past Seizure" : "Seizure Details")
+                .navigationBarTitleDisplayMode(.inline)
+                .interactiveDismissDisabled(model.isDirty)
+                .toolbar { toolbar }
+                .task { await model.load() }
+                .sheet(item: $adding) { phase in
+                    AuraSymptomPicker(
+                        phase: phase, catalogue: model.catalogue, usual: model.usual(for: phase),
+                        own: model.ownSymptoms,
+                        onPick: { code in
+                            let item = model.add(code: code, phase: phase)
+                            // A symptom with a place on the body asks for it straight away.
+                            if model.asksForArea(code) {
+                                Task { @MainActor in
+                                    try? await Task.sleep(for: .milliseconds(600))
+                                    areaFor = item
+                                }
+                            }
+                        },
+                        onAddOwn: { await model.addOwn(kind: "symptom", label: $0) })
+                }
+                .sheet(item: $areaFor) { item in
+                    AuraBodyAreaPicker(
+                        title: "Where: \(AuraLabels.text(item.code, custom: model.ownSymptoms))",
+                        catalogue: model.catalogue, area: item.area,
+                        onDone: { model.setArea($0, for: item.id) })
+                }
+                .sheet(item: $customGapFor) { item in customGapSheet(item) }
+                .sheet(isPresented: $showReview) {
+                    AuraReviewView(model: model, onSave: { Task { await save() } })
+                }
+                .confirmationDialog(
+                    "Leave without saving?", isPresented: $confirmLeave, titleVisibility: .visible
+                ) {
+                    Button("Leave", role: .destructive) { dismiss() }
+                    Button("Keep Editing", role: .cancel) {}
+                } message: {
+                    Text("Your changes in this editor will be lost.")
+                }
+                .confirmationDialog(
+                    "Discard this seizure?", isPresented: $confirmDiscard,
+                    titleVisibility: .visible
+                ) {
+                    Button("Discard This Seizure", role: .destructive) {
+                        Task {
+                            if await model.discard() { finish() }
+                        }
+                    }
+                    Button("Keep Editing", role: .cancel) {}
+                } message: {
+                    Text(
+                        "It is kept and marked as cancelled. Home asks you whether to delete it or keep it."
+                    )
+                }
+            }
+        }
+
+        @ToolbarContentBuilder private var toolbar: some ToolbarContent {
+            ToolbarItem(placement: .cancellationAction) {
+                Button("Cancel") {
+                    if model.isDirty { confirmLeave = true } else { dismiss() }
+                }
+                .accessibilityIdentifier("aura.editor.cancel")
+            }
+            ToolbarItem(placement: .confirmationAction) {
+                Button("Save") { Task { await save() } }
+                    .disabled(saving)
+                    .accessibilityIdentifier("aura.editor.save")
+            }
+            ToolbarItem(placement: .secondaryAction) {
+                Button("Review") { showReview = true }
+                    .accessibilityIdentifier("aura.editor.review")
+            }
+            ToolbarItem(placement: .secondaryAction) {
+                Button("Save Timing Only") {
+                    Task {
+                        saving = true
+                        if await model.saveTimingOnly() { finish() }
+                        saving = false
+                    }
+                }
+                .accessibilityIdentifier("aura.editor.saveTiming")
+            }
+            if !model.original.cancelled {
+                ToolbarItem(placement: .secondaryAction) {
+                    Button("Discard This Seizure", role: .destructive) { confirmDiscard = true }
+                        .accessibilityIdentifier("aura.editor.discard")
+                }
+            }
+        }
+
+        @ViewBuilder private var notes: some View {
+            Section("Notes for the Neurologist") {
+                TextEditor(text: $model.draft.notes)
+                    .frame(minHeight: 140)
+                    // No personalised learning of medical text (ROADMAP A3).
+                    .autocorrectionDisabled()
+                    .textInputAutocapitalization(.sentences)
+                    .accessibilityLabel(Text("Notes for the Neurologist"))
+                    .accessibilityIdentifier("aura.editor.notes")
+            }
+            if !model.original.quickNotes.isEmpty {
+                Section("Quick Notes From the Recording") {
+                    ForEach(model.original.quickNotes, id: \.id) { note in
+                        let seconds = Int(
+                            (Double(note.atMs - model.original.start.atMs) / 1000).rounded())
+                        LabeledContent {
+                            Text(DurationDigits.text(seconds: seconds)).monospacedDigit()
+                        } label: {
+                            Text(verbatim: note.label)
+                        }
+                    }
+                }
+            }
+            Section("Edit History") {
+                if model.history.isEmpty {
+                    Text("No changes yet.")
+                } else {
+                    ForEach(model.history) { line in
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(
+                                Date(timeIntervalSince1970: Double(line.atMs) / 1000),
+                                format: .dateTime.day().month().year().hour().minute())
+                            Text(Self.historyText(line)).font(.footnote)
+                        }
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(Text(Self.historyLabel(line)))
+                    }
+                }
+            }
+        }
+
+        static func historyText(_ line: EditHistoryLine) -> String {
+            switch line.kind {
+            case .create: return String(localized: "Recorded")
+            case .delete: return String(localized: "Deleted")
+            case .import: return String(localized: "Taken In From Another Copy")
+            case .update:
+                let names = line.fields.map(fieldTitle)
+                return Array(NSOrderedSet(array: names)).compactMap { $0 as? String }
+                    .joined(separator: ", ")
+            }
+        }
+
+        /// One history line read as a sentence: when, then what changed.
+        static func historyLabel(_ line: EditHistoryLine) -> String {
+            let when = Date(timeIntervalSince1970: Double(line.atMs) / 1000).formatted(
+                date: .abbreviated, time: .shortened)
+            return "\(when): \(historyText(line))"
+        }
+
+        static func fieldTitle(_ field: String) -> String {
+            switch field {
+            case "phases": String(localized: "Times")
+            case "symptoms": String(localized: "Symptoms")
+            case "triggerCodes": String(localized: "Triggers")
+            case "afterFindings": String(localized: "How the Person Was Afterwards")
+            case "notes": String(localized: "Notes")
+            case "prodromeSecondsBefore": String(localized: "Warning Signs")
+            case "status": String(localized: "Status")
+            case "quickNotes": String(localized: "Quick Notes")
+            case "ilae2025": String(localized: "Classification")
+            case "profile": String(localized: "Seizure Profile")
+            case "recoveryOngoing": String(localized: "Recovery")
+            case "cancelled": String(localized: "Discarded")
+            default: String(localized: "Other Details")
+            }
+        }
+
+        private func customGapSheet(_ item: DraftItem) -> some View {
+            NavigationStack {
+                Form {
+                    AuraDurationField(
+                        title: "Time Since the Symptom Before", digits: $customGapDigits,
+                        identifier: "aura.editor.customGap", startsOpen: true)
+                    Text("A time entered from memory is saved as approximate.")
+                }
+                .navigationTitle("Other Time")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Cancel") { customGapFor = nil }
+                    }
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Done") {
+                            let sec = DurationDigits.seconds(customGapDigits)
+                            model.setGap(
+                                item.id, gap: .custom, customMs: sec > 0 ? Int64(sec) * 1000 : nil)
+                            customGapDigits = ""
+                            customGapFor = nil
+                        }
+                    }
+                }
+            }
+            .presentationDetents([.medium])
+        }
+
+        private func save() async {
+            saving = true
+            let saved = await model.save()
+            saving = false
+            if saved {
+                showReview = false
+                finish()
+            }
+        }
+
+        private func finish() {
+            onFinished()
+            dismiss()
+        }
+    }
+
+    /// Review before saving (F-312): the timeline as it will be saved, the classification,
+    /// findings, triggers and notes.
+    struct AuraReviewView: View {
+        let model: AuraEditorModel
+        let onSave: () -> Void
+        @Environment(\.dismiss) private var dismiss
+
+        var body: some View {
+            NavigationStack {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 16) {
+                        Text(AuraIlaeText.result(model.draft.ilae2025)).font(.headline)
+                        if let profile = model.draft.profile {
+                            Text("Profile: \(profile.name)")
+                        }
+                        AuraSeizureTimeline(
+                            data: AuraEditorModel.timeline(model.draft, model: model))
+                        AuraDetailsSummary(
+                            findings: model.draft.findings,
+                            customFindings: model.draft.customFindings,
+                            triggers: model.draft.triggers, notes: model.draft.notes,
+                            own: model.ownFindings)
+                    }
+                    .padding()
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .navigationTitle("Review")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) { Button("Back") { dismiss() } }
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Save", action: onSave).accessibilityIdentifier("aura.review.save")
+                    }
+                }
+            }
+        }
+    }
+
+    /// Findings, triggers and notes, as read on Review and the detail screen.
+    struct AuraDetailsSummary: View {
+        let findings: [String]
+        let customFindings: [String]
+        let triggers: [String]
+        let notes: String
+        let own: [CustomCode]
+
+        var body: some View {
+            VStack(alignment: .leading, spacing: 12) {
+                let afterwards = findings.map { AuraLabels.text($0, custom: own) } + customFindings
+                if !afterwards.isEmpty {
+                    block("How the Person Was Afterwards", afterwards.joined(separator: ", "))
+                }
+                if !triggers.isEmpty {
+                    block("Triggers", triggers.map { AuraLabels.text($0) }.joined(separator: ", "))
+                }
+                if !notes.isEmpty { block("Notes", notes) }
+            }
+        }
+
+        private func block(_ title: LocalizedStringKey, _ text: String) -> some View {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title).font(.headline).accessibilityAddTraits(.isHeader)
+                Text(verbatim: text).fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    extension AuraEditorModel {
+        /// The timeline of a draft, as it will be saved.
+        static func timeline(_ draft: SeizureDraft, model: AuraEditorModel) -> AuraTimelineData {
+            AuraTimelineData(
+                phases: draft.phases, entries: SeizureEditing.entries(draft.items),
+                visible: SeizureEditing.timelinePhases(ilae: draft.ilae2025, items: draft.items),
+                prodromeSec: SeizureEditing.prodromeSeconds(draft),
+                stoppedByTimer: draft.stoppedByTimer && draft.seizureEndMs == nil,
+                notBackYet: draft.notBackYet, custom: model.ownSymptoms)
+        }
+    }
+
+#endif

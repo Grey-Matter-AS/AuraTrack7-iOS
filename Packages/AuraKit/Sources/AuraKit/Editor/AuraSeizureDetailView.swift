@@ -1,0 +1,361 @@
+// SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-AuraTrack7-AppStore-Exception
+
+#if os(iOS)
+    import AuraModel
+    import AuraRules
+    import AuraStore
+    import SwiftUI
+
+    /// One seizure in full (F-403, simple until History in N10): the classification, the timeline,
+    /// findings, triggers, notes, flags, the edit history, and Edit.
+    struct AuraSeizureDetailView: View {
+        let model: AuraAppModel
+        let seizureId: String
+        let onEdit: (String) -> Void
+        @State private var seizure: SeizureRecord?
+        @State private var history: [EditHistoryLine] = []
+        @State private var missing = false
+
+        var body: some View {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    if let seizure {
+                        content(seizure)
+                    } else if missing {
+                        Text("This seizure could not be opened.")
+                    } else {
+                        ProgressView()
+                    }
+                }
+                .padding()
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .navigationTitle("Seizure")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                if seizure != nil {
+                    Button("Edit") { onEdit(seizureId) }
+                        .accessibilityIdentifier("aura.detail.edit")
+                }
+            }
+            .task(id: model.recent.map(\.id) + model.needDetails.map(\.id)) { await load() }
+        }
+
+        private func load() async {
+            seizure = await model.seizure(id: seizureId)
+            history = await model.history(id: seizureId)
+            missing = seizure == nil
+        }
+
+        @ViewBuilder private func content(_ s: SeizureRecord) -> some View {
+            Text(
+                Date(timeIntervalSince1970: Double(s.start.atMs) / 1000),
+                format: .dateTime.weekday().day().month().year().hour().minute().second()
+            )
+            .font(.title3.bold())
+            Text(AuraIlaeText.result(s.ilae2025 ?? IlaeAnswers())).font(.headline)
+            if let profile = s.profile { Text("Profile: \(profile.name)") }
+            let flags = flagTitles(s)
+            if !flags.isEmpty { Text(flags.joined(separator: " · ")) }
+            AuraSeizureTimeline(
+                data: AuraTimelineData(
+                    phases: s.phases, entries: s.symptoms,
+                    visible: SeizureEditing.timelinePhases(
+                        ilae: s.ilae2025 ?? IlaeAnswers(),
+                        items: s.symptoms.map {
+                            DraftItem(id: $0.id, code: $0.code, phase: $0.phase)
+                        }),
+                    prodromeSec: s.prodromeSecondsBefore,
+                    stoppedByTimer: s.isEmergencyStop && s.seizureEnd == nil,
+                    notBackYet: s.recoveryOngoing, custom: model.ownSymptoms))
+            AuraDetailsSummary(
+                findings: s.afterFindings.filter { $0.code != FindingEntry.customCode }.map(\.code),
+                customFindings: s.afterFindings.filter { $0.code == FindingEntry.customCode }
+                    .compactMap(\.customLabel),
+                triggers: s.triggerCodes, notes: s.notes, own: [])
+            if !s.quickNotes.isEmpty {
+                Text("Quick Notes").font(.headline).accessibilityAddTraits(.isHeader)
+                ForEach(s.quickNotes, id: \.id) { note in
+                    Text(
+                        "\(DurationDigits.text(seconds: Int((Double(note.atMs - s.start.atMs) / 1000).rounded()))) \(note.label)"
+                    )
+                }
+            }
+            Text("Edit History").font(.headline).accessibilityAddTraits(.isHeader)
+            ForEach(history) { line in
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(
+                        Date(timeIntervalSince1970: Double(line.atMs) / 1000),
+                        format: .dateTime.day().month().year().hour().minute())
+                    Text(AuraSeizureEditorView.historyText(line)).font(.footnote)
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text(AuraSeizureEditorView.historyLabel(line)))
+            }
+        }
+
+        private func flagTitles(_ s: SeizureRecord) -> [String] {
+            var titles: [String] = []
+            if s.status != "complete" { titles.append(String(localized: "Details Not Added Yet")) }
+            if s.isEmergencyStop { titles.append(String(localized: "The Timer Stopped Itself")) }
+            if s.cancelled { titles.append(String(localized: "Cancelled")) }
+            if s.isManualEntry { titles.append(String(localized: "Typed in Later")) }
+            if s.recordedWhileLocked { titles.append(String(localized: "Recorded While Locked")) }
+            return titles
+        }
+    }
+
+    /// Profiles (F-301): rename, change the order, remove. Adding is in the editor ("Keep these
+    /// answers as a profile"). Past seizures keep their own copy whatever happens here.
+    struct AuraProfilesView: View {
+        let model: AuraAppModel
+        @State private var profiles: [SeizureProfile] = []
+        @State private var renaming: SeizureProfile?
+        @State private var newName = ""
+        @State private var problem: LocalizedStringKey?
+
+        var body: some View {
+            List {
+                Section {
+                    Text(
+                        "Changing or removing a profile never changes the seizures that used it."
+                    )
+                    if profiles.count > SeizureProfile.maxCount {
+                        Text(
+                            "More than 12 profiles arrived from another device. All are kept and shown."
+                        )
+                    }
+                    if let problem { Text(problem) }
+                }
+                Section("Profiles") {
+                    if profiles.isEmpty {
+                        Text(
+                            "No profiles yet. In the seizure editor, answer the questions, then keep them as a profile."
+                        )
+                    }
+                    ForEach(profiles) { profile in
+                        Button {
+                            newName = profile.name
+                            renaming = profile
+                        } label: {
+                            VStack(alignment: .leading) {
+                                Text(verbatim: profile.name).foregroundStyle(.primary)
+                                Text(AuraIlaeText.result(profile.ilae)).font(.footnote)
+                                    .foregroundStyle(.primary)
+                            }
+                            .frame(minHeight: AuraMetrics.minimumTarget)
+                        }
+                    }
+                    .onMove { from, to in
+                        profiles.move(fromOffsets: from, toOffset: to)
+                        Task {
+                            if !(await model.reorderProfiles(profiles.map(\.id))) { await failed() }
+                        }
+                    }
+                    .onDelete { offsets in
+                        let ids = offsets.map { profiles[$0].id }
+                        Task {
+                            for id in ids where !(await model.deleteProfile(id)) { await failed() }
+                            profiles = await model.profiles()
+                        }
+                    }
+                }
+            }
+            .navigationTitle("Seizure Profiles")
+            .toolbar { EditButton() }
+            .task { profiles = await model.profiles() }
+            .alert(
+                "Rename",
+                isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })
+            ) {
+                TextField("Name", text: $newName)
+                Button("Save") {
+                    guard var profile = renaming else { return }
+                    profile.name = newName
+                    Task {
+                        if !(await model.saveProfile(profile)) { await failed() }
+                        profiles = await model.profiles()
+                    }
+                }
+                Button("Cancel", role: .cancel) {}
+            }
+        }
+
+        private func failed() async { problem = "It could not be saved. Nothing was changed." }
+    }
+
+    /// Saved symptom sets (F-304): rename and remove. Saving one is in the editor.
+    struct AuraSymptomSetsView: View {
+        let model: AuraAppModel
+        @State private var sets: [SymptomSet] = []
+        @State private var renaming: SymptomSet?
+        @State private var newName = ""
+        @State private var problem: LocalizedStringKey?
+
+        var body: some View {
+            List {
+                if let problem { Section { Text(problem) } }
+                Section("Saved Symptom Sets") {
+                    if sets.isEmpty { Text("No sets yet. Save one from the seizure editor.") }
+                    ForEach(sets) { set in
+                        Button {
+                            newName = set.name
+                            renaming = set
+                        } label: {
+                            VStack(alignment: .leading) {
+                                Text(
+                                    verbatim: set.name.isEmpty
+                                        ? String(localized: "Set Without a Name") : set.name
+                                )
+                                .foregroundStyle(.primary)
+                                Text(
+                                    set.items.map {
+                                        AuraLabels.text($0.code, custom: model.ownSymptoms)
+                                    }
+                                    .joined(separator: ", ")
+                                )
+                                .font(.footnote).foregroundStyle(.primary)
+                            }
+                            .frame(minHeight: AuraMetrics.minimumTarget)
+                        }
+                    }
+                    .onDelete { offsets in
+                        let ids = offsets.map { sets[$0].id }
+                        Task {
+                            for id in ids where !(await model.deleteSymptomSet(id)) {
+                                problem = "It could not be saved. Nothing was changed."
+                            }
+                            sets = await model.symptomSets()
+                        }
+                    }
+                }
+            }
+            .navigationTitle("Saved Symptom Sets")
+            .toolbar { EditButton() }
+            .task { sets = await model.symptomSets() }
+            .alert(
+                "Rename",
+                isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })
+            ) {
+                TextField("Name", text: $newName)
+                Button("Save") {
+                    guard var set = renaming else { return }
+                    set.name = newName
+                    Task {
+                        if !(await model.saveSymptomSet(set)) {
+                            problem = "It could not be saved. Nothing was changed."
+                        }
+                        sets = await model.symptomSets()
+                    }
+                }
+                Button("Cancel", role: .cancel) {}
+            }
+        }
+    }
+
+    /// Between seizures (F-313): one symptom, when, where on the body, and a note.
+    struct AuraBetweenSeizuresView: View {
+        let model: AuraAppModel
+        @Environment(\.dismiss) private var dismiss
+        @State private var code: String?
+        @State private var when = Date()
+        @State private var area: BodyArea?
+        @State private var notes = ""
+        @State private var picking = false
+        @State private var pickingArea = false
+        @State private var problem: LocalizedStringKey?
+        @State private var saving = false
+
+        var body: some View {
+            NavigationStack {
+                Form {
+                    Section("Symptom") {
+                        Button {
+                            picking = true
+                        } label: {
+                            LabeledContent("Symptom") {
+                                Text(
+                                    code.map { AuraLabels.text($0, custom: model.ownSymptoms) }
+                                        ?? String(localized: "Choose a Symptom"))
+                            }
+                            .frame(minHeight: AuraMetrics.minimumTarget)
+                        }
+                        .foregroundStyle(.primary)
+                        .accessibilityIdentifier("aura.between.symptom")
+                    }
+                    Section("When") {
+                        DatePicker("When", selection: $when, in: ...Date.now)
+                    }
+                    if let code, let catalogue = model.catalogue,
+                        SeizureEditing.areaRule(code: code, catalogue: catalogue) != .none
+                    {
+                        Section("Where on the Body") {
+                            Button {
+                                pickingArea = true
+                            } label: {
+                                LabeledContent("Where") {
+                                    Text(
+                                        area.map { AuraLabels.text($0.deepestCode) }
+                                            ?? String(localized: "Not Chosen"))
+                                }
+                                .frame(minHeight: AuraMetrics.minimumTarget)
+                            }
+                            .foregroundStyle(.primary)
+                        }
+                    }
+                    Section("Note") {
+                        TextField("Note", text: $notes, axis: .vertical)
+                            .autocorrectionDisabled()
+                            .accessibilityIdentifier("aura.between.note")
+                    }
+                    if let problem { Section { Text(problem) } }
+                }
+                .navigationTitle("Between Seizures")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Save") { Task { await save() } }
+                            .disabled(code == nil || saving)
+                            .accessibilityIdentifier("aura.between.save")
+                    }
+                }
+                .sheet(isPresented: $picking) {
+                    if let catalogue = model.catalogue {
+                        AuraSymptomPicker(
+                            phase: .seizure, catalogue: catalogue, usual: [],
+                            own: model.ownSymptoms,
+                            onPick: { picked in
+                                code = picked
+                                area = SeizureEditing.startingArea(
+                                    code: picked, catalogue: catalogue)
+                            },
+                            onAddOwn: { await model.addOwnSymptom($0) },
+                            title: "Choose a Symptom")
+                    }
+                }
+                .sheet(isPresented: $pickingArea) {
+                    if let catalogue = model.catalogue {
+                        AuraBodyAreaPicker(
+                            title: "Where on the Body", catalogue: catalogue, area: area,
+                            onDone: { area = $0 })
+                    }
+                }
+            }
+        }
+
+        private func save() async {
+            guard let code else { return }
+            let ms = Int64(when.timeIntervalSince1970.rounded()) * 1000
+            guard ms <= Int64(Date().timeIntervalSince1970 * 1000) else {
+                problem = "It cannot be in the future."
+                return
+            }
+            saving = true
+            let saved = await model.saveBetween(
+                occurredAtMs: ms, symptomCode: code, area: area, notes: notes)
+            saving = false
+            if saved { dismiss() } else { problem = "It could not be saved. Nothing was changed." }
+        }
+    }
+#endif

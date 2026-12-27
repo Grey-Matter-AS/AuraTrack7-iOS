@@ -102,20 +102,47 @@ public enum SeizureRecordMapper {
             "isEmergencyStop": .bool(session.autoStopped),
             "cancelled": .bool(session.status == .cancelled),
             "recordedWhileLocked": .bool(recordedWhileLocked), "isManualEntry": .bool(false),
-            "symptoms": .array(
-                session.symptoms.enumerated().map { index, s in
-                    .object([
-                        "code": .string(s.code), "phase": .string(s.phase), "order": .int(index),
-                        "at": .int(Int(s.atMs)),
-                    ])
-                }),
+            "symptoms": .array(symptomEntries(session).map(\.json)),
             "quickNotes": .array(
                 session.quickNotes.map {
-                    .object(["label": .string($0.label), "at": .int(Int($0.atMs))])
-                }
-            ),
+                    QuickNote(
+                        id: $0.id.isEmpty ? "note#\($0.atMs)" : $0.id, atMs: $0.atMs,
+                        label: $0.label
+                    )
+                    .json
+                }),
             "recordingEvents": .array(events.map(json)),
         ]
+    }
+
+    /// Symptoms tapped while recording, in the order tapped, each timed exactly from the one
+    /// before (the first from Start) (docs/spec/editor.md#entries).
+    static func symptomEntries(_ session: RecordingSession) -> [SymptomEntry] {
+        let sorted = session.symptoms.enumerated().sorted {
+            ($0.element.atMs, $0.offset) < ($1.element.atMs, $1.offset)
+        }.map(\.element)
+        return sorted.enumerated().map { index, symptom in
+            let previous = index > 0 ? sorted[index - 1].atMs : session.startMs
+            return SymptomEntry(
+                id: symptom.id.isEmpty ? "symptom#\(index)" : symptom.id, code: symptom.code,
+                moment: index, order: index, sincePrevious: .exact(max(0, symptom.atMs - previous)),
+                isFirst: index == 0, phase: symptom.phase)
+        }
+    }
+
+    /// The values for a new seizure record: the recording's fields and every detail field empty,
+    /// so every record has one shape (D-18).
+    public static func creating(_ fields: [String: AuraJSON]) -> [String: AuraJSON] {
+        SeizureRecord.emptyDetails.merging(fields) { _, recorded in recorded }
+    }
+
+    /// The changes a replayed recording may make to a saved record. Once the person has saved the
+    /// details (`complete`), a replay adds its events but changes nothing they saw and saved.
+    public static func updating(_ fields: [String: AuraJSON], saved: VersionedRecord)
+        -> [String: AuraJSON]
+    {
+        guard saved.fields["status"]?.value.stringValue == "complete" else { return fields }
+        return fields.filter { $0.key == "recordingEvents" }
     }
 
     /// A seizure typed in afterwards (Log past seizure): every time entered later.
@@ -124,8 +151,9 @@ public enum SeizureRecordMapper {
         prodromeSecondsBefore: Int = 0
     ) -> [String: AuraJSON] {
         let end = phases.seizureEndMs
-        return [
-            "prodromeSecondsBefore": .int(min(max(0, prodromeSecondsBefore), 7 * 24 * 3600)),
+        let prodrome = min(max(0, prodromeSecondsBefore), 7 * 24 * 3600)
+        return creating([
+            "prodromeSecondsBefore": prodrome > 0 ? .int(prodrome) : .null,
             "patientId": .string(patientId), "recordedBy": .string(RecordedBy.person.rawValue),
             "timeZone": .string(timeZone),
             "phases": .object([
@@ -137,7 +165,7 @@ public enum SeizureRecordMapper {
             "cancelled": .bool(false),
             "recordedWhileLocked": .bool(false), "isManualEntry": .bool(true),
             "symptoms": .array([]), "quickNotes": .array([]),
-        ]
+        ])
     }
 
     // MARK: Reading
@@ -171,6 +199,8 @@ public struct SeizureSummary: Sendable, Equatable, Identifiable {
     public let inProgress: Bool
     public let recordedWhileLocked: Bool
     public let isManualEntry: Bool
+    /// The person has saved the details (status `complete`).
+    public let isComplete: Bool
 
     public init?(record: VersionedRecord) {
         guard record.type == SeizureRecordMapper.recordType, !record.isDeleted,
@@ -188,6 +218,7 @@ public struct SeizureSummary: Sendable, Equatable, Identifiable {
         inProgress = record.fields["status"]?.value.stringValue == "in_progress"
         recordedWhileLocked = flag("recordedWhileLocked")
         isManualEntry = flag("isManualEntry")
+        isComplete = record.fields["status"]?.value.stringValue == "complete"
     }
 }
 

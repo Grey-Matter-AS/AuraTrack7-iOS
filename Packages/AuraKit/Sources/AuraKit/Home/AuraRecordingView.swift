@@ -13,6 +13,8 @@
     struct AuraRecordingView: View {
         let controller: RecordingController
         let quickNotes: [String]
+        /// After the recording has ended: open the editor for it (F-310). Never shown while it runs.
+        var onAddDetails: (String) -> Void = { _ in }
         @ScaledMetric(relativeTo: .largeTitle) private var timerSize: CGFloat = 72
         @State private var emergencyDismissed = false
         @State private var confirmCancel = false
@@ -174,7 +176,19 @@
         }
 
         @ViewBuilder private func actions(_ view: RecordingView?) -> some View {
-            if controller.session?.status != .running {
+            if controller.session?.status == .finished, let id = controller.session?.seizureId {
+                Button("Add Details") {
+                    onAddDetails(id)
+                    controller.dismiss()
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
+                .accessibilityIdentifier("aura.recording.addDetails")
+                Button("Later") { controller.dismiss() }
+                    .buttonStyle(.bordered)
+                    .controlSize(.large)
+                    .accessibilityIdentifier("aura.recording.close")
+            } else if controller.session?.status != .running {
                 Button("Close") { controller.dismiss() }
                     .buttonStyle(.borderedProminent)
                     .controlSize(.large)

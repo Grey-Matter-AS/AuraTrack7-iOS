@@ -12,6 +12,11 @@
         case recording
         case recordingAlert = "recording-alert"
         case kitchenSink = "kitchen-sink"
+        case editorTimeline = "editor-timeline"
+        case editorClassification = "editor-classification"
+        case editorNotes = "editor-notes"
+        case seizureDetail = "seizure-detail"
+        case logPast = "log-past"
         #if DEBUG
             case brokenOverlap = "broken-overlap"
             case brokenSmallTarget = "broken-small-target"
@@ -35,6 +40,35 @@
         }
     }
 
+    /// The editor or the detail screen on a fake seizure, for the audit.
+    struct AuraEditorAuditScreen: View {
+        let tab: AuraSeizureEditorView.Tab?
+        @State private var model = AuraAppModel.preview(seeded: false)
+        @State private var editor: AuraEditorModel?
+        @State private var seizureId: String?
+
+        var body: some View {
+            Group {
+                if let tab, let editor {
+                    AuraSeizureEditorView(model: editor, onFinished: {}, tab: tab)
+                } else if tab == nil, let seizureId {
+                    NavigationStack {
+                        AuraSeizureDetailView(model: model, seizureId: seizureId, onEdit: { _ in })
+                    }
+                } else {
+                    ProgressView()
+                }
+            }
+            .task {
+                // The preview model loads itself; wait for its patient, then seed.
+                while model.patientId.isEmpty { try? await Task.sleep(for: .milliseconds(50)) }
+                guard let id = await model.seedEditorPreview() else { return }
+                seizureId = id
+                editor = await model.editor(for: id)
+            }
+        }
+    }
+
     /// The root view of the iPhone and iPad app.
     public struct AuraRootView: View {
         private let screen: AuraScreen
@@ -55,6 +89,11 @@
             case .recording: AuraHomeView(model: .preview(recordingStartedSecondsAgo: 20))
             case .recordingAlert: AuraHomeView(model: .preview(recordingStartedSecondsAgo: 310))
             case .kitchenSink: AuraKitchenSinkView()
+            case .editorTimeline: AuraEditorAuditScreen(tab: .timeline)
+            case .editorClassification: AuraEditorAuditScreen(tab: .classification)
+            case .editorNotes: AuraEditorAuditScreen(tab: .notes)
+            case .seizureDetail: AuraEditorAuditScreen(tab: nil)
+            case .logPast: AuraLogPastSeizureView(model: .preview())
             #if DEBUG
                 case .brokenOverlap: AuraBrokenOverlapView()
                 case .brokenSmallTarget: AuraBrokenSmallTargetView()

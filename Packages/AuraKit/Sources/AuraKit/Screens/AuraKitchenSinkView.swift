@@ -16,13 +16,13 @@
         public var body: some View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
-                    Text("Kitchen sink")
+                    Text("Kitchen Sink")
                         .font(.largeTitle.bold())
                         .accessibilityIdentifier("aura.kitchen.title")
                         .accessibilityAddTraits(.isHeader)
 
                     AuraEmergencyBanner(
-                        title: "Long seizure", message: "Five minutes have passed since Start.")
+                        title: "Long Seizure", message: "Five minutes have passed since Start.")
 
                     Button("Save") {}
                         .buttonStyle(.glassProminent)
@@ -46,7 +46,7 @@
                         "Note", text: $note, prompt: Text("Add a note").foregroundStyle(.primary)
                     )
                     .textFieldStyle(.roundedBorder)
-                    Toggle("Remind me", isOn: $reminder)
+                    Toggle("Remind Me", isOn: $reminder)
                 }
                 .padding()
             }
@@ -54,7 +54,7 @@
 
         @ViewBuilder private var roundButtons: some View {
             AuraRoundButton("Start timer", systemImage: "play.fill", tint: .red) {}
-            AuraRoundButton("Log past seizure", systemImage: "clock.arrow.circlepath") {}
+            AuraRoundButton("Log Past Seizure", systemImage: "clock.arrow.circlepath") {}
             AuraRoundButton("Log symptoms", systemImage: "list.bullet") {}
         }
     }

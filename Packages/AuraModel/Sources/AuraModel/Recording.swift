@@ -40,11 +40,14 @@ public struct RecordedSymptom: Sendable, Equatable {
     public var code: String
     public var phase: String
     public var atMs: Int64
+    /// The id of the event that added it; it becomes the symptom's id in the record.
+    public var id: String
 
-    public init(code: String, phase: String, atMs: Int64) {
+    public init(code: String, phase: String, atMs: Int64, id: String = "") {
         self.code = code
         self.phase = phase
         self.atMs = atMs
+        self.id = id
     }
 }
 
@@ -52,10 +55,13 @@ public struct RecordedSymptom: Sendable, Equatable {
 public struct RecordedQuickNote: Sendable, Equatable {
     public var label: String
     public var atMs: Int64
+    /// The id of the event that added it.
+    public var id: String
 
-    public init(label: String, atMs: Int64) {
+    public init(label: String, atMs: Int64, id: String = "") {
         self.label = label
         self.atMs = atMs
+        self.id = id
     }
 }
 

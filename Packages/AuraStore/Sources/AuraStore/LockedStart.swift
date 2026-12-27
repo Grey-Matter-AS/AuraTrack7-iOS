@@ -270,12 +270,14 @@ public struct LockedStartVault: Sendable {
             }
             let fields = SeizureRecordMapper.fields(
                 for: session, events: all, recordedWhileLocked: true)
-            if saved == nil {
-                try await store.create(
-                    type: SeizureRecordMapper.recordType, id: recordingId, values: fields)
-            } else {
+            if let saved {
                 try await store.update(
-                    type: SeizureRecordMapper.recordType, id: recordingId, changes: fields)
+                    type: SeizureRecordMapper.recordType, id: recordingId,
+                    changes: SeizureRecordMapper.updating(fields, saved: saved))
+            } else {
+                try await store.create(
+                    type: SeizureRecordMapper.recordType, id: recordingId,
+                    values: SeizureRecordMapper.creating(fields))
             }
             for item in opened {
                 try? FileManager.default.removeItem(

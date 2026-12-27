@@ -14,6 +14,10 @@
         @State private var showLogPast = false
         @State private var showSymptoms = false
         @State private var showSetUp = false
+        /// The editor open on top of Home (N8), and a seizure waiting to open in it.
+        @State private var editor: AuraEditorModel?
+        @State private var pendingEdit: String?
+        @State private var detailId: String?
 
         public init(model: AuraAppModel) { self.model = model }
 
@@ -23,7 +27,8 @@
                 set: {
                     guard !$0 else { return }
                     model.controller?.dismiss()
-                    // The finished recording joins the list as soon as it is saved.
+                    // The finished recording joins the list as soon as it is saved, then the
+                    // editor opens if "Add Details" was tapped.
                     Task {
                         await model.controller?.waitUntilSaved()
                         await model.refresh()
@@ -53,18 +58,39 @@
                         }
 
                         cards
+                        detailsCards
                         recentList
+                        betweenList
                     }
                     .padding()
                 }
                 // Under the recording screen the page is neither read nor tapped.
                 .accessibilityHidden(model.controller?.session != nil)
                 .navigationDestination(isPresented: $showSetUp) { AuraSetUpView(model: model) }
-                .sheet(isPresented: $showLogPast) { AuraLogPastSeizureView(model: model) }
-                .sheet(isPresented: $showSymptoms) { AuraSymptomsPlaceholderView() }
-                .fullScreenCover(isPresented: showsRecording) {
+                .navigationDestination(
+                    isPresented: Binding(
+                        get: { detailId != nil }, set: { if !$0 { detailId = nil } })
+                ) {
+                    if let detailId {
+                        AuraSeizureDetailView(
+                            model: model, seizureId: detailId,
+                            onEdit: { id in Task { await openEditor(id) } })
+                    }
+                }
+                // Log past seizure, then its details, once the sheet has gone.
+                .sheet(isPresented: $showLogPast, onDismiss: openPending) {
+                    AuraLogPastSeizureView(model: model, onSaved: { pendingEdit = $0 })
+                }
+                .sheet(isPresented: $showSymptoms) { AuraBetweenSeizuresView(model: model) }
+                .sheet(item: $editor) { editor in
+                    AuraSeizureEditorView(
+                        model: editor, onFinished: { Task { await model.refresh() } })
+                }
+                .fullScreenCover(isPresented: showsRecording, onDismiss: openPending) {
                     if let controller = model.controller {
-                        AuraRecordingView(controller: controller, quickNotes: model.quickNoteLabels)
+                        AuraRecordingView(
+                            controller: controller, quickNotes: model.quickNoteLabels,
+                            onAddDetails: { pendingEdit = $0 })
                     }
                 }
                 .task { await model.load() }
@@ -78,7 +104,7 @@
         @ViewBuilder private var roundButtons: some View {
             AuraRoundButton("Start Timer", systemImage: "play.fill", tint: .red) { model.start() }
             AuraRoundButton(
-                "Log past seizure", systemImage: "clock.arrow.circlepath", tint: .orange
+                "Log Past Seizure", systemImage: "clock.arrow.circlepath", tint: .orange
             ) {
                 showLogPast = true
             }
@@ -112,6 +138,78 @@
             }
         }
 
+        /// Opens the editor for a seizure that asked for it ("Add Details" after a recording, or
+        /// Log past seizure), after its screen has closed and the recording is saved.
+        private func openPending() {
+            guard let id = pendingEdit else { return }
+            pendingEdit = nil
+            Task {
+                await model.controller?.waitUntilSaved()
+                await openEditor(id)
+            }
+        }
+
+        private func openEditor(_ id: String) async {
+            editor = await model.editor(for: id)
+        }
+
+        /// "Add details" for each seizure saved but not looked at yet (IOS-H-01), the newest
+        /// three, then a count of the rest.
+        @ViewBuilder private var detailsCards: some View {
+            let waiting = model.needDetails
+            ForEach(waiting.prefix(3)) { seizure in
+                Button {
+                    Task { await openEditor(seizure.id) }
+                } label: {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Label("Add Details", systemImage: "square.and.pencil").font(.headline)
+                        Text(
+                            seizure.recordedWhileLocked
+                                ? "Recorded while locked, \(Self.when(seizure.start.atMs))"
+                                : "Seizure of \(Self.when(seizure.start.atMs))")
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.large)
+                .foregroundStyle(.primary)
+                .accessibilityIdentifier("aura.home.addDetails.\(seizure.id)")
+            }
+            if waiting.count > 3 {
+                Text("\(waiting.count - 3) more seizures are waiting for their details.")
+            }
+        }
+
+        static func when(_ ms: Int64) -> String {
+            Date(timeIntervalSince1970: Double(ms) / 1000).formatted(
+                date: .abbreviated, time: .shortened)
+        }
+
+        @ViewBuilder private var betweenList: some View {
+            if !model.betweenEntries.isEmpty {
+                Text("Between Seizures").font(.headline).accessibilityAddTraits(.isHeader)
+                VStack(spacing: 8) {
+                    ForEach(model.betweenEntries.prefix(5)) { entry in
+                        VStack(alignment: .leading, spacing: 4) {
+                            HStack {
+                                Text(AuraLabels.text(entry.symptomCode, custom: model.ownSymptoms))
+                                Spacer()
+                                Text(Self.when(entry.occurredAtMs)).font(.callout)
+                            }
+                            if let area = entry.area {
+                                Text(AuraLabels.text(area.deepestCode)).font(.callout)
+                            }
+                            if !entry.notes.isEmpty { Text(verbatim: entry.notes).font(.callout) }
+                        }
+                        .padding()
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(.quaternary, in: RoundedRectangle(cornerRadius: 12))
+                        .accessibilityElement(children: .combine)
+                    }
+                }
+            }
+        }
+
         private var needsSetUp: Bool {
             let p = model.permissions
             return p.notificationsAllowed == false || p.timeSensitiveAllowed == false
@@ -124,7 +222,16 @@
                 Text("No seizures recorded yet.")
             } else {
                 VStack(spacing: 8) {
-                    ForEach(model.recent) { AuraSeizureRow(item: $0) }
+                    ForEach(model.recent) { item in
+                        Button {
+                            detailId = item.id
+                        } label: {
+                            AuraSeizureRow(item: item)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityHint(Text("Opens the seizure."))
+                        .accessibilityIdentifier("aura.home.seizure.\(item.id)")
+                    }
                 }
             }
         }
@@ -175,18 +282,7 @@
         }
     }
 
-    /// Symptoms between seizures come with the editor (N8); this says so instead of a dead button.
-    struct AuraSymptomsPlaceholderView: View {
-        @Environment(\.dismiss) private var dismiss
-
-        var body: some View {
-            NavigationStack {
-                Text("Symptoms between seizures arrive with the editor, in a later step.")
-                    .padding()
-                    .navigationTitle("Log Symptoms")
-                    .navigationBarTitleDisplayMode(.inline)
-                    .toolbar { Button("Close") { dismiss() } }
-            }
-        }
+    extension AuraEditorModel: Identifiable {
+        nonisolated var id: ObjectIdentifier { ObjectIdentifier(self) }
     }
 #endif

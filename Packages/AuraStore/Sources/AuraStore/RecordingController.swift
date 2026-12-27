@@ -198,14 +198,16 @@ public final class RecordingController {
         let fields = SeizureRecordMapper.fields(
             for: session, events: events, recordedWhileLocked: recordedWhileLocked)
         do {
-            if await store.record(type: SeizureRecordMapper.recordType, id: session.seizureId)
-                == nil
+            if let saved = await store.record(
+                type: SeizureRecordMapper.recordType, id: session.seizureId)
             {
-                try await store.create(
-                    type: SeizureRecordMapper.recordType, id: session.seizureId, values: fields)
-            } else {
                 try await store.update(
-                    type: SeizureRecordMapper.recordType, id: session.seizureId, changes: fields)
+                    type: SeizureRecordMapper.recordType, id: session.seizureId,
+                    changes: SeizureRecordMapper.updating(fields, saved: saved))
+            } else {
+                try await store.create(
+                    type: SeizureRecordMapper.recordType, id: session.seizureId,
+                    values: SeizureRecordMapper.creating(fields))
             }
             saveFailed = false
         } catch {

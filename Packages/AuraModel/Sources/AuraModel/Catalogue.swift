@@ -12,6 +12,17 @@ public struct Catalogue: Sendable {
     public let codes: Set<String>
     /// The kinds of generalized seizure (answers of the ILAE 2025 classification, `rules.md`).
     public let ilaeGeneralizedKinds: Set<String>
+    /// The symptom categories, in catalogue order.
+    public let symptomCategories: [String]
+    /// The symptom groups, in catalogue order.
+    public let symptomGroups: [SymptomGroup]
+    /// Every symptom, in catalogue order.
+    public let symptoms: [Symptom]
+    /// The body map: regions, their sides or sub-areas, and parts.
+    public let bodyRegions: [BodyRegion]
+    public let findingGroups: [FindingGroup]
+    public let findings: [Finding]
+    public let triggers: [Trigger]
 
     /// The catalogue shipped with the app.
     public static func bundled() throws -> Catalogue {
@@ -38,6 +49,53 @@ public struct Catalogue: Sendable {
             }
         }
         ilaeGeneralizedKinds = kinds
+        func list(_ name: String) -> [[String: Any]] { root[name] as? [[String: Any]] ?? [] }
+        symptomCategories = (root["symptomCategories"] as? [String]) ?? []
+        symptomGroups = list("symptomGroups").compactMap { o in
+            (o["code"] as? String).map {
+                SymptomGroup(
+                    code: $0, category: o["category"] as? String ?? "",
+                    skipRegion: o["skipRegion"] as? Bool ?? false)
+            }
+        }
+        symptoms = list("symptoms").compactMap { o in
+            (o["code"] as? String).map {
+                Symptom(
+                    code: $0, group: o["group"] as? String ?? "",
+                    medicalTerm: o["medicalTerm"] as? String,
+                    forceRegion: o["forceRegion"] as? String,
+                    forceSubRegion: o["forceSubRegion"] as? String)
+            }
+        }
+        bodyRegions = list("bodyRegions").compactMap { region in
+            (region["code"] as? String).map { code in
+                BodyRegion(
+                    code: code,
+                    subRegions: ((region["subRegions"] as? [[String: Any]]) ?? []).compactMap {
+                        sub in
+                        (sub["code"] as? String).map {
+                            BodySubRegion(
+                                code: $0,
+                                parts: ((sub["parts"] as? [[String: Any]]) ?? []).compactMap {
+                                    $0["code"] as? String
+                                })
+                        }
+                    })
+            }
+        }
+        findingGroups = list("findingGroups").compactMap { o in
+            (o["code"] as? String).map { FindingGroup(code: $0, open: o["open"] as? Bool ?? false) }
+        }
+        findings = list("findings").compactMap { o in
+            (o["code"] as? String).map {
+                Finding(
+                    code: $0, group: o["group"] as? String ?? "",
+                    location: o["location"] as? Bool ?? false)
+            }
+        }
+        triggers = list("triggers").compactMap { o in
+            (o["code"] as? String).map { Trigger(code: $0, factor: o["factor"] as? String) }
+        }
         self.version = version
         self.counts = counts
         self.codes = codes
@@ -56,6 +114,51 @@ public struct Catalogue: Sendable {
             }
         }
     }
+}
+
+public struct SymptomGroup: Sendable, Equatable {
+    public let code: String
+    public let category: String
+    /// Symptoms of this group have no place on the body (feelings, states, speech).
+    public let skipRegion: Bool
+}
+
+public struct Symptom: Sendable, Equatable {
+    public let code: String
+    public let group: String
+    public let medicalTerm: String?
+    /// Always in this place (tongue biting is the mouth): nothing is asked.
+    public let forceRegion: String?
+    public let forceSubRegion: String?
+}
+
+public struct BodyRegion: Sendable, Equatable {
+    public let code: String
+    public let subRegions: [BodySubRegion]
+}
+
+public struct BodySubRegion: Sendable, Equatable {
+    public let code: String
+    public let parts: [String]
+}
+
+public struct FindingGroup: Sendable, Equatable {
+    public let code: String
+    /// Shown open at first.
+    public let open: Bool
+}
+
+public struct Finding: Sendable, Equatable {
+    public let code: String
+    public let group: String
+    /// Asks where on the body (weakness, numbness, injury).
+    public let location: Bool
+}
+
+public struct Trigger: Sendable, Equatable {
+    public let code: String
+    /// The wellbeing factor it links to while that module is on (N12).
+    public let factor: String?
 }
 
 public enum CatalogueError: Error, Sendable {
