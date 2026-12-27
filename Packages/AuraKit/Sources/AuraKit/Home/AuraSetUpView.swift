@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-AuraTrack7-AppStore-Exception
 
 #if os(iOS)
+    import AuraRules
     import AuraStore
     import SwiftUI
 
@@ -8,7 +9,7 @@
     /// the warning and the 12-minute stop always work inside the app (D-20); these only decide
     /// whether they also sound when the app is closed.
     struct AuraSetUpView: View {
-        let model: AuraAppModel
+        @Bindable var model: AuraAppModel
         @Environment(\.openURL) private var openURL
 
         var body: some View {
@@ -45,6 +46,21 @@
                 } footer: {
                     Text(
                         "Profiles and sets are made in the seizure editor. They move to Settings later."
+                    )
+                }
+                Section {
+                    Stepper(
+                        "Seizures per History Page: \(model.pageSize)", value: $model.pageSize,
+                        in: History.pageSizes, step: 5
+                    )
+                    .accessibilityIdentifier("aura.setup.pageSize")
+                    Toggle("Show the Last Entry in Widgets", isOn: $model.showInWidgets)
+                        .accessibilityIdentifier("aura.setup.widgets")
+                } header: {
+                    Text("History and Widgets")
+                } footer: {
+                    Text(
+                        "With this on, the Last Entry widget shows how long ago the last seizure was, when, and how long it lasted: nothing else. The system hides it while the phone is locked. Off unless you turn it on."
                     )
                 }
                 Section {

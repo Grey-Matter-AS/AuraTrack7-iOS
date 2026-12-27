@@ -1,0 +1,287 @@
+// SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-AuraTrack7-AppStore-Exception
+
+#if os(iOS)
+    import AuraModel
+    import AuraRules
+    import SwiftUI
+
+    /// History (F-401, F-402, F-315): the list with its filters, the trend chart and the timeline.
+    /// On iPad and in wide windows the chosen seizure opens beside the list (X-201).
+    public struct AuraHistoryView: View {
+        public enum Mode: String, CaseIterable, Sendable {
+            case list, trend, timeline
+        }
+
+        @Bindable var model: AuraAppModel
+        @State private var selected: String?
+        @State private var column = NavigationSplitViewColumn.sidebar
+        // On iPad, also in portrait, the list stays beside the seizure (X-201).
+        @State private var columns = NavigationSplitViewVisibility.all
+        @State private var deleting: String?
+
+        public var body: some View {
+            NavigationSplitView(columnVisibility: $columns, preferredCompactColumn: $column) {
+                List {
+                    Section {
+                        Picker("View", selection: $model.historyView) {
+                            Text("List").tag(Mode.list)
+                            Text("Trend").tag(Mode.trend)
+                            Text("Timeline").tag(Mode.timeline)
+                        }
+                        .pickerStyle(.segmented)
+                        .accessibilityIdentifier("aura.history.view")
+                    }
+                    if model.seizuresNotShown > 0 {
+                        Section {
+                            Label(
+                                "\(model.seizuresNotShown) seizures from a newer version of the app are not shown here. They are kept and backed up.",
+                                systemImage: "tray.full")
+                        }
+                    }
+                    switch model.historyView {
+                    case .list: AuraHistoryList(model: model, open: open, deleting: $deleting)
+                    case .trend: AuraTrendChart(model: model)
+                    case .timeline: AuraHistoryTimeline(model: model, open: open)
+                    }
+                }
+                // Not the sidebar style: its vibrant text is too faint to read well.
+                .listStyle(.insetGrouped)
+                .navigationTitle("History")
+                .navigationSplitViewColumnWidth(min: 300, ideal: 340, max: 440)
+                .auraDeleteConfirmation(model: model, id: $deleting) { gone in
+                    if selected == gone { selected = nil }
+                }
+            } detail: {
+                NavigationStack {
+                    if let selected {
+                        AuraSeizureDetailView(
+                            model: model, seizureId: selected,
+                            onEdit: { id in Task { await model.openEditor(id) } },
+                            onDeleted: {
+                                self.selected = nil
+                                column = .sidebar
+                            }
+                        )
+                        .id(selected)
+                    } else {
+                        ContentUnavailableView {
+                            Label("Choose a Seizure", systemImage: "list.bullet.rectangle")
+                        } description: {
+                            // The system's grey is too faint to read well.
+                            Text("Its details show here.").foregroundStyle(Color.primary)
+                        }
+                    }
+                }
+            }
+            .navigationSplitViewStyle(.balanced)
+        }
+
+        private func open(_ id: String) {
+            selected = id
+            column = .detail
+        }
+    }
+
+    /// The list (F-401): filters kept while the app runs, pages, swipe to edit or delete.
+    struct AuraHistoryList: View {
+        @Bindable var model: AuraAppModel
+        let open: (String) -> Void
+        @Binding var deleting: String?
+
+        var body: some View {
+            let filtered = History.filter(
+                model.historyEntries, model.historyFilters, zone: .current)
+            let page = History.page(
+                count: filtered.count, page: model.historyPage, size: model.pageSize)
+            let flags = History.dangerFlags(model.historyEntries, plan: model.plan)
+            filters
+            Section {
+                Text(countText(filtered.count))
+                    .accessibilityIdentifier("aura.history.count")
+                ForEach(filtered[page.range]) { entry in
+                    if let seizure = model.seizures[entry.id] {
+                        Button {
+                            open(entry.id)
+                        } label: {
+                            AuraSeizureListRow(
+                                model: model, seizure: seizure, flags: flags[entry.id])
+                        }
+                        .tint(.primary)
+                        .accessibilityHint(Text("Opens the seizure."))
+                        .accessibilityIdentifier("aura.history.seizure.\(entry.id)")
+                        .swipeActions(edge: .trailing) {
+                            if seizure.status != "in_progress" {
+                                Button("Delete", systemImage: "trash", role: .destructive) {
+                                    deleting = entry.id
+                                }
+                                Button("Edit", systemImage: "square.and.pencil") {
+                                    Task { await model.openEditor(entry.id) }
+                                }
+                                .tint(.blue)
+                            }
+                        }
+                    }
+                }
+            }
+            if page.pages > 1 {
+                Section {
+                    HStack {
+                        Button("Previous", systemImage: "chevron.left") {
+                            model.historyPage = page.page - 1
+                        }
+                        .labelStyle(.iconOnly)
+                        .disabled(page.page <= 1)
+                        .accessibilityIdentifier("aura.history.previous")
+                        Spacer()
+                        Text("Page \(page.page) of \(page.pages)")
+                        Spacer()
+                        Button("Next", systemImage: "chevron.right") {
+                            model.historyPage = page.page + 1
+                        }
+                        .labelStyle(.iconOnly)
+                        .disabled(page.page >= page.pages)
+                        .accessibilityIdentifier("aura.history.next")
+                    }
+                    .buttonStyle(.borderless)
+                    .frame(minHeight: AuraMetrics.minimumTarget)
+                }
+            }
+        }
+
+        private func countText(_ count: Int) -> LocalizedStringKey {
+            if model.historyEntries.isEmpty { return "No seizures recorded yet." }
+            if count == 0 { return "No seizures match these filters." }
+            return "\(count) seizures"
+        }
+
+        @ViewBuilder private var filters: some View {
+            Section {
+                // A list of its own: room for many kinds, and a full-height row.
+                NavigationLink {
+                    AuraKindChooser(model: model, choice: kindBinding)
+                } label: {
+                    HStack {
+                        Text("Kind")
+                        Spacer(minLength: 8)
+                        Text(verbatim: kindName(model.historyFilters.kind))
+                            .multilineTextAlignment(.trailing)
+                    }
+                }
+                .accessibilityIdentifier("aura.history.kind")
+                dayFilter("From", \.from, id: "aura.history.from")
+                dayFilter("To", \.to, id: "aura.history.to")
+                Toggle("Needs Details", isOn: filterBinding(\.needsDetails))
+                    .accessibilityIdentifier("aura.history.needsDetails")
+                if model.historyFilters.isActive {
+                    Button("Clear Filters") {
+                        model.historyFilters = History.Filters()
+                        model.historyPage = 1
+                    }
+                    .accessibilityIdentifier("aura.history.clear")
+                }
+            } header: {
+                AuraSectionHeader("Filters")
+            }
+        }
+
+        private var kindBinding: Binding<History.KindFilter> { filterBinding(\.kind) }
+
+        private func kindName(_ filter: History.KindFilter) -> String {
+            switch filter {
+            case .all: String(localized: "All Kinds")
+            case .notClassified: String(localized: "Not Classified")
+            case .kind(let key):
+                model.kinds.first { $0.key == key }?.name ?? String(localized: "All Kinds")
+            }
+        }
+
+        /// Changing a filter goes back to page 1.
+        private func filterBinding<Value>(_ path: WritableKeyPath<History.Filters, Value>)
+            -> Binding<Value>
+        {
+            Binding(
+                get: { model.historyFilters[keyPath: path] },
+                set: {
+                    model.historyFilters[keyPath: path] = $0
+                    model.historyPage = 1
+                })
+        }
+
+        /// A day limit: off (any day), or a local day from the calendar.
+        @ViewBuilder
+        private func dayFilter(
+            _ title: LocalizedStringKey, _ path: WritableKeyPath<History.Filters, String>,
+            id: String
+        ) -> some View {
+            let day = filterBinding(path)
+            Toggle(
+                title,
+                isOn: Binding(
+                    get: { !day.wrappedValue.isEmpty },
+                    set: { on in
+                        day.wrappedValue =
+                            on
+                            ? LocalDates.dateKey(
+                                ms: Int64(Date.now.timeIntervalSince1970 * 1000), zone: .current)
+                            : ""
+                    })
+            )
+            .accessibilityIdentifier(id)
+            if !day.wrappedValue.isEmpty {
+                DatePicker(
+                    title,
+                    selection: Binding(
+                        get: {
+                            LocalDates.parseDate(day.wrappedValue, zone: .current).map {
+                                Date(timeIntervalSince1970: Double($0) / 1000)
+                            } ?? .now
+                        },
+                        set: {
+                            day.wrappedValue = LocalDates.dateKey(
+                                ms: Int64($0.timeIntervalSince1970 * 1000), zone: .current)
+                        }),
+                    displayedComponents: .date
+                )
+                .accessibilityIdentifier("\(id).day")
+            }
+        }
+    }
+
+    /// The kinds to filter by, one row each, the chosen one ticked.
+    struct AuraKindChooser: View {
+        let model: AuraAppModel
+        @Binding var choice: History.KindFilter
+        @Environment(\.dismiss) private var dismiss
+
+        var body: some View {
+            List {
+                row("All Kinds", .all)
+                row("Not Classified", .notClassified)
+                ForEach(model.kinds, id: \.key) { kind in
+                    row(LocalizedStringKey(kind.name), .kind(kind.key), verbatim: kind.name)
+                }
+            }
+            .navigationTitle("Kind")
+            .navigationBarTitleDisplayMode(.inline)
+        }
+
+        private func row(
+            _ title: LocalizedStringKey, _ value: History.KindFilter, verbatim: String? = nil
+        ) -> some View {
+            Button {
+                choice = value
+                dismiss()
+            } label: {
+                HStack {
+                    if let verbatim { Text(verbatim: verbatim) } else { Text(title) }
+                    Spacer()
+                    if choice == value {
+                        Image(systemName: "checkmark").accessibilityHidden(true)
+                    }
+                }
+            }
+            .tint(.primary)
+            .accessibilityAddTraits(choice == value ? .isSelected : [])
+        }
+    }
+#endif

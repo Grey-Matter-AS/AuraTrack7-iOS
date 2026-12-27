@@ -11,5 +11,6 @@ struct AuraTrack7WidgetsBundle: WidgetBundle {
         AuraStartRecordingControl()
         AuraStartLockScreenWidget()
         AuraRecordingLiveActivity()
+        AuraLastSeizureWidget()
     }
 }

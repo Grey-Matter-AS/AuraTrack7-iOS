@@ -1,0 +1,2487 @@
+{
+ "area": "history",
+ "specVersion": 1,
+ "dataVersion": 2,
+ "cases": [
+  {
+   "id": "history-001",
+   "rule": "history.md#kind",
+   "title": "A profile names the kind",
+   "why": "Saved with the profile p1: its kind is profile:p1, even though it also has ILAE answers. It is complete, so it does not need details.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "kind",
+    "profile": {
+     "id": "p1",
+     "name": "Usual"
+    },
+    "ilae2025": {
+     "class": "generalized",
+     "recall": null,
+     "responsive": null,
+     "bilateralTonicClonic": null,
+     "observable": null,
+     "generalized": "tonic_clonic"
+    },
+    "status": "complete"
+   },
+   "expected": {
+    "key": "profile:p1",
+    "needsDetails": false
+   }
+  },
+  {
+   "id": "history-002",
+   "rule": "history.md#kind",
+   "title": "Without a profile, the ILAE 2025 type names the kind",
+   "why": "No profile; the answers give generalized tonic-clonic, so the key is ilae2025:g.tonic_clonic. Status recorded (only the times saved): it still needs details.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "kind",
+    "profile": null,
+    "ilae2025": {
+     "class": "generalized",
+     "recall": null,
+     "responsive": null,
+     "bilateralTonicClonic": null,
+     "observable": null,
+     "generalized": "tonic_clonic"
+    },
+    "status": "recorded"
+   },
+   "expected": {
+    "key": "ilae2025:g.tonic_clonic",
+    "needsDetails": true
+   }
+  },
+  {
+   "id": "history-003",
+   "rule": "history.md#kind",
+   "title": "Not classified: no kind, and it needs details",
+   "why": "No profile and no answers: no kind. Even though it is complete, a seizure without a kind needs details.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "kind",
+    "profile": null,
+    "ilae2025": null,
+    "status": "complete"
+   },
+   "expected": {
+    "key": null,
+    "needsDetails": true
+   }
+  },
+  {
+   "id": "history-004",
+   "rule": "history.md#kind",
+   "title": "Answers that give no type are not a kind",
+   "why": "Only 'focal' is missing: the class is empty, so there is no type and no kind.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "kind",
+    "profile": null,
+    "ilae2025": {
+     "class": null,
+     "recall": "yes",
+     "responsive": null,
+     "bilateralTonicClonic": null,
+     "observable": null,
+     "generalized": null
+    },
+    "status": "complete"
+   },
+   "expected": {
+    "key": null,
+    "needsDetails": true
+   }
+  },
+  {
+   "id": "history-005",
+   "rule": "history.md#kind",
+   "title": "Profiles first in their order, then ILAE types by name; colours follow",
+   "why": "Profiles in order: Big one (position 0), Usual (position 1). A seizure saved with an old profile 'Old' that no longer exists comes after the profiles. Then the ILAE types by their names: 'Focal preserved consciousness seizure' before 'Generalized tonic-clonic seizure'. Colour slots: 2, 3, 4, 5, 6; a seizure with no kind is slot 1. The current profile name is used (p2 was renamed to Usual).",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "kinds",
+    "profiles": [
+     {
+      "id": "p2",
+      "name": "Usual",
+      "position": 1
+     },
+     {
+      "id": "p1",
+      "name": "Big one",
+      "position": 0
+     }
+    ],
+    "seizures": [
+     {
+      "profile": {
+       "id": "p2",
+       "name": "Usual seizure"
+      },
+      "ilae2025": null
+     },
+     {
+      "profile": null,
+      "ilae2025": {
+       "class": "generalized",
+       "recall": null,
+       "responsive": null,
+       "bilateralTonicClonic": null,
+       "observable": null,
+       "generalized": "tonic_clonic"
+      }
+     },
+     {
+      "profile": {
+       "id": "p9",
+       "name": "Old"
+      },
+      "ilae2025": null
+     },
+     {
+      "profile": null,
+      "ilae2025": {
+       "class": "focal",
+       "recall": "yes",
+       "responsive": "yes",
+       "bilateralTonicClonic": "no",
+       "observable": "no",
+       "generalized": null
+      }
+     },
+     {
+      "profile": {
+       "id": "p1",
+       "name": "Big one"
+      },
+      "ilae2025": null
+     },
+     {
+      "profile": null,
+      "ilae2025": null
+     }
+    ],
+    "typeNames": {
+     "g.tonic_clonic": "Generalized tonic-clonic seizure",
+     "focal_preserved_consciousness": "Focal preserved consciousness seizure"
+    }
+   },
+   "expected": {
+    "kinds": [
+     {
+      "key": "profile:p1",
+      "name": "Big one",
+      "series": 2
+     },
+     {
+      "key": "profile:p2",
+      "name": "Usual",
+      "series": 3
+     },
+     {
+      "key": "profile:p9",
+      "name": "Old",
+      "series": 4
+     },
+     {
+      "key": "ilae2025:focal_preserved_consciousness",
+      "name": "Focal preserved consciousness seizure",
+      "series": 5
+     },
+     {
+      "key": "ilae2025:g.tonic_clonic",
+      "name": "Generalized tonic-clonic seizure",
+      "series": 6
+     }
+    ],
+    "noKindSeries": 1
+   }
+  },
+  {
+   "id": "history-006",
+   "rule": "history.md#kind",
+   "title": "After seven kinds the colours repeat",
+   "why": "Nine profiles in use. Slots go 2 to 8 for the first seven; the eighth takes slot 2 again, the ninth slot 3.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "kinds",
+    "profiles": [
+     {
+      "id": "p0",
+      "name": "P0",
+      "position": 0
+     },
+     {
+      "id": "p1",
+      "name": "P1",
+      "position": 1
+     },
+     {
+      "id": "p2",
+      "name": "P2",
+      "position": 2
+     },
+     {
+      "id": "p3",
+      "name": "P3",
+      "position": 3
+     },
+     {
+      "id": "p4",
+      "name": "P4",
+      "position": 4
+     },
+     {
+      "id": "p5",
+      "name": "P5",
+      "position": 5
+     },
+     {
+      "id": "p6",
+      "name": "P6",
+      "position": 6
+     },
+     {
+      "id": "p7",
+      "name": "P7",
+      "position": 7
+     },
+     {
+      "id": "p8",
+      "name": "P8",
+      "position": 8
+     }
+    ],
+    "seizures": [
+     {
+      "profile": {
+       "id": "p0",
+       "name": "P0"
+      },
+      "ilae2025": null
+     },
+     {
+      "profile": {
+       "id": "p1",
+       "name": "P1"
+      },
+      "ilae2025": null
+     },
+     {
+      "profile": {
+       "id": "p2",
+       "name": "P2"
+      },
+      "ilae2025": null
+     },
+     {
+      "profile": {
+       "id": "p3",
+       "name": "P3"
+      },
+      "ilae2025": null
+     },
+     {
+      "profile": {
+       "id": "p4",
+       "name": "P4"
+      },
+      "ilae2025": null
+     },
+     {
+      "profile": {
+       "id": "p5",
+       "name": "P5"
+      },
+      "ilae2025": null
+     },
+     {
+      "profile": {
+       "id": "p6",
+       "name": "P6"
+      },
+      "ilae2025": null
+     },
+     {
+      "profile": {
+       "id": "p7",
+       "name": "P7"
+      },
+      "ilae2025": null
+     },
+     {
+      "profile": {
+       "id": "p8",
+       "name": "P8"
+      },
+      "ilae2025": null
+     }
+    ],
+    "typeNames": {}
+   },
+   "expected": {
+    "kinds": [
+     {
+      "key": "profile:p0",
+      "name": "P0",
+      "series": 2
+     },
+     {
+      "key": "profile:p1",
+      "name": "P1",
+      "series": 3
+     },
+     {
+      "key": "profile:p2",
+      "name": "P2",
+      "series": 4
+     },
+     {
+      "key": "profile:p3",
+      "name": "P3",
+      "series": 5
+     },
+     {
+      "key": "profile:p4",
+      "name": "P4",
+      "series": 6
+     },
+     {
+      "key": "profile:p5",
+      "name": "P5",
+      "series": 7
+     },
+     {
+      "key": "profile:p6",
+      "name": "P6",
+      "series": 8
+     },
+     {
+      "key": "profile:p7",
+      "name": "P7",
+      "series": 2
+     },
+     {
+      "key": "profile:p8",
+      "name": "P8",
+      "series": 3
+     }
+    ],
+    "noKindSeries": 1
+   }
+  },
+  {
+   "id": "history-007",
+   "rule": "history.md#list",
+   "title": "Newest first; the same start by id",
+   "why": "d and e both started at 12:00 on 10 December: by id, d before e. A cancelled seizure is still listed.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "list",
+    "zone": "Europe/Oslo",
+    "seizures": [
+     {
+      "id": "a",
+      "start": "2026-12-01T08:00:00",
+      "status": "complete",
+      "profile": {
+       "id": "p1",
+       "name": "Usual"
+      },
+      "ilae2025": null,
+      "cancelled": false
+     },
+     {
+      "id": "b",
+      "start": "2026-12-03T23:30:00",
+      "status": "complete",
+      "profile": null,
+      "ilae2025": {
+       "class": "generalized",
+       "recall": null,
+       "responsive": null,
+       "bilateralTonicClonic": null,
+       "observable": null,
+       "generalized": "tonic_clonic"
+      },
+      "cancelled": false
+     },
+     {
+      "id": "c",
+      "start": "2026-12-04T00:15:00",
+      "status": "recorded",
+      "profile": null,
+      "ilae2025": {
+       "class": "generalized",
+       "recall": null,
+       "responsive": null,
+       "bilateralTonicClonic": null,
+       "observable": null,
+       "generalized": "tonic_clonic"
+      },
+      "cancelled": false
+     },
+     {
+      "id": "d",
+      "start": "2026-12-10T12:00:00",
+      "status": "complete",
+      "profile": null,
+      "ilae2025": null,
+      "cancelled": false
+     },
+     {
+      "id": "e",
+      "start": "2026-12-10T12:00:00",
+      "status": "complete",
+      "profile": {
+       "id": "p1",
+       "name": "Usual"
+      },
+      "ilae2025": null,
+      "cancelled": true
+     }
+    ],
+    "filters": {
+     "type": null,
+     "from": "",
+     "to": "",
+     "needsDetails": false
+    }
+   },
+   "expected": {
+    "ids": [
+     "d",
+     "e",
+     "c",
+     "b",
+     "a"
+    ]
+   }
+  },
+  {
+   "id": "history-008",
+   "rule": "history.md#list",
+   "title": "From and To are local days, both inclusive",
+   "why": "From 3 to 4 December (Oslo): b started 23:30 on the 3rd and c at 00:15 on the 4th, both inside. In UTC b would be the 3rd and c the 3rd too; the local day decides.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "list",
+    "zone": "Europe/Oslo",
+    "seizures": [
+     {
+      "id": "a",
+      "start": "2026-12-01T08:00:00",
+      "status": "complete",
+      "profile": {
+       "id": "p1",
+       "name": "Usual"
+      },
+      "ilae2025": null,
+      "cancelled": false
+     },
+     {
+      "id": "b",
+      "start": "2026-12-03T23:30:00",
+      "status": "complete",
+      "profile": null,
+      "ilae2025": {
+       "class": "generalized",
+       "recall": null,
+       "responsive": null,
+       "bilateralTonicClonic": null,
+       "observable": null,
+       "generalized": "tonic_clonic"
+      },
+      "cancelled": false
+     },
+     {
+      "id": "c",
+      "start": "2026-12-04T00:15:00",
+      "status": "recorded",
+      "profile": null,
+      "ilae2025": {
+       "class": "generalized",
+       "recall": null,
+       "responsive": null,
+       "bilateralTonicClonic": null,
+       "observable": null,
+       "generalized": "tonic_clonic"
+      },
+      "cancelled": false
+     },
+     {
+      "id": "d",
+      "start": "2026-12-10T12:00:00",
+      "status": "complete",
+      "profile": null,
+      "ilae2025": null,
+      "cancelled": false
+     },
+     {
+      "id": "e",
+      "start": "2026-12-10T12:00:00",
+      "status": "complete",
+      "profile": {
+       "id": "p1",
+       "name": "Usual"
+      },
+      "ilae2025": null,
+      "cancelled": true
+     }
+    ],
+    "filters": {
+     "type": null,
+     "from": "2026-12-03",
+     "to": "2026-12-04",
+     "needsDetails": false
+    }
+   },
+   "expected": {
+    "ids": [
+     "c",
+     "b"
+    ]
+   }
+  },
+  {
+   "id": "history-009",
+   "rule": "history.md#list",
+   "title": "Only From: everything on or after that day",
+   "why": "From 4 December, no To: c, d and e.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "list",
+    "zone": "Europe/Oslo",
+    "seizures": [
+     {
+      "id": "a",
+      "start": "2026-12-01T08:00:00",
+      "status": "complete",
+      "profile": {
+       "id": "p1",
+       "name": "Usual"
+      },
+      "ilae2025": null,
+      "cancelled": false
+     },
+     {
+      "id": "b",
+      "start": "2026-12-03T23:30:00",
+      "status": "complete",
+      "profile": null,
+      "ilae2025": {
+       "class": "generalized",
+       "recall": null,
+       "responsive": null,
+       "bilateralTonicClonic": null,
+       "observable": null,
+       "generalized": "tonic_clonic"
+      },
+      "cancelled": false
+     },
+     {
+      "id": "c",
+      "start": "2026-12-04T00:15:00",
+      "status": "recorded",
+      "profile": null,
+      "ilae2025": {
+       "class": "generalized",
+       "recall": null,
+       "responsive": null,
+       "bilateralTonicClonic": null,
+       "observable": null,
+       "generalized": "tonic_clonic"
+      },
+      "cancelled": false
+     },
+     {
+      "id": "d",
+      "start": "2026-12-10T12:00:00",
+      "status": "complete",
+      "profile": null,
+      "ilae2025": null,
+      "cancelled": false
+     },
+     {
+      "id": "e",
+      "start": "2026-12-10T12:00:00",
+      "status": "complete",
+      "profile": {
+       "id": "p1",
+       "name": "Usual"
+      },
+      "ilae2025": null,
+      "cancelled": true
+     }
+    ],
+    "filters": {
+     "type": null,
+     "from": "2026-12-04",
+     "to": "",
+     "needsDetails": false
+    }
+   },
+   "expected": {
+    "ids": [
+     "d",
+     "e",
+     "c"
+    ]
+   }
+  },
+  {
+   "id": "history-010",
+   "rule": "history.md#list",
+   "title": "One kind",
+   "why": "Kind profile:p1: a and the cancelled e.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "list",
+    "zone": "Europe/Oslo",
+    "seizures": [
+     {
+      "id": "a",
+      "start": "2026-12-01T08:00:00",
+      "status": "complete",
+      "profile": {
+       "id": "p1",
+       "name": "Usual"
+      },
+      "ilae2025": null,
+      "cancelled": false
+     },
+     {
+      "id": "b",
+      "start": "2026-12-03T23:30:00",
+      "status": "complete",
+      "profile": null,
+      "ilae2025": {
+       "class": "generalized",
+       "recall": null,
+       "responsive": null,
+       "bilateralTonicClonic": null,
+       "observable": null,
+       "generalized": "tonic_clonic"
+      },
+      "cancelled": false
+     },
+     {
+      "id": "c",
+      "start": "2026-12-04T00:15:00",
+      "status": "recorded",
+      "profile": null,
+      "ilae2025": {
+       "class": "generalized",
+       "recall": null,
+       "responsive": null,
+       "bilateralTonicClonic": null,
+       "observable": null,
+       "generalized": "tonic_clonic"
+      },
+      "cancelled": false
+     },
+     {
+      "id": "d",
+      "start": "2026-12-10T12:00:00",
+      "status": "complete",
+      "profile": null,
+      "ilae2025": null,
+      "cancelled": false
+     },
+     {
+      "id": "e",
+      "start": "2026-12-10T12:00:00",
+      "status": "complete",
+      "profile": {
+       "id": "p1",
+       "name": "Usual"
+      },
+      "ilae2025": null,
+      "cancelled": true
+     }
+    ],
+    "filters": {
+     "type": "profile:p1",
+     "from": "",
+     "to": "",
+     "needsDetails": false
+    }
+   },
+   "expected": {
+    "ids": [
+     "e",
+     "a"
+    ]
+   }
+  },
+  {
+   "id": "history-011",
+   "rule": "history.md#list",
+   "title": "Not classified",
+   "why": "The 'not classified' choice keeps only the seizures with no kind: d.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "list",
+    "zone": "Europe/Oslo",
+    "seizures": [
+     {
+      "id": "a",
+      "start": "2026-12-01T08:00:00",
+      "status": "complete",
+      "profile": {
+       "id": "p1",
+       "name": "Usual"
+      },
+      "ilae2025": null,
+      "cancelled": false
+     },
+     {
+      "id": "b",
+      "start": "2026-12-03T23:30:00",
+      "status": "complete",
+      "profile": null,
+      "ilae2025": {
+       "class": "generalized",
+       "recall": null,
+       "responsive": null,
+       "bilateralTonicClonic": null,
+       "observable": null,
+       "generalized": "tonic_clonic"
+      },
+      "cancelled": false
+     },
+     {
+      "id": "c",
+      "start": "2026-12-04T00:15:00",
+      "status": "recorded",
+      "profile": null,
+      "ilae2025": {
+       "class": "generalized",
+       "recall": null,
+       "responsive": null,
+       "bilateralTonicClonic": null,
+       "observable": null,
+       "generalized": "tonic_clonic"
+      },
+      "cancelled": false
+     },
+     {
+      "id": "d",
+      "start": "2026-12-10T12:00:00",
+      "status": "complete",
+      "profile": null,
+      "ilae2025": null,
+      "cancelled": false
+     },
+     {
+      "id": "e",
+      "start": "2026-12-10T12:00:00",
+      "status": "complete",
+      "profile": {
+       "id": "p1",
+       "name": "Usual"
+      },
+      "ilae2025": null,
+      "cancelled": true
+     }
+    ],
+    "filters": {
+     "type": "none",
+     "from": "",
+     "to": "",
+     "needsDetails": false
+    }
+   },
+   "expected": {
+    "ids": [
+     "d"
+    ]
+   }
+  },
+  {
+   "id": "history-012",
+   "rule": "history.md#list",
+   "title": "Needs details",
+   "why": "c is only recorded; d has no kind. Both need details; the others do not.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "list",
+    "zone": "Europe/Oslo",
+    "seizures": [
+     {
+      "id": "a",
+      "start": "2026-12-01T08:00:00",
+      "status": "complete",
+      "profile": {
+       "id": "p1",
+       "name": "Usual"
+      },
+      "ilae2025": null,
+      "cancelled": false
+     },
+     {
+      "id": "b",
+      "start": "2026-12-03T23:30:00",
+      "status": "complete",
+      "profile": null,
+      "ilae2025": {
+       "class": "generalized",
+       "recall": null,
+       "responsive": null,
+       "bilateralTonicClonic": null,
+       "observable": null,
+       "generalized": "tonic_clonic"
+      },
+      "cancelled": false
+     },
+     {
+      "id": "c",
+      "start": "2026-12-04T00:15:00",
+      "status": "recorded",
+      "profile": null,
+      "ilae2025": {
+       "class": "generalized",
+       "recall": null,
+       "responsive": null,
+       "bilateralTonicClonic": null,
+       "observable": null,
+       "generalized": "tonic_clonic"
+      },
+      "cancelled": false
+     },
+     {
+      "id": "d",
+      "start": "2026-12-10T12:00:00",
+      "status": "complete",
+      "profile": null,
+      "ilae2025": null,
+      "cancelled": false
+     },
+     {
+      "id": "e",
+      "start": "2026-12-10T12:00:00",
+      "status": "complete",
+      "profile": {
+       "id": "p1",
+       "name": "Usual"
+      },
+      "ilae2025": null,
+      "cancelled": true
+     }
+    ],
+    "filters": {
+     "type": null,
+     "from": "",
+     "to": "",
+     "needsDetails": true
+    }
+   },
+   "expected": {
+    "ids": [
+     "d",
+     "c"
+    ]
+   }
+  },
+  {
+   "id": "history-013",
+   "rule": "history.md#list",
+   "title": "All filters must hold",
+   "why": "Kind ilae2025:g.tonic_clonic and needs details, from 1 December: only c (b is complete).",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "list",
+    "zone": "Europe/Oslo",
+    "seizures": [
+     {
+      "id": "a",
+      "start": "2026-12-01T08:00:00",
+      "status": "complete",
+      "profile": {
+       "id": "p1",
+       "name": "Usual"
+      },
+      "ilae2025": null,
+      "cancelled": false
+     },
+     {
+      "id": "b",
+      "start": "2026-12-03T23:30:00",
+      "status": "complete",
+      "profile": null,
+      "ilae2025": {
+       "class": "generalized",
+       "recall": null,
+       "responsive": null,
+       "bilateralTonicClonic": null,
+       "observable": null,
+       "generalized": "tonic_clonic"
+      },
+      "cancelled": false
+     },
+     {
+      "id": "c",
+      "start": "2026-12-04T00:15:00",
+      "status": "recorded",
+      "profile": null,
+      "ilae2025": {
+       "class": "generalized",
+       "recall": null,
+       "responsive": null,
+       "bilateralTonicClonic": null,
+       "observable": null,
+       "generalized": "tonic_clonic"
+      },
+      "cancelled": false
+     },
+     {
+      "id": "d",
+      "start": "2026-12-10T12:00:00",
+      "status": "complete",
+      "profile": null,
+      "ilae2025": null,
+      "cancelled": false
+     },
+     {
+      "id": "e",
+      "start": "2026-12-10T12:00:00",
+      "status": "complete",
+      "profile": {
+       "id": "p1",
+       "name": "Usual"
+      },
+      "ilae2025": null,
+      "cancelled": true
+     }
+    ],
+    "filters": {
+     "type": "ilae2025:g.tonic_clonic",
+     "from": "2026-12-01",
+     "to": "",
+     "needsDetails": true
+    }
+   },
+   "expected": {
+    "ids": [
+     "c"
+    ]
+   }
+  },
+  {
+   "id": "history-014",
+   "rule": "history.md#list",
+   "title": "The first page of 20",
+   "why": "45 seizures, 20 a page: 3 pages; page 1 holds 1 to 20.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "page",
+    "count": 45,
+    "page": 1,
+    "size": 20
+   },
+   "expected": {
+    "page": 1,
+    "pages": 3,
+    "items": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20
+    ]
+   }
+  },
+  {
+   "id": "history-015",
+   "rule": "history.md#list",
+   "title": "The last page holds the rest",
+   "why": "Page 3 of 3 holds 41 to 45.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "page",
+    "count": 45,
+    "page": 3,
+    "size": 20
+   },
+   "expected": {
+    "page": 3,
+    "pages": 3,
+    "items": [
+     41,
+     42,
+     43,
+     44,
+     45
+    ]
+   }
+  },
+  {
+   "id": "history-016",
+   "rule": "history.md#list",
+   "title": "A page past the end shows the last one",
+   "why": "Page 9 is asked for (the list got shorter): page 3 is shown.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "page",
+    "count": 45,
+    "page": 9,
+    "size": 20
+   },
+   "expected": {
+    "page": 3,
+    "pages": 3,
+    "items": [
+     41,
+     42,
+     43,
+     44,
+     45
+    ]
+   }
+  },
+  {
+   "id": "history-017",
+   "rule": "history.md#list",
+   "title": "No seizures: one empty page",
+   "why": "Nothing to show is still page 1 of 1.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "page",
+    "count": 0,
+    "page": 1,
+    "size": 20
+   },
+   "expected": {
+    "page": 1,
+    "pages": 1,
+    "items": []
+   }
+  },
+  {
+   "id": "history-018",
+   "rule": "history.md#list",
+   "title": "The smallest page size",
+   "why": "12 seizures, 5 a page: 3 pages; page 2 holds 6 to 10.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "page",
+    "count": 12,
+    "page": 2,
+    "size": 5
+   },
+   "expected": {
+    "page": 2,
+    "pages": 3,
+    "items": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "history-019",
+   "rule": "history.md#bars",
+   "title": "Bar size for 45 days: day",
+   "why": "45 days is still days.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "barSize",
+    "days": 45
+   },
+   "expected": {
+    "size": "day"
+   }
+  },
+  {
+   "id": "history-020",
+   "rule": "history.md#bars",
+   "title": "Bar size for 46 days: week",
+   "why": "From 46 days, weeks.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "barSize",
+    "days": 46
+   },
+   "expected": {
+    "size": "week"
+   }
+  },
+  {
+   "id": "history-021",
+   "rule": "history.md#bars",
+   "title": "Bar size for 200 days: week",
+   "why": "200 days is still weeks.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "barSize",
+    "days": 200
+   },
+   "expected": {
+    "size": "week"
+   }
+  },
+  {
+   "id": "history-022",
+   "rule": "history.md#bars",
+   "title": "Bar size for 200.5 days: month",
+   "why": "A From–To period of 200.5 days is over 200: months.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "barSize",
+    "days": 200.5
+   },
+   "expected": {
+    "size": "month"
+   }
+  },
+  {
+   "id": "history-023",
+   "rule": "history.md#bars",
+   "title": "Bar size for 365 days: month",
+   "why": "A year: months.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "barSize",
+    "days": 365
+   },
+   "expected": {
+    "size": "month"
+   }
+  },
+  {
+   "id": "history-024",
+   "rule": "history.md#bars",
+   "title": "A bar per day, empty days included",
+   "why": "21 to 27 December: seven bars. b lasted exactly 5 minutes (the alert time), so it is long; d was stopped by the 12-minute rule, so it is long though its end is unknown. Empty days are bars of 0.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "bars",
+    "zone": "Europe/Oslo",
+    "plan": {
+     "emergencyAlertMinutes": 5,
+     "clusterMinCount": 3,
+     "clusterWindowMinutes": 8
+    },
+    "from": "2026-12-21T00:00:00",
+    "to": "2026-12-27T23:59:59.999",
+    "size": "day",
+    "seizures": [
+     {
+      "id": "a",
+      "start": "2026-12-21T07:00:00",
+      "seconds": 60,
+      "emergencyStop": false,
+      "cancelled": false
+     },
+     {
+      "id": "b",
+      "start": "2026-12-21T19:00:00",
+      "seconds": 300,
+      "emergencyStop": false,
+      "cancelled": false
+     },
+     {
+      "id": "c",
+      "start": "2026-12-23T00:00:00",
+      "seconds": 60,
+      "emergencyStop": false,
+      "cancelled": false
+     },
+     {
+      "id": "d",
+      "start": "2026-12-27T23:59:59",
+      "seconds": null,
+      "emergencyStop": true,
+      "cancelled": false
+     }
+    ]
+   },
+   "expected": {
+    "bars": [
+     {
+      "day": "2026-12-21",
+      "count": 2,
+      "long": 1
+     },
+     {
+      "day": "2026-12-22",
+      "count": 0,
+      "long": 0
+     },
+     {
+      "day": "2026-12-23",
+      "count": 1,
+      "long": 0
+     },
+     {
+      "day": "2026-12-24",
+      "count": 0,
+      "long": 0
+     },
+     {
+      "day": "2026-12-25",
+      "count": 0,
+      "long": 0
+     },
+     {
+      "day": "2026-12-26",
+      "count": 0,
+      "long": 0
+     },
+     {
+      "day": "2026-12-27",
+      "count": 1,
+      "long": 1
+     }
+    ]
+   }
+  },
+  {
+   "id": "history-025",
+   "rule": "history.md#bars",
+   "title": "Weeks start on Monday, and a cut week counts all its seizures",
+   "why": "The period starts Wednesday 2 December, inside the week of Monday 30 November. That whole week is one bar, so a (Monday 30 November, before the period) counts too: 2. The next week (7 to 13 December) holds c and the long d.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "bars",
+    "zone": "Europe/Oslo",
+    "plan": {
+     "emergencyAlertMinutes": 5,
+     "clusterMinCount": 3,
+     "clusterWindowMinutes": 8
+    },
+    "from": "2026-12-02T00:00:00",
+    "to": "2026-12-13T23:59:59.999",
+    "size": "week",
+    "seizures": [
+     {
+      "id": "a",
+      "start": "2026-11-30T10:00:00",
+      "seconds": 60,
+      "emergencyStop": false,
+      "cancelled": false
+     },
+     {
+      "id": "b",
+      "start": "2026-12-02T10:00:00",
+      "seconds": 60,
+      "emergencyStop": false,
+      "cancelled": false
+     },
+     {
+      "id": "c",
+      "start": "2026-12-07T00:00:00",
+      "seconds": 60,
+      "emergencyStop": false,
+      "cancelled": false
+     },
+     {
+      "id": "d",
+      "start": "2026-12-13T23:00:00",
+      "seconds": 400,
+      "emergencyStop": false,
+      "cancelled": false
+     }
+    ]
+   },
+   "expected": {
+    "bars": [
+     {
+      "day": "2026-11-30",
+      "count": 2,
+      "long": 0
+     },
+     {
+      "day": "2026-12-07",
+      "count": 2,
+      "long": 1
+     }
+    ]
+   }
+  },
+  {
+   "id": "history-026",
+   "rule": "history.md#bars",
+   "title": "A week that crosses the clock change is still one week",
+   "why": "Summer time ends in Oslo on Sunday 25 October 2026 (that day has 25 hours). a and b are on Sunday the 25th, in the week of Monday 19 October; c is Monday 26 October, the next week. Counting fixed 7 × 24 hours from Monday would put b in the wrong week.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "bars",
+    "zone": "Europe/Oslo",
+    "plan": {
+     "emergencyAlertMinutes": 5,
+     "clusterMinCount": 3,
+     "clusterWindowMinutes": 8
+    },
+    "from": "2026-10-19T00:00:00",
+    "to": "2026-11-01T23:59:59.999",
+    "size": "week",
+    "seizures": [
+     {
+      "id": "a",
+      "start": "2026-10-25T01:30:00",
+      "seconds": 60,
+      "emergencyStop": false,
+      "cancelled": false
+     },
+     {
+      "id": "b",
+      "start": "2026-10-25T23:30:00",
+      "seconds": 60,
+      "emergencyStop": false,
+      "cancelled": false
+     },
+     {
+      "id": "c",
+      "start": "2026-10-26T00:30:00",
+      "seconds": 60,
+      "emergencyStop": false,
+      "cancelled": false
+     }
+    ]
+   },
+   "expected": {
+    "bars": [
+     {
+      "day": "2026-10-19",
+      "count": 2,
+      "long": 0
+     },
+     {
+      "day": "2026-10-26",
+      "count": 1,
+      "long": 0
+     }
+    ]
+   }
+  },
+  {
+   "id": "history-027",
+   "rule": "history.md#bars",
+   "title": "Months follow the calendar; a cancelled seizure is not counted",
+   "why": "Three month bars, January to March. a is the last minute of January, b the first of February. c was cancelled (Discard): it is listed in History but not counted, so March counts only d. (Departs from the PWA, which counts cancelled seizures.)",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "bars",
+    "zone": "Europe/Oslo",
+    "plan": {
+     "emergencyAlertMinutes": 5,
+     "clusterMinCount": 3,
+     "clusterWindowMinutes": 8
+    },
+    "from": "2026-01-15T00:00:00",
+    "to": "2026-03-31T23:59:59.999",
+    "size": "month",
+    "seizures": [
+     {
+      "id": "a",
+      "start": "2026-01-31T23:59:00",
+      "seconds": 60,
+      "emergencyStop": false,
+      "cancelled": false
+     },
+     {
+      "id": "b",
+      "start": "2026-02-01T00:01:00",
+      "seconds": 60,
+      "emergencyStop": false,
+      "cancelled": false
+     },
+     {
+      "id": "c",
+      "start": "2026-03-15T12:00:00",
+      "seconds": 60,
+      "emergencyStop": false,
+      "cancelled": true
+     },
+     {
+      "id": "d",
+      "start": "2026-03-31T12:00:00",
+      "seconds": 60,
+      "emergencyStop": false,
+      "cancelled": false
+     }
+    ]
+   },
+   "expected": {
+    "bars": [
+     {
+      "day": "2026-01-01",
+      "count": 1,
+      "long": 0
+     },
+     {
+      "day": "2026-02-01",
+      "count": 1,
+      "long": 0
+     },
+     {
+      "day": "2026-03-01",
+      "count": 1,
+      "long": 0
+     }
+    ]
+   }
+  },
+  {
+   "id": "history-028",
+   "rule": "history.md#average-and-upper-limit",
+   "title": "Average and upper limit over seven bars",
+   "why": "4 seizures over 7 bars: average 4/7 = 0.571429. Upper limit 0.571429 + 3 × √0.571429 = 0.571429 + 2.267787 = 2.839215 (to six places).",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "lines",
+    "counts": [
+     1,
+     0,
+     2,
+     0,
+     0,
+     1,
+     0
+    ]
+   },
+   "expected": {
+    "average": 0.571429,
+    "limit": 2.839215
+   }
+  },
+  {
+   "id": "history-029",
+   "rule": "history.md#average-and-upper-limit",
+   "title": "Six bars: no upper limit",
+   "why": "With fewer than 7 bars the limit says nothing: average 2, no limit.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "lines",
+    "counts": [
+     2,
+     1,
+     3,
+     0,
+     2,
+     4
+    ]
+   },
+   "expected": {
+    "average": 2.0,
+    "limit": null
+   }
+  },
+  {
+   "id": "history-030",
+   "rule": "history.md#average-and-upper-limit",
+   "title": "No seizures: no lines",
+   "why": "Nothing to average: no average line and no limit.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "lines",
+    "counts": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "expected": {
+    "average": null,
+    "limit": null
+   }
+  },
+  {
+   "id": "history-031",
+   "rule": "history.md#average-and-upper-limit",
+   "title": "A steady count",
+   "why": "Thirty bars of 4: average 4, limit 4 + 3 × 2 = 10.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "lines",
+    "counts": [
+     4,
+     4,
+     4,
+     4,
+     4,
+     4,
+     4,
+     4,
+     4,
+     4,
+     4,
+     4,
+     4,
+     4,
+     4,
+     4,
+     4,
+     4,
+     4,
+     4,
+     4,
+     4,
+     4,
+     4,
+     4,
+     4,
+     4,
+     4,
+     4,
+     4
+    ]
+   },
+   "expected": {
+    "average": 4.0,
+    "limit": 10.0
+   }
+  },
+  {
+   "id": "history-032",
+   "rule": "history.md#period",
+   "title": "The trend chart starts with 30 days to today",
+   "why": "Today 27 December: 28 November to 27 December.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "period",
+    "zone": "Europe/Oslo",
+    "view": "trend",
+    "today": "2026-12-27T14:00:00",
+    "actions": []
+   },
+   "expected": {
+    "days": 30,
+    "firstDay": "2026-11-28",
+    "lastDay": "2026-12-27"
+   }
+  },
+  {
+   "id": "history-033",
+   "rule": "history.md#period",
+   "title": "The timeline starts with 7 days to today",
+   "why": "21 to 27 December.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "period",
+    "zone": "Europe/Oslo",
+    "view": "timeline",
+    "today": "2026-12-27T14:00:00",
+    "actions": []
+   },
+   "expected": {
+    "days": 7,
+    "firstDay": "2026-12-21",
+    "lastDay": "2026-12-27"
+   }
+  },
+  {
+   "id": "history-034",
+   "rule": "history.md#period",
+   "title": "◀ moves half a period earlier",
+   "why": "30 days: ◀ moves 15 days. 13 November to 12 December.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "period",
+    "zone": "Europe/Oslo",
+    "view": "trend",
+    "today": "2026-12-27T14:00:00",
+    "actions": [
+     "earlier"
+    ]
+   },
+   "expected": {
+    "days": 30,
+    "firstDay": "2026-11-13",
+    "lastDay": "2026-12-12"
+   }
+  },
+  {
+   "id": "history-035",
+   "rule": "history.md#period",
+   "title": "▶ never goes past today",
+   "why": "◀ then ▶ ▶: the second ▶ would end on 11 January, so it stops at today.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "period",
+    "zone": "Europe/Oslo",
+    "view": "trend",
+    "today": "2026-12-27T14:00:00",
+    "actions": [
+     "earlier",
+     "later",
+     "later"
+    ]
+   },
+   "expected": {
+    "days": 30,
+    "firstDay": "2026-11-28",
+    "lastDay": "2026-12-27"
+   }
+  },
+  {
+   "id": "history-036",
+   "rule": "history.md#period",
+   "title": "One day moves by one day",
+   "why": "+ gives one day; ◀ moves max(1, round(0.5)) = 1 day: 26 December only.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "period",
+    "zone": "Europe/Oslo",
+    "view": "timeline",
+    "today": "2026-12-27T14:00:00",
+    "actions": [
+     "zoomIn",
+     "earlier"
+    ]
+   },
+   "expected": {
+    "days": 1,
+    "firstDay": "2026-12-26",
+    "lastDay": "2026-12-26"
+   }
+  },
+  {
+   "id": "history-037",
+   "rule": "history.md#period",
+   "title": "− stops at a year",
+   "why": "30 → 91 → 182 → 365, and a fourth − stays at 365.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "period",
+    "zone": "Europe/Oslo",
+    "view": "trend",
+    "today": "2026-12-27T14:00:00",
+    "actions": [
+     "zoomOut",
+     "zoomOut",
+     "zoomOut",
+     "zoomOut"
+    ]
+   },
+   "expected": {
+    "days": 365,
+    "firstDay": "2025-12-28",
+    "lastDay": "2026-12-27"
+   }
+  },
+  {
+   "id": "history-038",
+   "rule": "history.md#period",
+   "title": "+ stops at one day",
+   "why": "7 → 1, and a second + stays at 1.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "period",
+    "zone": "Europe/Oslo",
+    "view": "timeline",
+    "today": "2026-12-27T14:00:00",
+    "actions": [
+     "zoomIn",
+     "zoomIn"
+    ]
+   },
+   "expected": {
+    "days": 1,
+    "firstDay": "2026-12-27",
+    "lastDay": "2026-12-27"
+   }
+  },
+  {
+   "id": "history-039",
+   "rule": "history.md#period",
+   "title": "Today brings the last day back",
+   "why": "14 days, ◀ 7 days, Today: 14 to 27 December.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "period",
+    "zone": "Europe/Oslo",
+    "view": "trend",
+    "today": "2026-12-27T14:00:00",
+    "actions": [
+     "zoomIn",
+     "earlier",
+     "today"
+    ]
+   },
+   "expected": {
+    "days": 14,
+    "firstDay": "2026-12-14",
+    "lastDay": "2026-12-27"
+   }
+  },
+  {
+   "id": "history-040",
+   "rule": "history.md#period",
+   "title": "91 days move 46 days",
+   "why": "91 days: round(45.5) = 46 days. The last day goes from 27 December to 11 November; the first is 91 days before it inclusive, 13 August.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "period",
+    "zone": "Europe/Oslo",
+    "view": "trend",
+    "today": "2026-12-27T14:00:00",
+    "actions": [
+     "zoomOut",
+     "earlier"
+    ]
+   },
+   "expected": {
+    "days": 91,
+    "firstDay": "2026-08-13",
+    "lastDay": "2026-11-11"
+   }
+  },
+  {
+   "id": "history-041",
+   "rule": "history.md#period",
+   "title": "A From–To period",
+   "why": "From 1 December 08:00 to 3 December 20:00: 2.5 days long; the ticks use 3 days.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "period",
+    "zone": "Europe/Oslo",
+    "view": "trend",
+    "today": "2026-12-27T14:00:00",
+    "actions": [],
+    "custom": {
+     "from": "2026-12-01T08:00:00",
+     "to": "2026-12-03T20:00:00"
+    }
+   },
+   "expected": {
+    "valid": true,
+    "span": 2.5,
+    "days": 3
+   }
+  },
+  {
+   "id": "history-042",
+   "rule": "history.md#period",
+   "title": "To before From is not used",
+   "why": "To is before From: the period is not used, and the person is told.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "period",
+    "zone": "Europe/Oslo",
+    "view": "trend",
+    "today": "2026-12-27T14:00:00",
+    "actions": [],
+    "custom": {
+     "from": "2026-12-03T08:00:00",
+     "to": "2026-12-01T08:00:00"
+    }
+   },
+   "expected": {
+    "valid": false
+   }
+  },
+  {
+   "id": "history-043",
+   "rule": "history.md#timeline",
+   "title": "Timeline zoom for 1 days: day",
+   "why": "1 days shows as a day view.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "zoom",
+    "days": 1
+   },
+   "expected": {
+    "zoom": "day"
+   }
+  },
+  {
+   "id": "history-044",
+   "rule": "history.md#timeline",
+   "title": "Timeline zoom for 1.5 days: day",
+   "why": "1.5 days shows as a day view.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "zoom",
+    "days": 1.5
+   },
+   "expected": {
+    "zoom": "day"
+   }
+  },
+  {
+   "id": "history-045",
+   "rule": "history.md#timeline",
+   "title": "Timeline zoom for 2 days: week",
+   "why": "2 days shows as a week view.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "zoom",
+    "days": 2
+   },
+   "expected": {
+    "zoom": "week"
+   }
+  },
+  {
+   "id": "history-046",
+   "rule": "history.md#timeline",
+   "title": "Timeline zoom for 10 days: week",
+   "why": "10 days shows as a week view.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "zoom",
+    "days": 10
+   },
+   "expected": {
+    "zoom": "week"
+   }
+  },
+  {
+   "id": "history-047",
+   "rule": "history.md#timeline",
+   "title": "Timeline zoom for 30 days: month",
+   "why": "30 days shows as a month view.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "zoom",
+    "days": 30
+   },
+   "expected": {
+    "zoom": "month"
+   }
+  },
+  {
+   "id": "history-048",
+   "rule": "history.md#timeline",
+   "title": "Timeline zoom for 45 days: month",
+   "why": "45 days shows as a month view.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "zoom",
+    "days": 45
+   },
+   "expected": {
+    "zoom": "month"
+   }
+  },
+  {
+   "id": "history-049",
+   "rule": "history.md#timeline",
+   "title": "Timeline zoom for 91 days: quarter",
+   "why": "91 days shows as a quarter view.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "zoom",
+    "days": 91
+   },
+   "expected": {
+    "zoom": "quarter"
+   }
+  },
+  {
+   "id": "history-050",
+   "rule": "history.md#timeline",
+   "title": "Everything in the period, in time order",
+   "why": "From 1 to 7 December. The seizure on 30 November is outside; the cancelled one is not counted. The baseline that starts a medicine's history is not a change. Only missed doses count, and only those of this patient's medicines (m9 is not). Two items at 12:00 on the 3rd go by id: b1 before c1.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "timeline",
+    "zone": "Europe/Oslo",
+    "from": "2026-12-01T00:00:00",
+    "to": "2026-12-07T23:59:59.999",
+    "seizures": [
+     {
+      "id": "s0",
+      "start": "2026-11-30T12:00:00",
+      "seconds": 60,
+      "emergencyStop": false,
+      "cancelled": false
+     },
+     {
+      "id": "s1",
+      "start": "2026-12-02T08:00:00",
+      "seconds": 60,
+      "emergencyStop": false,
+      "cancelled": false
+     },
+     {
+      "id": "s2",
+      "start": "2026-12-04T09:00:00",
+      "seconds": 60,
+      "emergencyStop": false,
+      "cancelled": true
+     },
+     {
+      "id": "s3",
+      "start": "2026-12-07T23:59:59",
+      "seconds": 60,
+      "emergencyStop": false,
+      "cancelled": false
+     }
+    ],
+    "between": [
+     {
+      "id": "b1",
+      "at": "2026-12-03T12:00:00",
+      "code": "symptom.small_twitching.single_muscle_jerks"
+     }
+    ],
+    "changes": [
+     {
+      "id": "c0",
+      "at": "2026-12-01T00:00:00",
+      "isBaseline": true,
+      "medicationId": "m1",
+      "name": "Fake A",
+      "type": "start"
+     },
+     {
+      "id": "c1",
+      "at": "2026-12-03T12:00:00",
+      "isBaseline": false,
+      "medicationId": "m1",
+      "name": "Fake A",
+      "type": "dose"
+     }
+    ],
+    "doses": [
+     {
+      "id": "d1",
+      "at": "2026-12-05T08:00:00",
+      "status": "missed",
+      "medicationId": "m1"
+     },
+     {
+      "id": "d2",
+      "at": "2026-12-05T20:00:00",
+      "status": "taken",
+      "medicationId": "m1"
+     },
+     {
+      "id": "d3",
+      "at": "2026-12-06T08:00:00",
+      "status": "missed",
+      "medicationId": "m9"
+     }
+    ],
+    "medications": [
+     "m1"
+    ]
+   },
+   "expected": {
+    "items": [
+     {
+      "kind": "seizure",
+      "id": "s1"
+     },
+     {
+      "kind": "between",
+      "id": "b1"
+     },
+     {
+      "kind": "medication",
+      "id": "c1"
+     },
+     {
+      "kind": "missed",
+      "id": "d1"
+     },
+     {
+      "kind": "seizure",
+      "id": "s3"
+     }
+    ]
+   }
+  },
+  {
+   "id": "history-051",
+   "rule": "history.md#timeline",
+   "title": "Seizures on the same day share one circle",
+   "why": "Week view. a, b and c on 2 December make one circle of 3, at their mean start (10:00), opening a (the earliest). It is as large as the longest, b (360 s of 720: 0.5), in b's colour (profile:p2, slot 3); a ring, because c has no end; with the alert ring, because b was long. d on 3 December has its own circle; 900 s is over 12 minutes, so its size is 1.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "circles",
+    "zone": "Europe/Oslo",
+    "zoom": "week",
+    "kinds": [
+     "profile:p1",
+     "profile:p2"
+    ],
+    "seizures": [
+     {
+      "id": "a",
+      "start": "2026-12-02T08:00:00",
+      "seconds": 60,
+      "kindKey": "profile:p1",
+      "long": false,
+      "cancelled": false
+     },
+     {
+      "id": "b",
+      "start": "2026-12-02T10:00:00",
+      "seconds": 360,
+      "kindKey": "profile:p2",
+      "long": true,
+      "cancelled": false
+     },
+     {
+      "id": "c",
+      "start": "2026-12-02T12:00:00",
+      "seconds": null,
+      "kindKey": null,
+      "long": false,
+      "cancelled": false
+     },
+     {
+      "id": "d",
+      "start": "2026-12-03T09:00:00",
+      "seconds": 900,
+      "kindKey": "profile:p1",
+      "long": true,
+      "cancelled": false
+     }
+    ]
+   },
+   "expected": {
+    "circles": [
+     {
+      "first": "a",
+      "at": "2026-12-02T10:00:00",
+      "count": 3,
+      "size": 0.5,
+      "series": 3,
+      "open": true,
+      "long": true
+     },
+     {
+      "first": "d",
+      "at": "2026-12-03T09:00:00",
+      "count": 1,
+      "size": 1,
+      "series": 2,
+      "open": false,
+      "long": true
+     }
+    ]
+   }
+  },
+  {
+   "id": "history-052",
+   "rule": "history.md#timeline",
+   "title": "In the day view every seizure has its own circle",
+   "why": "The same three seizures of 2 December in a one-day view: three circles of 1, in time order.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "circles",
+    "zone": "Europe/Oslo",
+    "zoom": "day",
+    "kinds": [
+     "profile:p1",
+     "profile:p2"
+    ],
+    "seizures": [
+     {
+      "id": "a",
+      "start": "2026-12-02T08:00:00",
+      "seconds": 60,
+      "kindKey": "profile:p1",
+      "long": false,
+      "cancelled": false
+     },
+     {
+      "id": "b",
+      "start": "2026-12-02T10:00:00",
+      "seconds": 360,
+      "kindKey": "profile:p2",
+      "long": true,
+      "cancelled": false
+     },
+     {
+      "id": "c",
+      "start": "2026-12-02T12:00:00",
+      "seconds": null,
+      "kindKey": null,
+      "long": false,
+      "cancelled": false
+     }
+    ]
+   },
+   "expected": {
+    "circles": [
+     {
+      "first": "a",
+      "at": "2026-12-02T08:00:00",
+      "count": 1,
+      "size": 0.083333,
+      "series": 2,
+      "open": false,
+      "long": false
+     },
+     {
+      "first": "b",
+      "at": "2026-12-02T10:00:00",
+      "count": 1,
+      "size": 0.5,
+      "series": 3,
+      "open": false,
+      "long": true
+     },
+     {
+      "first": "c",
+      "at": "2026-12-02T12:00:00",
+      "count": 1,
+      "size": 0.0,
+      "series": 1,
+      "open": true,
+      "long": false
+     }
+    ]
+   }
+  },
+  {
+   "id": "history-053",
+   "rule": "history.md#timeline",
+   "title": "Days are local; a cancelled seizure has no circle",
+   "why": "a at 23:50 on 2 December and b at 00:10 on 3 December are 20 minutes apart but on different local days: two circles. x was cancelled: not counted, no circle. (Departs from the PWA.)",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "circles",
+    "zone": "Europe/Oslo",
+    "zoom": "week",
+    "kinds": [],
+    "seizures": [
+     {
+      "id": "a",
+      "start": "2026-12-02T23:50:00",
+      "seconds": 30,
+      "kindKey": null,
+      "long": false,
+      "cancelled": false
+     },
+     {
+      "id": "b",
+      "start": "2026-12-03T00:10:00",
+      "seconds": 30,
+      "kindKey": null,
+      "long": false,
+      "cancelled": false
+     },
+     {
+      "id": "x",
+      "start": "2026-12-03T01:00:00",
+      "seconds": 30,
+      "kindKey": null,
+      "long": false,
+      "cancelled": true
+     }
+    ]
+   },
+   "expected": {
+    "circles": [
+     {
+      "first": "a",
+      "at": "2026-12-02T23:50:00",
+      "count": 1,
+      "size": 0.041667,
+      "series": 1,
+      "open": false,
+      "long": false
+     },
+     {
+      "first": "b",
+      "at": "2026-12-03T00:10:00",
+      "count": 1,
+      "size": 0.041667,
+      "series": 1,
+      "open": false,
+      "long": false
+     }
+    ]
+   }
+  },
+  {
+   "id": "history-054",
+   "rule": "history.md#timeline",
+   "title": "Neighbours step down a lane",
+   "why": "Radii 7.5, 7.5, 13 and 9. The second circle is 18 points after the first; they need 7.5 + 7.5 + 4 = 19, so it steps down to lane 1. The third is 12 after the second and needs 24.5, but the second is already in lane 1, so the third goes back to lane 0. The fourth is 30 after the third and needs 26: lane 0.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "lanes",
+    "circles": [
+     {
+      "x": 10,
+      "count": 1,
+      "size": 0
+     },
+     {
+      "x": 28,
+      "count": 1,
+      "size": 0
+     },
+     {
+      "x": 40,
+      "count": 2,
+      "size": 1
+     },
+     {
+      "x": 70,
+      "count": 12,
+      "size": 0.1
+     }
+    ]
+   },
+   "expected": {
+    "radii": [
+     7.5,
+     7.5,
+     13,
+     9
+    ],
+    "lanes": [
+     0,
+     1,
+     0,
+     0
+    ]
+   }
+  },
+  {
+   "id": "history-055",
+   "rule": "history.md#timeline",
+   "title": "Exactly far enough apart stays in lane 0",
+   "why": "Radii 8.5 and 7.5: they need 8.5 + 7.5 + 4 = 20 points. 19.5 is closer than that, so the second steps down; at 20 or more it would not.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "lanes",
+    "circles": [
+     {
+      "x": 10,
+      "count": 1,
+      "size": 0.5
+     },
+     {
+      "x": 29.5,
+      "count": 1,
+      "size": 0
+     }
+    ]
+   },
+   "expected": {
+    "radii": [
+     8.5,
+     7.5
+    ],
+    "lanes": [
+     0,
+     1
+    ]
+   }
+  },
+  {
+   "id": "history-056",
+   "rule": "history.md#timeline",
+   "title": "Twenty points apart: no lane change",
+   "why": "The same circles 20 points apart: not closer than the 20 they need, so both stay in lane 0.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "lanes",
+    "circles": [
+     {
+      "x": 10,
+      "count": 1,
+      "size": 0.5
+     },
+     {
+      "x": 30,
+      "count": 1,
+      "size": 0
+     }
+    ]
+   },
+   "expected": {
+    "radii": [
+     8.5,
+     7.5
+    ],
+    "lanes": [
+     0,
+     0
+    ]
+   }
+  },
+  {
+   "id": "history-057",
+   "rule": "history.md#counted",
+   "title": "A cancelled seizure does not make a cluster",
+   "why": "Three starts within 8 minutes, but the middle one was cancelled (Discard). Only two count: no cluster, and the cancelled one gets no flags. (Departs from the PWA, which would flag all three as a cluster of 3.)",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "danger",
+    "plan": {
+     "emergencyAlertMinutes": 5,
+     "clusterMinCount": 3,
+     "clusterWindowMinutes": 8
+    },
+    "seizures": [
+     {
+      "id": "a",
+      "start": "2026-12-01T10:00:00",
+      "seconds": 60,
+      "emergencyStop": false,
+      "cancelled": false
+     },
+     {
+      "id": "b",
+      "start": "2026-12-01T10:03:00",
+      "seconds": 400,
+      "emergencyStop": false,
+      "cancelled": true
+     },
+     {
+      "id": "c",
+      "start": "2026-12-01T10:06:00",
+      "seconds": 60,
+      "emergencyStop": false,
+      "cancelled": false
+     }
+    ],
+    "zone": "Europe/Oslo"
+   },
+   "expected": {
+    "flags": {
+     "a": [],
+     "b": [],
+     "c": []
+    }
+   }
+  },
+  {
+   "id": "history-058",
+   "rule": "history.md#counted",
+   "title": "Seizures that count still make a cluster",
+   "why": "The same three starts, none cancelled: each is in a cluster of 3; b is also long (400 s, over the 5-minute alert).",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "danger",
+    "plan": {
+     "emergencyAlertMinutes": 5,
+     "clusterMinCount": 3,
+     "clusterWindowMinutes": 8
+    },
+    "seizures": [
+     {
+      "id": "a",
+      "start": "2026-12-01T10:00:00",
+      "seconds": 60,
+      "emergencyStop": false,
+      "cancelled": false
+     },
+     {
+      "id": "b",
+      "start": "2026-12-01T10:03:00",
+      "seconds": 400,
+      "emergencyStop": false,
+      "cancelled": false
+     },
+     {
+      "id": "c",
+      "start": "2026-12-01T10:06:00",
+      "seconds": 60,
+      "emergencyStop": false,
+      "cancelled": false
+     }
+    ],
+    "zone": "Europe/Oslo"
+   },
+   "expected": {
+    "flags": {
+     "a": [
+      "cluster"
+     ],
+     "b": [
+      "long_duration",
+      "cluster"
+     ],
+     "c": [
+      "cluster"
+     ]
+    }
+   }
+  }
+ ]
+}

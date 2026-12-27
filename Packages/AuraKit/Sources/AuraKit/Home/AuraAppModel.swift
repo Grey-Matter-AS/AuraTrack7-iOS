@@ -7,19 +7,11 @@
     import Foundation
     import Observation
 
-    /// One row of Home's list: a saved seizure and its danger flags.
-    public struct AuraRecentSeizure: Identifiable, Equatable {
-        public let summary: SeizureSummary
-        public let flags: DangerFlags
-        public var id: String { summary.id }
-    }
-
     /// What the screens read: the store, the running recording, the recent seizures and what the
     /// alert relies on. If the store cannot be opened, nothing is written and Home says so.
     @MainActor @Observable
     public final class AuraAppModel {
         public private(set) var controller: RecordingController?
-        public private(set) var recent: [AuraRecentSeizure] = []
         /// Records of a type this version does not know: kept, never shown, counted.
         public private(set) var unknownRecords = 0
         public private(set) var permissions = AlertPermissions()
@@ -129,10 +121,6 @@
 
         public func refresh() async {
             guard let store else { return }
-            let plan = controller?.plan ?? EmergencyPlan()
-            recent = await store.recentSeizures(limit: 5, plan: plan).map {
-                AuraRecentSeizure(summary: $0.0, flags: $0.1)
-            }
             unknownRecords = await store.counts().unknownTypes
             permissions = await scheduler.permissions()
             await refreshDetails()
@@ -214,15 +202,26 @@
 
         func seizure(id: String) async -> SeizureRecord? { await store?.seizure(id: id) }
 
+        /// The store itself, for the unit tests.
+        var recordStore: RecordStore? { store }
+
         func history(id: String) async -> [EditHistoryLine] {
             await store?.editHistory(type: SeizureRecord.type, id: id) ?? []
         }
 
         func refreshDetails() async {
             guard let store else { return }
-            needDetails = await store.seizures(patientId: patientId).filter {
-                $0.status == "recorded" && !$0.cancelled
-            }
+            let all = await store.seizures(patientId: patientId)
+            needDetails = all.filter { $0.status == "recorded" && !$0.cancelled }
+                .sorted { $0.start.atMs > $1.start.atMs }
+            seizures = Dictionary(all.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+            historyEntries = History.newestFirst(all.map(History.Entry.init))
+            seizuresNotShown = max(
+                0,
+                await store.records(ofType: SeizureRecord.type).count
+                    - (await store.seizures()).count)
+            profileList = await store.profiles(patientId: patientId)
+            writeWidget()
             betweenEntries = await store.interictalEvents(patientId: patientId)
             ownSymptoms = await store.customCodes(kind: "symptom")
             ownFindings = await store.customCodes(kind: "finding")
@@ -300,6 +299,87 @@
             return made?.id
         }
 
+        // MARK: History (N10)
+
+        /// Every readable seizure of the patient, by id.
+        public private(set) var seizures: [String: SeizureRecord] = [:]
+        /// The same seizures as History sees them, newest first.
+        public private(set) var historyEntries: [History.Entry] = []
+        /// Seizure records this version cannot read (a newer shape, D-18): kept, counted, not shown.
+        public private(set) var seizuresNotShown = 0
+        public private(set) var profileList: [SeizureProfile] = []
+
+        /// What History shows, kept while the app runs (F-401: the filters stay when coming back).
+        public var historyView: AuraHistoryView.Mode = .list
+        public var historyFilters = History.Filters()
+        public var historyPage = 1
+        public var tab: AuraMainView.TabId = .home
+
+        /// The editor open over the app (N8): one at a time, from any tab.
+        var editing: AuraEditorModel?
+
+        /// Seizures per History page, 5 to 100 (a setting; it moves to Settings in N12).
+        public var pageSize: Int = AuraHistoryPreferences.pageSize {
+            didSet { AuraHistoryPreferences.pageSize = pageSize }
+        }
+
+        /// The last seizure in the Home Screen widget (X-107): off unless the person turns it on,
+        /// as the app lock is on.
+        public var showInWidgets: Bool = AuraHistoryPreferences.showInWidgets {
+            didSet {
+                AuraHistoryPreferences.showInWidgets = showInWidgets
+                writeWidget()
+            }
+        }
+
+        /// Off for previews and tests, so they never touch the person's widget.
+        @ObservationIgnored var widgetsEnabled = true
+
+        private func writeWidget() {
+            guard widgetsEnabled else { return }
+            AuraWidgetSnapshot.write(historyEntries.first { !$0.cancelled }, shown: showInWidgets)
+        }
+
+        var plan: EmergencyPlan { controller?.plan ?? EmergencyPlan() }
+
+        /// The Medications tab shows once medicines are switched on or there are any (F-409).
+        /// Nothing makes medicines before N11, so it stays hidden.
+        var medicationsInUse: Bool { false }
+
+        /// The kinds that occur (profiles first, then ILAE types), for the filter and the colours.
+        var kinds: [History.Kind] {
+            History.kinds(
+                of: seizures.values.map { (History.kindKey($0), $0.profile?.name) },
+                profiles: profileList.map { ($0.id, $0.name) },
+                typeName: AuraIlaeText.typeName)
+        }
+
+        /// What a seizure is called: its profile as saved, else its ILAE 2025 type, else "Type Not
+        /// Set" (D-17).
+        func name(of id: String) -> String {
+            guard let seizure = seizures[id] else { return String(localized: "Type Not Set") }
+            if let profile = seizure.profile { return profile.name }
+            if let type = seizure.ilae2025.flatMap(Ilae.type) { return AuraIlaeText.typeName(type) }
+            return String(localized: "Type Not Set")
+        }
+
+        func openEditor(_ id: String) async {
+            editing = await editor(for: id)
+        }
+
+        /// Deletes a seizure: a tombstone, so the deletion also reaches the other devices and the
+        /// backup. Its edit history stays in the change log.
+        func deleteSeizure(_ id: String) async -> Bool {
+            guard let store else { return false }
+            do {
+                try await store.delete(type: SeizureRecord.type, id: id)
+            } catch {
+                return false
+            }
+            await refresh()
+            return true
+        }
+
         // MARK: Profiles and saved sets screens
 
         func profiles() async -> [SeizureProfile] {
@@ -351,7 +431,9 @@
         /// A model with an in-memory store, for previews and the audit. `startedSecondsAgo` begins a
         /// recording that long ago on a clock that can be moved.
         public static func preview(
-            seeded: Bool = true, recordingStartedSecondsAgo: Int? = nil
+            seeded: Bool = true, recordingStartedSecondsAgo: Int? = nil,
+            tab: AuraMainView.TabId = .home, historyView: AuraHistoryView.Mode = .list,
+            busy: Bool = false
         ) -> AuraAppModel {
             let clock = PreviewClock()
             let now: @Sendable () -> Int64 = { clock.now() }
@@ -360,11 +442,14 @@
                     storage: MemoryRecordStorage(), keyProvider: MemoryDeviceKey(), now: now)
             else { return AuraAppModel(store: nil, scheduler: NoAlertScheduler()) }
             let model = AuraAppModel(store: store, scheduler: NoAlertScheduler(), now: now)
+            model.tab = tab
+            model.historyView = historyView
+            // Previews never touch the person's widget.
+            model.widgetsEnabled = false
             Task { @MainActor in
                 await model.load()
                 if seeded {
-                    for (daysAgo, length) in [(1, 95), (3, 310), (9, 60)] {
-                        let start = clock.now() - Int64(daysAgo) * 86_400_000
+                    for (start, length) in previewSeizures(now: clock.now(), busy: busy) {
                         let phases = SeizurePhases(
                             startMs: start, seizureEndMs: start + Int64(length) * 1000)
                         _ = try? await store.create(
@@ -382,6 +467,31 @@
                 }
             }
             return model
+        }
+
+        /// Fake seizures for previews: three on separate days, or with `busy` 2, 5 and 20 on three
+        /// separate days (to see the charts scale), every fourth of them long.
+        private static func previewSeizures(now: Int64, busy: Bool) -> [(Int64, Int)] {
+            guard busy else {
+                return [(1, 95), (3, 310), (9, 60)].map {
+                    (now - Int64($0.0) * 86_400_000, $0.1)
+                }
+            }
+            let calendar = Calendar.current
+            let today = calendar.startOfDay(for: Date(timeIntervalSince1970: Double(now) / 1000))
+            var seizures: [(Int64, Int)] = []
+            for (daysAgo, count) in [(1, 2), (3, 5), (5, 20)] {
+                guard let day = calendar.date(byAdding: .day, value: -daysAgo, to: today) else {
+                    continue
+                }
+                // From 07:00, one every 40 minutes: all on the same local day.
+                for index in 0..<count {
+                    let start = day.addingTimeInterval(7 * 3600 + Double(index) * 2400)
+                    let length = index % 4 == 3 ? 330 : 60 + index * 7
+                    seizures.append((Int64(start.timeIntervalSince1970 * 1000), length))
+                }
+            }
+            return seizures
         }
     }
 

@@ -29,10 +29,36 @@ enum LayoutAudit {
         app.navigationBars.allElementsBoundByIndex.filter(\.exists).map(\.frame)
     }
 
+    /// The system tab bar (N10). Its glass floats over the page: the page scrolls under it by
+    /// design, its buttons touch each other, and in landscape they are drawn 36 points tall while
+    /// the whole bar takes the touch. So overlaps inside its frame and its buttons' size are not
+    /// counted.
+    @MainActor
+    static func tabBarFrames(in app: XCUIApplication) -> [CGRect] {
+        let bars = app.tabBars.allElementsBoundByIndex.filter(\.exists).map(\.frame)
+        if !bars.isEmpty { return bars }
+        // On iPad the system draws the tabs at the top and exposes no tab bar: the tab buttons
+        // (our `aura.tab.*` tabs) and its sidebar button, together, are the bar.
+        let items = app.buttons.allElementsBoundByIndex.filter {
+            $0.exists && ($0.identifier.hasPrefix("aura.tab.") || $0.identifier == "ToggleSideBar")
+        }
+        guard items.contains(where: { $0.identifier.hasPrefix("aura.tab.") }) else { return [] }
+        return [items.map(\.frame).reduce(CGRect.null) { $0.union($1) }]
+    }
+
+    /// Segments of a system segmented control: the system draws them 32 points tall and the
+    /// control is Apple's own (the History view picker). Not counted for the 44-point rule.
+    @MainActor
+    static func segmentFrames(in app: XCUIApplication) -> [CGRect] {
+        app.segmentedControls.allElementsBoundByIndex.filter(\.exists).map(\.frame)
+    }
+
     @MainActor
     static func issues(in app: XCUIApplication) -> [String] {
         let screen = app.windows.firstMatch.frame
         let bars = barFrames(in: app)
+        let tabBars = tabBarFrames(in: app).map { $0.insetBy(dx: -2, dy: -12) }
+        let segments = segmentFrames(in: app).map { $0.insetBy(dx: -1, dy: -1) }
         var items: [Item] = []
         for type in leafTypes {
             for element in app.descendants(matching: type).allElementsBoundByIndex
@@ -47,7 +73,10 @@ enum LayoutAudit {
             if item.frame.minX < screen.minX - 1 || item.frame.maxX > screen.maxX + 1 {
                 found.append("\(item.label) leaves the screen sideways: \(item.frame)")
             }
-            let inBar = bars.contains { $0.insetBy(dx: -1, dy: -12).contains(item.frame) }
+            let inBar =
+                bars.contains { $0.insetBy(dx: -1, dy: -12).contains(item.frame) }
+                || tabBars.contains { $0.contains(item.frame) }
+                || segments.contains { $0.contains(item.frame) }
             if item.type == .button && !inBar
                 && (item.frame.width < minimumTarget - 0.5
                     || item.frame.height < minimumTarget - 0.5)
@@ -59,6 +88,8 @@ enum LayoutAudit {
             for second in items[(index + 1)...] {
                 let overlap = first.frame.intersection(second.frame)
                 guard !overlap.isNull, overlap.width > 2, overlap.height > 2 else { continue }
+                // Under the floating tab bar's glass: the page scrolls on beneath it.
+                if tabBars.contains(where: { $0.contains(overlap) }) { continue }
                 let contained =
                     first.frame.contains(second.frame) || second.frame.contains(first.frame)
                 // A toggle is reported as a switch holding another switch and its label

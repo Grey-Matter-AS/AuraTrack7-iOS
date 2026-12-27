@@ -6,12 +6,14 @@
     import AuraStore
     import SwiftUI
 
-    /// One seizure in full (F-403, simple until History in N10): the classification, the timeline,
-    /// findings, triggers, notes, flags, the edit history, and Edit.
+    /// One seizure in full (F-403): its name, the classification, the badges and danger flags,
+    /// the timeline, findings, triggers, notes, the edit history, Edit and Delete.
     struct AuraSeizureDetailView: View {
         let model: AuraAppModel
         let seizureId: String
         let onEdit: (String) -> Void
+        var onDeleted: () -> Void = {}
+        @State private var deleting: String?
         @State private var seizure: SeizureRecord?
         @State private var history: [EditHistoryLine] = []
         @State private var missing = false
@@ -33,11 +35,16 @@
             .navigationTitle("Seizure")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                if seizure != nil {
+                if let seizure, seizure.status != "in_progress" {
                     Button("Edit") { onEdit(seizureId) }
                         .accessibilityIdentifier("aura.detail.edit")
+                    Button("Delete", systemImage: "trash", role: .destructive) {
+                        deleting = seizureId
+                    }
+                    .accessibilityIdentifier("aura.detail.delete")
                 }
             }
+            .auraDeleteConfirmation(model: model, id: $deleting) { _ in onDeleted() }
             .task(id: model.revision) { await load() }
         }
 
@@ -53,10 +60,28 @@
                 format: .dateTime.weekday().day().month().year().hour().minute().second()
             )
             .font(.title3.bold())
-            Text(AuraIlaeText.result(s.ilae2025 ?? IlaeAnswers())).font(.headline)
-            if let profile = s.profile { Text("Profile: \(profile.name)") }
-            let flags = flagTitles(s)
-            if !flags.isEmpty { Text(flags.joined(separator: " · ")) }
+            Text(verbatim: model.name(of: s.id)).font(.headline)
+            if s.profile != nil {
+                Text(AuraIlaeText.result(s.ilae2025 ?? IlaeAnswers()))
+            }
+            Text("Length: \(AuraSeizureBadges.lengthText(s))")
+            let flags = History.dangerFlags(model.historyEntries, plan: model.plan)[s.id]
+            if let flags, flags.flags.contains(.longDuration) {
+                Label(
+                    "Long seizure: \(model.plan.alertMinutes) minutes or more.",
+                    systemImage: "exclamationmark.triangle.fill"
+                )
+                .bold()
+            }
+            if let flags, flags.flags.contains(.cluster) {
+                Label(
+                    "Part of a cluster: \(flags.clusterCount) seizures within \(model.plan.clusterWindowMinutes) minutes.",
+                    systemImage: "exclamationmark.triangle.fill"
+                )
+                .bold()
+            }
+            let badges = AuraSeizureBadges.titles(s, flags: nil)
+            if !badges.isEmpty { Text(badges.joined(separator: " · ")) }
             AuraSeizureTimeline(
                 data: AuraTimelineData(
                     phases: s.phases, entries: s.symptoms,
@@ -92,16 +117,6 @@
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(Text(AuraSeizureEditorView.historyLabel(line)))
             }
-        }
-
-        private func flagTitles(_ s: SeizureRecord) -> [String] {
-            var titles: [String] = []
-            if s.status != "complete" { titles.append(String(localized: "Details Not Added Yet")) }
-            if s.isEmergencyStop { titles.append(String(localized: "The Timer Stopped Itself")) }
-            if s.cancelled { titles.append(String(localized: "Cancelled")) }
-            if s.isManualEntry { titles.append(String(localized: "Typed in Later")) }
-            if s.recordedWhileLocked { titles.append(String(localized: "Recorded While Locked")) }
-            return titles
         }
     }
 

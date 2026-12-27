@@ -16,6 +16,13 @@
         case editorNotes = "editor-notes"
         case seizureDetail = "seizure-detail"
         case logPast = "log-past"
+        case history
+        case historyTrend = "history-trend"
+        case historyTimeline = "history-timeline"
+        /// History with 2, 5 and 20 fake seizures on three days, to see the charts scale.
+        case historyBusy = "history-busy"
+        case historyBusyTrend = "history-busy-trend"
+        case historyBusyTimeline = "history-busy-timeline"
         #if DEBUG
             case brokenOverlap = "broken-overlap"
             case brokenSmallTarget = "broken-small-target"
@@ -83,20 +90,38 @@
         public var body: some View {
             switch screen {
             case .title: AuraTitleView()
-            case .live: AuraHomeView(model: model ?? .live())
-            case .home: AuraHomeView(model: .preview())
-            case .recording: AuraHomeView(model: .preview(recordingStartedSecondsAgo: 20))
-            case .recordingAlert: AuraHomeView(model: .preview(recordingStartedSecondsAgo: 310))
+            case .live: AuraMainView(model: model ?? .live())
+            case .home: AuraMainView(model: .preview())
+            case .recording: AuraMainView(model: .preview(recordingStartedSecondsAgo: 20))
+            case .recordingAlert: AuraMainView(model: .preview(recordingStartedSecondsAgo: 310))
             case .editorTimeline: AuraEditorAuditScreen(tab: .timeline)
             case .editorClassification: AuraEditorAuditScreen(tab: .classification)
             case .editorNotes: AuraEditorAuditScreen(tab: .notes)
             case .seizureDetail: AuraEditorAuditScreen(tab: nil)
             case .logPast: AuraLogPastSeizureView(model: .preview())
+            case .history: AuraMainView(model: .preview(tab: .history, historyView: .list))
+            case .historyTrend: AuraMainView(model: .preview(tab: .history, historyView: .trend))
+            case .historyTimeline:
+                AuraMainView(model: .preview(tab: .history, historyView: .timeline))
+            case .historyBusy:
+                AuraMainView(model: .preview(tab: .history, historyView: .list, busy: true))
+            case .historyBusyTrend:
+                AuraMainView(model: .preview(tab: .history, historyView: .trend, busy: true))
+            case .historyBusyTimeline:
+                AuraMainView(model: .preview(tab: .history, historyView: .timeline, busy: true))
             #if DEBUG
                 case .brokenOverlap: AuraBrokenOverlapView()
                 case .brokenSmallTarget: AuraBrokenSmallTargetView()
             #endif
             }
         }
+    }
+
+    #Preview("History trend, 2, 5 and 20 seizures") {
+        AuraMainView(model: .preview(tab: .history, historyView: .trend, busy: true))
+    }
+
+    #Preview("History timeline, 2, 5 and 20 seizures") {
+        AuraMainView(model: .preview(tab: .history, historyView: .timeline, busy: true))
     }
 #endif

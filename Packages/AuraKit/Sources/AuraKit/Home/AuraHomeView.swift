@@ -9,25 +9,25 @@
     /// (docs/AuraTrack7/ios-requirements.md section Home).
     public struct AuraHomeView: View {
         @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-        @Environment(\.scenePhase) private var scenePhase
         let model: AuraAppModel
         @State private var showLogPast = false
         @State private var showSymptoms = false
         @State private var showSetUp = false
-        /// The editor open on top of Home (N8), and a seizure waiting to open in it.
-        @State private var editor: AuraEditorModel?
+        /// A seizure waiting for the editor once Log Past Seizure or the recording has closed.
         @State private var pendingEdit: String?
         @State private var detailId: String?
+        @State private var deleting: String?
 
         public init(model: AuraAppModel) { self.model = model }
 
+        /// The recording screen covers Home (the app switches to Home when one starts).
         private var showsRecording: Binding<Bool> {
             Binding(
                 get: { model.controller?.session != nil },
                 set: {
                     guard !$0 else { return }
                     model.controller?.dismiss()
-                    // The finished recording joins the list as soon as it is saved, then the
+                    // The finished recording joins the lists as soon as it is saved, then the
                     // editor opens if "Add Details" was tapped.
                     Task {
                         await model.controller?.waitUntilSaved()
@@ -74,7 +74,8 @@
                     if let detailId {
                         AuraSeizureDetailView(
                             model: model, seizureId: detailId,
-                            onEdit: { id in Task { await openEditor(id) } })
+                            onEdit: { id in Task { await openEditor(id) } },
+                            onDeleted: { self.detailId = nil })
                     }
                 }
                 // Log past seizure, then its details, once the sheet has gone.
@@ -82,21 +83,13 @@
                     AuraLogPastSeizureView(model: model, onSaved: { pendingEdit = $0 })
                 }
                 .sheet(isPresented: $showSymptoms) { AuraBetweenSeizuresView(model: model) }
-                .sheet(item: $editor) { editor in
-                    AuraSeizureEditorView(
-                        model: editor, onFinished: { Task { await model.refresh() } })
-                }
+                .auraDeleteConfirmation(model: model, id: $deleting)
                 .fullScreenCover(isPresented: showsRecording, onDismiss: openPending) {
                     if let controller = model.controller {
                         AuraRecordingView(
                             controller: controller, quickNotes: model.quickNoteLabels,
                             onAddDetails: { pendingEdit = $0 })
                     }
-                }
-                .task { await model.load() }
-                // Back in the app: take in anything started from the Lock Screen meanwhile.
-                .onChange(of: scenePhase) { _, phase in
-                    if phase == .active { Task { await model.load() } }
                 }
             }
         }
@@ -139,7 +132,7 @@
         }
 
         /// Opens the editor for a seizure that asked for it ("Add Details" after a recording, or
-        /// Log past seizure), after its screen has closed and the recording is saved.
+        /// Log Past Seizure), after its screen has closed and the recording is saved.
         private func openPending() {
             guard let id = pendingEdit else { return }
             pendingEdit = nil
@@ -150,7 +143,7 @@
         }
 
         private func openEditor(_ id: String) async {
-            editor = await model.editor(for: id)
+            await model.openEditor(id)
         }
 
         /// "Add details" for each seizure saved but not looked at yet (IOS-H-01), the newest
@@ -216,69 +209,44 @@
                 || p.notificationsAllowed == nil
         }
 
+        /// The last five seizures (F-103): name, when, length and badges. Tap to open; touch and
+        /// hold for View, Edit and Delete.
         @ViewBuilder private var recentList: some View {
             Text("Last Seizures").font(.headline).accessibilityAddTraits(.isHeader)
-            if model.recent.isEmpty {
+            let recent = model.historyEntries.prefix(5).compactMap { model.seizures[$0.id] }
+            if recent.isEmpty {
                 Text("No seizures recorded yet.")
             } else {
+                let flags = History.dangerFlags(model.historyEntries, plan: model.plan)
                 VStack(spacing: 8) {
-                    ForEach(model.recent) { item in
+                    ForEach(recent) { seizure in
                         Button {
-                            detailId = item.id
+                            detailId = seizure.id
                         } label: {
-                            AuraSeizureRow(item: item)
+                            AuraSeizureListRow(
+                                model: model, seizure: seizure, flags: flags[seizure.id]
+                            )
+                            .padding()
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .background(.quaternary, in: RoundedRectangle(cornerRadius: 12))
                         }
                         .buttonStyle(.plain)
                         .accessibilityHint(Text("Opens the seizure."))
-                        .accessibilityIdentifier("aura.home.seizure.\(item.id)")
+                        .accessibilityIdentifier("aura.home.seizure.\(seizure.id)")
+                        .contextMenu {
+                            Button("View", systemImage: "doc.text") { detailId = seizure.id }
+                            if seizure.status != "in_progress" {
+                                Button("Edit", systemImage: "square.and.pencil") {
+                                    Task { await openEditor(seizure.id) }
+                                }
+                                Button("Delete", systemImage: "trash", role: .destructive) {
+                                    deleting = seizure.id
+                                }
+                            }
+                        }
                     }
                 }
             }
-        }
-    }
-
-    /// One saved seizure: when, how long, and the badges.
-    struct AuraSeizureRow: View {
-        let item: AuraRecentSeizure
-
-        private var length: String {
-            if item.summary.isEmergencyStop { return "12:00+" }
-            guard let sec = item.summary.seizureLengthSec else { return "–" }
-            return String(format: "%d:%02d", sec / 60, sec % 60)
-        }
-
-        var body: some View {
-            VStack(alignment: .leading, spacing: 4) {
-                HStack {
-                    Text(
-                        Date(timeIntervalSince1970: Double(item.summary.startMs) / 1000),
-                        format: .dateTime.day().month().year().hour().minute())
-                    Spacer()
-                    Text(length).monospacedDigit().bold()
-                }
-                let badges = badgeTitles
-                if !badges.isEmpty {
-                    Text(badges.joined(separator: " · ")).font(.callout)
-                }
-            }
-            .padding()
-            .background(.quaternary, in: RoundedRectangle(cornerRadius: 12))
-            .accessibilityElement(children: .combine)
-        }
-
-        private var badgeTitles: [String] {
-            var titles: [String] = []
-            if item.flags.flags.contains(.longDuration) { titles.append(String(localized: "Long")) }
-            if item.flags.flags.contains(.cluster) {
-                titles.append(String(localized: "Cluster of \(item.flags.clusterCount)"))
-            }
-            if item.summary.isEmergencyStop {
-                titles.append(String(localized: "The Timer Stopped Itself"))
-            }
-            if item.summary.cancelled { titles.append(String(localized: "Cancelled")) }
-            if item.summary.isManualEntry { titles.append(String(localized: "Typed in Later")) }
-            if item.summary.inProgress { titles.append(String(localized: "Still Recording")) }
-            return titles
         }
     }
 
