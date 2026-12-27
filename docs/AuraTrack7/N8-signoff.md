@@ -41,6 +41,35 @@
 
 Checked after these changes: all UI tests and audits on iPhone 17e; on iPhone 18 Pro all of them as well (the Home/recording audit once reported "End Aura" as possibly clipped while two simulators ran side by side, then passed alone: watch it); lint clean. **Not rerun after these changes:** iPad mini, the Watch build.
 
+## Code review (2026-12-27, high effort) and what was fixed
+1. **A replay could undo the person's changes** (times fixed with Save Timing Only, a Discard). A replay now writes a field only while it still holds what the previous replay wrote, worked out from the events the record keeps (`editor.md#replay`); completed seizures get events only, as before. 3 store tests.
+2. **Edits lost what a newer version wrote** (nested keys, entries this version cannot read), also when renaming a profile or set. Written objects now keep unknown keys, unreadable entries stay at the end of their list, and profile/set saves write only changed fields (Patch 8). 2 store tests.
+3. **Gaps after removing, moving or swapping a symptom** kept a time measured from a different symptom (the PWA does the same). Now the gaps in between are added up where that is still true, otherwise unknown (`editor.md#gaps` 5). 5 new test cases, `proposed` (editor.json now has 43): **please read them, this departs from the PWA.**
+4. "Seizure After the Aura" 0 with an aura now ends the seizure with the aura (as Log Past Seizure does).
+5. Warning signs longer than 99 hours showed and saved wrongly: the time fields now hold seconds, and the warning-sign wheel goes to 168 hours.
+6. Save Timing Only now asks before leaving out other changes.
+7. The detail screen now reloads after an edit, and shows own findings by name.
+8. The ILAE type names come from the shared labels in 9 languages (copied from the web repository's `m8` messages; the 8 translations are drafted and need a native check, like the other labels).
+9. The Discard message no longer promises a question on Home that does not exist.
+10. New unit tests for the editor's own logic (`AuraTrack7Tests/AuraEditorModelTests.swift`, 10 tests).
+
+## Second code review (2026-12-27, high effort, after the fixes) and what was fixed
+1. A symptom moved into the warning signs and back kept its old exact gap: now unknown (Gaps 5). 1 more test case (44, `proposed`).
+2. An aura alone (end = aura end): changing the aura left the end behind and Save was refused. The end now moves with the aura.
+3. A seizure end that was not known (stopped by the timer) became "ended with the aura" after the wheels went back to 0: it now stays not known.
+4. The merge kept a newer version's extras on a value this version had just changed (for example a "confidence" on an edited time). Now an object of plain values keeps extras only while unchanged (Patch 8).
+5. (Before N8 too) A replay dropped recording events this version cannot read: now kept.
+6. (Before N8 too) An edit could overwrite a replay merged while the editor was open: now refused with a message, checked in the same step as the write (Patch 9).
+7. (Before N8 too) Editing a profile's signs or a set's items dropped entries this version cannot read: now kept.
+8. (Before N8 too) Changing findings removed own findings' places on the body: an own finding with the same words is kept as stored.
+9. The warning-sign wheels went past 168:00:00 and the value was cut silently: the wheels now stop at the limit.
+10. Save Timing Only and Discard could be tapped twice while saving; the Other Time sheet kept an earlier, cancelled value: both fixed.
+Tests: 4 new store tests (67), 2 new unit tests (15). All package tests, unit tests, lint, the Watch build pass. **UI tests and audits not rerun after either review** (your choice); run them before you commit.
+
+**Newer-version rule (your choice, 2026-12-27).** The merge of review item 4 dropped a newer version's details from a value this version changed. Now such an edit is refused instead: if saving would change or remove a value holding details a newer version wrote (keys or entries this version does not read, in the ILAE answers, the profile, a phase mark, a symptom, a finding, a profile's sign or a set's item), nothing is saved and the person reads "This was recorded by a newer version of the app. Update the app to edit it. Nothing was saved." A symptom with such details may still move in the list. Everything else saves as usual, and the editor shows a notice when a seizure holds such values (`editor.md` Patch 10; stored `null`s do not count). Tests: 2 new store tests (69) and 1 new unit test (16); the merge test now also checks the refusal. Package tests, unit tests, lint and the Watch build pass; UI tests and audits not rerun.
+
+**Kitchen sink removed (your request, 2026-12-27).** Its audits now run on Home: every text size in light and dark, and landscape; both pass on iPhone 18 Pro. ROADMAP N3 still names a kitchen-sink screen; the roadmap is not changed without your approval.
+
 ## Audit exemptions (narrow; check by eye please)
 They live in `AuraTrack7UITests/AuraLayoutAuditTests.swift`, each with a comment:
 - **Navigation-bar items** (Cancel, Save, the overflow button and the inline title) are exempt from the Dynamic Type, contrast and "text clipped" checks. Only elements inside the bar's frame are exempt. iOS shows these items in the Large Content Viewer on a long press, and the inline title ("Past Seizure") is truncated by the system between the buttons on the iPhone 17e. Bar buttons are also exempt from the custom 44 pt check.

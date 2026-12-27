@@ -75,6 +75,14 @@ import Testing
                 ])
             }
             #expect(json == expected["items"]?.arrayValue, "\(vector.id)")
+        case "remove", "shift":
+            let items = (input["items"]?.arrayValue ?? []).map(Self.item)
+            let id = input["id"]?.stringValue ?? ""
+            let got =
+                input["op"]?.stringValue == "remove"
+                ? SeizureEditing.removing(items, id: id)
+                : SeizureEditing.shifted(items, id: id, by: input["by"]?.intValue ?? 0)
+            #expect(got.map(Self.itemJSON) == expected["items"]?.arrayValue, "\(vector.id)")
         case "area":
             let got: [JSONValue] = (input["codes"]?.arrayValue ?? []).compactMap(\.stringValue).map
             {
@@ -178,6 +186,14 @@ import Testing
             gap: SymptomGap(rawValue: json["gap"]?.stringValue ?? "") ?? .unknown,
             customMs: json["customMs"]?.intValue.map(Int64.init),
             saved: json["saved"].flatMap { $0.isNull ? nil : offset($0) })
+    }
+
+    static func itemJSON(_ item: DraftItem) -> JSONValue {
+        .object([
+            "id": .string(item.id), "phase": .string(item.phase), "gap": .string(item.gap.rawValue),
+            "customMs": item.customMs.map { .int(Int($0)) } ?? .null,
+            "saved": item.saved.map { json($0.json) } ?? .null,
+        ])
     }
 
     static func entry(_ json: JSONValue) -> SymptomEntry {

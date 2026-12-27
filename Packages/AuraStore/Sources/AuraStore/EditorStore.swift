@@ -32,8 +32,19 @@ extension RecordStore {
 
     /// Saves the editor's patch: only the fields it holds are written; an empty patch writes
     /// nothing (docs/spec/editor.md#patch).
-    public func saveSeizure(id: String, patch: [String: AuraJSON]) throws {
+    /// Saves an edit. With `expecting` (the fields as they were when the editor opened), the
+    /// edit is refused if any field it writes changed meanwhile (a replay merged while the
+    /// editor was open), so nothing that arrived is overwritten. Checked and written in one step.
+    public func saveSeizure(
+        id: String, patch: [String: AuraJSON], expecting: [String: AuraJSON]? = nil
+    ) throws {
         guard !patch.isEmpty else { return }
+        if let expecting {
+            let current = record(type: SeizureRecord.type, id: id)?.fields ?? [:]
+            for key in patch.keys where current[key]?.value != expecting[key] {
+                throw EditorStoreError.changedMeanwhile
+            }
+        }
         try update(type: SeizureRecord.type, id: id, changes: patch)
     }
 
@@ -75,7 +86,55 @@ extension RecordStore {
         guard !profile.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             throw EditorStoreError.emptyName
         }
-        try update(type: SeizureProfile.type, id: profile.id, changes: profile.fields)
+        try saveChanged(type: SeizureProfile.type, id: profile.id, fields: profile.fields) {
+            SeizureProfile(id: profile.id, fields: $0)?.fields
+        }
+    }
+
+    /// Writes only the fields whose value, as this version reads it, changed; each written over
+    /// the stored value, so keys and entries this version does not read are kept (D-18).
+    private func saveChanged(
+        type: String, id: String, fields: [String: AuraJSON],
+        read: ([String: AuraJSON]) -> [String: AuraJSON]?
+    ) throws {
+        let stored = record(type: type, id: id)?.fields.mapValues(\.value) ?? [:]
+        let before = read(stored) ?? [:]
+        var changes: [String: AuraJSON] = [:]
+        for (key, value) in fields where before[key] != value {
+            // A value a newer version recorded details about is not changed or removed here.
+            if case .array(let items) = value, case .array(let old)? = stored[key] {
+                let staying = items.compactMap { SignItem(json: $0) }
+                let lost = old.contains { entry in
+                    guard let item = SignItem(json: entry), entry.hasKeys(beyond: item.json)
+                    else { return false }
+                    return !staying.contains(item)
+                }
+                if lost { throw EditorStoreError.newerDetails }
+            } else if let old = stored[key], old.hasKeys(beyond: before[key]) {
+                throw EditorStoreError.newerDetails
+            }
+            if case .array(let items) = value, case .array(let old)? = stored[key] {
+                changes[key] = .array(Self.keepingUnknown(signs: items, over: old))
+            } else {
+                changes[key] = value.keepingUnknown(over: stored[key])
+            }
+        }
+        guard !changes.isEmpty else { return }
+        try update(type: type, id: id, changes: changes)
+    }
+
+    /// A list of signs (a profile's signs, a set's items) written over the stored one: each
+    /// keeps what a newer version added to the stored entry with the same code and phase, and
+    /// stored entries this version cannot read stay at the end (D-18).
+    static func keepingUnknown(signs: [AuraJSON], over stored: [AuraJSON]) -> [AuraJSON] {
+        var unused = stored.filter { SignItem(json: $0) != nil }
+        let kept = signs.map { sign -> AuraJSON in
+            guard let item = SignItem(json: sign),
+                let at = unused.firstIndex(where: { SignItem(json: $0) == item })
+            else { return sign }
+            return sign.keepingUnknown(over: unused.remove(at: at))
+        }
+        return kept + stored.filter { SignItem(json: $0) == nil }
     }
 
     /// Writes the positions in the order given.
@@ -108,7 +167,9 @@ extension RecordStore {
 
     public func saveSymptomSet(_ set: SymptomSet) throws {
         guard !set.items.isEmpty else { throw EditorStoreError.emptySet }
-        try update(type: SymptomSet.type, id: set.id, changes: set.fields)
+        try saveChanged(type: SymptomSet.type, id: set.id, fields: set.fields) {
+            SymptomSet(id: set.id, fields: $0)?.fields
+        }
     }
 
     // MARK: Own codes
@@ -165,6 +226,11 @@ extension RecordStore {
 }
 
 public enum EditorStoreError: Error, Sendable, Equatable {
+    /// The seizure changed while the editor was open; nothing was written.
+    case changedMeanwhile
+    /// The edit would change or remove something a newer version of the app recorded details
+    /// about that this version does not read; nothing was written (update the app to edit it).
+    case newerDetails
     case tooManyProfiles
     case emptyName
     case emptySet

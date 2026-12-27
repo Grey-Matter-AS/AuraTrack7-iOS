@@ -10,7 +10,10 @@
     /// `source`, the line under it says where the time came from (timed, edited, entered later).
     struct AuraDurationField: View {
         let title: LocalizedStringKey
-        @Binding var digits: String
+        /// Whole seconds; 0 is no length entered.
+        @Binding var seconds: Int
+        /// The longest length the wheels give (warning signs may be up to 7 days, 168:00:00).
+        var maxSeconds = 99 * 3600 + 59 * 60 + 59
         var source: String?
         var identifier: String?
         /// Open the wheels at once (a sheet that holds only this field).
@@ -32,18 +35,12 @@
             .accessibilityHint(Text(isOpen ? "Closes the time wheels." : "Opens the time wheels."))
             .accessibilityIdentifier(identifier ?? "")
             if isOpen {
-                AuraTimeWheels(
-                    seconds: Binding(
-                        get: { DurationDigits.seconds(digits) },
-                        set: { digits = DurationDigits.digits(optionalSeconds: $0) }),
-                    maxHours: 99, identifier: identifier)
+                AuraTimeWheels(seconds: $seconds, maxSeconds: maxSeconds, identifier: identifier)
             }
         }
 
-        /// Empty shows as 00:00:00: no length entered.
-        private var valueText: String {
-            DurationDigits.text(seconds: DurationDigits.seconds(digits))
-        }
+        /// 00:00:00 is no length entered.
+        private var valueText: String { DurationDigits.text(seconds: seconds) }
 
         static func sourceTitle(_ source: String) -> LocalizedStringKey {
             switch source {
@@ -107,7 +104,7 @@
                     seconds: Binding(
                         get: { Self.secondOfDay(start) },
                         set: { start = Self.day(start, secondOfDay: $0) }),
-                    maxHours: 23, identifier: "\(identifier).time")
+                    maxSeconds: 86_399, identifier: "\(identifier).time")
             }
         }
 
@@ -131,28 +128,47 @@
     /// Hour, minute and second wheels (system wheel pickers) for a number of seconds.
     struct AuraTimeWheels: View {
         @Binding var seconds: Int
-        let maxHours: Int
+        /// The wheels stop here: at the last hour, minutes and seconds go no further than this.
+        let maxSeconds: Int
         var identifier: String?
 
         var body: some View {
+            // A stored value beyond the limit still shows as it is; the wheels never make one.
+            let limit = max(maxSeconds, seconds)
+            let hours = seconds / 3600
+            let lastHour = hours == limit / 3600
+            let minutes = seconds % 3600 / 60
             HStack(spacing: 0) {
-                wheel("Hours", range: 0...maxHours, value: seconds / 3600, id: "hours") {
-                    seconds = $0 * 3600 + seconds % 3600
+                wheel("Hours", range: 0...limit / 3600, value: hours, id: "hours") {
+                    set($0 * 3600 + seconds % 3600)
                 }
-                wheel("Minutes", range: 0...59, value: seconds % 3600 / 60, id: "minutes") {
-                    seconds = seconds / 3600 * 3600 + $0 * 60 + seconds % 60
+                wheel(
+                    "Minutes", range: 0...(lastHour ? limit % 3600 / 60 : 59), value: minutes,
+                    id: "minutes"
+                ) {
+                    set(hours * 3600 + $0 * 60 + seconds % 60)
                 }
-                wheel("Seconds", range: 0...59, value: seconds % 60, id: "seconds") {
-                    seconds = seconds / 60 * 60 + $0
+                wheel(
+                    "Seconds",
+                    range: 0...(lastHour && minutes == limit % 3600 / 60 ? limit % 60 : 59),
+                    value: seconds % 60, id: "seconds"
+                ) {
+                    set(seconds / 60 * 60 + $0)
                 }
             }
         }
 
+        private func set(_ value: Int) { seconds = min(value, max(maxSeconds, seconds)) }
+
         private func wheel(
             _ title: LocalizedStringKey, range: ClosedRange<Int>, value: Int, id: String,
-            set: @escaping (Int) -> Void
+            set: @escaping @MainActor (Int) -> Void
         ) -> some View {
-            Picker(title, selection: Binding(get: { value }, set: set)) {
+            Picker(
+                title,
+                selection: Binding(
+                    get: { value }, set: { new in MainActor.assumeIsolated { set(new) } })
+            ) {
                 ForEach(range, id: \.self) { Text(verbatim: String(format: "%02d", $0)).tag($0) }
             }
             .pickerStyle(.wheel)
@@ -206,11 +222,4 @@
         }
     }
 
-    extension DurationDigits {
-        /// The digits for a length in seconds, or empty for none.
-        static func digits(optionalSeconds: Int?) -> String {
-            guard let seconds = optionalSeconds, seconds > 0 else { return "" }
-            return digits(seconds: seconds)
-        }
-    }
 #endif

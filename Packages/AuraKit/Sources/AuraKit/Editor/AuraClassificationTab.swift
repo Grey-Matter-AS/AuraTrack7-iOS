@@ -5,8 +5,7 @@
     import AuraRules
     import SwiftUI
 
-    /// The ILAE 2025 wording, taken from the PWA (`classify.*`). English until the screen strings
-    /// are brought into the string catalogue.
+    /// The ILAE 2025 type names, from the shared labels (`classify.type.*`, 9 languages).
     enum AuraIlaeText {
         /// The generalized kinds in the order of the classification (Beniczky et al. 2025, Table 1).
         static let generalizedKinds = [
@@ -16,45 +15,22 @@
             "epileptic_spasms", "tonic", "atonic", "myoclonic_atonic",
         ]
 
-        static let types: [String: String] = [
-            "focal": "Focal seizure",
-            "focal_preserved_consciousness": "Focal preserved consciousness seizure",
-            "focal_impaired_consciousness": "Focal impaired consciousness seizure",
-            "focal_to_bilateral_tonic_clonic": "Focal-to-bilateral tonic-clonic seizure",
-            "unknown": "Seizure, unknown whether focal or generalized",
-            "unknown_preserved_consciousness":
-                "Seizure with preserved consciousness, unknown whether focal or generalized",
-            "unknown_impaired_consciousness":
-                "Seizure with impaired consciousness, unknown whether focal or generalized",
-            "unknown_bilateral_tonic_clonic":
-                "Bilateral tonic-clonic seizure, unknown whether focal or generalized",
-            "generalized": "Generalized seizure",
-            "g.absence": "Absence seizure",
-            "g.typical_absence": "Typical absence seizure",
-            "g.atypical_absence": "Atypical absence seizure",
-            "g.myoclonic_absence": "Myoclonic absence seizure",
-            "g.eyelid_myoclonia": "Eyelid myoclonia with or without absence",
-            "g.tonic_clonic": "Generalized tonic-clonic seizure",
-            "g.myoclonic_tonic_clonic": "Myoclonic tonic-clonic seizure",
-            "g.absence_to_tonic_clonic": "Absence-to-tonic-clonic seizure",
-            "g.myoclonic": "Generalized myoclonic seizure",
-            "g.clonic": "Generalized clonic seizure",
-            "g.negative_myoclonus": "Generalized negative myoclonic seizure",
-            "g.epileptic_spasms": "Generalized epileptic spasms",
-            "g.tonic": "Generalized tonic seizure",
-            "g.atonic": "Generalized atonic seizure",
-            "g.myoclonic_atonic": "Generalized myoclonic-atonic seizure",
-        ]
+        /// A type's name; a type this version does not know shows its code.
+        static func typeName(_ type: String) -> String {
+            let key = "classify.type.\(type)"
+            return AuraLabels.isKnown(key) ? AuraLabels.text(key) : type
+        }
 
-        /// "ILAE 2025: …", or "Not classified yet". A type this version does not know shows its code.
+        /// "ILAE 2025: …", or "Not classified yet".
         static func result(_ answers: IlaeAnswers) -> String {
             guard let type = Ilae.type(answers) else {
                 return String(localized: "Not Classified Yet")
             }
-            return "ILAE 2025: \(types[type] ?? type)"
+            return AuraLabels.text("classify.result").replacingOccurrences(
+                of: "{type}", with: typeName(type))
         }
 
-        static func kindTitle(_ kind: String) -> String { types["g.\(kind)"] ?? kind }
+        static func kindTitle(_ kind: String) -> String { typeName("g.\(kind)") }
     }
 
     /// Classification (F-301): the person's profiles, "Something different", and the ILAE 2025

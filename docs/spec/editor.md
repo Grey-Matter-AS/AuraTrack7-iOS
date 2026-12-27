@@ -39,7 +39,16 @@ may be `null`. Phases of a symptom: `prodrome` (warning signs, before the seizur
    `approximate` with the typed ms (typed from memory is never exact); `unknown`, or `custom` with nothing typed, is
    `unknown` with `ms` null.
 4. A gap that was **saved** (for example tapped live during a recording, `exact`) is kept as it was until the person
-   changes that gap, moves the symptom to another phase, or the symptom is new.
+   changes that gap, or the symptom before it changes (5).
+5. **A gap is the time from the symptom before it** in seizure order, leaving out warning signs; the first sign's is
+   from Start. When a symptom is removed, moved to another phase or moved up or down, every symptom that now follows
+   a different one gets the time that is still true (changed 2026-12-27 after review; the PWA kept the old gap of the
+   symptom after the change, which was then measured from the wrong symptom):
+   - its new predecessor (or Start) came before it in the old order: the gaps in between are **added up**, `exact`
+     only if all were exact, `unknown` if any was unknown;
+   - otherwise (it now follows one that came after it, as in a swap): `unknown`. No gap is ever assumed.
+   A symptom moved into or out of the warning signs has gap `unknown` (warning signs have none).
+   The new gap shows as in Draft 2.
 
 ## Entries
 1. The draft's symptoms are put in **seizure order**: phase by phase (`prodrome`, `aura`, `seizure`, `recovery`),
@@ -74,7 +83,38 @@ may be `null`. Phases of a symptom: `prodrome` (warning signs, before the seizur
    source; a time that changed becomes `edited`; a time that was absent and is now set becomes `entered-later`.
    A time removed is `null`.
 7. `status` is written when it changed. Saving the details sets `complete`; **Save timing only** keeps `recorded`.
-8. Every field this version does not know stays as it is (forward compatibility, D-18).
+8. Every field this version does not know stays as it is (forward compatibility, D-18). Inside the fields it
+   writes, too (`phases`, `ilae2025`, `profile` when it is the same profile, each symptom by `id`, each catalogue
+   finding by `code`):
+   - an object holding only plain values (one mark, one gap, the answers, an area) keeps the stored keys this version
+     does not set only while none of its own values changed; once one changed, it is written as this version knows
+     it (the extras may describe the old value);
+   - an object holding other objects (a symptom entry, the four marks) keeps the stored keys it does not set, and
+     each part follows these rules;
+   - entries of `symptoms`, `afterFindings`, `triggerCodes`, a profile's `signs` and a set's `items` this version
+     cannot read stay at the end of their list; an own finding whose words did not change is kept as stored (with
+     its areas).
+   Renaming a profile or a saved set writes only the fields whose value changed.
+9. **An edit never overwrites what arrived while the editor was open.** The fields are checked against the record as
+   it was when the editor opened, in the same step as the write; if a field the edit writes changed meanwhile (a
+   replay merged), nothing is saved and the person is told to open the seizure again.
+10. **What a newer version wrote about is not changed here.** A value holds details a newer version wrote when it has
+   keys (not `null`) or list entries this version does not read: an ILAE answer set, the profile, a phase mark, a
+   symptom entry, a finding, a profile's sign or a set's item. An edit that would change or remove such a value is
+   not saved at all (nothing is written) and the person is told: "This was recorded by a newer version of the app.
+   Update the app to edit it." A symptom with such details may move in the list, but its code, phase, area and gap
+   may not change. Edits that leave those values alone are saved as usual (Patch 8), and the editor says when a
+   seizure holds such values.
+
+## Replay
+A recording is saved again whenever more of its events arrive (a Lock Screen merge in several rounds, recovery after
+the app was closed). A replay never undoes what the person changed:
+1. Once the details are saved (`status` `complete`), a replay adds its events (`recordingEvents`) and nothing else.
+2. Otherwise a field is written only while it still holds what the previous replay wrote, worked out again from the
+   events the record keeps. A field the person changed (times fixed with Save timing only, `cancelled` after
+   Discard) stays as they left it; a field they did not touch takes the new taps.
+3. If the previous replay cannot be worked out from the stored events, only the events are added.
+4. Stored events this version cannot read (a newer version's) stay in `recordingEvents`, after the ones it can.
 
 ## Recovery
 1. Recovery is from the end of the seizure to back to usual self, in whole seconds (`rules.md#lengths`).
@@ -93,8 +133,9 @@ may be `null`. Phases of a symptom: `prodrome` (warning signs, before the seizur
    already there (same code and phase), and without doubling a sign listed twice in the profile.
 
 ## Move
-A symptom moved to another phase goes to the end of that phase, and its gap becomes `unknown` (it now follows a
-different symptom). Moving it to the phase it is in changes nothing.
+A symptom moved to another phase goes to the end of that phase. Its gap, and the gap of the symptom that followed
+it, follow Gaps 5 (moved to a later phase it now follows one that came after it: `unknown`). Moving it to the phase
+it is in changes nothing.
 
 ## Area
 1. A symptom in a group with `skipRegion` has **no area**; nothing is asked.

@@ -234,17 +234,71 @@ public enum SeizureEditing {
     }
 
     /// What to save: only the fields changed since the draft was opened
-    /// (docs/spec/editor.md#patch). `original` gives the saved finding areas.
+    /// (docs/spec/editor.md#patch). `original` gives the saved finding areas; `stored` is the
+    /// record as stored, so what this version does not read is kept (Patch 8, D-18): the keys of
+    /// objects it does not know, and entries it cannot read, which stay at the end of their list.
     public static func patch(
-        before: SeizureDraft, now: SeizureDraft, originalFindings: [FindingEntry]
+        before: SeizureDraft, now: SeizureDraft, originalFindings: [FindingEntry],
+        stored: [String: AuraJSON] = [:]
     ) -> [String: AuraJSON] {
+        edit(before: before, now: now, originalFindings: originalFindings, stored: stored).patch
+    }
+
+    /// The patch, and whether it would change or remove a value a newer version recorded details
+    /// about that this version does not read (Patch 10). Such an edit is not saved: the person is
+    /// asked to update the app.
+    public static func edit(
+        before: SeizureDraft, now: SeizureDraft, originalFindings: [FindingEntry],
+        stored: [String: AuraJSON] = [:]
+    ) -> (patch: [String: AuraJSON], newer: Set<String>) {
         var patch: [String: AuraJSON] = [:]
+        var newer: Set<String> = []
         let answers = Ilae.forSaving(now.ilae2025)
-        if answers != Ilae.forSaving(before.ilae2025) { patch["ilae2025"] = answers?.json ?? .null }
-        if now.profile != before.profile { patch["profile"] = now.profile?.json ?? .null }
-        if now.items != before.items { patch["symptoms"] = .array(entries(now.items).map(\.json)) }
+        if answers != Ilae.forSaving(before.ilae2025) {
+            if let old = stored["ilae2025"], old.hasKeys(beyond: IlaeAnswers(json: old)?.json) {
+                newer.insert("ilae2025")
+            }
+            patch["ilae2025"] = answers?.json.keepingUnknown(over: stored["ilae2025"]) ?? .null
+        }
+        if now.profile != before.profile {
+            if let old = stored["profile"], old.hasKeys(beyond: ProfileSnapshot(json: old)?.json) {
+                newer.insert("profile")
+            }
+            let same = stored["profile"]?.objectValue?["id"]?.stringValue == now.profile?.id
+            patch["profile"] =
+                now.profile.map { $0.json.keepingUnknown(over: same ? stored["profile"] : nil) }
+                ?? .null
+        }
+        if now.items != before.items {
+            let saved = stored["symptoms"]?.arrayValue ?? []
+            let byId = Dictionary(
+                saved.compactMap { json in json.objectValue?["id"]?.stringValue.map { ($0, json) }
+                },
+                uniquingKeysWith: { first, _ in first })
+            let unreadable = saved.filter { SymptomEntry(json: $0) == nil }
+            // A symptom with a newer version's details may move in the list, but not change
+            // (code, phase, area, gap) or go.
+            let written = Dictionary(
+                entries(now.items).map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+            for old in saved {
+                guard let read = SymptomEntry(json: old), old.hasKeys(beyond: read.json) else {
+                    continue
+                }
+                guard let new = written[read.id], new.code == read.code, new.phase == read.phase,
+                    new.area == read.area, new.sincePrevious == read.sincePrevious
+                else {
+                    newer.insert("symptoms")
+                    continue
+                }
+            }
+            patch["symptoms"] = .array(
+                entries(now.items).map { $0.json.keepingUnknown(over: byId[$0.id]) } + unreadable)
+        }
         if now.triggers != before.triggers {
-            patch["triggerCodes"] = .array(now.triggers.map(AuraJSON.string))
+            let unreadable = (stored["triggerCodes"]?.arrayValue ?? []).filter {
+                $0.stringValue == nil
+            }
+            patch["triggerCodes"] = .array(now.triggers.map(AuraJSON.string) + unreadable)
         }
         if now.findings != before.findings || now.customFindings != before.customFindings {
             let kept = originalFindings.filter {
@@ -259,7 +313,44 @@ public enum SeizureEditing {
                         code: FindingEntry.customCode,
                         customLabel: String($0.prefix(FindingEntry.maxLabel)))
                 }
-            patch["afterFindings"] = .array((kept + added + custom).map(\.json))
+            let saved = stored["afterFindings"]?.arrayValue ?? []
+            let byCode = Dictionary(
+                saved.compactMap { json -> (String, AuraJSON)? in
+                    guard let code = json.objectValue?["code"]?.stringValue,
+                        code != FindingEntry.customCode
+                    else { return nil }
+                    return (code, json)
+                }, uniquingKeysWith: { first, _ in first })
+            let unreadable = saved.filter { FindingEntry(json: $0) == nil }
+            // An own finding that stays (same words) is kept as stored, with its areas and
+            // anything a newer version added: its words are all this version edits.
+            var savedOwn = saved.filter {
+                FindingEntry(json: $0)?.code == FindingEntry.customCode
+            }
+            let own = custom.map { entry -> AuraJSON in
+                guard
+                    let at = savedOwn.firstIndex(where: {
+                        FindingEntry(json: $0)?.customLabel == entry.customLabel
+                    })
+                else { return entry.json }
+                return savedOwn.remove(at: at)
+            }
+            // A finding with a newer version's details may not go (kept ones stay as stored).
+            let keptCodes = Set(kept.map(\.code))
+            let keptOwn = Set(own.compactMap { FindingEntry(json: $0)?.customLabel })
+            for old in saved {
+                guard let read = FindingEntry(json: old), old.hasKeys(beyond: read.json) else {
+                    continue
+                }
+                let stays =
+                    read.code == FindingEntry.customCode
+                    ? read.customLabel.map(keptOwn.contains) ?? false
+                    : keptCodes.contains(read.code)
+                if !stays { newer.insert("afterFindings") }
+            }
+            patch["afterFindings"] = .array(
+                (kept + added).map { $0.json.keepingUnknown(over: byCode[$0.code]) } + own
+                    + unreadable)
         }
         if now.notes != before.notes { patch["notes"] = .string(String(now.notes.prefix(5000))) }
         if prodromeSeconds(now) != prodromeSeconds(before) {
@@ -270,6 +361,12 @@ public enum SeizureEditing {
         if PhaseKey.allCases.contains(where: { now.mark($0) != before.mark($0) }) {
             var phases: [String: AuraJSON] = [:]
             for key in PhaseKey.allCases {
+                let old = stored["phases"]?.objectValue?[key.rawValue]
+                if now.mark(key) != before.mark(key), let old,
+                    old.hasKeys(beyond: PhaseMark(json: old)?.json ?? .null)
+                {
+                    newer.insert("phases")
+                }
                 guard let at = now.mark(key) else {
                     phases[key.rawValue] = .null
                     continue
@@ -280,10 +377,40 @@ public enum SeizureEditing {
                     : (before.mark(key) == nil ? PhaseSource.enteredLater : PhaseSource.edited)
                 phases[key.rawValue] = PhaseMark(atMs: at, source: source).json
             }
-            patch["phases"] = .object(phases)
+            patch["phases"] = AuraJSON.object(phases).keepingUnknown(over: stored["phases"])
         }
         if now.status != before.status { patch["status"] = .string(now.status) }
-        return patch
+        return (patch, newer)
+    }
+
+    /// Whether a seizure holds values a newer version recorded details about that this version
+    /// does not read: the editor says so, and those values cannot be changed here (Patch 10).
+    public static func hasNewerDetails(_ stored: [String: AuraJSON]) -> Bool {
+        if let ilae = stored["ilae2025"], ilae.hasKeys(beyond: IlaeAnswers(json: ilae)?.json) {
+            return true
+        }
+        if let profile = stored["profile"],
+            profile.hasKeys(beyond: ProfileSnapshot(json: profile)?.json)
+        {
+            return true
+        }
+        for key in PhaseKey.allCases {
+            if let mark = stored["phases"]?.objectValue?[key.rawValue],
+                mark.hasKeys(beyond: PhaseMark(json: mark)?.json ?? .null)
+            {
+                return true
+            }
+        }
+        let symptoms = stored["symptoms"]?.arrayValue ?? []
+        if symptoms.contains(where: { old in
+            SymptomEntry(json: old).map { old.hasKeys(beyond: $0.json) } ?? false
+        }) {
+            return true
+        }
+        let findings = stored["afterFindings"]?.arrayValue ?? []
+        return findings.contains { old in
+            FindingEntry(json: old).map { old.hasKeys(beyond: $0.json) } ?? false
+        }
     }
 
     // MARK: Recovery
@@ -325,24 +452,89 @@ public enum SeizureEditing {
         }
         var moved = item
         moved.phase = phase
-        moved.gap = .unknown
-        moved.customMs = nil
-        moved.saved = nil
-        return items.filter { $0.id != id } + [moved]
+        return keepingGapsTrue(before: items, after: items.filter { $0.id != id } + [moved])
     }
 
-    /// Moves a symptom one place up or down inside its phase. The two symptoms swapped forget their
-    /// saved gaps: those were measured for the old order.
+    /// Moves a symptom one place up or down inside its phase.
     public static func shifted(_ items: [DraftItem], id: String, by step: Int) -> [DraftItem] {
         guard let item = items.first(where: { $0.id == id }) else { return items }
         let same = items.filter { $0.phase == item.phase }
         guard let at = same.firstIndex(where: { $0.id == id }), same.indices.contains(at + step)
         else { return items }
-        var other = same[at + step]
-        var mine = item
-        other.saved = nil
-        mine.saved = nil
-        return items.map { $0.id == mine.id ? other : $0.id == other.id ? mine : $0 }
+        let other = same[at + step]
+        return keepingGapsTrue(
+            before: items,
+            after: items.map { $0.id == item.id ? other : $0.id == other.id ? item : $0 })
+    }
+
+    /// Removes a symptom; the one after it keeps its true time (docs/spec/editor.md#gaps).
+    public static func removing(_ items: [DraftItem], id: String) -> [DraftItem] {
+        keepingGapsTrue(before: items, after: items.filter { $0.id != id })
+    }
+
+    /// Every gap is the time from the symptom before it in seizure order (the first sign's from
+    /// Start; warning signs have none). After a change of order, a symptom that now follows a
+    /// different one gets the time that is still true (docs/spec/editor.md#gaps):
+    /// - its new predecessor came before it: the gaps in between added up (exact only if all were
+    ///   exact, unknown if any was unknown);
+    /// - otherwise (two swapped): unknown. No gap is ever assumed.
+    public static func keepingGapsTrue(before: [DraftItem], after: [DraftItem]) -> [DraftItem] {
+        /// What a symptom's gap is measured from.
+        enum From: Equatable {
+            case start
+            case symptom(String)
+        }
+        func chain(_ items: [DraftItem]) -> [String] {
+            inSeizureOrder(items).filter { $0.phase != prodrome }.map(\.id)
+        }
+        func from(_ id: String, in chain: [String]) -> From? {
+            guard let at = chain.firstIndex(of: id) else { return nil }
+            return at > 0 ? .symptom(chain[at - 1]) : .start
+        }
+        let old = chain(before)
+        let new = chain(after)
+        let offsets = Dictionary(
+            entries(before).map { ($0.id, $0.sincePrevious) },
+            uniquingKeysWith: { first, _ in first })
+        let existed = Set(before.map(\.id))
+        return after.map { item in
+            // Into or out of the warning signs: no gap carries over (warning signs have none).
+            if existed.contains(item.id), old.contains(item.id) != new.contains(item.id) {
+                var forgotten = item
+                forgotten.saved = nil
+                forgotten.gap = .unknown
+                forgotten.customMs = nil
+                return forgotten
+            }
+            guard let to = old.firstIndex(of: item.id), let was = from(item.id, in: old),
+                let now = from(item.id, in: new), was != now
+            else { return item }
+            // Where the run of old gaps that now make up this one begins, if it does.
+            let begin: Int?
+            switch now {
+            case .start: begin = 0
+            case .symptom(let id): begin = old.firstIndex(of: id).flatMap { $0 < to ? $0 + 1 : nil }
+            }
+            let offset = begin.map { sum(old[$0...to].map { offsets[$0] ?? .unknown }) } ?? .unknown
+            var changed = item
+            changed.saved = offset.kind == SymptomOffset.unknownKind ? nil : offset
+            (changed.gap, changed.customMs) = gap(of: offset, first: false)
+            return changed
+        }
+    }
+
+    /// Gaps one after another, added up: exact only if every one is, unknown if any is.
+    static func sum(_ offsets: [SymptomOffset]) -> SymptomOffset {
+        var ms: Int64 = 0
+        var exact = true
+        for offset in offsets {
+            guard offset.kind != SymptomOffset.unknownKind, let part = offset.ms else {
+                return .unknown
+            }
+            ms += part
+            exact = exact && offset.kind == SymptomOffset.exactKind
+        }
+        return exact ? .exact(ms) : .approximate(ms)
     }
 
     /// A new gap chosen on a delay card; a typed time (`custom`) carries its ms.

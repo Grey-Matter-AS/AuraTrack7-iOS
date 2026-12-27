@@ -11860,6 +11860,1481 @@
         }
       }
     },
+    "classify.result": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ILAE 2025: {type}"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ILAE 2025: {type}"
+          }
+        },
+        "nn": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ILAE 2025: {type}"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ILAE 2025: {type}"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ILAE 2025: {type}"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ILAE 2025: {type}"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ILAE 2025: {type}"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ILAE 2025 : {type}"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ILAE 2025: {type}"
+          }
+        }
+      }
+    },
+    "classify.type.focal": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Focal seizure"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Fokalt anfall"
+          }
+        },
+        "nn": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Fokalt anfall"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Fokalt anfald"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Fokalt anfall"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Paikallinen kohtaus"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Fokaler Anfall"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Crise focale"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Crisis focal"
+          }
+        }
+      }
+    },
+    "classify.type.focal_impaired_consciousness": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Focal impaired consciousness seizure"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Fokalt anfall med svekket bevissthet"
+          }
+        },
+        "nn": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Fokalt anfall med svekt medvit"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Fokalt anfald med påvirket bevidsthed"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Fokalt anfall med påverkat medvetande"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Paikallinen kohtaus, tajunta heikentynyt"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Fokaler Anfall mit beeinträchtigtem Bewusstsein"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Crise focale avec altération de la conscience"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Crisis focal con alteración de la conciencia"
+          }
+        }
+      }
+    },
+    "classify.type.focal_preserved_consciousness": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Focal preserved consciousness seizure"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Fokalt anfall med bevart bevissthet"
+          }
+        },
+        "nn": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Fokalt anfall med bevart medvit"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Fokalt anfald med bevaret bevidsthed"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Fokalt anfall med bevarat medvetande"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Paikallinen kohtaus, tajunta säilynyt"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Fokaler Anfall mit erhaltenem Bewusstsein"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Crise focale avec conscience préservée"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Crisis focal con conciencia preservada"
+          }
+        }
+      }
+    },
+    "classify.type.focal_to_bilateral_tonic_clonic": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Focal-to-bilateral tonic-clonic seizure"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Fokalt til bilateralt tonisk-klonisk anfall"
+          }
+        },
+        "nn": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Fokalt til bilateralt tonisk-klonisk anfall"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Fokalt til bilateralt tonisk-klonisk anfald"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Fokalt till bilateralt tonisk-kloniskt anfall"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Paikallisesta molemminpuoliseksi toonis-klooniseksi muuttuva kohtaus"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Fokal zu bilateral tonisch-klonischer Anfall"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Crise focale évoluant vers une crise tonico-clonique bilatérale"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Crisis focal que evoluciona a tónico-clónica bilateral"
+          }
+        }
+      }
+    },
+    "classify.type.g.absence": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Absence seizure"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Absensanfall"
+          }
+        },
+        "nn": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Absensanfall"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Absenceanfald"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Absensanfall"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Poissaolokohtaus"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Absence"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Crise d’absence"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Crisis de ausencia"
+          }
+        }
+      }
+    },
+    "classify.type.g.absence_to_tonic_clonic": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Absence-to-tonic-clonic seizure"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Absens til tonisk-klonisk anfall"
+          }
+        },
+        "nn": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Absens til tonisk-klonisk anfall"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Absence til tonisk-klonisk anfald"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Absens till tonisk-kloniskt anfall"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Poissaolosta toonis-klooniseksi muuttuva kohtaus"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Absence zu tonisch-klonischem Anfall"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Absence évoluant vers une crise tonico-clonique"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ausencia que evoluciona a tónico-clónica"
+          }
+        }
+      }
+    },
+    "classify.type.g.atonic": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Generalized atonic seizure"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Generalisert atonisk anfall"
+          }
+        },
+        "nn": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Generalisert atonisk anfall"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Generaliseret atonisk anfald"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Generaliserat atoniskt anfall"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Yleistynyt atoninen kohtaus"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Generalisierter atonischer Anfall"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Crise atonique généralisée"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Crisis atónica generalizada"
+          }
+        }
+      }
+    },
+    "classify.type.g.atypical_absence": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Atypical absence seizure"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Atypisk absensanfall"
+          }
+        },
+        "nn": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Atypisk absensanfall"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Atypisk absenceanfald"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Atypiskt absensanfall"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Epätyypillinen poissaolokohtaus"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Atypische Absence"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Absence atypique"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ausencia atípica"
+          }
+        }
+      }
+    },
+    "classify.type.g.clonic": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Generalized clonic seizure"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Generalisert klont anfall"
+          }
+        },
+        "nn": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Generalisert klont anfall"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Generaliseret klont anfald"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Generaliserat kloniskt anfall"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Yleistynyt klooninen kohtaus"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Generalisierter klonischer Anfall"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Crise clonique généralisée"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Crisis clónica generalizada"
+          }
+        }
+      }
+    },
+    "classify.type.g.epileptic_spasms": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Generalized epileptic spasms"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Generaliserte epileptiske spasmer"
+          }
+        },
+        "nn": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Generaliserte epileptiske spasmar"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Generaliserede epileptiske spasmer"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Generaliserade epileptiska spasmer"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Yleistyneet epileptiset spasmit"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Generalisierte epileptische Spasmen"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Spasmes épileptiques généralisés"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Espasmos epilépticos generalizados"
+          }
+        }
+      }
+    },
+    "classify.type.g.eyelid_myoclonia": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eyelid myoclonia with or without absence"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Øyelokksmyoklonier med eller uten absens"
+          }
+        },
+        "nn": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Augelokksmyoklonium med eller utan absens"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Øjenlågsmyoklonier med eller uden absence"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ögonlocksmyoklonier med eller utan absens"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Silmäluomien myoklonia poissaolon kanssa tai ilman"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Lidmyoklonien mit oder ohne Absence"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Myoclonies palpébrales avec ou sans absence"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Mioclonía palpebral con o sin ausencia"
+          }
+        }
+      }
+    },
+    "classify.type.g.myoclonic": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Generalized myoclonic seizure"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Generalisert myoklont anfall"
+          }
+        },
+        "nn": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Generalisert myoklont anfall"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Generaliseret myoklont anfald"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Generaliserat myokloniskt anfall"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Yleistynyt myokloninen kohtaus"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Generalisierter myoklonischer Anfall"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Crise myoclonique généralisée"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Crisis mioclónica generalizada"
+          }
+        }
+      }
+    },
+    "classify.type.g.myoclonic_absence": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Myoclonic absence seizure"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Myoklont absensanfall"
+          }
+        },
+        "nn": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Myoklont absensanfall"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Myoklont absenceanfald"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Myokloniskt absensanfall"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Myokloninen poissaolokohtaus"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Myoklonische Absence"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Absence myoclonique"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ausencia mioclónica"
+          }
+        }
+      }
+    },
+    "classify.type.g.myoclonic_atonic": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Generalized myoclonic-atonic seizure"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Generalisert myoklont-atonisk anfall"
+          }
+        },
+        "nn": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Generalisert myoklont-atonisk anfall"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Generaliseret myoklont-atonisk anfald"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Generaliserat myoklont-atoniskt anfall"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Yleistynyt myokloninen-atoninen kohtaus"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Generalisierter myoklonisch-atonischer Anfall"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Crise myoclono-atonique généralisée"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Crisis mioclónico-atónica generalizada"
+          }
+        }
+      }
+    },
+    "classify.type.g.myoclonic_tonic_clonic": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Myoclonic tonic-clonic seizure"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Myoklont tonisk-klonisk anfall"
+          }
+        },
+        "nn": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Myoklont tonisk-klonisk anfall"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Myoklont tonisk-klonisk anfald"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Myoklont tonisk-kloniskt anfall"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Myokloninen toonis-klooninen kohtaus"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Myoklonisch-tonisch-klonischer Anfall"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Crise myoclono-tonico-clonique"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Crisis mioclónico-tónico-clónica"
+          }
+        }
+      }
+    },
+    "classify.type.g.negative_myoclonus": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Generalized negative myoclonic seizure"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Generalisert negativt myoklont anfall"
+          }
+        },
+        "nn": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Generalisert negativt myoklont anfall"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Generaliseret negativt myoklont anfald"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Generaliserat negativt myokloniskt anfall"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Yleistynyt negatiivinen myokloninen kohtaus"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Generalisierter negativ-myoklonischer Anfall"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Crise myoclonique négative généralisée"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Crisis mioclónica negativa generalizada"
+          }
+        }
+      }
+    },
+    "classify.type.g.tonic": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Generalized tonic seizure"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Generalisert tonisk anfall"
+          }
+        },
+        "nn": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Generalisert tonisk anfall"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Generaliseret tonisk anfald"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Generaliserat toniskt anfall"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Yleistynyt tooninen kohtaus"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Generalisierter tonischer Anfall"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Crise tonique généralisée"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Crisis tónica generalizada"
+          }
+        }
+      }
+    },
+    "classify.type.g.tonic_clonic": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Generalized tonic-clonic seizure"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Generalisert tonisk-klonisk anfall"
+          }
+        },
+        "nn": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Generalisert tonisk-klonisk anfall"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Generaliseret tonisk-klonisk anfald"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Generaliserat tonisk-kloniskt anfall"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Yleistynyt toonis-klooninen kohtaus"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Generalisierter tonisch-klonischer Anfall"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Crise tonico-clonique généralisée"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Crisis tónico-clónica generalizada"
+          }
+        }
+      }
+    },
+    "classify.type.g.typical_absence": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Typical absence seizure"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Typisk absensanfall"
+          }
+        },
+        "nn": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Typisk absensanfall"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Typisk absenceanfald"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Typiskt absensanfall"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Tyypillinen poissaolokohtaus"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Typische Absence"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Absence typique"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ausencia típica"
+          }
+        }
+      }
+    },
+    "classify.type.generalized": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Generalized seizure"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Generalisert anfall"
+          }
+        },
+        "nn": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Generalisert anfall"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Generaliseret anfald"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Generaliserat anfall"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Yleistynyt kohtaus"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Generalisierter Anfall"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Crise généralisée"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Crisis generalizada"
+          }
+        }
+      }
+    },
+    "classify.type.unknown": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seizure, unknown whether focal or generalized"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Anfall, ukjent om fokalt eller generalisert"
+          }
+        },
+        "nn": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Anfall, ukjent om fokalt eller generalisert"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Anfald, ukendt om fokalt eller generaliseret"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Anfall, okänt om fokalt eller generaliserat"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Kohtaus, ei tiedetä onko paikallinen vai yleistynyt"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Anfall, unbekannt ob fokal oder generalisiert"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Crise, focale ou généralisée inconnu"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Crisis, no se sabe si focal o generalizada"
+          }
+        }
+      }
+    },
+    "classify.type.unknown_bilateral_tonic_clonic": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unknown whether focal or generalized, bilateral tonic-clonic seizure"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ukjent om fokalt eller generalisert, bilateralt tonisk-klonisk anfall"
+          }
+        },
+        "nn": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ukjent om fokalt eller generalisert, bilateralt tonisk-klonisk anfall"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ukendt om fokalt eller generaliseret, bilateralt tonisk-klonisk anfald"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Okänt om fokalt eller generaliserat, bilateralt tonisk-kloniskt anfall"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ei tiedetä onko paikallinen vai yleistynyt, molemminpuolinen toonis-klooninen kohtaus"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Unbekannt ob fokal oder generalisiert, bilateral tonisch-klonischer Anfall"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Focale ou généralisée inconnu, crise tonico-clonique bilatérale"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "No se sabe si focal o generalizada, crisis tónico-clónica bilateral"
+          }
+        }
+      }
+    },
+    "classify.type.unknown_impaired_consciousness": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unknown whether focal or generalized, impaired consciousness seizure"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ukjent om fokalt eller generalisert, anfall med svekket bevissthet"
+          }
+        },
+        "nn": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ukjent om fokalt eller generalisert, anfall med svekt medvit"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ukendt om fokalt eller generaliseret, anfald med påvirket bevidsthed"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Okänt om fokalt eller generaliserat, anfall med påverkat medvetande"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ei tiedetä onko paikallinen vai yleistynyt, tajunta heikentynyt"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Unbekannt ob fokal oder generalisiert, Anfall mit beeinträchtigtem Bewusstsein"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Focale ou généralisée inconnu, crise avec altération de la conscience"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "No se sabe si focal o generalizada, crisis con alteración de la conciencia"
+          }
+        }
+      }
+    },
+    "classify.type.unknown_preserved_consciousness": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unknown whether focal or generalized, preserved consciousness seizure"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ukjent om fokalt eller generalisert, anfall med bevart bevissthet"
+          }
+        },
+        "nn": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ukjent om fokalt eller generalisert, anfall med bevart medvit"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ukendt om fokalt eller generaliseret, anfald med bevaret bevidsthed"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Okänt om fokalt eller generaliserat, anfall med bevarat medvetande"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ei tiedetä onko paikallinen vai yleistynyt, tajunta säilynyt"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Unbekannt ob fokal oder generalisiert, Anfall mit erhaltenem Bewusstsein"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Focale ou généralisée inconnu, crise avec conscience préservée"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "No se sabe si focal o generalizada, crisis con conciencia preservada"
+          }
+        }
+      }
+    },
     "factor.hormonal_menstruation": {
       "extractionState": "manual",
       "localizations": {

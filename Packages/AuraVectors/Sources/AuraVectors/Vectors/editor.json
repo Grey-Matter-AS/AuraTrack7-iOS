@@ -2348,6 +2348,405 @@
           "f"
         ]
       }
+    },
+    {
+      "id": "editor-039",
+      "rule": "editor.md#gaps",
+      "title": "Removing a symptom: the next one keeps its true time",
+      "why": "Tapped live: a 4 s after Start, b 5 s after a, c 40 s after b. b is removed: c now follows a, and the time from a to c is 5 s + 40 s, still exact.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "remove",
+        "items": [
+          {
+            "id": "a",
+            "phase": "seizure",
+            "gap": "custom",
+            "customMs": 4000,
+            "saved": {
+              "kind": "exact",
+              "ms": 4000
+            }
+          },
+          {
+            "id": "b",
+            "phase": "seizure",
+            "gap": "custom",
+            "customMs": 5000,
+            "saved": {
+              "kind": "exact",
+              "ms": 5000
+            }
+          },
+          {
+            "id": "c",
+            "phase": "seizure",
+            "gap": "custom",
+            "customMs": 40000,
+            "saved": {
+              "kind": "exact",
+              "ms": 40000
+            }
+          }
+        ],
+        "id": "b"
+      },
+      "expected": {
+        "items": [
+          {
+            "id": "a",
+            "phase": "seizure",
+            "gap": "custom",
+            "customMs": 4000,
+            "saved": {
+              "kind": "exact",
+              "ms": 4000
+            }
+          },
+          {
+            "id": "c",
+            "phase": "seizure",
+            "gap": "custom",
+            "customMs": 45000,
+            "saved": {
+              "kind": "exact",
+              "ms": 45000
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "editor-040",
+      "rule": "editor.md#gaps",
+      "title": "Adding up an approximate gap gives an approximate one",
+      "why": "b was 'about 10 s' after a, c exactly 40 s after b. Without b, c is about 50 s after a: approximate.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "remove",
+        "items": [
+          {
+            "id": "a",
+            "phase": "seizure",
+            "gap": "custom",
+            "customMs": 4000,
+            "saved": {
+              "kind": "exact",
+              "ms": 4000
+            }
+          },
+          {
+            "id": "b",
+            "phase": "seizure",
+            "gap": "s10"
+          },
+          {
+            "id": "c",
+            "phase": "seizure",
+            "gap": "custom",
+            "customMs": 40000,
+            "saved": {
+              "kind": "exact",
+              "ms": 40000
+            }
+          }
+        ],
+        "id": "b"
+      },
+      "expected": {
+        "items": [
+          {
+            "id": "a",
+            "phase": "seizure",
+            "gap": "custom",
+            "customMs": 4000,
+            "saved": {
+              "kind": "exact",
+              "ms": 4000
+            }
+          },
+          {
+            "id": "c",
+            "phase": "seizure",
+            "gap": "custom",
+            "customMs": 50000,
+            "saved": {
+              "kind": "approximate",
+              "ms": 50000
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "editor-041",
+      "rule": "editor.md#gaps",
+      "title": "An unknown gap in between makes the new gap unknown",
+      "why": "The time from a to b is not known, so the time from a to c is not known either. No gap is assumed.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "remove",
+        "items": [
+          {
+            "id": "a",
+            "phase": "seizure",
+            "gap": "custom",
+            "customMs": 4000,
+            "saved": {
+              "kind": "exact",
+              "ms": 4000
+            }
+          },
+          {
+            "id": "b",
+            "phase": "seizure",
+            "gap": "unknown"
+          },
+          {
+            "id": "c",
+            "phase": "seizure",
+            "gap": "custom",
+            "customMs": 40000,
+            "saved": {
+              "kind": "exact",
+              "ms": 40000
+            }
+          }
+        ],
+        "id": "b"
+      },
+      "expected": {
+        "items": [
+          {
+            "id": "a",
+            "phase": "seizure",
+            "gap": "custom",
+            "customMs": 4000,
+            "saved": {
+              "kind": "exact",
+              "ms": 4000
+            }
+          },
+          {
+            "id": "c",
+            "phase": "seizure",
+            "gap": "unknown",
+            "customMs": null,
+            "saved": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "editor-042",
+      "rule": "editor.md#gaps",
+      "title": "Removing the first sign: the next one is timed from Start",
+      "why": "a (4 s after Start) is removed: b becomes the first sign, 4 s + 5 s = 9 s after Start, exact.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "remove",
+        "items": [
+          {
+            "id": "a",
+            "phase": "seizure",
+            "gap": "custom",
+            "customMs": 4000,
+            "saved": {
+              "kind": "exact",
+              "ms": 4000
+            }
+          },
+          {
+            "id": "b",
+            "phase": "seizure",
+            "gap": "custom",
+            "customMs": 5000,
+            "saved": {
+              "kind": "exact",
+              "ms": 5000
+            }
+          },
+          {
+            "id": "c",
+            "phase": "seizure",
+            "gap": "custom",
+            "customMs": 40000,
+            "saved": {
+              "kind": "exact",
+              "ms": 40000
+            }
+          }
+        ],
+        "id": "a"
+      },
+      "expected": {
+        "items": [
+          {
+            "id": "b",
+            "phase": "seizure",
+            "gap": "custom",
+            "customMs": 9000,
+            "saved": {
+              "kind": "exact",
+              "ms": 9000
+            }
+          },
+          {
+            "id": "c",
+            "phase": "seizure",
+            "gap": "custom",
+            "customMs": 40000,
+            "saved": {
+              "kind": "exact",
+              "ms": 40000
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "editor-043",
+      "rule": "editor.md#gaps",
+      "title": "Swapping two symptoms: each keeps what is still true",
+      "why": "b is moved up above a. b is now first: 9 s after Start. a now follows b, which came after it: not known. c now follows a: the time from a to c, 45 s, is still exact.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "shift",
+        "items": [
+          {
+            "id": "a",
+            "phase": "seizure",
+            "gap": "custom",
+            "customMs": 4000,
+            "saved": {
+              "kind": "exact",
+              "ms": 4000
+            }
+          },
+          {
+            "id": "b",
+            "phase": "seizure",
+            "gap": "custom",
+            "customMs": 5000,
+            "saved": {
+              "kind": "exact",
+              "ms": 5000
+            }
+          },
+          {
+            "id": "c",
+            "phase": "seizure",
+            "gap": "custom",
+            "customMs": 40000,
+            "saved": {
+              "kind": "exact",
+              "ms": 40000
+            }
+          }
+        ],
+        "id": "b",
+        "by": -1
+      },
+      "expected": {
+        "items": [
+          {
+            "id": "b",
+            "phase": "seizure",
+            "gap": "custom",
+            "customMs": 9000,
+            "saved": {
+              "kind": "exact",
+              "ms": 9000
+            }
+          },
+          {
+            "id": "a",
+            "phase": "seizure",
+            "gap": "unknown",
+            "customMs": null,
+            "saved": null
+          },
+          {
+            "id": "c",
+            "phase": "seizure",
+            "gap": "custom",
+            "customMs": 45000,
+            "saved": {
+              "kind": "exact",
+              "ms": 45000
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "editor-044",
+      "rule": "editor.md#gaps",
+      "title": "A symptom moved out of the warning signs has no gap",
+      "why": "b (5 s after a, exact) went to the warning signs and now comes back into the recovery, after c: its old 5 s was from a, so its gap is unknown.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "move",
+        "items": [
+          {
+            "id": "a",
+            "phase": "seizure",
+            "gap": "custom",
+            "customMs": 4000,
+            "saved": {
+              "kind": "exact",
+              "ms": 4000
+            }
+          },
+          {
+            "id": "b",
+            "phase": "prodrome",
+            "gap": "custom",
+            "customMs": 5000,
+            "saved": {
+              "kind": "exact",
+              "ms": 5000
+            }
+          },
+          {
+            "id": "c",
+            "phase": "seizure",
+            "gap": "custom",
+            "customMs": 40000,
+            "saved": {
+              "kind": "exact",
+              "ms": 40000
+            }
+          }
+        ],
+        "id": "b",
+        "to": "recovery"
+      },
+      "expected": {
+        "items": [
+          {
+            "id": "a",
+            "phase": "seizure",
+            "gap": "custom"
+          },
+          {
+            "id": "c",
+            "phase": "seizure",
+            "gap": "custom"
+          },
+          {
+            "id": "b",
+            "phase": "recovery",
+            "gap": "unknown"
+          }
+        ]
+      }
     }
   ]
 }

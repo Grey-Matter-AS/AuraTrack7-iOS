@@ -15,15 +15,15 @@
         @Environment(\.dismiss) private var dismiss
         @State private var when = AuraStartFields.day(
             Date(), secondOfDay: AuraStartFields.secondOfDay(Date()))
-        @State private var prodrome = ""
-        @State private var aura = ""
-        @State private var afterAura = ""
-        @State private var recovery = ""
+        @State private var prodrome = 0
+        @State private var aura = 0
+        @State private var afterAura = 0
+        @State private var recovery = 0
         @State private var problem: LocalizedStringKey?
         @State private var saving = false
 
         private var totalSec: Int {
-            DurationDigits.seconds(aura) + DurationDigits.seconds(afterAura)
+            aura + afterAura
         }
 
         var body: some View {
@@ -34,19 +34,20 @@
                     }
                     Section {
                         AuraDurationField(
-                            title: "Warning Signs Before", digits: $prodrome,
+                            title: "Warning Signs Before", seconds: $prodrome,
+                            maxSeconds: SeizureEditing.maxProdromeSec,
                             identifier: "aura.logPast.prodrome")
                         AuraDurationField(
-                            title: "Aura", digits: $aura, identifier: "aura.logPast.aura")
+                            title: "Aura", seconds: $aura, identifier: "aura.logPast.aura")
                         AuraDurationField(
-                            title: "Seizure After the Aura", digits: $afterAura,
+                            title: "Seizure After the Aura", seconds: $afterAura,
                             identifier: "aura.logPast.afterAura")
                         AuraValueRow(
                             title: "Total From the Start",
                             value: DurationDigits.text(seconds: totalSec),
                             identifier: "aura.logPast.total")
                         AuraDurationField(
-                            title: "Recovery", digits: $recovery,
+                            title: "Recovery", seconds: $recovery,
                             identifier: "aura.logPast.recovery")
                     } header: {
                         Text("How Long?")
@@ -73,7 +74,7 @@
 
         private func save() async {
             let seizureSec = totalSec
-            let auraSec = DurationDigits.seconds(aura)
+            let auraSec = aura
             guard seizureSec > 0 else {
                 problem = "Enter the length of the aura, the seizure after it, or both."
                 return
@@ -85,8 +86,8 @@
             }
             saving = true
             let saved = await model.saveManual(
-                startMs: startMs, prodromeSec: DurationDigits.seconds(prodrome), auraSec: auraSec,
-                seizureSec: seizureSec, recoverySec: DurationDigits.seconds(recovery))
+                startMs: startMs, prodromeSec: prodrome, auraSec: auraSec,
+                seizureSec: seizureSec, recoverySec: recovery)
             saving = false
             if let saved {
                 onSaved(saved)

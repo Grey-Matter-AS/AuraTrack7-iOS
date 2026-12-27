@@ -199,6 +199,10 @@
         /// Between-seizures entries, newest first (shown on Home until the History chart, N10).
         public private(set) var betweenEntries: [InterictalEvent] = []
         public private(set) var ownSymptoms: [CustomCode] = []
+        public private(set) var ownFindings: [CustomCode] = []
+        /// Goes up after every refresh, so a screen showing one record reloads it after an edit
+        /// even when the lists on Home did not change.
+        public private(set) var revision = 0
 
         /// The editor for one seizure, or `nil` if it cannot be opened.
         func editor(for id: String) async -> AuraEditorModel? {
@@ -221,6 +225,8 @@
             }
             betweenEntries = await store.interictalEvents(patientId: patientId)
             ownSymptoms = await store.customCodes(kind: "symptom")
+            ownFindings = await store.customCodes(kind: "finding")
+            revision += 1
         }
 
         /// A between-seizures entry (F-313). Refused in the future.
@@ -300,8 +306,26 @@
             await store?.profiles(patientId: patientId) ?? []
         }
 
-        func saveProfile(_ profile: SeizureProfile) async -> Bool {
-            (try? await store?.saveProfile(profile)) != nil
+        /// Saves a profile; the reason it could not be saved, or `nil` when it was.
+        func saveProfile(_ profile: SeizureProfile) async -> String? {
+            await saving { try await $0.saveProfile(profile) }
+        }
+
+        private func saving(_ work: (RecordStore) async throws -> Void) async -> String? {
+            guard let store else {
+                return String(localized: "It could not be saved. Nothing was changed.")
+            }
+            do {
+                try await work(store)
+                return nil
+            } catch EditorStoreError.newerDetails {
+                return String(
+                    localized:
+                        "This was recorded by a newer version of the app. Update the app to edit it. Nothing was saved."
+                )
+            } catch {
+                return String(localized: "It could not be saved. Nothing was changed.")
+            }
         }
 
         func deleteProfile(_ id: String) async -> Bool {
@@ -316,8 +340,8 @@
             await store?.symptomSets(patientId: patientId) ?? []
         }
 
-        func saveSymptomSet(_ set: SymptomSet) async -> Bool {
-            (try? await store?.saveSymptomSet(set)) != nil
+        func saveSymptomSet(_ set: SymptomSet) async -> String? {
+            await saving { try await $0.saveSymptomSet(set) }
         }
 
         func deleteSymptomSet(_ id: String) async -> Bool {

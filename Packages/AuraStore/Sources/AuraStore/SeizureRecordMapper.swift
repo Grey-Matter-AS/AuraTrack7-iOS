@@ -136,13 +136,34 @@ public enum SeizureRecordMapper {
         SeizureRecord.emptyDetails.merging(fields) { _, recorded in recorded }
     }
 
-    /// The changes a replayed recording may make to a saved record. Once the person has saved the
-    /// details (`complete`), a replay adds its events but changes nothing they saw and saved.
+    /// The changes a replayed recording may make to a saved record. A replay never undoes what
+    /// the person changed (docs/spec/editor.md#replay):
+    /// - once the details are saved (`complete`), it adds its events and nothing else;
+    /// - otherwise a field is written only while it still holds what the previous replay wrote
+    ///   (worked out again from the events the record keeps). A field the person changed, such
+    ///   as times fixed with "Save timing only" or `cancelled` after Discard, is left alone.
+    ///   If the previous replay cannot be worked out, only the events are added.
     public static func updating(_ fields: [String: AuraJSON], saved: VersionedRecord)
         -> [String: AuraJSON]
     {
-        guard saved.fields["status"]?.value.stringValue == "complete" else { return fields }
-        return fields.filter { $0.key == "recordingEvents" }
+        var fields = fields
+        // Events this version cannot read (a newer version's) stay, after the ones it can.
+        if case .array(let events)? = fields["recordingEvents"],
+            case .array(let stored)? = saved.fields["recordingEvents"]?.value
+        {
+            fields["recordingEvents"] = .array(events + stored.filter { event($0) == nil })
+        }
+        let eventsOnly = fields.filter { $0.key == "recordingEvents" }
+        guard saved.fields["status"]?.value.stringValue != "complete" else { return eventsOnly }
+        let known = events(of: saved)
+        guard let previousSession = RecordingEngine.replay(known) else { return eventsOnly }
+        let previous = Self.fields(
+            for: previousSession, events: known,
+            recordedWhileLocked: saved.fields["recordedWhileLocked"]?.value.boolValue ?? false)
+        return fields.filter { key, _ in
+            key == "recordingEvents" || saved.fields[key] == nil
+                || saved.fields[key]?.value == previous[key]
+        }
     }
 
     /// A seizure typed in afterwards (Log past seizure): every time entered later.

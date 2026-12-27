@@ -2,7 +2,7 @@
 
 import XCTest
 
-/// N3's audit run over the kitchen-sink screen at several text sizes and in both appearances, with
+/// N3's audit run over Home at every text size and in both appearances, with
 /// the platform's accessibility audit, plus a self-test that the audit catches broken screens.
 final class AuraLayoutAuditTests: XCTestCase {
     private static let sizes = [
@@ -65,12 +65,12 @@ final class AuraLayoutAuditTests: XCTestCase {
     }
 
     @MainActor
-    func testKitchenSinkAtEveryTextSizeAndAppearance() throws {
+    func testHomeAtEveryTextSizeAndAppearance() throws {
         for size in Self.sizes {
             for dark in [false, true] {
-                let app = launch(screen: "kitchen-sink", size: size, dark: dark)
+                let app = launch(screen: "home", size: size, dark: dark)
                 XCTAssertTrue(
-                    app.staticTexts["aura.kitchen.title"].waitForExistence(timeout: 5),
+                    app.staticTexts["aura.title"].waitForExistence(timeout: 8),
                     "\(size) dark=\(dark)")
                 XCTAssertEqual(
                     LayoutAudit.issues(in: app), [], "layout at \(size), dark=\(dark)")
@@ -144,11 +144,11 @@ final class AuraLayoutAuditTests: XCTestCase {
     }
 
     @MainActor
-    func testKitchenSinkInLandscape() throws {
+    func testHomeInLandscape() throws {
         XCUIDevice.shared.orientation = .landscapeLeft
         defer { XCUIDevice.shared.orientation = .portrait }
-        let app = launch(screen: "kitchen-sink")
-        XCTAssertTrue(app.staticTexts["aura.kitchen.title"].waitForExistence(timeout: 5))
+        let app = launch(screen: "home")
+        XCTAssertTrue(app.staticTexts["aura.title"].waitForExistence(timeout: 8))
         XCTAssertEqual(LayoutAudit.issues(in: app), [], "layout in landscape")
         try audit(app)
     }

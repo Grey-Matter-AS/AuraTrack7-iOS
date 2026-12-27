@@ -30,9 +30,10 @@
         @State private var adding: AuraPhase?
         @State private var areaFor: DraftItem?
         @State private var customGapFor: DraftItem?
-        @State private var customGapDigits = ""
+        @State private var customGapSeconds = 0
         @State private var confirmLeave = false
         @State private var confirmDiscard = false
+        @State private var confirmTimingOnly = false
         @State private var showReview = false
         @State private var saving = false
 
@@ -49,6 +50,15 @@
                     }
                     if let problem = model.problem {
                         Section { Text(problem).accessibilityIdentifier("aura.editor.problem") }
+                    }
+                    if model.hasNewerDetails {
+                        Section {
+                            Label(
+                                "Parts of this seizure were recorded by a newer version of the app. To change those parts, update the app. Everything else can be edited here.",
+                                systemImage: "arrow.down.app"
+                            )
+                            .accessibilityIdentifier("aura.editor.newerDetails")
+                        }
                     }
                     switch tab {
                     case .classification:
@@ -92,6 +102,10 @@
                         onDone: { model.setArea($0, for: item.id) })
                 }
                 .sheet(item: $customGapFor) { item in customGapSheet(item) }
+                // The sheet starts from this symptom's own entered time, never an earlier one.
+                .onChange(of: customGapFor?.id) {
+                    customGapSeconds = Int((customGapFor?.customMs ?? 0) / 1000)
+                }
                 .sheet(isPresented: $showReview) {
                     AuraReviewView(model: model, onSave: { Task { await save() } })
                 }
@@ -104,18 +118,34 @@
                     Text("Your changes in this editor will be lost.")
                 }
                 .confirmationDialog(
+                    "Save only the times?", isPresented: $confirmTimingOnly,
+                    titleVisibility: .visible
+                ) {
+                    Button("Save Only the Times", role: .destructive) {
+                        Task { await saveTimingOnly() }
+                    }
+                    Button("Keep Editing", role: .cancel) {}
+                } message: {
+                    Text(
+                        "Your other changes (symptoms, classification, notes) are not saved. To keep them, use Save."
+                    )
+                }
+                .confirmationDialog(
                     "Discard this seizure?", isPresented: $confirmDiscard,
                     titleVisibility: .visible
                 ) {
                     Button("Discard This Seizure", role: .destructive) {
                         Task {
-                            if await model.discard() { finish() }
+                            saving = true
+                            let discarded = await model.discard()
+                            saving = false
+                            if discarded { finish() }
                         }
                     }
                     Button("Keep Editing", role: .cancel) {}
                 } message: {
                     Text(
-                        "It is kept and marked as cancelled. Home asks you whether to delete it or keep it."
+                        "Nothing is deleted: it is kept, marked as cancelled, and shown as cancelled in the list of seizures."
                     )
                 }
             }
@@ -139,17 +169,20 @@
             }
             ToolbarItem(placement: .secondaryAction) {
                 Button("Save Timing Only") {
-                    Task {
-                        saving = true
-                        if await model.saveTimingOnly() { finish() }
-                        saving = false
+                    // Never drop the other changes without asking.
+                    if model.hasChangesBeyondTiming {
+                        confirmTimingOnly = true
+                    } else {
+                        Task { await saveTimingOnly() }
                     }
                 }
+                .disabled(saving)
                 .accessibilityIdentifier("aura.editor.saveTiming")
             }
             if !model.original.cancelled {
                 ToolbarItem(placement: .secondaryAction) {
                     Button("Discard This Seizure", role: .destructive) { confirmDiscard = true }
+                        .disabled(saving)
                         .accessibilityIdentifier("aura.editor.discard")
                 }
             }
@@ -237,7 +270,7 @@
             NavigationStack {
                 Form {
                     AuraDurationField(
-                        title: "Time Since the Symptom Before", digits: $customGapDigits,
+                        title: "Time Since the Symptom Before", seconds: $customGapSeconds,
                         identifier: "aura.editor.customGap", startsOpen: true)
                     Text("A time entered from memory is saved as approximate.")
                 }
@@ -249,10 +282,10 @@
                     }
                     ToolbarItem(placement: .confirmationAction) {
                         Button("Done") {
-                            let sec = DurationDigits.seconds(customGapDigits)
+                            let sec = customGapSeconds
                             model.setGap(
                                 item.id, gap: .custom, customMs: sec > 0 ? Int64(sec) * 1000 : nil)
-                            customGapDigits = ""
+                            customGapSeconds = 0
                             customGapFor = nil
                         }
                     }
@@ -269,6 +302,13 @@
                 showReview = false
                 finish()
             }
+        }
+
+        private func saveTimingOnly() async {
+            saving = true
+            let saved = await model.saveTimingOnly()
+            saving = false
+            if saved { finish() }
         }
 
         private func finish() {

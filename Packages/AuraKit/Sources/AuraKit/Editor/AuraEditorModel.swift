@@ -125,7 +125,7 @@
         }
 
         func remove(_ id: String) {
-            draft.items.removeAll { $0.id == id }
+            draft.items = SeizureEditing.removing(draft.items, id: id)
         }
 
         func setGap(_ id: String, gap: SymptomGap, customMs: Int64? = nil) {
@@ -202,21 +202,39 @@
             .flatMap { $0 > 0 ? $0 : nil }
         }
 
-        /// The aura's length; the seizure after the aura keeps its length (the end moves).
+        /// The aura's length; the seizure after the aura keeps its length (the end moves). A
+        /// seizure that ended with its aura (an aura alone) still ends with it; removing that
+        /// aura leaves the end where it is (the whole seizure, now without an aura).
         func setAura(_ sec: Int) {
+            let endedWithAura = draft.auraEndMs != nil && draft.seizureEndMs == draft.auraEndMs
             let after = afterAuraSec
             draft.auraEndMs = sec > 0 ? draft.startMs + Int64(sec) * 1000 : nil
-            if let after { setAfterAura(after) }
+            if endedWithAura {
+                if let auraEnd = draft.auraEndMs { moveSeizureEnd(to: auraEnd) }
+            } else if let after {
+                setAfterAura(after)
+            }
         }
 
-        /// The length after the aura; the recovery keeps its length when the seizure end moves.
+        /// The length after the aura. 0 with an aura: the seizure ended with the aura (an aura
+        /// alone is a seizure, as in Log Past Seizure), but only if the seizure had an end when
+        /// the editor opened: an end that was not known (stopped by the timer) stays not known.
         func setAfterAura(_ sec: Int) {
-            let recovery = recoverySec
             let from = draft.auraEndMs ?? draft.startMs
-            draft.seizureEndMs = sec > 0 ? from + Int64(sec) * 1000 : nil
-            if let recovery, let end = draft.seizureEndMs {
-                draft.recoveryEndMs = end + Int64(recovery) * 1000
+            if sec > 0 {
+                moveSeizureEnd(to: from + Int64(sec) * 1000)
+            } else if before.seizureEndMs != nil, let auraEnd = draft.auraEndMs {
+                moveSeizureEnd(to: auraEnd)
+            } else {
+                draft.seizureEndMs = nil
             }
+        }
+
+        /// A new seizure end; the recovery keeps its length.
+        private func moveSeizureEnd(to end: Int64) {
+            let recovery = recoverySec
+            draft.seizureEndMs = end
+            if let recovery { draft.recoveryEndMs = end + Int64(recovery) * 1000 }
         }
 
         func setRecovery(_ sec: Int) {
@@ -243,19 +261,37 @@
         func save() async -> Bool {
             var now = draft
             now.status = "complete"
-            return await write(
-                SeizureEditing.patch(
-                    before: before, now: now, originalFindings: original.afterFindings))
+            let result = edit(now)
+            return await write(result.patch, newer: result.newer)
+        }
+
+        /// The fields "Save timing only" writes.
+        static let timingFields: Set<String> = [
+            "phases", "prodromeSecondsBefore", "recoveryOngoing",
+        ]
+
+        private var changes: [String: AuraJSON] { edit(draft).patch }
+
+        private func edit(_ now: SeizureDraft) -> (patch: [String: AuraJSON], newer: Set<String>) {
+            SeizureEditing.edit(
+                before: before, now: now, originalFindings: original.afterFindings,
+                stored: original.stored)
+        }
+
+        /// Parts of this seizure were recorded by a newer version with details this one does not
+        /// read: they are shown but cannot be changed here (docs/spec/editor.md#patch).
+        var hasNewerDetails: Bool { SeizureEditing.hasNewerDetails(original.stored) }
+
+        /// Changes "Save timing only" would not save (symptoms, classification, notes…).
+        var hasChangesBeyondTiming: Bool {
+            !Set(changes.keys).subtracting(Self.timingFields).isEmpty
         }
 
         /// Save timing only: the times are saved, the details wait (status stays as it was).
         func saveTimingOnly() async -> Bool {
-            let patch = SeizureEditing.patch(
-                before: before, now: draft, originalFindings: original.afterFindings)
+            let result = edit(draft)
             return await write(
-                patch.filter {
-                    ["phases", "prodromeSecondsBefore", "recoveryOngoing"].contains($0.key)
-                })
+                result.patch.filter { Self.timingFields.contains($0.key) }, newer: result.newer)
         }
 
         /// Discard: the seizure is kept and marked cancelled; Home asks later whether to delete it.
@@ -263,14 +299,28 @@
             await write(["cancelled": .bool(true)])
         }
 
-        private func write(_ patch: [String: AuraJSON]) async -> Bool {
+        private func write(_ patch: [String: AuraJSON], newer: Set<String> = []) async -> Bool {
+            if !newer.isDisjoint(with: patch.keys) {
+                problem = String(
+                    localized:
+                        "This was recorded by a newer version of the app. Update the app to edit it. Nothing was saved."
+                )
+                return false
+            }
             if let timeProblem, patch["phases"] != nil {
                 problem = timeProblem
                 return false
             }
             do {
-                try await store.saveSeizure(id: original.id, patch: patch)
+                try await store.saveSeizure(
+                    id: original.id, patch: patch, expecting: original.stored)
                 return true
+            } catch EditorStoreError.changedMeanwhile {
+                problem = String(
+                    localized:
+                        "New entries for this seizure arrived while it was open. Nothing was saved: close it and open it again."
+                )
+                return false
             } catch {
                 problem = String(localized: "It could not be saved. Nothing was changed.")
                 return false

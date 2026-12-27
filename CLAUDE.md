@@ -73,7 +73,7 @@ The PWA is the reference implementation: for behaviour and wording, read `AuraTr
   - `AuraTrack7Watch`: Apple Watch app, `eu.greymatter.auratrack7.watchkitapp`, embedded in the app
   - `AuraTrack7Tests`: Swift Testing unit tests
   - `AuraTrack7UITests`: XCUITest, includes `performAccessibilityAudit()`
-- `Packages/AuraKit`: local Swift package, the UI both apps share (tokens, components, kitchen-sink screen).
+- `Packages/AuraKit`: local Swift package, the UI both apps share (tokens, components, screens). The kitchen-sink screen was removed in N8; the audits run on the real screens.
   `Packages/AuraVectors` holds the test vectors. `AuraModel`, `AuraRules`, `AuraCrypto`, `AuraStore`, `AuraReports`
   exist as skeletons (N3); `AuraSync` (N16) and `AuraDetect` (N18) come later, as do the notification service and
   push provider extensions and the app group `group.eu.greymatter.auratrack7`. `AuraTrack7Widgets` is a placeholder widget.

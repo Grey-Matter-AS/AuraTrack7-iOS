@@ -38,7 +38,7 @@
                         .accessibilityIdentifier("aura.detail.edit")
                 }
             }
-            .task(id: model.recent.map(\.id) + model.needDetails.map(\.id)) { await load() }
+            .task(id: model.revision) { await load() }
         }
 
         private func load() async {
@@ -72,7 +72,7 @@
                 findings: s.afterFindings.filter { $0.code != FindingEntry.customCode }.map(\.code),
                 customFindings: s.afterFindings.filter { $0.code == FindingEntry.customCode }
                     .compactMap(\.customLabel),
-                triggers: s.triggerCodes, notes: s.notes, own: [])
+                triggers: s.triggerCodes, notes: s.notes, own: model.ownFindings)
             if !s.quickNotes.isEmpty {
                 Text("Quick Notes").font(.headline).accessibilityAddTraits(.isHeader)
                 ForEach(s.quickNotes, id: \.id) { note in
@@ -173,7 +173,9 @@
                     guard var profile = renaming else { return }
                     profile.name = newName
                     Task {
-                        if !(await model.saveProfile(profile)) { await failed() }
+                        if let reason = await model.saveProfile(profile) {
+                            problem = LocalizedStringKey(reason)
+                        }
                         profiles = await model.profiles()
                     }
                 }
@@ -242,8 +244,8 @@
                     guard var set = renaming else { return }
                     set.name = newName
                     Task {
-                        if !(await model.saveSymptomSet(set)) {
-                            problem = "It could not be saved. Nothing was changed."
+                        if let reason = await model.saveSymptomSet(set) {
+                            problem = LocalizedStringKey(reason)
                         }
                         sets = await model.symptomSets()
                     }

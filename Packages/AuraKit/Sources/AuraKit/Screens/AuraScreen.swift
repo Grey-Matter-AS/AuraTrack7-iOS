@@ -11,7 +11,6 @@
         case home
         case recording
         case recordingAlert = "recording-alert"
-        case kitchenSink = "kitchen-sink"
         case editorTimeline = "editor-timeline"
         case editorClassification = "editor-classification"
         case editorNotes = "editor-notes"
@@ -88,7 +87,6 @@
             case .home: AuraHomeView(model: .preview())
             case .recording: AuraHomeView(model: .preview(recordingStartedSecondsAgo: 20))
             case .recordingAlert: AuraHomeView(model: .preview(recordingStartedSecondsAgo: 310))
-            case .kitchenSink: AuraKitchenSinkView()
             case .editorTimeline: AuraEditorAuditScreen(tab: .timeline)
             case .editorClassification: AuraEditorAuditScreen(tab: .classification)
             case .editorNotes: AuraEditorAuditScreen(tab: .notes)

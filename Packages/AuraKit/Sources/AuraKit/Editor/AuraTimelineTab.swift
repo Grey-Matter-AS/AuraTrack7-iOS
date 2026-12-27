@@ -97,7 +97,8 @@
             switch phase {
             case .prodrome:
                 AuraDurationField(
-                    title: "How Long Before the Start", digits: prodromeDigits,
+                    title: "How Long Before the Start", seconds: prodromeSeconds,
+                    maxSeconds: SeizureEditing.maxProdromeSec,
                     identifier: "aura.editor.prodrome")
                 NavigationLink {
                     AuraTriggersView(model: model)
@@ -115,7 +116,7 @@
                         }),
                     source: model.draft.source(.start), identifier: "aura.editor.start")
                 AuraDurationField(
-                    title: "Aura", digits: lengthDigits(model.auraSec, model.setAura),
+                    title: "Aura", seconds: length(model.auraSec, model.setAura),
                     source: model.draft.auraEndMs == nil ? nil : model.draft.source(.auraEnd),
                     identifier: "aura.editor.auraLength")
             case .seizure:
@@ -126,7 +127,7 @@
                 }
                 AuraDurationField(
                     title: "Seizure After the Aura",
-                    digits: lengthDigits(model.afterAuraSec, model.setAfterAura),
+                    seconds: length(model.afterAuraSec, model.setAfterAura),
                     source: model.draft.seizureEndMs == nil ? nil : model.draft.source(.seizureEnd),
                     identifier: "aura.editor.seizureLength")
                 AuraValueRow(
@@ -139,7 +140,7 @@
                 if !model.draft.notBackYet {
                     AuraDurationField(
                         title: "Recovery",
-                        digits: lengthDigits(model.recoverySec, model.setRecovery),
+                        seconds: length(model.recoverySec, model.setRecovery),
                         source: model.draft.recoveryEndMs == nil
                             ? nil : model.draft.source(.recoveryEnd),
                         identifier: "aura.editor.recoveryLength")
@@ -159,24 +160,16 @@
             }
         }
 
-        private var prodromeDigits: Binding<String> {
+        private var prodromeSeconds: Binding<Int> {
             Binding(
-                get: {
-                    DurationDigits.digits(
-                        optionalSeconds: SeizureEditing.prodromeSeconds(model.draft))
-                },
-                set: {
-                    let sec = DurationDigits.seconds($0)
-                    model.draft.prodromeSec = sec > 0 ? Double(sec) : nil
-                })
+                get: { SeizureEditing.prodromeSeconds(model.draft) },
+                set: { model.draft.prodromeSec = $0 > 0 ? Double($0) : nil })
         }
 
-        private func lengthDigits(_ seconds: Int?, _ set: @escaping (Int) -> Void) -> Binding<
-            String
-        > {
-            Binding(
-                get: { DurationDigits.digits(optionalSeconds: seconds) },
-                set: { set(DurationDigits.seconds($0)) })
+        private func length(_ seconds: Int?, _ set: @escaping @MainActor (Int) -> Void)
+            -> Binding<Int>
+        {
+            Binding(get: { seconds ?? 0 }, set: { new in MainActor.assumeIsolated { set(new) } })
         }
 
         // MARK: Symptom cards

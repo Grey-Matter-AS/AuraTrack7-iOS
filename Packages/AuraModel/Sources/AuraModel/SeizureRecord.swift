@@ -239,6 +239,9 @@ public struct SeizureRecord: Sendable, Equatable, Identifiable {
     public static let type = "seizure"
 
     public var id: String
+    /// The record's fields as stored, so an edit can keep what this version does not read
+    /// (D-18): keys of objects it does not know and entries it cannot read.
+    public var stored: [String: AuraJSON]
     public var patientId: String
     public var timeZone: String
     public var start: PhaseMark
@@ -269,6 +272,7 @@ public struct SeizureRecord: Sendable, Equatable, Identifiable {
 
     /// `nil` when the record has no start mark (nothing can be shown without one).
     public init?(id: String, fields: [String: AuraJSON]) {
+        stored = fields
         let phases = fields["phases"]?.objectValue
         guard let start = PhaseMark(json: phases?["start"]) else { return nil }
         func flag(_ name: String) -> Bool { fields[name]?.boolValue ?? false }
@@ -329,4 +333,50 @@ extension AuraJSON {
     }
 
     public var isNull: Bool { self == .null }
+}
+
+extension AuraJSON {
+    /// Whether this stored value holds something `known` (this version's own reading of it)
+    /// does not: keys, or list entries, a newer version wrote (D-18).
+    public func hasKeys(beyond known: AuraJSON?) -> Bool {
+        switch (self, known) {
+        case (.object(let stored), .object(let mine)?):
+            return stored.contains { key, value in
+                // A stored null this version leaves out says nothing more.
+                guard let read = mine[key] else { return value != .null }
+                return value.hasKeys(beyond: read)
+            }
+        case (.object(let stored), _):
+            return !stored.isEmpty
+        case (.array(let stored), .array(let mine)?):
+            return stored.count != mine.count
+                || zip(stored, mine).contains { $0.hasKeys(beyond: $1) }
+        default:
+            return false
+        }
+    }
+
+    /// This value written over `stored`, keeping what a newer version added there (D-18):
+    /// - an object holding only plain values (one mark, one gap, the ILAE answers, an area)
+    ///   keeps the stored keys this version does not set only while none of its own values
+    ///   changed; once one changed, the stored extras may describe the old value, so the object
+    ///   is written as this version knows it;
+    /// - an object holding other objects or lists (a symptom entry, the four marks) keeps the
+    ///   stored keys it does not set, and each of its parts follows these rules again.
+    /// Anything else is replaced by this value.
+    public func keepingUnknown(over stored: AuraJSON?) -> AuraJSON {
+        guard case .object(let fresh) = self, case .object(let old)? = stored else { return self }
+        let plain = fresh.values.allSatisfy {
+            switch $0 {
+            case .object, .array: false
+            default: true
+            }
+        }
+        if plain {
+            return fresh.allSatisfy({ old[$0.key] == $0.value }) ? .object(old) : self
+        }
+        var merged = old
+        for (key, value) in fresh { merged[key] = value.keepingUnknown(over: old[key]) }
+        return .object(merged)
+    }
 }
