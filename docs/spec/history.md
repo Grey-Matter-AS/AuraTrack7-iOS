@@ -29,8 +29,10 @@ case's zone.
 
 ## List
 1. Newest first: by start, latest first; same start, by id.
-2. **Filters**: kind (any, one kind key, or "not classified"); From and To, local days, both inclusive, either may be
-   empty; Needs Details. All must hold. Changing a filter goes back to page 1. Clear empties them all.
+2. **Filters**: seizure type (any, one kind key, or "not set"); From and To, either may be empty; Needs Details.
+   *Proposed 2026-12-28 (`history-059` to `062`):* From and To are each a local **day** (`YYYY-MM-DD`, the whole day)
+   or a local **moment** (`YYYY-MM-DDTHH:mm`, the whole minute). A seizure counts when its start is at or after the
+   start of From and before the end of To, so both are inclusive. The app's pickers write moments. All must hold. Changing a filter goes back to page 1. Clear empties them all.
 3. **Pages**: the page size is a setting, 5 to 100, default 20. Pages = at least 1, `ceil(count / size)`. The page asked
    for is kept within 1 and the last page (a page past the end shows the last one).
 4. The filters, the page and the view are kept when the person opens a seizure and comes back, and while the app runs.

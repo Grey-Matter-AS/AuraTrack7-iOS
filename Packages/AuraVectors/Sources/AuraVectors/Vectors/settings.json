@@ -1,0 +1,1314 @@
+{
+ "area": "settings",
+ "specVersion": 1,
+ "dataVersion": 2,
+ "cases": [
+  {
+   "id": "settings-001",
+   "rule": "rules.md#settings",
+   "title": "Nothing stored gives the defaults",
+   "why": "Every key has a default; the theme is System on this app (the PWA's is Dark).",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "resolve",
+    "patientId": "p1",
+    "deviceId": "d1",
+    "records": []
+   },
+   "expected": {
+    "theme": "system",
+    "historyPageSize": 20,
+    "recordedBy": "carer",
+    "emergencyAlertMinutes": 5,
+    "clusterMinCount": 3,
+    "clusterWindowMinutes": 8,
+    "wellbeingEnabled": false,
+    "eegEnabled": false,
+    "quickNoteLabels": [],
+    "backupReminderEnabled": true,
+    "backupReminderIntervalDays": 30,
+    "wellbeingReminderTime": "20:00",
+    "appLockEnabled": true,
+    "autoLockSeconds": 60,
+    "reportIncludeDateOfBirth": true
+   }
+  },
+  {
+   "id": "settings-002",
+   "rule": "rules.md#settings",
+   "title": "The newest value wins",
+   "why": "Two records hold the page size; the one written later counts.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "resolve",
+    "patientId": "p1",
+    "deviceId": "d1",
+    "records": [
+     {
+      "id": "s-historyPageSize-0002-p1-d1",
+      "patientId": "p1",
+      "deviceId": "d1",
+      "scope": "device",
+      "key": "historyPageSize",
+      "value": 50,
+      "order": "0002"
+     },
+     {
+      "id": "s-historyPageSize-0001-p1-d1",
+      "patientId": "p1",
+      "deviceId": "d1",
+      "scope": "device",
+      "key": "historyPageSize",
+      "value": 10,
+      "order": "0001"
+     }
+    ]
+   },
+   "expected": {
+    "historyPageSize": 50
+   }
+  },
+  {
+   "id": "settings-003",
+   "rule": "rules.md#settings",
+   "title": "A value out of range gives the default",
+   "why": "500 is over the page size's 100; a bad stored value never breaks a screen.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "resolve",
+    "patientId": "p1",
+    "deviceId": "d1",
+    "records": [
+     {
+      "id": "s-historyPageSize-0001-p1-d1",
+      "patientId": "p1",
+      "deviceId": "d1",
+      "scope": "device",
+      "key": "historyPageSize",
+      "value": 500,
+      "order": "0001"
+     }
+    ]
+   },
+   "expected": {
+    "historyPageSize": 20
+   }
+  },
+  {
+   "id": "settings-004",
+   "rule": "rules.md#settings",
+   "title": "A value of the wrong kind gives the default",
+   "why": "A page size must be a whole number; yes/no is not one.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "resolve",
+    "patientId": "p1",
+    "deviceId": "d1",
+    "records": [
+     {
+      "id": "s-historyPageSize-0001-p1-d1",
+      "patientId": "p1",
+      "deviceId": "d1",
+      "scope": "device",
+      "key": "historyPageSize",
+      "value": true,
+      "order": "0001"
+     }
+    ]
+   },
+   "expected": {
+    "historyPageSize": 20
+   }
+  },
+  {
+   "id": "settings-005",
+   "rule": "rules.md#settings",
+   "title": "An unknown choice gives the default",
+   "why": "pink is not a theme.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "resolve",
+    "patientId": "p1",
+    "deviceId": "d1",
+    "records": [
+     {
+      "id": "s-theme-0001-p1-d1",
+      "patientId": "p1",
+      "deviceId": "d1",
+      "scope": "device",
+      "key": "theme",
+      "value": "pink",
+      "order": "0001"
+     }
+    ]
+   },
+   "expected": {
+    "theme": "system"
+   }
+  },
+  {
+   "id": "settings-006",
+   "rule": "rules.md#settings",
+   "title": "The newest counts even when it is bad",
+   "why": "The newest record is read; when its value is not allowed, the default is used, not an older value.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "resolve",
+    "patientId": "p1",
+    "deviceId": "d1",
+    "records": [
+     {
+      "id": "s-theme-0001-p1-d1",
+      "patientId": "p1",
+      "deviceId": "d1",
+      "scope": "device",
+      "key": "theme",
+      "value": "light",
+      "order": "0001"
+     },
+     {
+      "id": "s-theme-0002-p1-d1",
+      "patientId": "p1",
+      "deviceId": "d1",
+      "scope": "device",
+      "key": "theme",
+      "value": "pink",
+      "order": "0002"
+     }
+    ]
+   },
+   "expected": {
+    "theme": "system"
+   }
+  },
+  {
+   "id": "settings-007",
+   "rule": "rules.md#settings",
+   "title": "Another person's setting is not used",
+   "why": "recordedBy belongs to one person; p2's choice does not apply to p1.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "resolve",
+    "patientId": "p1",
+    "deviceId": "d1",
+    "records": [
+     {
+      "id": "s-recordedBy-0001-p2-d1",
+      "patientId": "p2",
+      "deviceId": "d1",
+      "scope": "patient",
+      "key": "recordedBy",
+      "value": "self",
+      "order": "0001"
+     }
+    ]
+   },
+   "expected": {
+    "recordedBy": "carer"
+   }
+  },
+  {
+   "id": "settings-008",
+   "rule": "rules.md#settings",
+   "title": "The person's own setting is used",
+   "why": "p1 records for themselves.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "resolve",
+    "patientId": "p1",
+    "deviceId": "d1",
+    "records": [
+     {
+      "id": "s-recordedBy-0001-p1-d1",
+      "patientId": "p1",
+      "deviceId": "d1",
+      "scope": "patient",
+      "key": "recordedBy",
+      "value": "self",
+      "order": "0001"
+     }
+    ]
+   },
+   "expected": {
+    "recordedBy": "self"
+   }
+  },
+  {
+   "id": "settings-009",
+   "rule": "rules.md#settings",
+   "title": "Another device's setting is not used",
+   "why": "The theme belongs to the device that set it (a departure: the PWA reads any device's).",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "resolve",
+    "patientId": "p1",
+    "deviceId": "d1",
+    "records": [
+     {
+      "id": "s-theme-0001-p1-d2",
+      "patientId": "p1",
+      "deviceId": "d2",
+      "scope": "device",
+      "key": "theme",
+      "value": "dark",
+      "order": "0001"
+     }
+    ]
+   },
+   "expected": {
+    "theme": "system"
+   }
+  },
+  {
+   "id": "settings-010",
+   "rule": "rules.md#settings",
+   "title": "The household's plan comes from any device and person",
+   "why": "The emergency plan is one for every device, as the PWA reads it.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "resolve",
+    "patientId": "p1",
+    "deviceId": "d1",
+    "records": [
+     {
+      "id": "s-emergencyAlertMinutes-0001-p2-d2",
+      "patientId": "p2",
+      "deviceId": "d2",
+      "scope": "household",
+      "key": "emergencyAlertMinutes",
+      "value": 4,
+      "order": "0001"
+     }
+    ]
+   },
+   "expected": {
+    "emergencyAlertMinutes": 4
+   }
+  },
+  {
+   "id": "settings-011",
+   "rule": "rules.md#settings",
+   "title": "A plan written as a device setting still counts",
+   "why": "The PWA writes the plan with scope device; the key decides how it is read.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "resolve",
+    "patientId": "p1",
+    "deviceId": "d1",
+    "records": [
+     {
+      "id": "s-clusterMinCount-0001-p1-d9",
+      "patientId": "p1",
+      "deviceId": "d9",
+      "scope": "device",
+      "key": "clusterMinCount",
+      "value": 4,
+      "order": "0001"
+     }
+    ]
+   },
+   "expected": {
+    "clusterMinCount": 4
+   }
+  },
+  {
+   "id": "settings-012",
+   "rule": "rules.md#settings",
+   "title": "A plan value past the limit is kept and clamped by the plan",
+   "why": "12 minutes is read as 12; the plan then uses 11, its upper limit.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "resolve",
+    "patientId": "p1",
+    "deviceId": "d1",
+    "records": [
+     {
+      "id": "s-emergencyAlertMinutes-0001-p1-d1",
+      "patientId": "p1",
+      "deviceId": "d1",
+      "scope": "household",
+      "key": "emergencyAlertMinutes",
+      "value": 12,
+      "order": "0001"
+     }
+    ]
+   },
+   "expected": {
+    "emergencyAlertMinutes": 12,
+    "plan": {
+     "alertMinutes": 11,
+     "clusterMinCount": 3,
+     "clusterWindowMinutes": 8
+    }
+   }
+  },
+  {
+   "id": "settings-013",
+   "rule": "rules.md#settings",
+   "title": "Nine quick-note labels are too many",
+   "why": "Up to 8 labels; a list of 9 gives the default, none.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "resolve",
+    "patientId": "p1",
+    "deviceId": "d1",
+    "records": [
+     {
+      "id": "s-quickNoteLabels-0001-p1-d1",
+      "patientId": "p1",
+      "deviceId": "d1",
+      "scope": "patient",
+      "key": "quickNoteLabels",
+      "value": [
+       "a",
+       "b",
+       "c",
+       "d",
+       "e",
+       "f",
+       "g",
+       "h",
+       "i"
+      ],
+      "order": "0001"
+     }
+    ]
+   },
+   "expected": {
+    "quickNoteLabels": []
+   }
+  },
+  {
+   "id": "settings-014",
+   "rule": "rules.md#settings",
+   "title": "A label over 24 letters is not allowed",
+   "why": "Each label is 1 to 24 characters.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "resolve",
+    "patientId": "p1",
+    "deviceId": "d1",
+    "records": [
+     {
+      "id": "s-quickNoteLabels-0001-p1-d1",
+      "patientId": "p1",
+      "deviceId": "d1",
+      "scope": "patient",
+      "key": "quickNoteLabels",
+      "value": [
+       "Fell",
+       "xxxxxxxxxxxxxxxxxxxxxxxxx"
+      ],
+      "order": "0001"
+     }
+    ]
+   },
+   "expected": {
+    "quickNoteLabels": []
+   }
+  },
+  {
+   "id": "settings-015",
+   "rule": "rules.md#settings",
+   "title": "Eight short labels are kept",
+   "why": "In the person's own words, in their order.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "resolve",
+    "patientId": "p1",
+    "deviceId": "d1",
+    "records": [
+     {
+      "id": "s-quickNoteLabels-0001-p1-d1",
+      "patientId": "p1",
+      "deviceId": "d1",
+      "scope": "patient",
+      "key": "quickNoteLabels",
+      "value": [
+       "Fell",
+       "Cried out"
+      ],
+      "order": "0001"
+     }
+    ]
+   },
+   "expected": {
+    "quickNoteLabels": [
+     "Fell",
+     "Cried out"
+    ]
+   }
+  },
+  {
+   "id": "settings-016",
+   "rule": "rules.md#settings",
+   "title": "An own factor list is read",
+   "why": "A factor needs a code and a type of boolean, scale or number.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "resolve",
+    "patientId": "p1",
+    "deviceId": "d1",
+    "records": [
+     {
+      "id": "s-wellbeingFactors-0001-p1-d1",
+      "patientId": "p1",
+      "deviceId": "d1",
+      "scope": "patient",
+      "key": "wellbeingFactors",
+      "value": [
+       {
+        "code": "factor.stress",
+        "type": "scale",
+        "unit": ""
+       },
+       {
+        "code": "custom.x1",
+        "type": "number",
+        "unit": "cups",
+        "label": "Coffee"
+       }
+      ],
+      "order": "0001"
+     }
+    ]
+   },
+   "expected": {
+    "wellbeingFactors": [
+     {
+      "code": "factor.stress",
+      "type": "scale",
+      "unit": ""
+     },
+     {
+      "code": "custom.x1",
+      "type": "number",
+      "unit": "cups",
+      "label": "Coffee"
+     }
+    ]
+   }
+  },
+  {
+   "id": "settings-017",
+   "rule": "rules.md#settings",
+   "title": "A factor of an unknown kind spoils the list",
+   "why": "type colour is not allowed: the default, the usual ten (an empty list).",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "resolve",
+    "patientId": "p1",
+    "deviceId": "d1",
+    "records": [
+     {
+      "id": "s-wellbeingFactors-0001-p1-d1",
+      "patientId": "p1",
+      "deviceId": "d1",
+      "scope": "patient",
+      "key": "wellbeingFactors",
+      "value": [
+       {
+        "code": "factor.stress",
+        "type": "colour",
+        "unit": ""
+       }
+      ],
+      "order": "0001"
+     }
+    ]
+   },
+   "expected": {
+    "wellbeingFactors": []
+   }
+  },
+  {
+   "id": "settings-018",
+   "rule": "rules.md#settings",
+   "title": "A reminder time must be HH:MM",
+   "why": "7:5 is not a time; the default 20:00 is used.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "resolve",
+    "patientId": "p1",
+    "deviceId": "d1",
+    "records": [
+     {
+      "id": "s-wellbeingReminderTime-0001-p1-d1",
+      "patientId": "p1",
+      "deviceId": "d1",
+      "scope": "device",
+      "key": "wellbeingReminderTime",
+      "value": "7:5",
+      "order": "0001"
+     }
+    ]
+   },
+   "expected": {
+    "wellbeingReminderTime": "20:00"
+   }
+  },
+  {
+   "id": "settings-019",
+   "rule": "rules.md#settings",
+   "title": "An unknown key is ignored",
+   "why": "colourOfTheDay is not a setting of this version; it is kept on its record but not read.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "resolve",
+    "patientId": "p1",
+    "deviceId": "d1",
+    "records": [
+     {
+      "id": "s-colourOfTheDay-0001-p1-d1",
+      "patientId": "p1",
+      "deviceId": "d1",
+      "scope": "device",
+      "key": "colourOfTheDay",
+      "value": "blue",
+      "order": "0001"
+     }
+    ]
+   },
+   "expected": {
+    "colourOfTheDay": null
+   }
+  },
+  {
+   "id": "settings-020",
+   "rule": "rules.md#settings",
+   "title": "The record to change is the newest of this person",
+   "why": "Writing p1's recordedBy changes s-new, not p2's record or the older one.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "holder",
+    "key": "recordedBy",
+    "patientId": "p1",
+    "deviceId": "d1",
+    "records": [
+     {
+      "id": "s-old",
+      "patientId": "p1",
+      "deviceId": "d1",
+      "scope": "patient",
+      "key": "recordedBy",
+      "value": "self",
+      "order": "0001"
+     },
+     {
+      "id": "s-new",
+      "patientId": "p1",
+      "deviceId": "d1",
+      "scope": "patient",
+      "key": "recordedBy",
+      "value": "carer",
+      "order": "0002"
+     },
+     {
+      "id": "s-p2",
+      "patientId": "p2",
+      "deviceId": "d1",
+      "scope": "patient",
+      "key": "recordedBy",
+      "value": "self",
+      "order": "0003"
+     }
+    ]
+   },
+   "expected": {
+    "holder": "s-new"
+   }
+  },
+  {
+   "id": "settings-021",
+   "rule": "rules.md#settings",
+   "title": "No record holds a key yet",
+   "why": "A new record is made.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "holder",
+    "key": "theme",
+    "patientId": "p1",
+    "deviceId": "d1",
+    "records": [
+     {
+      "id": "s-theme-0001-p1-d2",
+      "patientId": "p1",
+      "deviceId": "d2",
+      "scope": "device",
+      "key": "theme",
+      "value": "dark",
+      "order": "0001"
+     }
+    ]
+   },
+   "expected": {
+    "holder": null
+   }
+  },
+  {
+   "id": "settings-022",
+   "rule": "rules.md#backup-reminder",
+   "title": "No backup yet, used for 30 days",
+   "why": "Due counts from the first use when there was never a backup.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "backup",
+    "nowMs": 1782592000000,
+    "enabled": true,
+    "intervalDays": 30,
+    "lastBackupMs": 0,
+    "snoozedUntilMs": 0,
+    "firstUseMs": 1780000000000
+   },
+   "expected": {
+    "due": true,
+    "days": null
+   }
+  },
+  {
+   "id": "settings-023",
+   "rule": "rules.md#backup-reminder",
+   "title": "No backup yet, used for 29 days",
+   "why": "Not yet: 30 days have not passed.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "backup",
+    "nowMs": 1782505600000,
+    "enabled": true,
+    "intervalDays": 30,
+    "lastBackupMs": 0,
+    "snoozedUntilMs": 0,
+    "firstUseMs": 1780000000000
+   },
+   "expected": {
+    "due": false,
+    "days": null
+   }
+  },
+  {
+   "id": "settings-024",
+   "rule": "rules.md#backup-reminder",
+   "title": "A backup 31 days ago",
+   "why": "31 days since the last backup, interval 30.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "backup",
+    "nowMs": 1782678400000,
+    "enabled": true,
+    "intervalDays": 30,
+    "lastBackupMs": 1780000000000,
+    "snoozedUntilMs": 0,
+    "firstUseMs": 1779913600000
+   },
+   "expected": {
+    "due": true,
+    "days": 31
+   }
+  },
+  {
+   "id": "settings-025",
+   "rule": "rules.md#backup-reminder",
+   "title": "Snoozed",
+   "why": "Not while snoozed, even when due; the days are still told.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "backup",
+    "nowMs": 1782678400000,
+    "enabled": true,
+    "intervalDays": 30,
+    "lastBackupMs": 1780000000000,
+    "snoozedUntilMs": 1782764800000,
+    "firstUseMs": 1780000000000
+   },
+   "expected": {
+    "due": false,
+    "days": 31
+   }
+  },
+  {
+   "id": "settings-026",
+   "rule": "rules.md#backup-reminder",
+   "title": "The snooze has passed",
+   "why": "Due again once the snooze ends.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "backup",
+    "nowMs": 1782851200000,
+    "enabled": true,
+    "intervalDays": 30,
+    "lastBackupMs": 1780000000000,
+    "snoozedUntilMs": 1782764800000,
+    "firstUseMs": 1780000000000
+   },
+   "expected": {
+    "due": true,
+    "days": 33
+   }
+  },
+  {
+   "id": "settings-027",
+   "rule": "rules.md#backup-reminder",
+   "title": "Turned off",
+   "why": "Never due while off.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "backup",
+    "nowMs": 1814560000000,
+    "enabled": false,
+    "intervalDays": 30,
+    "lastBackupMs": 1780000000000,
+    "snoozedUntilMs": 0,
+    "firstUseMs": 1780000000000
+   },
+   "expected": {
+    "due": false,
+    "days": 400
+   }
+  },
+  {
+   "id": "settings-028",
+   "rule": "rules.md#backup-reminder",
+   "title": "Nothing used yet",
+   "why": "Without a first use or a backup there is nothing to back up.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "backup",
+    "nowMs": 1780000000000,
+    "enabled": true,
+    "intervalDays": 30,
+    "lastBackupMs": 0,
+    "snoozedUntilMs": 0,
+    "firstUseMs": 0
+   },
+   "expected": {
+    "due": false,
+    "days": null
+   }
+  },
+  {
+   "id": "settings-029",
+   "rule": "rules.md#emergency-plan-content",
+   "title": "The plan's content is empty by default",
+   "why": "Nothing is typed, nothing chosen; the Lock Screen shows nothing.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "resolve",
+    "patientId": "p1",
+    "deviceId": "d1",
+    "records": []
+   },
+   "expected": {
+    "planFirstAid": "",
+    "planRescueInstructions": "",
+    "planCallWhen": "",
+    "planEmergencyNumber": "",
+    "planReviewedOn": "",
+    "planContacts": [],
+    "planOnLockScreen": false
+   }
+  },
+  {
+   "id": "settings-030",
+   "rule": "rules.md#emergency-plan-content",
+   "title": "The instructions are the person's",
+   "why": "p2's first-aid text is not p1's.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "resolve",
+    "patientId": "p1",
+    "deviceId": "d1",
+    "records": [
+     {
+      "id": "s-planFirstAid-0001-p2-d1",
+      "patientId": "p2",
+      "deviceId": "d1",
+      "scope": "patient",
+      "key": "planFirstAid",
+      "value": "Turn on side. Time it.",
+      "order": "0001"
+     },
+     {
+      "id": "s-planCallWhen-0002-p1-d1",
+      "patientId": "p1",
+      "deviceId": "d1",
+      "scope": "patient",
+      "key": "planCallWhen",
+      "value": "After 5 minutes.",
+      "order": "0002"
+     }
+    ]
+   },
+   "expected": {
+    "planFirstAid": "",
+    "planCallWhen": "After 5 minutes."
+   }
+  },
+  {
+   "id": "settings-031",
+   "rule": "rules.md#emergency-plan-content",
+   "title": "Too long a text gives the default",
+   "why": "1,001 characters is over the limit for first aid.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "resolve",
+    "patientId": "p1",
+    "deviceId": "d1",
+    "records": [
+     {
+      "id": "s-planFirstAid-0001-p1-d1",
+      "patientId": "p1",
+      "deviceId": "d1",
+      "scope": "patient",
+      "key": "planFirstAid",
+      "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "order": "0001"
+     }
+    ]
+   },
+   "expected": {
+    "planFirstAid": ""
+   }
+  },
+  {
+   "id": "settings-032",
+   "rule": "rules.md#emergency-plan-content",
+   "title": "Three contacts are kept",
+   "why": "Up to three chosen contacts.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "resolve",
+    "patientId": "p1",
+    "deviceId": "d1",
+    "records": [
+     {
+      "id": "s-planContacts-0001-p1-d1",
+      "patientId": "p1",
+      "deviceId": "d1",
+      "scope": "patient",
+      "key": "planContacts",
+      "value": [
+       {
+        "name": "Robin Example",
+        "phone": "+47 400 00 001"
+       },
+       {
+        "name": "Alex Example",
+        "phone": "400 00 002"
+       },
+       {
+        "name": "Kim Example",
+        "phone": "400 00 003"
+       }
+      ],
+      "order": "0001"
+     }
+    ]
+   },
+   "expected": {
+    "planContacts": [
+     {
+      "name": "Robin Example",
+      "phone": "+47 400 00 001"
+     },
+     {
+      "name": "Alex Example",
+      "phone": "400 00 002"
+     },
+     {
+      "name": "Kim Example",
+      "phone": "400 00 003"
+     }
+    ]
+   }
+  },
+  {
+   "id": "settings-033",
+   "rule": "rules.md#emergency-plan-content",
+   "title": "Four contacts give none",
+   "why": "More than three is not allowed: the default (no contacts), never the first three.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "resolve",
+    "patientId": "p1",
+    "deviceId": "d1",
+    "records": [
+     {
+      "id": "s-planContacts-0001-p1-d1",
+      "patientId": "p1",
+      "deviceId": "d1",
+      "scope": "patient",
+      "key": "planContacts",
+      "value": [
+       {
+        "name": "A",
+        "phone": "1"
+       },
+       {
+        "name": "B",
+        "phone": "2"
+       },
+       {
+        "name": "C",
+        "phone": "3"
+       },
+       {
+        "name": "D",
+        "phone": "4"
+       }
+      ],
+      "order": "0001"
+     }
+    ]
+   },
+   "expected": {
+    "planContacts": []
+   }
+  },
+  {
+   "id": "settings-034",
+   "rule": "rules.md#emergency-plan-content",
+   "title": "A contact without a number gives none",
+   "why": "Each contact needs a name and a phone number.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "resolve",
+    "patientId": "p1",
+    "deviceId": "d1",
+    "records": [
+     {
+      "id": "s-planContacts-0001-p1-d1",
+      "patientId": "p1",
+      "deviceId": "d1",
+      "scope": "patient",
+      "key": "planContacts",
+      "value": [
+       {
+        "name": "Robin Example",
+        "phone": ""
+       }
+      ],
+      "order": "0001"
+     }
+    ]
+   },
+   "expected": {
+    "planContacts": []
+   }
+  },
+  {
+   "id": "settings-035",
+   "rule": "rules.md#emergency-plan-content",
+   "title": "A number with letters is not allowed",
+   "why": "Only digits, spaces and + - ( ), with at least one digit.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "resolve",
+    "patientId": "p1",
+    "deviceId": "d1",
+    "records": [
+     {
+      "id": "s-planEmergencyNumber-0001-p1-d1",
+      "patientId": "p1",
+      "deviceId": "d1",
+      "scope": "patient",
+      "key": "planEmergencyNumber",
+      "value": "call 113",
+      "order": "0001"
+     }
+    ]
+   },
+   "expected": {
+    "planEmergencyNumber": ""
+   }
+  },
+  {
+   "id": "settings-036",
+   "rule": "rules.md#emergency-plan-content",
+   "title": "A typed number is kept",
+   "why": "As typed, up to 20 characters.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "resolve",
+    "patientId": "p1",
+    "deviceId": "d1",
+    "records": [
+     {
+      "id": "s-planEmergencyNumber-0001-p1-d1",
+      "patientId": "p1",
+      "deviceId": "d1",
+      "scope": "patient",
+      "key": "planEmergencyNumber",
+      "value": "+47 113",
+      "order": "0001"
+     }
+    ]
+   },
+   "expected": {
+    "planEmergencyNumber": "+47 113"
+   }
+  },
+  {
+   "id": "settings-037",
+   "rule": "rules.md#emergency-plan-content",
+   "title": "The review day must be a real day",
+   "why": "30 February does not exist.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "resolve",
+    "patientId": "p1",
+    "deviceId": "d1",
+    "records": [
+     {
+      "id": "s-planReviewedOn-0001-p1-d1",
+      "patientId": "p1",
+      "deviceId": "d1",
+      "scope": "patient",
+      "key": "planReviewedOn",
+      "value": "2026-02-30",
+      "order": "0001"
+     }
+    ]
+   },
+   "expected": {
+    "planReviewedOn": ""
+   }
+  },
+  {
+   "id": "settings-038",
+   "rule": "rules.md#emergency-plan-content",
+   "title": "A real review day is kept",
+   "why": "A real day is kept as written.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "resolve",
+    "patientId": "p1",
+    "deviceId": "d1",
+    "records": [
+     {
+      "id": "s-planReviewedOn-0001-p1-d1",
+      "patientId": "p1",
+      "deviceId": "d1",
+      "scope": "patient",
+      "key": "planReviewedOn",
+      "value": "2026-12-01",
+      "order": "0001"
+     }
+    ]
+   },
+   "expected": {
+    "planReviewedOn": "2026-12-01"
+   }
+  },
+  {
+   "id": "settings-039",
+   "rule": "rules.md#emergency-plan-content",
+   "title": "The Lock Screen switch is this device's",
+   "why": "On on d2 does not turn it on for d1.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "resolve",
+    "patientId": "p1",
+    "deviceId": "d1",
+    "records": [
+     {
+      "id": "s-planOnLockScreen-0001-p1-d2",
+      "patientId": "p1",
+      "deviceId": "d2",
+      "scope": "device",
+      "key": "planOnLockScreen",
+      "value": true,
+      "order": "0001"
+     }
+    ]
+   },
+   "expected": {
+    "planOnLockScreen": false
+   }
+  },
+  {
+   "id": "settings-040",
+   "rule": "rules.md#emergency-plan-content",
+   "title": "The Lock Screen switch on this device",
+   "why": "This device turned it on.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "resolve",
+    "patientId": "p1",
+    "deviceId": "d1",
+    "records": [
+     {
+      "id": "s-planOnLockScreen-0001-p1-d1",
+      "patientId": "p1",
+      "deviceId": "d1",
+      "scope": "device",
+      "key": "planOnLockScreen",
+      "value": true,
+      "order": "0001"
+     }
+    ]
+   },
+   "expected": {
+    "planOnLockScreen": true
+   }
+  },
+  {
+   "id": "settings-041",
+   "rule": "rules.md#emergency-plan-content",
+   "title": "Norway's medical number is 113",
+   "why": "112 in Norway is the police; an ambulance is 113.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "emergencyNumber",
+    "region": "NO",
+    "stored": ""
+   },
+   "expected": {
+    "number": "113",
+    "fromRegion": true
+   }
+  },
+  {
+   "id": "settings-042",
+   "rule": "rules.md#emergency-plan-content",
+   "title": "Sweden uses 112",
+   "why": "Sweden has no separate medical number.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "emergencyNumber",
+    "region": "SE",
+    "stored": ""
+   },
+   "expected": {
+    "number": "112",
+    "fromRegion": true
+   }
+  },
+  {
+   "id": "settings-043",
+   "rule": "rules.md#emergency-plan-content",
+   "title": "The UK uses 999",
+   "why": "The UK's emergency number.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "emergencyNumber",
+    "region": "GB",
+    "stored": ""
+   },
+   "expected": {
+    "number": "999",
+    "fromRegion": true
+   }
+  },
+  {
+   "id": "settings-044",
+   "rule": "rules.md#emergency-plan-content",
+   "title": "The US uses 911",
+   "why": "The US emergency number.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "emergencyNumber",
+    "region": "US",
+    "stored": ""
+   },
+   "expected": {
+    "number": "911",
+    "fromRegion": true
+   }
+  },
+  {
+   "id": "settings-045",
+   "rule": "rules.md#emergency-plan-content",
+   "title": "A region not listed gets 112",
+   "why": "Mobile phones route 112 to emergency services in Europe and many other countries.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "emergencyNumber",
+    "region": "ZZ",
+    "stored": ""
+   },
+   "expected": {
+    "number": "112",
+    "fromRegion": true
+   }
+  },
+  {
+   "id": "settings-046",
+   "rule": "rules.md#emergency-plan-content",
+   "title": "No region gets 112",
+   "why": "Without a region the fallback is used.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "emergencyNumber",
+    "region": null,
+    "stored": ""
+   },
+   "expected": {
+    "number": "112",
+    "fromRegion": true
+   }
+  },
+  {
+   "id": "settings-047",
+   "rule": "rules.md#emergency-plan-content",
+   "title": "A typed number wins over the region",
+   "why": "The number the family typed (from the doctor's plan) is the one called.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "emergencyNumber",
+    "region": "NO",
+    "stored": "+47 113"
+   },
+   "expected": {
+    "number": "+47 113",
+    "fromRegion": false
+   }
+  }
+ ]
+}

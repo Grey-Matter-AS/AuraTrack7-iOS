@@ -1,5 +1,7 @@
 # D-11: Native and PWA devices meet through the hub or a file
 
+**Superseded 2026-12-28 by D-26:** there is no home hub; devices sync when they meet on the same Wi-Fi or by QR code or file, and alerts go through the sealed relay.
+
 **Decided:** 2026-11-03, by you, in the native-apps discussion. Part of `../ROADMAP.md`.
 
 ## Decision

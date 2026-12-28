@@ -1,4 +1,4 @@
-# Rules: emergency plan, lengths, clusters, ILAE 2025, dates, regimens and doses
+# Rules: emergency plan, lengths, clusters, ILAE 2025, dates, regimens, doses, settings, wellbeing and the EEG diary
 
 **Draft, 2026-12-26.** `rules.md` (N2 slice 4). Part 1: emergency plan, lengths, clusters.
 Part 2: ILAE 2025, local dates, regimen history and doses. The recording engine is in
@@ -190,13 +190,20 @@ Every confirmed change stores the whole regimen before (`from`) and after (`to`)
 ## Scheduled doses and their status
 Vectors: `rules-doses.json`.
 
-1. **Status of a logged dose.** Never logged: `missed`. Logged **up to 90 minutes after** its slot (inclusive):
-   `taken`. After that: `late`. Logged early is `taken`.
+1. **Status of a logged dose.** Never logged: `missed`. Logged **more than 12 hours before** its slot: `early`
+   (*proposed 2026-12-28*). Otherwise, logged **up to 90 minutes after** its slot (inclusive): `taken`. After that:
+   `late`.
 2. **Scheduled for a day.** Active, not rescue, not PRN, and the weekday listed (no days, or all seven, is daily).
    Each slot uses the regimen in force **at that slot's time**: a change effective from the 20:00 dose leaves
    the same day's 08:00 dose on the old regimen. Doses are in time order.
-3. **Which day a log belongs to** (`slotDay`): the day whose slot is nearest to when it was taken, so a 23:00 dose
-   taken at 00:20 belongs to the evening before and does not leave that slot "missed".
+3. **Which day a log belongs to** (*proposed 2026-12-28*, `medications-058` to `066`): its stored `scheduledDay`.
+   Every log the app writes for a scheduled dose stores the day of the slot it stands for (the day on the list it
+   was ticked from, the reminder's day, or the day being filled in), so changing when it was taken, marking a missed
+   dose taken late, or an edit in Dose History never moves it to another day. Only a log without a stored day is
+   placed by `slotDay`: the day whose slot is nearest to when it was taken (a 23:00 dose taken at 00:20 belongs to
+   the evening before).
+   **Asking first.** Marking a dose more than **12 hours** from its slot, either way, asks before saving
+   (`isFar`; exactly 12 hours does not ask). The log is saved for the slot's own day, at the time it was marked.
 4. **Filling in doses never logged** (`planMissedDoses`, a pure plan; the store writes it once). A scheduled dose is
    due once its 90 minutes have passed (a slot exactly 90 minutes old is due). For each due dose with no log for that medicine, time and day: add a log with status `missed`, or `assumed`
    when "assume taken" is on, at the slot time, with the dose and unit then. Without "assume taken" only **today** is
@@ -227,6 +234,25 @@ A medicine is never rewritten silently: every confirmed change writes the medici
 7. **Renaming** a medicine asks why. A **typo** is a `correction`; a **brand** name is a `changed`; a **different
    medicine** is not a rename: the old one is stopped and a new one started, both effective now, each with its own history.
 
+## Checking a dose
+Proposed 2026-12-28 (N12, at the owner's request). Before a medicine is saved, the form asks about doses that are
+likely typing slips. It is a question, never a block, and it never says what a dose should be.
+
+1. **Limit.** A dose over the broad limit for its unit, at one time: 10,000 mg, 10 g, 10,000,000 mcg, 100 ml,
+   100,000 IU. Exactly the limit passes. Other units have no limit.
+2. **Big change.** For a change, a time whose dose until now was more than 0 in the same unit: a new dose more than 3
+   times it, or under a third of it, is asked about (0 included). Exactly 3 times, or exactly a third, passes. A time
+   with no dose until now, or a dose in another unit, is checked against the limit only.
+3. A dose over the limit is asked about as over the limit, not as a change.
+4. A "when needed" medicine has one dose; it is compared with its dose until now if that was also "when needed" in the
+   same unit.
+5. The flagged doses come in time order, in one question.
+6. The question (wording approved 2026-12-28): title "Check the Dose at 08:00" (one dose; "Check the Dose" for "when
+   needed") or "Check These Doses"; for a change "You entered 6000 mg. Until now it was 600 mg."; over the limit "You
+   entered 600 500 mg for one dose. This is a very large number for a single dose, so it may be a typing mistake.";
+   then "If this is the new prescribed dose, save it. If it is a typing mistake, correct it." Buttons: **Correct the
+   Dose** (default; back to the first flagged dose) and **Save as Entered**. No number on a button.
+
 ## The day's doses
 *Proposed 2026-12-27 (N11), from the PWA's `dosePanel`, `takenDose`, `extraDose`, `doseGrid` and `adherence`.*
 
@@ -253,6 +279,137 @@ A medicine is never rewritten silently: every confirmed change writes the medici
    opening the app and after every change.
 4. **Taken** from a reminder logs each of its doses that is still not logged, as in "The day's doses" 2, at the moment
    it is tapped. **Snooze** reminds again 10 minutes later, once, and not after the 90 minutes.
+
+## Medication supply
+*Proposed 2026-12-28 (N11b, your answers: "boxes with count and strength, counted in mg, days left, halves and quarters
+shown, mixed box sizes and strengths fine, correct the count any time"; entries editable, a supply can start part-way
+through a box).* Records: `medicationSupply` (`data-model.md`).
+
+1. **Entries.** A `box` adds what a box holds: `count` pieces (tablets, capsules, sachets; or ml for a liquid) of
+   `strength` `strengthUnit` each. A box already opened adds what is left in it. A `count` says how much is there now
+   and the supply starts again from it; it is also how a supply starts part-way through a box. An entry can be changed
+   or deleted for a mistake (change log, tombstone); nothing else is changed by the app.
+2. **Counted in the medication itself.** An entry's amount is `count × strength`, in the base of its kind: mass in mg
+   (1 mcg = 0.001 mg, 1 g = 1000 mg), volume in ml, IU in IU. Without a strength only ml pieces count (a liquid dosed
+   in ml). An entry of another kind than the medication's unit, or of a kind this version does not know, is **not
+   counted and is listed** ("1 entry could not be counted"), never dropped.
+3. **The amount now.** Entries in time order (ties by id). From the last `count` (or the first entry when there is
+   none): that entry and every later one add their amount; every dose log of the medication marked `taken`, `early` or
+   `late` **after** that moment subtracts its dose snapshot (in its unit snapshot; the medication's dose and unit when
+   missing). `assumed` and `missed` doses subtract nothing. Rounded to 3 decimals.
+4. **Below zero** (more marked taken than counted) is shown as none left with "Count again"; the number is kept.
+5. **Pieces.** While every entry since the last count has the same piece and strength, the amount is also shown in
+   pieces (amount ÷ strength, to 2 decimals). With mixed strengths only the days are shown.
+6. **A dose in pieces.** Dose ÷ strength in one kind: a 125 mg dose from 250 mg tablets is ½ tablet. Shown as ¼, ½, ¾,
+   1, 1¼ and so on, or the number to 2 decimals otherwise.
+7. **Days left.** The daily use is the sum of the scheduled times' doses (in one kind), times the share of the week's
+   days when days are chosen (3 days a week is 3/7). Days left = amount ÷ daily use, rounded down, never below 0. A
+   "when needed" medication has no days left, only the amount.
+8. **Low and the reminder.** Setting `supplyReminderDays` (per person, 0 to 60, default 7; 0 is off). Low when days
+   left ≤ that number: Home and the medication show "Running Low". The reminder is a notification at 09:00 local on the
+   day the days left first reach the number, naming no medication ("A medication is running low."); none when already
+   low (it is shown at once), off or "when needed". Worked out again after every change.
+
+## Settings
+*Proposed 2026-12-28 (N12), from the PWA's `schemas/settings.ts` and `app/settings.ts`. Cases: `settings.json`.*
+
+1. **A setting is a record** of type `setting`: `patientId`, `deviceId`, `scope`, `key` and `value`. Settings back up
+   with everything else and, from N16, sync.
+2. **Each key has a scope**, which decides whose records count:
+   - **patient**: the person's own records (`patientId`): who records, quick-note labels, wellbeing and the EEG diary
+     on or off, the wellbeing factors, the carer, the neurologist and the report's options;
+   - **device**: this device's records only (`deviceId`): theme, page size, the widget, haptics, reminders, the
+     backup reminder and the app lock. *(A departure: the PWA reads any device's.)*
+   - **household**: any record, whoever and wherever it was written: the emergency plan's three keys. The key decides,
+     not the record's `scope` field, so a plan the PWA wrote as `device` still counts.
+3. **The newest record counts**: the one written last (the value's stamp), the id breaking ties. When its value is
+   not allowed for the key, the **default** is used, not an older value. A bad stored value never breaks a screen.
+4. **Allowed values**: each key's kind (yes or no, a whole number in its range, a choice, text up to a length).
+   Quick-note labels: at most 8, each 1 to 24 characters. Wellbeing factors: each with a code and a type of
+   `boolean`, `scale` or `number`. A reminder time is `HH:MM`. The plan's keys take any whole number; the plan clamps it
+   (`#emergency-settings`).
+5. **Defaults**: theme System *(the PWA's is Dark)*, page size 20, who records "a carer", alert 5 minutes, cluster 3
+   in 8 minutes, wellbeing and the EEG diary off, no quick-note labels, backup reminder on every 30 days, wellbeing
+   reminder 20:00, app lock on after 60 seconds, the report includes the date of birth.
+6. **Unknown keys** are kept on their records, backed up and synced, and not read.
+7. **Changing a setting** changes the record that counts for this person and device (3), or makes a new one when
+   there is none.
+8. **Not shown on this app**: the PWA's font size, language, date, time and duration formats. The system's settings
+   decide; their stored values are kept untouched.
+
+## Emergency plan content
+*Proposed 2026-12-28 (N12.13, decision 14 and D-26). Cases: `settings.json` 029 onwards.*
+
+The emergency plan's clinical rules stay `#emergency-settings` (household). Its **content** is per person: the
+doctor's written instructions as the family typed them. The app adds no advice of its own and never suggests a
+dose, a time to give medication or when to call.
+
+| Setting | Scope | Default | Allowed |
+|---|---|---|---|
+| `planFirstAid` | patient | empty | text up to 1,000 characters |
+| `planRescueInstructions` | patient | empty | text up to 500 |
+| `planCallWhen` | patient | empty | text up to 500 |
+| `planEmergencyNumber` | patient | empty | empty, or up to 20 of `0-9 + - ( )` and space, with a digit |
+| `planReviewedOn` | patient | empty | empty, or a real day `YYYY-MM-DD` |
+| `planContacts` | patient | `[]` | at most 3 objects `{name, phone}`, name 1 to 120, phone 1 to 40 characters |
+| `planOnLockScreen` | device | no | yes or no |
+
+Rules:
+1. A value that is not allowed gives the default (`#settings` 3); a bad contact list gives no contacts, never part
+   of one.
+2. **The number to call** is `planEmergencyNumber`, or when empty the **region's medical emergency number**: a
+   country's own medical number where it has one (Norway 113, France 15, Italy 118, Austria and Switzerland 144,
+   the UK 999, the US and Canada 911, Australia 000, New Zealand 111), 112 for the other listed European
+   countries, and 112 for any region not listed. Shown as "From Your Region" until a number is entered. The list
+   is checked in the clinical review.
+3. **Contacts** are chosen from the phone's contacts; the name and number are copied. The person's older typed
+   emergency contact (`patient.emergencyContact`, `emergencyPhone`) is shown first while `planContacts` is empty;
+   it is never deleted.
+4. **The rescue medications** shown are the person's active medications with `isRescue` and `showInEmergency`.
+5. **The Lock Screen** shows the plan only when this device's `planOnLockScreen` is on: a short card on the Live
+   Activity after the alert time, and the plan in the alert notification's text.
+6. Empty parts are not shown anywhere.
+
+## Wellbeing
+*Proposed 2026-12-28 (N12), from the PWA's `rules/wellbeing.ts` and `screens/Wellbeing.tsx`. Cases: `wellbeing.json`.*
+
+1. **The factors asked** are the person's own list when they made one, otherwise the usual ten from the catalogue.
+2. **Cleaning the answers** before saving: a yes is kept (no is no answer); a scale is rounded and kept for 1 to 3
+   (0 means none, the same as no answer); an amount is kept for 0 or more. Answers to factors not asked are left out.
+3. **An entry belongs to the local day** it was recorded (`dayKey`). A day can have more than one; the latest counts in
+   the overview.
+4. **The daily reminder** is due once its time has come on a day without an entry. The app schedules it for the next 7
+   days, skipping days that have an entry and times already past, and again after every change.
+5. **Moods** are counted per mood, the commonest first, then by code.
+6. **Factors on seizure days and other days.** A seizure day is the local day of a seizure's start. For each factor,
+   over the days with an entry: the number of days, the days it was present (a yes, a scale of 2 or more, an amount
+   above 0) and, for amounts, the average. **This shows what came on the same days; it does not show what caused
+   what.** The screen says so.
+
+## EEG diary
+*Proposed 2026-12-28 (N12), from the PWA's `rules/eeg.ts` and `screens/EegSession.tsx`. Cases: `eeg.json`.*
+
+1. **Planned end**: the start plus 2, 4, 24, 48 or 72 hours, or the hours given for "other" (more than 0). Without a
+   length there is no planned end.
+2. **One session at a time** per person: the running one is the person's `active` session (the earliest if there were
+   ever two).
+3. **One activity at a time**: the running activity has no end. Stopping it sets its end and length in whole seconds.
+4. **Linking seizures** (F-214, F-583). A seizure of the same person that began during a session (from its start to
+   its end, or to now while it runs), not cancelled and not tied before, gets a **reference** in the diary: its start,
+   end and length. An activity running at the seizure's start **stops at that moment**; with two seizures, at the
+   first.
+5. **Safe to run again**: a seizure that has its reference is not linked twice. When the seizure changed (it ended,
+   or its end was edited), the reference's end and length follow.
+6. The sweep runs on every refresh and when a recording ends. Deleting a session deletes its activities and
+   references; **the seizures stay in History**.
+
+## Backup reminder
+*Proposed 2026-12-28 (N12), from the PWA's `app/backupReminder.ts`. Cases: `settings.json` (op `backup`).*
+
+1. **Due** when the interval (30 days unless changed, 1 to 365) has passed since the last backup or, when there never
+   was one, since the first use. With neither, nothing is due.
+2. **Remind Me in 3 Days** snoozes it for 3 days; **Turn Off** switches it off. Neither is due while it lasts.
+3. The card says how many whole days since the last backup, when there was one.
 
 ## Not yet in this file
 Crash recovery from a saved record and Log past seizure are in `data-model.md`.

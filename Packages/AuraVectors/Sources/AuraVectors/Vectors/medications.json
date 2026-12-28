@@ -2129,7 +2129,8 @@
      "taken": 1,
      "late": 1,
      "assumed": 1,
-     "missed": 1
+     "missed": 1,
+     "early": 0
     }
    }
   },
@@ -3043,6 +3044,2820 @@
        "m1"
       ]
      }
+    ]
+   }
+  },
+  {
+   "id": "medications-042",
+   "rule": "rules.md#checking-a-dose",
+   "title": "A new medicine at usual doses is not asked about",
+   "why": "Only the limit applies to a new medicine; 500 mg and 750 mg are far below 10,000 mg.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "check",
+    "timeZone": "Europe/Oslo",
+    "before": null,
+    "next": {
+     "name": "Keppra",
+     "activeIngredient": "Levetiracetam",
+     "form": "form.tablet",
+     "dose": 500,
+     "unit": "mg",
+     "slotDoses": {
+      "08:00": 500,
+      "20:00": 750
+     },
+     "slotUnits": {
+      "08:00": "mg",
+      "20:00": "mg"
+     },
+     "frequency": "BD",
+     "scheduledTimes": [
+      "08:00",
+      "20:00"
+     ],
+     "scheduledDays": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ]
+    }
+   },
+   "expected": {
+    "flags": []
+   }
+  },
+  {
+   "id": "medications-043",
+   "rule": "rules.md#checking-a-dose",
+   "title": "A new medicine above the limit is asked about",
+   "why": "600,500 mg is over the 10,000 mg limit for one dose: a typing slip is likely.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "check",
+    "timeZone": "Europe/Oslo",
+    "before": null,
+    "next": {
+     "name": "Keppra",
+     "activeIngredient": "Levetiracetam",
+     "form": "form.tablet",
+     "dose": 600500,
+     "unit": "mg",
+     "slotDoses": {
+      "08:00": 600500,
+      "20:00": 750
+     },
+     "slotUnits": {
+      "08:00": "mg",
+      "20:00": "mg"
+     },
+     "frequency": "BD",
+     "scheduledTimes": [
+      "08:00",
+      "20:00"
+     ],
+     "scheduledDays": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ]
+    }
+   },
+   "expected": {
+    "flags": [
+     {
+      "time": "08:00",
+      "dose": 600500,
+      "unit": "mg",
+      "until": null,
+      "reason": "aboveLimit"
+     }
+    ]
+   }
+  },
+  {
+   "id": "medications-044",
+   "rule": "rules.md#checking-a-dose",
+   "title": "Ten times the dose until now is asked about",
+   "why": "6000 mg is more than 3 times 600 mg.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "check",
+    "timeZone": "Europe/Oslo",
+    "before": {
+     "name": "Keppra",
+     "activeIngredient": "Levetiracetam",
+     "form": "form.tablet",
+     "dose": 600,
+     "unit": "mg",
+     "slotDoses": {
+      "08:00": 600,
+      "20:00": 750
+     },
+     "slotUnits": {
+      "08:00": "mg",
+      "20:00": "mg"
+     },
+     "frequency": "BD",
+     "scheduledTimes": [
+      "08:00",
+      "20:00"
+     ],
+     "scheduledDays": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ]
+    },
+    "next": {
+     "name": "Keppra",
+     "activeIngredient": "Levetiracetam",
+     "form": "form.tablet",
+     "dose": 6000,
+     "unit": "mg",
+     "slotDoses": {
+      "08:00": 6000,
+      "20:00": 750
+     },
+     "slotUnits": {
+      "08:00": "mg",
+      "20:00": "mg"
+     },
+     "frequency": "BD",
+     "scheduledTimes": [
+      "08:00",
+      "20:00"
+     ],
+     "scheduledDays": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ]
+    }
+   },
+   "expected": {
+    "flags": [
+     {
+      "time": "08:00",
+      "dose": 6000,
+      "unit": "mg",
+      "until": 600,
+      "reason": "bigChange"
+     }
+    ]
+   }
+  },
+  {
+   "id": "medications-045",
+   "rule": "rules.md#checking-a-dose",
+   "title": "A tenth of the dose until now is asked about",
+   "why": "75 mg is under a third of 750 mg.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "check",
+    "timeZone": "Europe/Oslo",
+    "before": {
+     "name": "Keppra",
+     "activeIngredient": "Levetiracetam",
+     "form": "form.tablet",
+     "dose": 500,
+     "unit": "mg",
+     "slotDoses": {
+      "08:00": 500,
+      "20:00": 750
+     },
+     "slotUnits": {
+      "08:00": "mg",
+      "20:00": "mg"
+     },
+     "frequency": "BD",
+     "scheduledTimes": [
+      "08:00",
+      "20:00"
+     ],
+     "scheduledDays": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ]
+    },
+    "next": {
+     "name": "Keppra",
+     "activeIngredient": "Levetiracetam",
+     "form": "form.tablet",
+     "dose": 500,
+     "unit": "mg",
+     "slotDoses": {
+      "08:00": 500,
+      "20:00": 75
+     },
+     "slotUnits": {
+      "08:00": "mg",
+      "20:00": "mg"
+     },
+     "frequency": "BD",
+     "scheduledTimes": [
+      "08:00",
+      "20:00"
+     ],
+     "scheduledDays": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ]
+    }
+   },
+   "expected": {
+    "flags": [
+     {
+      "time": "20:00",
+      "dose": 75,
+      "unit": "mg",
+      "until": 750,
+      "reason": "bigChange"
+     }
+    ]
+   }
+  },
+  {
+   "id": "medications-046",
+   "rule": "rules.md#checking-a-dose",
+   "title": "Exactly three times is not asked about",
+   "why": "The check is for more than 3 times; exactly 3 times passes.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "check",
+    "timeZone": "Europe/Oslo",
+    "before": {
+     "name": "Keppra",
+     "activeIngredient": "Levetiracetam",
+     "form": "form.tablet",
+     "dose": 500,
+     "unit": "mg",
+     "slotDoses": {
+      "08:00": 500
+     },
+     "slotUnits": {
+      "08:00": "mg"
+     },
+     "frequency": "OD",
+     "scheduledTimes": [
+      "08:00"
+     ],
+     "scheduledDays": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ]
+    },
+    "next": {
+     "name": "Keppra",
+     "activeIngredient": "Levetiracetam",
+     "form": "form.tablet",
+     "dose": 1500,
+     "unit": "mg",
+     "slotDoses": {
+      "08:00": 1500
+     },
+     "slotUnits": {
+      "08:00": "mg"
+     },
+     "frequency": "OD",
+     "scheduledTimes": [
+      "08:00"
+     ],
+     "scheduledDays": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ]
+    }
+   },
+   "expected": {
+    "flags": []
+   }
+  },
+  {
+   "id": "medications-047",
+   "rule": "rules.md#checking-a-dose",
+   "title": "Just over three times is asked about",
+   "why": "1501 mg is more than 3 times 500 mg.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "check",
+    "timeZone": "Europe/Oslo",
+    "before": {
+     "name": "Keppra",
+     "activeIngredient": "Levetiracetam",
+     "form": "form.tablet",
+     "dose": 500,
+     "unit": "mg",
+     "slotDoses": {
+      "08:00": 500
+     },
+     "slotUnits": {
+      "08:00": "mg"
+     },
+     "frequency": "OD",
+     "scheduledTimes": [
+      "08:00"
+     ],
+     "scheduledDays": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ]
+    },
+    "next": {
+     "name": "Keppra",
+     "activeIngredient": "Levetiracetam",
+     "form": "form.tablet",
+     "dose": 1501,
+     "unit": "mg",
+     "slotDoses": {
+      "08:00": 1501
+     },
+     "slotUnits": {
+      "08:00": "mg"
+     },
+     "frequency": "OD",
+     "scheduledTimes": [
+      "08:00"
+     ],
+     "scheduledDays": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ]
+    }
+   },
+   "expected": {
+    "flags": [
+     {
+      "time": "08:00",
+      "dose": 1501,
+      "unit": "mg",
+      "until": 500,
+      "reason": "bigChange"
+     }
+    ]
+   }
+  },
+  {
+   "id": "medications-048",
+   "rule": "rules.md#checking-a-dose",
+   "title": "Just under a third is asked about",
+   "why": "166 mg is under a third of 500 mg (166.67).",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "check",
+    "timeZone": "Europe/Oslo",
+    "before": {
+     "name": "Keppra",
+     "activeIngredient": "Levetiracetam",
+     "form": "form.tablet",
+     "dose": 500,
+     "unit": "mg",
+     "slotDoses": {
+      "08:00": 500
+     },
+     "slotUnits": {
+      "08:00": "mg"
+     },
+     "frequency": "OD",
+     "scheduledTimes": [
+      "08:00"
+     ],
+     "scheduledDays": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ]
+    },
+    "next": {
+     "name": "Keppra",
+     "activeIngredient": "Levetiracetam",
+     "form": "form.tablet",
+     "dose": 166,
+     "unit": "mg",
+     "slotDoses": {
+      "08:00": 166
+     },
+     "slotUnits": {
+      "08:00": "mg"
+     },
+     "frequency": "OD",
+     "scheduledTimes": [
+      "08:00"
+     ],
+     "scheduledDays": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ]
+    }
+   },
+   "expected": {
+    "flags": [
+     {
+      "time": "08:00",
+      "dose": 166,
+      "unit": "mg",
+      "until": 500,
+      "reason": "bigChange"
+     }
+    ]
+   }
+  },
+  {
+   "id": "medications-049",
+   "rule": "rules.md#checking-a-dose",
+   "title": "Just over a third is not asked about",
+   "why": "167 mg is more than a third of 500 mg.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "check",
+    "timeZone": "Europe/Oslo",
+    "before": {
+     "name": "Keppra",
+     "activeIngredient": "Levetiracetam",
+     "form": "form.tablet",
+     "dose": 500,
+     "unit": "mg",
+     "slotDoses": {
+      "08:00": 500
+     },
+     "slotUnits": {
+      "08:00": "mg"
+     },
+     "frequency": "OD",
+     "scheduledTimes": [
+      "08:00"
+     ],
+     "scheduledDays": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ]
+    },
+    "next": {
+     "name": "Keppra",
+     "activeIngredient": "Levetiracetam",
+     "form": "form.tablet",
+     "dose": 167,
+     "unit": "mg",
+     "slotDoses": {
+      "08:00": 167
+     },
+     "slotUnits": {
+      "08:00": "mg"
+     },
+     "frequency": "OD",
+     "scheduledTimes": [
+      "08:00"
+     ],
+     "scheduledDays": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ]
+    }
+   },
+   "expected": {
+    "flags": []
+   }
+  },
+  {
+   "id": "medications-050",
+   "rule": "rules.md#checking-a-dose",
+   "title": "A change of unit is not compared",
+   "why": "Doses in different units are never compared; 1 g is under the 10 g limit.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "check",
+    "timeZone": "Europe/Oslo",
+    "before": {
+     "name": "Keppra",
+     "activeIngredient": "Levetiracetam",
+     "form": "form.tablet",
+     "dose": 500,
+     "unit": "mg",
+     "slotDoses": {
+      "08:00": 500
+     },
+     "slotUnits": {
+      "08:00": "mg"
+     },
+     "frequency": "OD",
+     "scheduledTimes": [
+      "08:00"
+     ],
+     "scheduledDays": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ]
+    },
+    "next": {
+     "name": "Keppra",
+     "activeIngredient": "Levetiracetam",
+     "form": "form.tablet",
+     "dose": 1,
+     "unit": "g",
+     "slotDoses": {
+      "08:00": 1
+     },
+     "slotUnits": {
+      "08:00": "g"
+     },
+     "frequency": "OD",
+     "scheduledTimes": [
+      "08:00"
+     ],
+     "scheduledDays": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ]
+    }
+   },
+   "expected": {
+    "flags": []
+   }
+  },
+  {
+   "id": "medications-051",
+   "rule": "rules.md#checking-a-dose",
+   "title": "A when-needed dose is compared with its dose until now",
+   "why": "A when-needed medicine has one dose; 100 mg is more than 3 times 10 mg.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "check",
+    "timeZone": "Europe/Oslo",
+    "before": {
+     "name": "Buccolam",
+     "activeIngredient": "Midazolam",
+     "form": "form.buccal",
+     "dose": 10,
+     "unit": "mg",
+     "slotDoses": {},
+     "slotUnits": {},
+     "frequency": "PRN",
+     "scheduledTimes": [],
+     "scheduledDays": []
+    },
+    "next": {
+     "name": "Buccolam",
+     "activeIngredient": "Midazolam",
+     "form": "form.buccal",
+     "dose": 100,
+     "unit": "mg",
+     "slotDoses": {},
+     "slotUnits": {},
+     "frequency": "PRN",
+     "scheduledTimes": [],
+     "scheduledDays": []
+    }
+   },
+   "expected": {
+    "flags": [
+     {
+      "time": null,
+      "dose": 100,
+      "unit": "mg",
+      "until": 10,
+      "reason": "bigChange"
+     }
+    ]
+   }
+  },
+  {
+   "id": "medications-052",
+   "rule": "rules.md#checking-a-dose",
+   "title": "Millilitres have their own limit",
+   "why": "150 ml is over the 100 ml limit for one dose.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "check",
+    "timeZone": "Europe/Oslo",
+    "before": null,
+    "next": {
+     "name": "Buccolam",
+     "activeIngredient": "Midazolam",
+     "form": "form.buccal",
+     "dose": 150,
+     "unit": "ml",
+     "slotDoses": {},
+     "slotUnits": {},
+     "frequency": "PRN",
+     "scheduledTimes": [],
+     "scheduledDays": []
+    }
+   },
+   "expected": {
+    "flags": [
+     {
+      "time": null,
+      "dose": 150,
+      "unit": "ml",
+      "until": null,
+      "reason": "aboveLimit"
+     }
+    ]
+   }
+  },
+  {
+   "id": "medications-053",
+   "rule": "rules.md#checking-a-dose",
+   "title": "A unit with no limit is not asked about",
+   "why": "Only mg, g, mcg, ml and IU have a limit; other units are not checked.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "check",
+    "timeZone": "Europe/Oslo",
+    "before": null,
+    "next": {
+     "name": "Keppra",
+     "activeIngredient": "Levetiracetam",
+     "form": "form.tablet",
+     "dose": 50,
+     "unit": "tablets",
+     "slotDoses": {
+      "08:00": 50
+     },
+     "slotUnits": {
+      "08:00": "tablets"
+     },
+     "frequency": "OD",
+     "scheduledTimes": [
+      "08:00"
+     ],
+     "scheduledDays": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ]
+    }
+   },
+   "expected": {
+    "flags": []
+   }
+  },
+  {
+   "id": "medications-054",
+   "rule": "rules.md#checking-a-dose",
+   "title": "A new time is checked against the limit only",
+   "why": "14:00 had no dose until now, so only the limit applies: 6000 mg is under 10,000 mg.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "check",
+    "timeZone": "Europe/Oslo",
+    "before": {
+     "name": "Keppra",
+     "activeIngredient": "Levetiracetam",
+     "form": "form.tablet",
+     "dose": 500,
+     "unit": "mg",
+     "slotDoses": {
+      "08:00": 500,
+      "20:00": 500
+     },
+     "slotUnits": {
+      "08:00": "mg",
+      "20:00": "mg"
+     },
+     "frequency": "BD",
+     "scheduledTimes": [
+      "08:00",
+      "20:00"
+     ],
+     "scheduledDays": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ]
+    },
+    "next": {
+     "name": "Keppra",
+     "activeIngredient": "Levetiracetam",
+     "form": "form.tablet",
+     "dose": 500,
+     "unit": "mg",
+     "slotDoses": {
+      "08:00": 500,
+      "14:00": 6000,
+      "20:00": 500
+     },
+     "slotUnits": {
+      "08:00": "mg",
+      "14:00": "mg",
+      "20:00": "mg"
+     },
+     "frequency": "TDS",
+     "scheduledTimes": [
+      "08:00",
+      "14:00",
+      "20:00"
+     ],
+     "scheduledDays": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ]
+    }
+   },
+   "expected": {
+    "flags": []
+   }
+  },
+  {
+   "id": "medications-055",
+   "rule": "rules.md#checking-a-dose",
+   "title": "A dose of zero after a dose is asked about",
+   "why": "0 mg is under a third of 500 mg.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "check",
+    "timeZone": "Europe/Oslo",
+    "before": {
+     "name": "Keppra",
+     "activeIngredient": "Levetiracetam",
+     "form": "form.tablet",
+     "dose": 500,
+     "unit": "mg",
+     "slotDoses": {
+      "08:00": 500
+     },
+     "slotUnits": {
+      "08:00": "mg"
+     },
+     "frequency": "OD",
+     "scheduledTimes": [
+      "08:00"
+     ],
+     "scheduledDays": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ]
+    },
+    "next": {
+     "name": "Keppra",
+     "activeIngredient": "Levetiracetam",
+     "form": "form.tablet",
+     "dose": 0,
+     "unit": "mg",
+     "slotDoses": {
+      "08:00": 0
+     },
+     "slotUnits": {
+      "08:00": "mg"
+     },
+     "frequency": "OD",
+     "scheduledTimes": [
+      "08:00"
+     ],
+     "scheduledDays": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ]
+    }
+   },
+   "expected": {
+    "flags": [
+     {
+      "time": "08:00",
+      "dose": 0,
+      "unit": "mg",
+      "until": 500,
+      "reason": "bigChange"
+     }
+    ]
+   }
+  },
+  {
+   "id": "medications-056",
+   "rule": "rules.md#checking-a-dose",
+   "title": "Exactly the limit is not asked about",
+   "why": "The check is for over the limit; exactly 10,000 mg passes.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "check",
+    "timeZone": "Europe/Oslo",
+    "before": null,
+    "next": {
+     "name": "Keppra",
+     "activeIngredient": "Levetiracetam",
+     "form": "form.tablet",
+     "dose": 10000,
+     "unit": "mg",
+     "slotDoses": {
+      "08:00": 10000
+     },
+     "slotUnits": {
+      "08:00": "mg"
+     },
+     "frequency": "OD",
+     "scheduledTimes": [
+      "08:00"
+     ],
+     "scheduledDays": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ]
+    }
+   },
+   "expected": {
+    "flags": []
+   }
+  },
+  {
+   "id": "medications-057",
+   "rule": "rules.md#checking-a-dose",
+   "title": "Two flagged times come in time order",
+   "why": "Both times are asked about, earliest first, in one question.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "check",
+    "timeZone": "Europe/Oslo",
+    "before": {
+     "name": "Keppra",
+     "activeIngredient": "Levetiracetam",
+     "form": "form.tablet",
+     "dose": 600,
+     "unit": "mg",
+     "slotDoses": {
+      "08:00": 600,
+      "20:00": 750
+     },
+     "slotUnits": {
+      "08:00": "mg",
+      "20:00": "mg"
+     },
+     "frequency": "BD",
+     "scheduledTimes": [
+      "08:00",
+      "20:00"
+     ],
+     "scheduledDays": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ]
+    },
+    "next": {
+     "name": "Keppra",
+     "activeIngredient": "Levetiracetam",
+     "form": "form.tablet",
+     "dose": 75,
+     "unit": "mg",
+     "slotDoses": {
+      "20:00": 75,
+      "08:00": 6000
+     },
+     "slotUnits": {
+      "20:00": "mg",
+      "08:00": "mg"
+     },
+     "frequency": "BD",
+     "scheduledTimes": [
+      "20:00",
+      "08:00"
+     ],
+     "scheduledDays": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ]
+    }
+   },
+   "expected": {
+    "flags": [
+     {
+      "time": "08:00",
+      "dose": 6000,
+      "unit": "mg",
+      "until": 600,
+      "reason": "bigChange"
+     },
+     {
+      "time": "20:00",
+      "dose": 75,
+      "unit": "mg",
+      "until": 750,
+      "reason": "bigChange"
+     }
+    ]
+   }
+  },
+  {
+   "id": "medications-058",
+   "rule": "rules.md#the-days-doses",
+   "title": "Marked more than 12 hours before its time: early, for its own day",
+   "why": "The 20:00 dose of 15 June marked at 06:30 that morning is stored for 15 June, status early.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "taken",
+    "timeZone": "Europe/Oslo",
+    "medication": {
+     "id": "m1",
+     "patientId": "p1",
+     "name": "Keppra",
+     "activeIngredient": "Levetiracetam",
+     "form": "form.tablet",
+     "dose": 500,
+     "unit": "mg",
+     "slotDoses": {},
+     "slotUnits": {},
+     "frequency": "BD",
+     "scheduledTimes": [
+      "08:00",
+      "20:00"
+     ],
+     "scheduledDays": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ],
+     "isRescue": false,
+     "showInEmergency": false,
+     "reminderEnabled": false,
+     "active": true,
+     "startedAt": "2026-06-01T08:00",
+     "stoppedAt": null
+    },
+    "time": "20:00",
+    "day": "2026-06-15",
+    "at": "2026-06-15T06:30"
+   },
+   "expected": {
+    "status": "early",
+    "scheduledTime": "20:00",
+    "scheduledDay": "2026-06-15",
+    "dose": 500,
+    "unit": "mg"
+   }
+  },
+  {
+   "id": "medications-059",
+   "rule": "rules.md#the-days-doses",
+   "title": "Marked late in the evening: late, still for its own day",
+   "why": "The 08:00 dose marked at 21:00 is late and stays on 15 June (the nearest 08:00 would be the next day's).",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "taken",
+    "timeZone": "Europe/Oslo",
+    "medication": {
+     "id": "m1",
+     "patientId": "p1",
+     "name": "Keppra",
+     "activeIngredient": "Levetiracetam",
+     "form": "form.tablet",
+     "dose": 500,
+     "unit": "mg",
+     "slotDoses": {},
+     "slotUnits": {},
+     "frequency": "BD",
+     "scheduledTimes": [
+      "08:00",
+      "20:00"
+     ],
+     "scheduledDays": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ],
+     "isRescue": false,
+     "showInEmergency": false,
+     "reminderEnabled": false,
+     "active": true,
+     "startedAt": "2026-06-01T08:00",
+     "stoppedAt": null
+    },
+    "time": "08:00",
+    "day": "2026-06-15",
+    "at": "2026-06-15T21:00"
+   },
+   "expected": {
+    "status": "late",
+    "scheduledTime": "08:00",
+    "scheduledDay": "2026-06-15",
+    "dose": 500,
+    "unit": "mg"
+   }
+  },
+  {
+   "id": "medications-060",
+   "rule": "rules.md#the-days-doses",
+   "title": "A log stands for its stored day, not the nearest slot",
+   "why": "The 20:00 dose marked early at 06:30 shows on 15 June as early; the 08:00 dose is still to come.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "rows",
+    "timeZone": "Europe/Oslo",
+    "medications": [
+     {
+      "id": "m1",
+      "patientId": "p1",
+      "name": "Keppra",
+      "activeIngredient": "Levetiracetam",
+      "form": "form.tablet",
+      "dose": 500,
+      "unit": "mg",
+      "slotDoses": {},
+      "slotUnits": {},
+      "frequency": "BD",
+      "scheduledTimes": [
+       "08:00",
+       "20:00"
+      ],
+      "scheduledDays": [
+       0,
+       1,
+       2,
+       3,
+       4,
+       5,
+       6
+      ],
+      "isRescue": false,
+      "showInEmergency": false,
+      "reminderEnabled": false,
+      "active": true,
+      "startedAt": "2026-06-01T08:00",
+      "stoppedAt": null
+     }
+    ],
+    "changes": [],
+    "logs": [
+     {
+      "medicationId": "m1",
+      "scheduledTime": "20:00",
+      "scheduledDay": "2026-06-15",
+      "takenAt": "2026-06-15T06:30",
+      "status": "early"
+     }
+    ],
+    "now": "2026-06-15T06:31",
+    "day": "2026-06-15"
+   },
+   "expected": {
+    "rows": [
+     {
+      "time": "08:00",
+      "medicationId": "m1",
+      "state": "upcoming",
+      "dose": 500,
+      "unit": "mg"
+     },
+     {
+      "time": "20:00",
+      "medicationId": "m1",
+      "state": "early",
+      "dose": 500,
+      "unit": "mg"
+     }
+    ]
+   }
+  },
+  {
+   "id": "medications-061",
+   "rule": "rules.md#the-days-doses",
+   "title": "The same early log is not counted on the day before",
+   "why": "Before this rule the 06:30 log was filed under 14 June's 20:00; with its stored day it is not.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "rows",
+    "timeZone": "Europe/Oslo",
+    "medications": [
+     {
+      "id": "m1",
+      "patientId": "p1",
+      "name": "Keppra",
+      "activeIngredient": "Levetiracetam",
+      "form": "form.tablet",
+      "dose": 500,
+      "unit": "mg",
+      "slotDoses": {},
+      "slotUnits": {},
+      "frequency": "BD",
+      "scheduledTimes": [
+       "08:00",
+       "20:00"
+      ],
+      "scheduledDays": [
+       0,
+       1,
+       2,
+       3,
+       4,
+       5,
+       6
+      ],
+      "isRescue": false,
+      "showInEmergency": false,
+      "reminderEnabled": false,
+      "active": true,
+      "startedAt": "2026-06-01T08:00",
+      "stoppedAt": null
+     }
+    ],
+    "changes": [],
+    "logs": [
+     {
+      "medicationId": "m1",
+      "scheduledTime": "20:00",
+      "scheduledDay": "2026-06-15",
+      "takenAt": "2026-06-15T06:30",
+      "status": "early"
+     }
+    ],
+    "now": "2026-06-15T06:31",
+    "day": "2026-06-14"
+   },
+   "expected": {
+    "rows": [
+     {
+      "time": "08:00",
+      "medicationId": "m1",
+      "state": "due",
+      "dose": 500,
+      "unit": "mg"
+     },
+     {
+      "time": "20:00",
+      "medicationId": "m1",
+      "state": "due",
+      "dose": 500,
+      "unit": "mg"
+     }
+    ]
+   }
+  },
+  {
+   "id": "medications-062",
+   "rule": "rules.md#the-days-doses",
+   "title": "A late mark does not move the dose to the next day",
+   "why": "The 08:00 dose of 15 June marked at 21:00: 16 June's 08:00 dose is still to come.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "rows",
+    "timeZone": "Europe/Oslo",
+    "medications": [
+     {
+      "id": "m1",
+      "patientId": "p1",
+      "name": "Keppra",
+      "activeIngredient": "Levetiracetam",
+      "form": "form.tablet",
+      "dose": 500,
+      "unit": "mg",
+      "slotDoses": {},
+      "slotUnits": {},
+      "frequency": "BD",
+      "scheduledTimes": [
+       "08:00",
+       "20:00"
+      ],
+      "scheduledDays": [
+       0,
+       1,
+       2,
+       3,
+       4,
+       5,
+       6
+      ],
+      "isRescue": false,
+      "showInEmergency": false,
+      "reminderEnabled": false,
+      "active": true,
+      "startedAt": "2026-06-01T08:00",
+      "stoppedAt": null
+     }
+    ],
+    "changes": [],
+    "logs": [
+     {
+      "medicationId": "m1",
+      "scheduledTime": "08:00",
+      "scheduledDay": "2026-06-15",
+      "takenAt": "2026-06-15T21:00",
+      "status": "late"
+     }
+    ],
+    "now": "2026-06-15T21:01",
+    "day": "2026-06-16"
+   },
+   "expected": {
+    "rows": [
+     {
+      "time": "08:00",
+      "medicationId": "m1",
+      "state": "upcoming",
+      "dose": 500,
+      "unit": "mg"
+     },
+     {
+      "time": "20:00",
+      "medicationId": "m1",
+      "state": "upcoming",
+      "dose": 500,
+      "unit": "mg"
+     }
+    ]
+   }
+  },
+  {
+   "id": "medications-063",
+   "rule": "rules.md#the-days-doses",
+   "title": "More than 12 hours from its time: ask first",
+   "why": "The 20:00 dose marked at 07:59 is 12 hours and 1 minute away.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "far",
+    "timeZone": "Europe/Oslo",
+    "slot": "2026-06-15T20:00",
+    "now": "2026-06-15T07:59"
+   },
+   "expected": {
+    "far": true
+   }
+  },
+  {
+   "id": "medications-064",
+   "rule": "rules.md#the-days-doses",
+   "title": "Exactly 12 hours from its time: no question",
+   "why": "The limit itself does not ask.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "far",
+    "timeZone": "Europe/Oslo",
+    "slot": "2026-06-15T20:00",
+    "now": "2026-06-15T08:00"
+   },
+   "expected": {
+    "far": false
+   }
+  },
+  {
+   "id": "medications-065",
+   "rule": "rules.md#the-days-doses",
+   "title": "More than 12 hours after its time: ask first too",
+   "why": "The 08:00 dose marked at 20:01 the same day.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "far",
+    "timeZone": "Europe/Oslo",
+    "slot": "2026-06-15T08:00",
+    "now": "2026-06-15T20:01"
+   },
+   "expected": {
+    "far": true
+   }
+  },
+  {
+   "id": "medications-066",
+   "rule": "rules.md#the-days-doses",
+   "title": "Adherence counts early doses on their own",
+   "why": "One taken, one early.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "adherence",
+    "logs": [
+     {
+      "medicationId": "m1",
+      "scheduledTime": "08:00",
+      "scheduledDay": "2026-06-14",
+      "takenAt": "2026-06-14T08:05",
+      "status": "taken"
+     },
+     {
+      "medicationId": "m1",
+      "scheduledTime": "20:00",
+      "scheduledDay": "2026-06-15",
+      "takenAt": "2026-06-15T06:30",
+      "status": "early"
+     }
+    ]
+   },
+   "expected": {
+    "m1": {
+     "taken": 1,
+     "early": 1,
+     "late": 0,
+     "assumed": 0,
+     "missed": 0
+    }
+   }
+  },
+  {
+   "id": "medications-067",
+   "rule": "rules.md#medication-supply",
+   "title": "One box: amount, pieces and days",
+   "why": "100 tablets of 500 mg at 1000 mg a day: 50 days.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "supply",
+    "timeZone": "Europe/Oslo",
+    "medications": [
+     {
+      "id": "m1",
+      "patientId": "p1",
+      "name": "Keppra",
+      "activeIngredient": "",
+      "form": "form.tablet",
+      "dose": 500,
+      "unit": "mg",
+      "slotDoses": {},
+      "slotUnits": {},
+      "frequency": "BD",
+      "scheduledTimes": [
+       "08:00",
+       "20:00"
+      ],
+      "scheduledDays": [
+       0,
+       1,
+       2,
+       3,
+       4,
+       5,
+       6
+      ],
+      "isRescue": false,
+      "showInEmergency": false,
+      "reminderEnabled": false,
+      "active": true,
+      "startedAt": "2026-06-01T08:00",
+      "stoppedAt": null
+     }
+    ],
+    "supply": [
+     {
+      "id": "s01",
+      "medicationId": "m1",
+      "kind": "box",
+      "at": "2026-06-15T07:00",
+      "count": 100,
+      "strength": 500,
+      "strengthUnit": "mg",
+      "piece": "tablet"
+     }
+    ],
+    "logs": [],
+    "now": "2026-06-15T12:00",
+    "reminderDays": 7
+   },
+   "expected": {
+    "amount": 50000,
+    "pieces": 100,
+    "daysLeft": 50,
+    "notCounted": 0,
+    "needsCount": false,
+    "low": false,
+    "reminderAt": "2026-07-28T09:00"
+   }
+  },
+  {
+   "id": "medications-068",
+   "rule": "rules.md#medication-supply",
+   "title": "Starting part-way through a box",
+   "why": "A count of 80 tablets is how a supply starts after some were used.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "supply",
+    "timeZone": "Europe/Oslo",
+    "medications": [
+     {
+      "id": "m1",
+      "patientId": "p1",
+      "name": "Keppra",
+      "activeIngredient": "",
+      "form": "form.tablet",
+      "dose": 500,
+      "unit": "mg",
+      "slotDoses": {},
+      "slotUnits": {},
+      "frequency": "BD",
+      "scheduledTimes": [
+       "08:00",
+       "20:00"
+      ],
+      "scheduledDays": [
+       0,
+       1,
+       2,
+       3,
+       4,
+       5,
+       6
+      ],
+      "isRescue": false,
+      "showInEmergency": false,
+      "reminderEnabled": false,
+      "active": true,
+      "startedAt": "2026-06-01T08:00",
+      "stoppedAt": null
+     }
+    ],
+    "supply": [
+     {
+      "id": "s02",
+      "medicationId": "m1",
+      "kind": "count",
+      "at": "2026-06-15T07:00",
+      "count": 80,
+      "strength": 500,
+      "strengthUnit": "mg",
+      "piece": "tablet"
+     }
+    ],
+    "logs": [],
+    "now": "2026-06-15T12:00",
+    "reminderDays": 7
+   },
+   "expected": {
+    "amount": 40000,
+    "pieces": 80,
+    "daysLeft": 40,
+    "notCounted": 0,
+    "needsCount": false,
+    "low": false,
+    "reminderAt": "2026-07-18T09:00"
+   }
+  },
+  {
+   "id": "medications-069",
+   "rule": "rules.md#medication-supply",
+   "title": "Several boxes and an opened one at once",
+   "why": "3 unopened boxes of 100 and an opened box with 50 left: 350 tablets.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "supply",
+    "timeZone": "Europe/Oslo",
+    "medications": [
+     {
+      "id": "m1",
+      "patientId": "p1",
+      "name": "Keppra",
+      "activeIngredient": "",
+      "form": "form.tablet",
+      "dose": 500,
+      "unit": "mg",
+      "slotDoses": {},
+      "slotUnits": {},
+      "frequency": "BD",
+      "scheduledTimes": [
+       "08:00",
+       "20:00"
+      ],
+      "scheduledDays": [
+       0,
+       1,
+       2,
+       3,
+       4,
+       5,
+       6
+      ],
+      "isRescue": false,
+      "showInEmergency": false,
+      "reminderEnabled": false,
+      "active": true,
+      "startedAt": "2026-06-01T08:00",
+      "stoppedAt": null
+     }
+    ],
+    "supply": [
+     {
+      "id": "s03",
+      "medicationId": "m1",
+      "kind": "box",
+      "at": "2026-06-15T07:00",
+      "count": 100,
+      "strength": 500,
+      "strengthUnit": "mg",
+      "piece": "tablet"
+     },
+     {
+      "id": "s04",
+      "medicationId": "m1",
+      "kind": "box",
+      "at": "2026-06-15T07:00",
+      "count": 100,
+      "strength": 500,
+      "strengthUnit": "mg",
+      "piece": "tablet"
+     },
+     {
+      "id": "s05",
+      "medicationId": "m1",
+      "kind": "box",
+      "at": "2026-06-15T07:00",
+      "count": 100,
+      "strength": 500,
+      "strengthUnit": "mg",
+      "piece": "tablet"
+     },
+     {
+      "id": "s06",
+      "medicationId": "m1",
+      "kind": "box",
+      "at": "2026-06-15T07:00",
+      "count": 50,
+      "strength": 500,
+      "strengthUnit": "mg",
+      "piece": "tablet"
+     }
+    ],
+    "logs": [],
+    "now": "2026-06-15T12:00",
+    "reminderDays": 7
+   },
+   "expected": {
+    "amount": 175000,
+    "pieces": 350,
+    "daysLeft": 175,
+    "notCounted": 0,
+    "needsCount": false,
+    "low": false,
+    "reminderAt": "2026-11-30T09:00"
+   }
+  },
+  {
+   "id": "medications-070",
+   "rule": "rules.md#medication-supply",
+   "title": "Only doses marked taken count down",
+   "why": "Taken, early and late count; assumed and missed do not.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "supply",
+    "timeZone": "Europe/Oslo",
+    "medications": [
+     {
+      "id": "m1",
+      "patientId": "p1",
+      "name": "Keppra",
+      "activeIngredient": "",
+      "form": "form.tablet",
+      "dose": 500,
+      "unit": "mg",
+      "slotDoses": {},
+      "slotUnits": {},
+      "frequency": "BD",
+      "scheduledTimes": [
+       "08:00",
+       "20:00"
+      ],
+      "scheduledDays": [
+       0,
+       1,
+       2,
+       3,
+       4,
+       5,
+       6
+      ],
+      "isRescue": false,
+      "showInEmergency": false,
+      "reminderEnabled": false,
+      "active": true,
+      "startedAt": "2026-06-01T08:00",
+      "stoppedAt": null
+     }
+    ],
+    "supply": [
+     {
+      "id": "s07",
+      "medicationId": "m1",
+      "kind": "box",
+      "at": "2026-06-01T07:00",
+      "count": 100,
+      "strength": 500,
+      "strengthUnit": "mg",
+      "piece": "tablet"
+     }
+    ],
+    "logs": [
+     {
+      "medicationId": "m1",
+      "scheduledTime": null,
+      "takenAt": "2026-06-01T08:05",
+      "status": "taken",
+      "dose": 500,
+      "unit": "mg"
+     },
+     {
+      "medicationId": "m1",
+      "scheduledTime": null,
+      "takenAt": "2026-06-01T19:00",
+      "status": "early",
+      "dose": 500,
+      "unit": "mg"
+     },
+     {
+      "medicationId": "m1",
+      "scheduledTime": null,
+      "takenAt": "2026-06-02T09:30",
+      "status": "late",
+      "dose": 500,
+      "unit": "mg"
+     },
+     {
+      "medicationId": "m1",
+      "scheduledTime": null,
+      "takenAt": "2026-06-02T20:00",
+      "status": "assumed",
+      "dose": 500,
+      "unit": "mg"
+     },
+     {
+      "medicationId": "m1",
+      "scheduledTime": null,
+      "takenAt": "2026-06-03T08:00",
+      "status": "missed",
+      "dose": 500,
+      "unit": "mg"
+     }
+    ],
+    "now": "2026-06-15T12:00",
+    "reminderDays": 7
+   },
+   "expected": {
+    "amount": 48500,
+    "pieces": 97,
+    "daysLeft": 48,
+    "notCounted": 0,
+    "needsCount": false,
+    "low": false,
+    "reminderAt": "2026-07-26T09:00"
+   }
+  },
+  {
+   "id": "medications-071",
+   "rule": "rules.md#medication-supply",
+   "title": "Half tablets",
+   "why": "125 mg once a day from 250 mg tablets: 30 tablets last 60 days.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "supply",
+    "timeZone": "Europe/Oslo",
+    "medications": [
+     {
+      "id": "m1",
+      "patientId": "p1",
+      "name": "Keppra",
+      "activeIngredient": "",
+      "form": "form.tablet",
+      "dose": 125,
+      "unit": "mg",
+      "slotDoses": {},
+      "slotUnits": {},
+      "frequency": "OD",
+      "scheduledTimes": [
+       "08:00"
+      ],
+      "scheduledDays": [
+       0,
+       1,
+       2,
+       3,
+       4,
+       5,
+       6
+      ],
+      "isRescue": false,
+      "showInEmergency": false,
+      "reminderEnabled": false,
+      "active": true,
+      "startedAt": "2026-06-01T08:00",
+      "stoppedAt": null
+     }
+    ],
+    "supply": [
+     {
+      "id": "s08",
+      "medicationId": "m1",
+      "kind": "box",
+      "at": "2026-06-15T07:00",
+      "count": 30,
+      "strength": 250,
+      "strengthUnit": "mg",
+      "piece": "tablet"
+     }
+    ],
+    "logs": [],
+    "now": "2026-06-15T12:00",
+    "reminderDays": 7
+   },
+   "expected": {
+    "amount": 7500,
+    "pieces": 30,
+    "daysLeft": 60,
+    "notCounted": 0,
+    "needsCount": false,
+    "low": false,
+    "reminderAt": "2026-08-07T09:00"
+   }
+  },
+  {
+   "id": "medications-072",
+   "rule": "rules.md#medication-supply",
+   "title": "Boxes of different strengths add up",
+   "why": "30 of 250 mg and 30 of 500 mg: 22 500 mg; no piece count with mixed strengths.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "supply",
+    "timeZone": "Europe/Oslo",
+    "medications": [
+     {
+      "id": "m1",
+      "patientId": "p1",
+      "name": "Keppra",
+      "activeIngredient": "",
+      "form": "form.tablet",
+      "dose": 500,
+      "unit": "mg",
+      "slotDoses": {},
+      "slotUnits": {},
+      "frequency": "BD",
+      "scheduledTimes": [
+       "08:00",
+       "20:00"
+      ],
+      "scheduledDays": [
+       0,
+       1,
+       2,
+       3,
+       4,
+       5,
+       6
+      ],
+      "isRescue": false,
+      "showInEmergency": false,
+      "reminderEnabled": false,
+      "active": true,
+      "startedAt": "2026-06-01T08:00",
+      "stoppedAt": null
+     }
+    ],
+    "supply": [
+     {
+      "id": "s09",
+      "medicationId": "m1",
+      "kind": "box",
+      "at": "2026-06-15T07:00",
+      "count": 30,
+      "strength": 250,
+      "strengthUnit": "mg",
+      "piece": "tablet"
+     },
+     {
+      "id": "s10",
+      "medicationId": "m1",
+      "kind": "box",
+      "at": "2026-06-15T07:30",
+      "count": 30,
+      "strength": 500,
+      "strengthUnit": "mg",
+      "piece": "tablet"
+     }
+    ],
+    "logs": [],
+    "now": "2026-06-15T12:00",
+    "reminderDays": 7
+   },
+   "expected": {
+    "amount": 22500,
+    "pieces": null,
+    "daysLeft": 22,
+    "notCounted": 0,
+    "needsCount": false,
+    "low": false,
+    "reminderAt": "2026-06-30T09:00"
+   }
+  },
+  {
+   "id": "medications-073",
+   "rule": "rules.md#medication-supply",
+   "title": "A count starts again",
+   "why": "After a count of 50, only later doses count down.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "supply",
+    "timeZone": "Europe/Oslo",
+    "medications": [
+     {
+      "id": "m1",
+      "patientId": "p1",
+      "name": "Keppra",
+      "activeIngredient": "",
+      "form": "form.tablet",
+      "dose": 500,
+      "unit": "mg",
+      "slotDoses": {},
+      "slotUnits": {},
+      "frequency": "BD",
+      "scheduledTimes": [
+       "08:00",
+       "20:00"
+      ],
+      "scheduledDays": [
+       0,
+       1,
+       2,
+       3,
+       4,
+       5,
+       6
+      ],
+      "isRescue": false,
+      "showInEmergency": false,
+      "reminderEnabled": false,
+      "active": true,
+      "startedAt": "2026-06-01T08:00",
+      "stoppedAt": null
+     }
+    ],
+    "supply": [
+     {
+      "id": "s11",
+      "medicationId": "m1",
+      "kind": "box",
+      "at": "2026-06-01T07:00",
+      "count": 100,
+      "strength": 500,
+      "strengthUnit": "mg",
+      "piece": "tablet"
+     },
+     {
+      "id": "s12",
+      "medicationId": "m1",
+      "kind": "count",
+      "at": "2026-06-02T07:00",
+      "count": 50,
+      "strength": 500,
+      "strengthUnit": "mg",
+      "piece": "tablet"
+     }
+    ],
+    "logs": [
+     {
+      "medicationId": "m1",
+      "scheduledTime": null,
+      "takenAt": "2026-06-01T08:00",
+      "status": "taken",
+      "dose": 500,
+      "unit": "mg"
+     },
+     {
+      "medicationId": "m1",
+      "scheduledTime": null,
+      "takenAt": "2026-06-01T20:00",
+      "status": "taken",
+      "dose": 500,
+      "unit": "mg"
+     },
+     {
+      "medicationId": "m1",
+      "scheduledTime": null,
+      "takenAt": "2026-06-02T08:00",
+      "status": "taken",
+      "dose": 500,
+      "unit": "mg"
+     }
+    ],
+    "now": "2026-06-15T12:00",
+    "reminderDays": 7
+   },
+   "expected": {
+    "amount": 24500,
+    "pieces": 49,
+    "daysLeft": 24,
+    "notCounted": 0,
+    "needsCount": false,
+    "low": false,
+    "reminderAt": "2026-07-02T09:00"
+   }
+  },
+  {
+   "id": "medications-074",
+   "rule": "rules.md#medication-supply",
+   "title": "Doses before the first entry do not count",
+   "why": "The supply starts at its first entry.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "supply",
+    "timeZone": "Europe/Oslo",
+    "medications": [
+     {
+      "id": "m1",
+      "patientId": "p1",
+      "name": "Keppra",
+      "activeIngredient": "",
+      "form": "form.tablet",
+      "dose": 500,
+      "unit": "mg",
+      "slotDoses": {},
+      "slotUnits": {},
+      "frequency": "BD",
+      "scheduledTimes": [
+       "08:00",
+       "20:00"
+      ],
+      "scheduledDays": [
+       0,
+       1,
+       2,
+       3,
+       4,
+       5,
+       6
+      ],
+      "isRescue": false,
+      "showInEmergency": false,
+      "reminderEnabled": false,
+      "active": true,
+      "startedAt": "2026-06-01T08:00",
+      "stoppedAt": null
+     }
+    ],
+    "supply": [
+     {
+      "id": "s13",
+      "medicationId": "m1",
+      "kind": "box",
+      "at": "2026-06-01T07:00",
+      "count": 100,
+      "strength": 500,
+      "strengthUnit": "mg",
+      "piece": "tablet"
+     }
+    ],
+    "logs": [
+     {
+      "medicationId": "m1",
+      "scheduledTime": null,
+      "takenAt": "2026-05-31T08:00",
+      "status": "taken",
+      "dose": 500,
+      "unit": "mg"
+     },
+     {
+      "medicationId": "m1",
+      "scheduledTime": null,
+      "takenAt": "2026-05-31T20:00",
+      "status": "taken",
+      "dose": 500,
+      "unit": "mg"
+     }
+    ],
+    "now": "2026-06-15T12:00",
+    "reminderDays": 7
+   },
+   "expected": {
+    "amount": 50000,
+    "pieces": 100,
+    "daysLeft": 50,
+    "notCounted": 0,
+    "needsCount": false,
+    "low": false,
+    "reminderAt": "2026-07-28T09:00"
+   }
+  },
+  {
+   "id": "medications-075",
+   "rule": "rules.md#medication-supply",
+   "title": "An entry of another kind is listed, not counted",
+   "why": "A strength in ml cannot count against a dose in mg.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "supply",
+    "timeZone": "Europe/Oslo",
+    "medications": [
+     {
+      "id": "m1",
+      "patientId": "p1",
+      "name": "Keppra",
+      "activeIngredient": "",
+      "form": "form.tablet",
+      "dose": 500,
+      "unit": "mg",
+      "slotDoses": {},
+      "slotUnits": {},
+      "frequency": "BD",
+      "scheduledTimes": [
+       "08:00",
+       "20:00"
+      ],
+      "scheduledDays": [
+       0,
+       1,
+       2,
+       3,
+       4,
+       5,
+       6
+      ],
+      "isRescue": false,
+      "showInEmergency": false,
+      "reminderEnabled": false,
+      "active": true,
+      "startedAt": "2026-06-01T08:00",
+      "stoppedAt": null
+     }
+    ],
+    "supply": [
+     {
+      "id": "s14",
+      "medicationId": "m1",
+      "kind": "box",
+      "at": "2026-06-15T07:00",
+      "count": 100,
+      "strength": 500,
+      "strengthUnit": "mg",
+      "piece": "tablet"
+     },
+     {
+      "id": "s15",
+      "medicationId": "m1",
+      "kind": "box",
+      "at": "2026-06-15T07:30",
+      "count": 10,
+      "strength": 5,
+      "strengthUnit": "ml",
+      "piece": "tablet"
+     }
+    ],
+    "logs": [],
+    "now": "2026-06-15T12:00",
+    "reminderDays": 7
+   },
+   "expected": {
+    "amount": 50000,
+    "pieces": 100,
+    "daysLeft": 50,
+    "notCounted": 1,
+    "needsCount": false,
+    "low": false,
+    "reminderAt": "2026-07-28T09:00"
+   }
+  },
+  {
+   "id": "medications-076",
+   "rule": "rules.md#medication-supply",
+   "title": "An entry of an unknown kind is listed, not counted",
+   "why": "A newer kind is kept and counted as not counted.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "supply",
+    "timeZone": "Europe/Oslo",
+    "medications": [
+     {
+      "id": "m1",
+      "patientId": "p1",
+      "name": "Keppra",
+      "activeIngredient": "",
+      "form": "form.tablet",
+      "dose": 500,
+      "unit": "mg",
+      "slotDoses": {},
+      "slotUnits": {},
+      "frequency": "BD",
+      "scheduledTimes": [
+       "08:00",
+       "20:00"
+      ],
+      "scheduledDays": [
+       0,
+       1,
+       2,
+       3,
+       4,
+       5,
+       6
+      ],
+      "isRescue": false,
+      "showInEmergency": false,
+      "reminderEnabled": false,
+      "active": true,
+      "startedAt": "2026-06-01T08:00",
+      "stoppedAt": null
+     }
+    ],
+    "supply": [
+     {
+      "id": "s16",
+      "medicationId": "m1",
+      "kind": "box",
+      "at": "2026-06-15T07:00",
+      "count": 100,
+      "strength": 500,
+      "strengthUnit": "mg",
+      "piece": "tablet"
+     },
+     {
+      "id": "s17",
+      "medicationId": "m1",
+      "kind": "refill",
+      "at": "2026-06-15T07:30",
+      "count": 30,
+      "strength": 500,
+      "strengthUnit": "mg",
+      "piece": "tablet"
+     }
+    ],
+    "logs": [],
+    "now": "2026-06-15T12:00",
+    "reminderDays": 7
+   },
+   "expected": {
+    "amount": 50000,
+    "pieces": 100,
+    "daysLeft": 50,
+    "notCounted": 1,
+    "needsCount": false,
+    "low": false,
+    "reminderAt": "2026-07-28T09:00"
+   }
+  },
+  {
+   "id": "medications-077",
+   "rule": "rules.md#medication-supply",
+   "title": "Below zero: none left, count again",
+   "why": "More was marked taken than counted; the number is kept.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "supply",
+    "timeZone": "Europe/Oslo",
+    "medications": [
+     {
+      "id": "m1",
+      "patientId": "p1",
+      "name": "Keppra",
+      "activeIngredient": "",
+      "form": "form.tablet",
+      "dose": 500,
+      "unit": "mg",
+      "slotDoses": {},
+      "slotUnits": {},
+      "frequency": "BD",
+      "scheduledTimes": [
+       "08:00",
+       "20:00"
+      ],
+      "scheduledDays": [
+       0,
+       1,
+       2,
+       3,
+       4,
+       5,
+       6
+      ],
+      "isRescue": false,
+      "showInEmergency": false,
+      "reminderEnabled": false,
+      "active": true,
+      "startedAt": "2026-06-01T08:00",
+      "stoppedAt": null
+     }
+    ],
+    "supply": [
+     {
+      "id": "s18",
+      "medicationId": "m1",
+      "kind": "count",
+      "at": "2026-06-15T07:00",
+      "count": 1,
+      "strength": 500,
+      "strengthUnit": "mg",
+      "piece": "tablet"
+     }
+    ],
+    "logs": [
+     {
+      "medicationId": "m1",
+      "scheduledTime": null,
+      "takenAt": "2026-06-15T08:00",
+      "status": "taken",
+      "dose": 500,
+      "unit": "mg"
+     },
+     {
+      "medicationId": "m1",
+      "scheduledTime": null,
+      "takenAt": "2026-06-15T20:00",
+      "status": "taken",
+      "dose": 500,
+      "unit": "mg"
+     }
+    ],
+    "now": "2026-06-15T21:00",
+    "reminderDays": 7
+   },
+   "expected": {
+    "amount": -500,
+    "pieces": -1,
+    "daysLeft": 0,
+    "notCounted": 0,
+    "needsCount": true,
+    "low": true,
+    "reminderAt": null
+   }
+  },
+  {
+   "id": "medications-078",
+   "rule": "rules.md#medication-supply",
+   "title": "When needed: no days, only the amount",
+   "why": "A rescue medication has no daily use.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "supply",
+    "timeZone": "Europe/Oslo",
+    "medications": [
+     {
+      "id": "m1",
+      "patientId": "p1",
+      "name": "Buccolam",
+      "activeIngredient": "",
+      "form": "form.tablet",
+      "dose": 10,
+      "unit": "mg",
+      "slotDoses": {},
+      "slotUnits": {},
+      "frequency": "PRN",
+      "scheduledTimes": [],
+      "scheduledDays": [
+       0,
+       1,
+       2,
+       3,
+       4,
+       5,
+       6
+      ],
+      "isRescue": false,
+      "showInEmergency": false,
+      "reminderEnabled": false,
+      "active": true,
+      "startedAt": "2026-06-01T08:00",
+      "stoppedAt": null
+     }
+    ],
+    "supply": [
+     {
+      "id": "s19",
+      "medicationId": "m1",
+      "kind": "box",
+      "at": "2026-06-15T07:00",
+      "count": 4,
+      "strength": 10,
+      "strengthUnit": "mg",
+      "piece": "piece"
+     }
+    ],
+    "logs": [],
+    "now": "2026-06-15T12:00",
+    "reminderDays": 7
+   },
+   "expected": {
+    "amount": 40,
+    "pieces": 4,
+    "daysLeft": null,
+    "notCounted": 0,
+    "needsCount": false,
+    "low": false,
+    "reminderAt": null
+   }
+  },
+  {
+   "id": "medications-079",
+   "rule": "rules.md#medication-supply",
+   "title": "Days of the week count as their share",
+   "why": "500 mg on 3 days a week: 30 tablets last 70 days.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "supply",
+    "timeZone": "Europe/Oslo",
+    "medications": [
+     {
+      "id": "m1",
+      "patientId": "p1",
+      "name": "Keppra",
+      "activeIngredient": "",
+      "form": "form.tablet",
+      "dose": 500,
+      "unit": "mg",
+      "slotDoses": {},
+      "slotUnits": {},
+      "frequency": "OD",
+      "scheduledTimes": [
+       "08:00"
+      ],
+      "scheduledDays": [
+       1,
+       3,
+       5
+      ],
+      "isRescue": false,
+      "showInEmergency": false,
+      "reminderEnabled": false,
+      "active": true,
+      "startedAt": "2026-06-01T08:00",
+      "stoppedAt": null
+     }
+    ],
+    "supply": [
+     {
+      "id": "s20",
+      "medicationId": "m1",
+      "kind": "box",
+      "at": "2026-06-15T07:00",
+      "count": 30,
+      "strength": 500,
+      "strengthUnit": "mg",
+      "piece": "tablet"
+     }
+    ],
+    "logs": [],
+    "now": "2026-06-15T12:00",
+    "reminderDays": 7
+   },
+   "expected": {
+    "amount": 15000,
+    "pieces": 30,
+    "daysLeft": 70,
+    "notCounted": 0,
+    "needsCount": false,
+    "low": false,
+    "reminderAt": "2026-08-17T09:00"
+   }
+  },
+  {
+   "id": "medications-080",
+   "rule": "rules.md#medication-supply",
+   "title": "Grams and milligrams",
+   "why": "Tablets of 0.5 g count as 500 mg each.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "supply",
+    "timeZone": "Europe/Oslo",
+    "medications": [
+     {
+      "id": "m1",
+      "patientId": "p1",
+      "name": "Keppra",
+      "activeIngredient": "",
+      "form": "form.tablet",
+      "dose": 500,
+      "unit": "mg",
+      "slotDoses": {},
+      "slotUnits": {},
+      "frequency": "BD",
+      "scheduledTimes": [
+       "08:00",
+       "20:00"
+      ],
+      "scheduledDays": [
+       0,
+       1,
+       2,
+       3,
+       4,
+       5,
+       6
+      ],
+      "isRescue": false,
+      "showInEmergency": false,
+      "reminderEnabled": false,
+      "active": true,
+      "startedAt": "2026-06-01T08:00",
+      "stoppedAt": null
+     }
+    ],
+    "supply": [
+     {
+      "id": "s21",
+      "medicationId": "m1",
+      "kind": "box",
+      "at": "2026-06-15T07:00",
+      "count": 100,
+      "strength": 0.5,
+      "strengthUnit": "g",
+      "piece": "tablet"
+     }
+    ],
+    "logs": [],
+    "now": "2026-06-15T12:00",
+    "reminderDays": 7
+   },
+   "expected": {
+    "amount": 50000,
+    "pieces": 100,
+    "daysLeft": 50,
+    "notCounted": 0,
+    "needsCount": false,
+    "low": false,
+    "reminderAt": "2026-07-28T09:00"
+   }
+  },
+  {
+   "id": "medications-081",
+   "rule": "rules.md#medication-supply",
+   "title": "A liquid counted in ml",
+   "why": "5 ml twice a day from 300 ml: 30 days.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "supply",
+    "timeZone": "Europe/Oslo",
+    "medications": [
+     {
+      "id": "m1",
+      "patientId": "p1",
+      "name": "Keppra",
+      "activeIngredient": "",
+      "form": "form.tablet",
+      "dose": 5,
+      "unit": "ml",
+      "slotDoses": {},
+      "slotUnits": {},
+      "frequency": "BD",
+      "scheduledTimes": [
+       "08:00",
+       "20:00"
+      ],
+      "scheduledDays": [
+       0,
+       1,
+       2,
+       3,
+       4,
+       5,
+       6
+      ],
+      "isRescue": false,
+      "showInEmergency": false,
+      "reminderEnabled": false,
+      "active": true,
+      "startedAt": "2026-06-01T08:00",
+      "stoppedAt": null
+     }
+    ],
+    "supply": [
+     {
+      "id": "s22",
+      "medicationId": "m1",
+      "kind": "box",
+      "at": "2026-06-15T07:00",
+      "count": 300,
+      "strength": null,
+      "strengthUnit": "",
+      "piece": "ml"
+     }
+    ],
+    "logs": [],
+    "now": "2026-06-15T12:00",
+    "reminderDays": 7
+   },
+   "expected": {
+    "amount": 300,
+    "pieces": 300,
+    "daysLeft": 30,
+    "notCounted": 0,
+    "needsCount": false,
+    "low": false,
+    "reminderAt": "2026-07-08T09:00"
+   }
+  },
+  {
+   "id": "medications-082",
+   "rule": "rules.md#medication-supply",
+   "title": "Running low",
+   "why": "5 days left with the reminder at 7: low now, no reminder ahead.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "supply",
+    "timeZone": "Europe/Oslo",
+    "medications": [
+     {
+      "id": "m1",
+      "patientId": "p1",
+      "name": "Keppra",
+      "activeIngredient": "",
+      "form": "form.tablet",
+      "dose": 500,
+      "unit": "mg",
+      "slotDoses": {},
+      "slotUnits": {},
+      "frequency": "BD",
+      "scheduledTimes": [
+       "08:00",
+       "20:00"
+      ],
+      "scheduledDays": [
+       0,
+       1,
+       2,
+       3,
+       4,
+       5,
+       6
+      ],
+      "isRescue": false,
+      "showInEmergency": false,
+      "reminderEnabled": false,
+      "active": true,
+      "startedAt": "2026-06-01T08:00",
+      "stoppedAt": null
+     }
+    ],
+    "supply": [
+     {
+      "id": "s23",
+      "medicationId": "m1",
+      "kind": "box",
+      "at": "2026-06-15T07:00",
+      "count": 10,
+      "strength": 500,
+      "strengthUnit": "mg",
+      "piece": "tablet"
+     }
+    ],
+    "logs": [],
+    "now": "2026-06-15T12:00",
+    "reminderDays": 7
+   },
+   "expected": {
+    "amount": 5000,
+    "pieces": 10,
+    "daysLeft": 5,
+    "notCounted": 0,
+    "needsCount": false,
+    "low": true,
+    "reminderAt": null
+   }
+  },
+  {
+   "id": "medications-083",
+   "rule": "rules.md#medication-supply",
+   "title": "The reminder off",
+   "why": "0 days: never low, no reminder.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "supply",
+    "timeZone": "Europe/Oslo",
+    "medications": [
+     {
+      "id": "m1",
+      "patientId": "p1",
+      "name": "Keppra",
+      "activeIngredient": "",
+      "form": "form.tablet",
+      "dose": 500,
+      "unit": "mg",
+      "slotDoses": {},
+      "slotUnits": {},
+      "frequency": "BD",
+      "scheduledTimes": [
+       "08:00",
+       "20:00"
+      ],
+      "scheduledDays": [
+       0,
+       1,
+       2,
+       3,
+       4,
+       5,
+       6
+      ],
+      "isRescue": false,
+      "showInEmergency": false,
+      "reminderEnabled": false,
+      "active": true,
+      "startedAt": "2026-06-01T08:00",
+      "stoppedAt": null
+     }
+    ],
+    "supply": [
+     {
+      "id": "s24",
+      "medicationId": "m1",
+      "kind": "box",
+      "at": "2026-06-15T07:00",
+      "count": 10,
+      "strength": 500,
+      "strengthUnit": "mg",
+      "piece": "tablet"
+     }
+    ],
+    "logs": [],
+    "now": "2026-06-15T12:00",
+    "reminderDays": 0
+   },
+   "expected": {
+    "amount": 5000,
+    "pieces": 10,
+    "daysLeft": 5,
+    "notCounted": 0,
+    "needsCount": false,
+    "low": false,
+    "reminderAt": null
+   }
+  },
+  {
+   "id": "medications-084",
+   "rule": "rules.md#medication-supply",
+   "title": "A dose in pieces",
+   "why": "125 mg from 250 mg is a half; 500 mg from 1 g a half; 750 mg from 500 mg one and a half; mg from ml none.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "piecesPerDose",
+    "items": [
+     {
+      "dose": 125,
+      "unit": "mg",
+      "strength": 250,
+      "strengthUnit": "mg"
+     },
+     {
+      "dose": 500,
+      "unit": "mg",
+      "strength": 1,
+      "strengthUnit": "g"
+     },
+     {
+      "dose": 750,
+      "unit": "mg",
+      "strength": 500,
+      "strengthUnit": "mg"
+     },
+     {
+      "dose": 5,
+      "unit": "ml",
+      "strength": 100,
+      "strengthUnit": "mg"
+     }
+    ]
+   },
+   "expected": {
+    "pieces": [
+     0.5,
+     0.5,
+     1.5,
+     null
     ]
    }
   }

@@ -124,7 +124,8 @@
                     try await store.logDoses([
                         DoseLog(
                             patientId: patientId, medicationId: row.medicationId,
-                            scheduledTime: row.time, takenAtMs: takenAtMs, status: status,
+                            scheduledTime: row.time, scheduledDay: row.day,
+                            takenAtMs: takenAtMs, status: status,
                             note: note, doseSnapshot: row.dose, unitSnapshot: row.unit)
                     ])
                 }
@@ -232,12 +233,12 @@
 
         static func text(_ problem: MedicationChanges.Problem) -> String {
             switch problem {
-            case .nameEmpty: String(localized: "The medicine needs a name.")
+            case .nameEmpty: String(localized: "The medication needs a name.")
             case .future: String(localized: "A change cannot take effect in the future.")
             case .noTimes: String(localized: "Add at least one time, or choose When Needed.")
             case .noChange: String(localized: "Nothing was changed.")
-            case .alreadyStopped: String(localized: "This medicine is already stopped.")
-            case .notStopped: String(localized: "This medicine is still being taken.")
+            case .alreadyStopped: String(localized: "This medication is already stopped.")
+            case .notStopped: String(localized: "This medication is still being taken.")
             }
         }
     }

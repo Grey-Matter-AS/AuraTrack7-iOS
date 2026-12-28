@@ -7,7 +7,9 @@ import Foundation
 
 /// What a locked entry point (Control Center, Lock Screen, Siri, the Action Button) may know:
 /// the public key to seal to, the last patient's random id (no name), the person's alert time and
-/// whether locked Start is on (docs/decisions/locked-start.md, part D). It holds no record.
+/// whether locked Start is on (docs/decisions/locked-start.md, part D). It holds no record. The
+/// person's first-aid text is here only when this device turned on "First Aid on the Lock Screen"
+/// (D-26): text the household chose to show to anyone holding the phone.
 public struct LockedStartConfig: Codable, Sendable, Equatable {
     public var enabled: Bool
     /// The drop box public key, base64url (65 bytes uncompressed).
@@ -15,16 +17,19 @@ public struct LockedStartConfig: Codable, Sendable, Equatable {
     public var patientId: String
     public var alertMinutes: Int
     public var recordedBy: String
+    /// The Lock Screen card's text, or nil when the switch is off.
+    public var lockScreenText: String?
 
     public init(
         enabled: Bool, publicKey: String, patientId: String, alertMinutes: Int = 5,
-        recordedBy: String = RecordedBy.carer.rawValue
+        recordedBy: String = RecordedBy.carer.rawValue, lockScreenText: String? = nil
     ) {
         self.enabled = enabled
         self.publicKey = publicKey
         self.patientId = patientId
         self.alertMinutes = alertMinutes
         self.recordedBy = recordedBy
+        self.lockScreenText = lockScreenText
     }
 }
 
@@ -117,7 +122,8 @@ public struct LockedStartPoster: Sendable {
         {
             return LockedStartResult(
                 recordingId: running.recordingId, startMs: running.startMs,
-                alertMinutes: config.alertMinutes, alreadyRunning: true)
+                alertMinutes: config.alertMinutes, alreadyRunning: true,
+                lockScreenText: config.lockScreenText)
         }
         let recordingId = makeId()
         let event = RecordingEvent(
@@ -132,7 +138,7 @@ public struct LockedStartPoster: Sendable {
             try JSONEncoder().encode(marker), to: folder.root.appendingPathComponent("marker.json"))
         return LockedStartResult(
             recordingId: recordingId, startMs: now, alertMinutes: config.alertMinutes,
-            alreadyRunning: false)
+            alreadyRunning: false, lockScreenText: config.lockScreenText)
     }
 
     /// One tap of a locked recording (End aura, End seizure, Back to normal), sealed into the
@@ -167,6 +173,8 @@ public struct LockedStartResult: Sendable, Equatable {
     public let alertMinutes: Int
     /// A recording was already running, so nothing new was started.
     public let alreadyRunning: Bool
+    /// The Lock Screen card's text when this device shows it.
+    public var lockScreenText: String? = nil
 }
 
 /// What a merge did, for a notice to the person.
@@ -212,14 +220,16 @@ public struct LockedStartVault: Sendable {
     }
 
     /// Keeps the shared config current. Called when the app is unlocked and settings change.
-    public func publish(enabled: Bool, patientId: String, alertMinutes: Int, recordedBy: RecordedBy)
-        throws
-    {
+    public func publish(
+        enabled: Bool, patientId: String, alertMinutes: Int, recordedBy: RecordedBy,
+        lockScreenText: String? = nil
+    ) throws {
         let pair = try keyPair()
         try folder.prepare()
         let config = LockedStartConfig(
             enabled: enabled, publicKey: Base64URL.encode(pair.publicKey), patientId: patientId,
-            alertMinutes: alertMinutes, recordedBy: recordedBy.rawValue)
+            alertMinutes: alertMinutes, recordedBy: recordedBy.rawValue,
+            lockScreenText: lockScreenText)
         try folder.write(try JSONEncoder().encode(config), to: folder.config)
     }
 

@@ -9,10 +9,7 @@ public struct AuraTitleView: View {
 
     public var body: some View {
         VStack(spacing: 8) {
-            Text(AuraBrand.displayName)
-                .font(.largeTitle.bold())
-                .accessibilityIdentifier(AuraBrand.titleIdentifier)
-                .accessibilityAddTraits(.isHeader)
+            AuraWordmark(font: .headline, markSize: 44)
             Text("Seizure tracking for the household")
                 .font(.subheadline)
                 .multilineTextAlignment(.center)

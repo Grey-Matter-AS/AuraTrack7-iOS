@@ -60,7 +60,7 @@
                     if let problem { Section { Text(problem) } }
                 }
                 .headerProminence(.increased)
-                .navigationTitle("Log Past Seizure")
+                .navigationTitle("Log a Past Seizure")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }

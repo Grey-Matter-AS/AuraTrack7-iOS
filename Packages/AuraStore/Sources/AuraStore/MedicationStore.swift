@@ -50,7 +50,7 @@ extension RecordStore {
         let changes =
             records(ofType: MedicationChange.type).count - medicationChanges().count
         let doses = records(ofType: DoseLog.type).count - doseLogs().count
-        return medicines + changes + doses
+        return medicines + changes + doses + supplyEntriesNotShown()
     }
 
     /// The ids of dose logs changed after they were written (Dose History's "Edited").
@@ -134,7 +134,7 @@ extension RecordStore {
                 values: DoseLog(
                     patientId: byId[draft.medicationId]?.patientId ?? "",
                     medicationId: draft.medicationId, scheduledTime: draft.scheduledTime,
-                    takenAtMs: draft.slotMs, status: draft.status.rawValue,
+                    scheduledDay: draft.day, takenAtMs: draft.slotMs, status: draft.status.rawValue,
                     doseSnapshot: draft.dose, unitSnapshot: draft.unit
                 ).fields)
         }

@@ -27,6 +27,29 @@
         case medicationForm = "medication-form"
         case medicationDetail = "medication-detail"
         case doseHistory = "dose-history"
+        case people
+        case personForm = "person-form"
+        case settings
+        case wellbeing
+        case checkIn = "check-in"
+        case wellbeingOverview = "wellbeing-overview"
+        case eegDiary = "eeg-diary"
+        case eegSession = "eeg-session"
+        case help
+        case about
+        /// Home with two people, What's New, wellbeing and a running EEG session.
+        case homeCards = "home-cards"
+        /// The set-up wizard as on first launch, on the same fake people.
+        case setUp = "set-up"
+        /// Settings → Permissions, on the same fake people.
+        case permissions
+        /// Settings → Emergency Plan with every part written, three contacts and the review date.
+        case emergencyPlan = "emergency-plan"
+        /// The travel card on the same full plan.
+        case travelCard = "travel-card"
+        /// Keppra's supply: the Add a Box form, and the history of 3 boxes, an opened one and a count.
+        case supplyForm = "supply-form"
+        case supplyHistory = "supply-history"
         #if DEBUG
             case brokenOverlap = "broken-overlap"
             case brokenSmallTarget = "broken-small-target"
@@ -109,8 +132,12 @@
                 AuraMainView(model: .preview(tab: .history, historyView: .timeline))
             case .medications:
                 AuraMainView(model: .preview(tab: .medications, medicines: true))
-            case .medicationForm, .medicationDetail, .doseHistory:
+            case .medicationForm, .medicationDetail, .doseHistory, .supplyForm, .supplyHistory:
                 AuraMedicationAuditScreen(screen: screen)
+            case .people, .personForm, .settings, .wellbeing, .checkIn, .wellbeingOverview,
+                .eegDiary, .eegSession, .help, .about, .homeCards, .setUp, .permissions,
+                .emergencyPlan, .travelCard:
+                AuraPeopleAuditScreen(screen: screen)
             case .historyBusy:
                 AuraMainView(model: .preview(tab: .history, historyView: .list, busy: true))
             case .historyBusyTrend:
@@ -138,6 +165,16 @@
                     AuraMedicationForm(model: model, before: nil)
                 case .doseHistory:
                     AuraDoseHistoryView(model: model)
+                case .supplyForm, .supplyHistory:
+                    if let medication = model.medications.first(where: { $0.id == medicineId }) {
+                        if screen == .supplyForm {
+                            AuraSupplyForm(model: model, medication: medication, mode: .box)
+                        } else {
+                            AuraSupplyHistoryView(model: model, medication: medication)
+                        }
+                    } else {
+                        ProgressView()
+                    }
                 default:
                     if let medicineId {
                         AuraMedicationDetailView(model: model, medicationId: medicineId)
@@ -150,7 +187,11 @@
                 for _ in 0..<300 where model.patientId.isEmpty {
                     try? await Task.sleep(for: .milliseconds(10))
                 }
-                medicineId = await model.seedMedicinePreview()
+                let id = await model.seedMedicinePreview()
+                if let id, screen != .medicationForm, screen != .doseHistory {
+                    await model.seedSupplyPreview(medicationId: id)
+                }
+                medicineId = id
             }
         }
     }

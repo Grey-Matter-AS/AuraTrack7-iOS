@@ -216,7 +216,7 @@
 
         static func gapTitle(_ gap: SymptomGap) -> String.LocalizationValue {
             switch gap {
-            case .unknown: "Time Not Known"
+            case .unknown: "Time Unknown"
             case .same: "Same Time"
             case .few: "A Few Seconds Later"
             case .s10: "About 10 Seconds Later"

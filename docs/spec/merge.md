@@ -25,7 +25,7 @@ A versioned record: `id`, `type`, `fields` (each `{ value, stamp }`) and `delete
 4. For one field the winner is the larger by: **rank** (if the field has a rank rule), then **stamp**, then the **value** as
    JSON text (the larger text wins; this only matters for two different values under one stamp, which should not happen).
 5. **Rank rule:** the value listed first wins whatever the clocks say. A value not in the list loses to any listed value. The
-   only rule: dose-log `status` ranks `taken`, `late`, `assumed`, `missed`. So a dose really logged is never overwritten by
+   only rule: dose-log `status` ranks `taken`, `early` (*proposed 2026-12-28*), `late`, `assumed`, `missed`. So a dose really logged is never overwritten by
    an automatic "missed" or "assumed".
 6. **A deletion is final.** `deletedAt` is the later of the two. A record with a deletion stamp is deleted; later edits to its
    fields are merged and kept but not shown.

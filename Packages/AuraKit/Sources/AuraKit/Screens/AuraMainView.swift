@@ -16,6 +16,15 @@
 
         public init(model: AuraAppModel) { self.model = model }
 
+        /// The theme setting; System follows the device (N12 decision 3).
+        private var colorScheme: ColorScheme? {
+            switch model.settings.string("theme") {
+            case "light": .light
+            case "dark": .dark
+            default: nil
+            }
+        }
+
         public var body: some View {
             TabView(selection: $model.tab) {
                 Tab("Home", systemImage: "house", value: TabId.home) {
@@ -38,13 +47,27 @@
                 .accessibilityIdentifier("aura.tab.more")
             }
             .tabViewStyle(.sidebarAdaptable)
+            .preferredColorScheme(colorScheme)
             .sheet(item: $model.editing) { editor in
                 AuraSeizureEditorView(
                     model: editor, onFinished: { Task { await model.refresh() } })
             }
-            // A recording, also one started from the Lock Screen, shows over Home.
+            // The set-up wizard (12.9): on first launch, or again from Settings.
+            .fullScreenCover(
+                isPresented: Binding(
+                    get: { model.setUp != nil }, set: { if !$0 { model.setUp = nil } })
+            ) {
+                AuraSetUpWizard(model: model, mode: model.setUp ?? .first) {
+                    model.setUp = nil
+                }
+            }
+            // A recording, also one started from the Lock Screen, shows over Home: it closes the
+            // wizard (what was saved stays).
             .onChange(of: model.controller?.session != nil, initial: true) { _, recording in
-                if recording { model.tab = .home }
+                if recording {
+                    model.setUp = nil
+                    model.tab = .home
+                }
             }
             .task { await model.load() }
             // Back in the app: take in anything started from the Lock Screen meanwhile.
@@ -62,31 +85,58 @@
         }
     }
 
-    /// More: Set-up for now; Settings, Patients and Help come in N12. Before the first medicine
-    /// there is no Medications tab, so the way in is here (F-409).
+    /// More (N12): People, Settings, Wellbeing and the EEG diary while they are on, Help and
+    /// About. Before the first medicine there is no Medications tab, so the way in is here (F-409).
     struct AuraMoreView: View {
         let model: AuraAppModel
 
         var body: some View {
             NavigationStack {
                 List {
-                    NavigationLink {
-                        AuraSetUpView(model: model)
-                    } label: {
-                        Label("Set-Up", systemImage: "gearshape")
-                    }
-                    .accessibilityIdentifier("aura.more.setup")
-                    if !model.medicationsInUse {
-                        NavigationLink {
-                            AuraMedicationsView(model: model, ownStack: false)
-                        } label: {
-                            Label("Medications", systemImage: "pills")
+                    Section {
+                        link("People", "person.2", "aura.more.people") {
+                            AuraPeopleView(model: model)
                         }
-                        .accessibilityIdentifier("aura.more.medications")
+                        link("Settings", "gearshape", "aura.more.settings") {
+                            AuraSettingsView(model: model)
+                        }
+                    }
+                    Section {
+                        if !model.medicationsInUse {
+                            link("Medications", "pills", "aura.more.medications") {
+                                AuraMedicationsView(model: model, ownStack: false)
+                            }
+                        }
+                        if model.wellbeingOn {
+                            link("Wellbeing", "heart.text.square", "aura.more.wellbeing") {
+                                AuraWellbeingView(model: model)
+                            }
+                        }
+                        if model.eegOn {
+                            link("EEG Diary", "waveform.path.ecg", "aura.more.eeg") {
+                                AuraEegDiaryView(model: model)
+                            }
+                        }
+                    }
+                    Section {
+                        link("Help", "questionmark.circle", "aura.more.help") {
+                            AuraHelpView()
+                        }
+                        link("About", "info.circle", "aura.more.about") { AuraAboutView() }
                     }
                 }
                 .navigationTitle("More")
             }
+        }
+
+        private func link<Destination: View>(
+            _ title: LocalizedStringKey, _ image: String, _ id: String,
+            @ViewBuilder destination: @escaping () -> Destination
+        ) -> some View {
+            NavigationLink(destination: destination) {
+                AuraRowLabel(title: title, systemImage: image)
+            }
+            .accessibilityIdentifier(id)
         }
     }
 #endif

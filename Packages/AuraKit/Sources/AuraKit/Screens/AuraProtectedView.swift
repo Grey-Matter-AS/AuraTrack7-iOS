@@ -31,7 +31,7 @@
                     return AppLockSettings(enabled: false)
                 }
             #endif
-            return AppLockSettings()
+            return AuraDevicePreferences.lock
         }
 
         public var body: some View {
@@ -47,6 +47,8 @@
             }
             .onChange(of: scenePhase) { _, phase in
                 if phase == .active {
+                    // A change made in Settings counts from the next time away.
+                    lock.settings = Self.launchSettings()
                     lock.appCameToTheFront(recordingActive: recordingActive)
                 } else {
                     lock.appLeftTheFront()

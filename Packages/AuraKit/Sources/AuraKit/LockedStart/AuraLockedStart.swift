@@ -46,9 +46,13 @@
             let plan = EmergencyPlan(EmergencySettings(emergencyAlertMinutes: result.alertMinutes))
             let now = Int64(Date().timeIntervalSince1970 * 1000)
             await AuraAlerts.scheduler().schedule(
-                AlertSchedule.make(startMs: result.startMs, plan: plan, nowMs: now), nowMs: now)
+                AlertSchedule.make(
+                    startMs: result.startMs, plan: plan, nowMs: now,
+                    lockScreenText: result.lockScreenText),
+                nowMs: now)
             await AuraLiveActivity.start(
-                startedAt: Date(timeIntervalSince1970: Double(result.startMs) / 1000))
+                startedAt: Date(timeIntervalSince1970: Double(result.startMs) / 1000),
+                card: result.lockScreenText.map(AuraEmergencyText.card))
         }
     }
 

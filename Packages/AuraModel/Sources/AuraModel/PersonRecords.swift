@@ -1,0 +1,311 @@
+// SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-AuraTrack7-AppStore-Exception
+
+// The people, wellbeing, EEG diary, setting and own-code records as stored
+// (docs/spec/data-model.md#record-types), read from and written to record fields in one shape.
+// Writing gives only the fields this version knows; the store keeps any others (D-18).
+
+/// A person whose seizures are recorded on this device.
+public struct Patient: Sendable, Equatable, Identifiable {
+    public static let type = "patient"
+    public var id: String
+    public var name: String
+    /// A calendar day, `YYYY-MM-DD`, or `nil`.
+    public var dateOfBirth: String?
+    public var emergencyContact: String
+    public var emergencyPhone: String
+    /// The colour as the PWA writes it: a hex code such as `#1d4ed8`.
+    public var color: String
+
+    public init(
+        id: String = "", name: String, dateOfBirth: String? = nil, emergencyContact: String = "",
+        emergencyPhone: String = "", color: String = PatientColor.all[0].hex
+    ) {
+        self.id = id
+        self.name = name
+        self.dateOfBirth = dateOfBirth
+        self.emergencyContact = emergencyContact
+        self.emergencyPhone = emergencyPhone
+        self.color = color
+    }
+
+    public init?(id: String, fields: [String: AuraJSON]) {
+        guard let name = fields["name"]?.stringValue else { return nil }
+        self.init(
+            id: id, name: name, dateOfBirth: fields["dateOfBirth"]?.stringValue,
+            emergencyContact: fields["emergencyContact"]?.stringValue ?? "",
+            emergencyPhone: fields["emergencyPhone"]?.stringValue ?? "",
+            color: fields["color"]?.stringValue ?? "")
+    }
+
+    /// A person's own records carry their id as `patientId`, the person record too.
+    public var fields: [String: AuraJSON] {
+        [
+            "patientId": .string(id), "name": .string(name), "dateOfBirth": .optional(dateOfBirth),
+            "emergencyContact": .string(emergencyContact),
+            "emergencyPhone": .string(emergencyPhone), "color": .string(color),
+        ]
+    }
+
+    /// "Sam, 555 0100", or whichever of the two there is.
+    public var emergencyContactLine: String {
+        [emergencyContact, emergencyPhone].filter { !$0.isEmpty }.joined(separator: ", ")
+    }
+}
+
+/// The colours that tell people apart, each dark enough for white text (4.5:1 or more). The PWA's
+/// list: the record keeps the hex code.
+public struct PatientColor: Sendable, Equatable {
+    public let code: String
+    public let hex: String
+
+    public static let all: [PatientColor] = [
+        .init(code: "blue", hex: "#1d4ed8"), .init(code: "teal", hex: "#0f766e"),
+        .init(code: "green", hex: "#15803d"), .init(code: "amber", hex: "#b45309"),
+        .init(code: "red", hex: "#b91c1c"), .init(code: "pink", hex: "#be185d"),
+        .init(code: "purple", hex: "#7e22ce"), .init(code: "slate", hex: "#475569"),
+    ]
+
+    /// The colour of a stored hex code; an unknown one is kept on the record and shown as the first.
+    public static func of(hex: String) -> PatientColor {
+        all.first { $0.hex.lowercased() == hex.lowercased() } ?? all[0]
+    }
+}
+
+/// A factor's answer at a check-in: yes, or a number (a scale step 1 to 3, or an amount).
+public enum FactorValue: Sendable, Equatable {
+    case yes
+    case number(Double)
+
+    init?(json: AuraJSON) {
+        if json.boolValue == true {
+            self = .yes
+        } else if let number = json.doubleValue {
+            self = .number(number)
+        } else {
+            return nil
+        }
+    }
+
+    var json: AuraJSON {
+        switch self {
+        case .yes: .bool(true)
+        case .number(let value): .number(value)
+        }
+    }
+}
+
+/// A wellbeing check-in (F-551).
+public struct WellbeingEntry: Sendable, Equatable, Identifiable {
+    public static let type = "wellbeingEntry"
+    public var id: String
+    public var patientId: String
+    public var recordedAtMs: Int64
+    /// The local day it belongs to, `YYYY-MM-DD`.
+    public var dayKey: String
+    public var moodCode: String
+    /// 1 mild, 2 moderate, 3 strong.
+    public var intensity: Int
+    public var factors: [String: FactorValue]
+    public var notes: String
+
+    public init(
+        id: String = "", patientId: String, recordedAtMs: Int64, dayKey: String, moodCode: String,
+        intensity: Int, factors: [String: FactorValue] = [:], notes: String = ""
+    ) {
+        self.id = id
+        self.patientId = patientId
+        self.recordedAtMs = recordedAtMs
+        self.dayKey = dayKey
+        self.moodCode = moodCode
+        self.intensity = intensity
+        self.factors = factors
+        self.notes = notes
+    }
+
+    public init?(id: String, fields: [String: AuraJSON]) {
+        guard let at = fields["recordedAt"]?.instantValue,
+            let day = fields["dayKey"]?.stringValue,
+            let mood = fields["moodCode"]?.stringValue
+        else { return nil }
+        self.init(
+            id: id, patientId: fields["patientId"]?.stringValue ?? "", recordedAtMs: at,
+            dayKey: day, moodCode: mood, intensity: fields["intensity"]?.intValue ?? 1,
+            factors: (fields["factors"]?.objectValue ?? [:]).compactMapValues(
+                FactorValue.init(json:)),
+            notes: fields["notes"]?.stringValue ?? "")
+    }
+
+    public var fields: [String: AuraJSON] {
+        [
+            "patientId": .string(patientId), "recordedAt": .instant(recordedAtMs),
+            "dayKey": .string(dayKey), "moodCode": .string(moodCode), "intensity": .int(intensity),
+            "factors": .object(factors.mapValues(\.json)), "notes": .string(notes),
+        ]
+    }
+}
+
+/// An EEG session (F-581).
+public struct EegSession: Sendable, Equatable, Identifiable {
+    public static let type = "eegSession"
+    public var id: String
+    public var patientId: String
+    public var startMs: Int64
+    public var plannedEndMs: Int64?
+    public var actualEndMs: Int64?
+    /// `2h`, `4h`, `24h`, `48h`, `72h` or `custom`; kept as text (an unknown one is kept).
+    public var durationPreset: String
+    public var customHours: Double?
+    public var title: String
+    public var notes: String
+    /// `active` or `completed`.
+    public var status: String
+
+    public init(
+        id: String = "", patientId: String, startMs: Int64, plannedEndMs: Int64? = nil,
+        actualEndMs: Int64? = nil, durationPreset: String = "", customHours: Double? = nil,
+        title: String = "", notes: String = "", status: String = "active"
+    ) {
+        self.id = id
+        self.patientId = patientId
+        self.startMs = startMs
+        self.plannedEndMs = plannedEndMs
+        self.actualEndMs = actualEndMs
+        self.durationPreset = durationPreset
+        self.customHours = customHours
+        self.title = title
+        self.notes = notes
+        self.status = status
+    }
+
+    public var isActive: Bool { status == "active" }
+
+    public init?(id: String, fields: [String: AuraJSON]) {
+        guard let start = fields["startTime"]?.instantValue else { return nil }
+        self.init(
+            id: id, patientId: fields["patientId"]?.stringValue ?? "", startMs: start,
+            plannedEndMs: fields["plannedEndTime"]?.instantValue,
+            actualEndMs: fields["actualEndTime"]?.instantValue,
+            durationPreset: fields["durationPreset"]?.stringValue ?? "",
+            customHours: fields["customHours"]?.doubleValue,
+            title: fields["title"]?.stringValue ?? "", notes: fields["notes"]?.stringValue ?? "",
+            status: fields["status"]?.stringValue ?? "completed")
+    }
+
+    public var fields: [String: AuraJSON] {
+        [
+            "patientId": .string(patientId), "startTime": .instant(startMs),
+            "plannedEndTime": .instant(plannedEndMs), "actualEndTime": .instant(actualEndMs),
+            "durationPreset": .string(durationPreset), "customHours": .number(customHours),
+            "title": .string(title), "notes": .string(notes), "status": .string(status),
+        ]
+    }
+}
+
+/// An activity in an EEG session, or a seizure that happened during it (F-582, F-583).
+public struct EegActivity: Sendable, Equatable, Identifiable {
+    public static let type = "eegActivity"
+    public static let activity = "activity"
+    public static let seizureReference = "seizure_reference"
+    public var id: String
+    public var patientId: String
+    public var sessionId: String
+    public var kind: String
+    public var activityCode: String?
+    public var customText: String
+    public var moodCode: String?
+    public var notes: String
+    public var startMs: Int64
+    public var endMs: Int64?
+    public var durationSec: Int?
+    public var linkedSeizureId: String?
+
+    public init(
+        id: String = "", patientId: String, sessionId: String, kind: String = EegActivity.activity,
+        activityCode: String? = nil, customText: String = "", moodCode: String? = nil,
+        notes: String = "", startMs: Int64, endMs: Int64? = nil, durationSec: Int? = nil,
+        linkedSeizureId: String? = nil
+    ) {
+        self.id = id
+        self.patientId = patientId
+        self.sessionId = sessionId
+        self.kind = kind
+        self.activityCode = activityCode
+        self.customText = customText
+        self.moodCode = moodCode
+        self.notes = notes
+        self.startMs = startMs
+        self.endMs = endMs
+        self.durationSec = durationSec
+        self.linkedSeizureId = linkedSeizureId
+    }
+
+    public init?(id: String, fields: [String: AuraJSON]) {
+        guard let session = fields["sessionId"]?.stringValue,
+            let start = fields["startTime"]?.instantValue
+        else { return nil }
+        self.init(
+            id: id, patientId: fields["patientId"]?.stringValue ?? "", sessionId: session,
+            kind: fields["kind"]?.stringValue ?? EegActivity.activity,
+            activityCode: fields["activityCode"]?.stringValue,
+            customText: fields["customText"]?.stringValue ?? "",
+            moodCode: fields["moodCode"]?.stringValue, notes: fields["notes"]?.stringValue ?? "",
+            startMs: start, endMs: fields["endTime"]?.instantValue,
+            durationSec: fields["durationSec"]?.intValue,
+            linkedSeizureId: fields["linkedSeizureId"]?.stringValue)
+    }
+
+    public var fields: [String: AuraJSON] {
+        [
+            "patientId": .string(patientId), "sessionId": .string(sessionId), "kind": .string(kind),
+            "activityCode": .optional(activityCode), "customText": .string(customText),
+            "moodCode": .optional(moodCode), "notes": .string(notes),
+            "startTime": .instant(startMs),
+            "endTime": .instant(endMs), "durationSec": durationSec.map(AuraJSON.int) ?? .null,
+            "linkedSeizureId": .optional(linkedSeizureId),
+        ]
+    }
+}
+
+/// A setting as stored: which scope, which key, its value (docs/spec/rules.md#settings).
+public struct SettingRecord: Sendable, Equatable, Identifiable {
+    public static let type = "setting"
+    public var id: String
+    public var patientId: String
+    /// The device that wrote it (for a device setting).
+    public var deviceId: String
+    public var scope: String
+    public var key: String
+    public var value: AuraJSON
+    /// Orders settings by when they were written: the value's stamp, as text.
+    public var order: String
+
+    public init(
+        id: String = "", patientId: String = "", deviceId: String = "", scope: String,
+        key: String, value: AuraJSON, order: String = ""
+    ) {
+        self.id = id
+        self.patientId = patientId
+        self.deviceId = deviceId
+        self.scope = scope
+        self.key = key
+        self.value = value
+        self.order = order
+    }
+
+    public init?(id: String, fields: [String: AuraJSON], order: String) {
+        guard let key = fields["key"]?.stringValue, let scope = fields["scope"]?.stringValue else {
+            return nil
+        }
+        self.init(
+            id: id, patientId: fields["patientId"]?.stringValue ?? "",
+            deviceId: fields["deviceId"]?.stringValue ?? "", scope: scope, key: key,
+            value: fields["value"] ?? .null, order: order)
+    }
+
+    public var fields: [String: AuraJSON] {
+        [
+            "patientId": .string(patientId), "deviceId": .string(deviceId),
+            "scope": .string(scope), "key": .string(key), "value": value,
+        ]
+    }
+}

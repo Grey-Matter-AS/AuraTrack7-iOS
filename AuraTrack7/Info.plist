@@ -2,6 +2,18 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>en</string>
+		<string>nb</string>
+		<string>nn</string>
+		<string>da</string>
+		<string>sv</string>
+		<string>fi</string>
+		<string>de</string>
+		<string>fr</string>
+		<string>es</string>
+	</array>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>
@@ -15,5 +27,13 @@
 	</array>
 	<key>NSAlarmKitUsageDescription</key>
 	<string>AuraTrack7 can ring an alarm when a seizure recording reaches the alert time, even when the phone is silent.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>AuraTrack7 uses the camera only when you scan a medication box or label, to read the name, strength and count on this iPhone. Nothing is photographed or kept.</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>AuraTrack7 uses Face ID to unlock the app when App Lock is on.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>AuraTrack7 uses your location only when you open the travel card, to show the local emergency number. The location is sent to Apple Maps to name the country and is not kept.</string>
+	<key>UISupportsFullScreenInAssistiveAccess</key>
+	<true/>
 </dict>
 </plist>

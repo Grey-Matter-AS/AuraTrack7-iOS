@@ -12,6 +12,8 @@ final class AuraLayoutAuditTests: XCTestCase {
 
     override func setUpWithError() throws {
         continueAfterFailure = false
+        // Every audit starts upright, whatever an earlier test left behind.
+        MainActor.assumeIsolated { XCUIDevice.shared.orientation = .portrait }
     }
 
     @MainActor
@@ -33,6 +35,8 @@ final class AuraLayoutAuditTests: XCTestCase {
     {
         let bars = LayoutAudit.barFrames(in: app)
         let tabBars = LayoutAudit.tabBarFrames(in: app)
+        let wordmarks = app.descendants(matching: .any).matching(identifier: "aura.title")
+            .allElementsBoundByIndex.filter(\.exists).map { $0.frame.insetBy(dx: -2, dy: -6) }
         try app.performAccessibilityAudit { issue in
             // The page scrolls under the floating tab bar's glass, and the audit measures the text
             // there against the glass. Only contrast, only where the element meets the tab bar.
@@ -82,6 +86,16 @@ final class AuraLayoutAuditTests: XCTestCase {
             // behind it and reports white-on-dark-blue as low contrast. The owner checked the
             // button by eye in light and dark (2026-12-26). Only this one issue is skipped.
             if issue.auditType == .contrast, issue.element?.label == "Save" { return true }
+            // The wordmark is the brand's logo: it grows with the text size up to xxxLarge so the
+            // name stays on one line, which the audit reports as "partially" on its letters. Only
+            // inside the wordmark, only that check; the layout audit still checks it for overlap
+            // and clipping.
+            if issue.auditType == .dynamicType, issue.compactDescription.contains("partially"),
+                let element = issue.element,
+                wordmarks.contains(where: { $0.contains(element.frame) })
+            {
+                return true
+            }
             let element = issue.element.map { "\($0.elementType) '\($0.label)'" } ?? "?"
             XCTFail(
                 "\(issue.auditType): \(issue.compactDescription) on \(element) [\(issue.detailedDescription)] \(context)"
@@ -96,7 +110,8 @@ final class AuraLayoutAuditTests: XCTestCase {
             for dark in [false, true] {
                 let app = launch(screen: "home", size: size, dark: dark)
                 XCTAssertTrue(
-                    app.staticTexts["aura.title"].waitForExistence(timeout: 8),
+                    app.descendants(matching: .any)["aura.title"].firstMatch.waitForExistence(
+                        timeout: 8),
                     "\(size) dark=\(dark)")
                 XCTAssertEqual(
                     LayoutAudit.issues(in: app), [], "layout at \(size), dark=\(dark)")
@@ -195,7 +210,7 @@ final class AuraLayoutAuditTests: XCTestCase {
         }
     }
 
-    /// The medicine screens (N11), at the usual and the largest text size, light and dark.
+    /// The medicine screens (N11) and the supply (N11b), at the usual and the largest text size, light and dark.
     @MainActor
     func testMedicationScreens() throws {
         continueAfterFailure = true
@@ -203,6 +218,7 @@ final class AuraLayoutAuditTests: XCTestCase {
             // The titles: at the largest size the rows below are off the screen.
             ("medications", "Today's Doses"), ("medication-form", "aura.medForm.name"),
             ("medication-detail", "Keppra"), ("dose-history", "aura.doseHistory.span"),
+            ("supply-form", "Add Boxes"), ("supply-history", "Supply History"),
         ]
         for (screen, anchor) in screens {
             for size in [Self.sizes[1], Self.sizes[4]] {
@@ -222,12 +238,48 @@ final class AuraLayoutAuditTests: XCTestCase {
         }
     }
 
+    /// The N12 screens: people, settings, wellbeing, the EEG diary, Help and About, Home with its
+    /// new cards, Permissions, the full emergency plan and the travel card, at the usual and the
+    /// largest text size, light and dark.
+    @MainActor
+    func testPeopleAndModuleScreens() throws {
+        continueAfterFailure = true
+        let screens = [
+            ("home-cards", "aura.home.person"), ("people", "aura.people.person.Sam Example"),
+            ("person-form", "aura.person.name"), ("settings", "aura.settings.people"),
+            ("wellbeing", "aura.wellbeing.checkIn"), ("check-in", "aura.checkIn.mood"),
+            ("wellbeing-overview", "Overview"), ("eeg-diary", "aura.eeg.running"),
+            ("eeg-session", "aura.eeg.stopActivity"), ("help", "aura.help.section.0"),
+            ("about", "aura.about.version"), ("set-up", "aura.setUp.start"),
+            ("permissions", "Permissions"), ("emergency-plan", "Emergency Plan"),
+            ("travel-card", "Travel Card"),
+        ]
+        for (screen, anchor) in screens {
+            for size in [Self.sizes[1], Self.sizes[4]] {
+                for dark in [false, true] {
+                    let app = launch(screen: screen, size: size, dark: dark)
+                    XCTAssertTrue(
+                        app.descendants(matching: .any)[anchor].firstMatch.waitForExistence(
+                            timeout: 15),
+                        "\(screen) \(size) dark=\(dark)")
+                    XCTAssertEqual(
+                        LayoutAudit.issues(in: app), [],
+                        "layout of \(screen) at \(size), dark=\(dark)")
+                    try audit(app, formRows: true, context: "\(screen) \(size) dark=\(dark)")
+                    app.terminate()
+                }
+            }
+        }
+    }
+
     @MainActor
     func testHomeInLandscape() throws {
         XCUIDevice.shared.orientation = .landscapeLeft
-        defer { XCUIDevice.shared.orientation = .portrait }
+        // A teardown block, not defer: a failure stops the test before a defer would run.
+        addTeardownBlock { @MainActor in XCUIDevice.shared.orientation = .portrait }
         let app = launch(screen: "home")
-        XCTAssertTrue(app.staticTexts["aura.title"].waitForExistence(timeout: 8))
+        XCTAssertTrue(
+            app.descendants(matching: .any)["aura.title"].firstMatch.waitForExistence(timeout: 8))
         XCTAssertEqual(LayoutAudit.issues(in: app), [], "layout in landscape")
         try audit(app)
     }

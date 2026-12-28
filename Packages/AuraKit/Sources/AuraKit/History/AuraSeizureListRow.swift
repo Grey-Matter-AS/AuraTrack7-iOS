@@ -49,9 +49,9 @@
                 titles.append(String(localized: "Still Recording"))
             }
             if seizure.status == "recorded" {
-                titles.append(String(localized: "Details Not Added Yet"))
+                titles.append(String(localized: "Needs Details"))
             }
-            if seizure.isManualEntry { titles.append(String(localized: "Typed in Later")) }
+            if seizure.isManualEntry { titles.append(String(localized: "Entered Later")) }
             let marks = [seizure.start, seizure.auraEnd, seizure.seizureEnd, seizure.recoveryEnd]
             if marks.contains(where: { $0?.source == PhaseSource.edited }) {
                 titles.append(String(localized: "Edited"))

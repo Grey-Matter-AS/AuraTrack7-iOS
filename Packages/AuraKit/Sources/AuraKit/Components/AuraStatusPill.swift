@@ -1,0 +1,94 @@
+// SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-AuraTrack7-AppStore-Exception
+
+import SwiftUI
+
+/// A status in a capsule: "Missed", "Taken", "To Come", "On", "Not Asked Yet". The words carry
+/// the meaning and stay in the normal text colour (4.5:1 in both themes); the border and a light
+/// tint of the same colour only help. The border colours are the shared tokens' meaning colours
+/// (`AuraTrack7-Shared/packages/ui/src/tokens.css`), each at 3:1 or more against the background
+/// in light and dark, as WCAG asks of a non-text mark.
+public struct AuraStatusPill: View {
+    /// What the status means.
+    public enum Tone: Sendable, CaseIterable {
+        /// Something went wrong or was not done: red.
+        case error
+        /// Done, allowed, fine: green.
+        case ok
+        /// Nothing to act on: blue.
+        case neutral
+        /// Not known yet, or needs a look: orange.
+        case indeterminate
+
+        /// Light and dark shades: --text-danger, --text-success, --phase-recovery and
+        /// --text-warning.
+        var color: Color {
+            switch self {
+            case .error: Color.aura(light: 0xB91C1C, dark: 0xEF4444)
+            case .ok: Color.aura(light: 0x15803D, dark: 0x4ADE80)
+            case .neutral: Color.aura(light: 0x1D4ED8, dark: 0x5B8DEF)
+            case .indeterminate: Color.aura(light: 0xB45309, dark: 0xF59E0B)
+            }
+        }
+    }
+
+    private let text: Text
+    private let tone: Tone
+
+    public init(_ title: LocalizedStringKey, tone: Tone) {
+        self.text = Text(title)
+        self.tone = tone
+    }
+
+    public init(verbatim title: String, tone: Tone) {
+        self.text = Text(verbatim: title)
+        self.tone = tone
+    }
+
+    public var body: some View {
+        text
+            .font(.callout.weight(.semibold))
+            .foregroundStyle(Color.primary)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 3)
+            .background(Capsule().fill(tone.color.opacity(0.14)))
+            .overlay(Capsule().strokeBorder(tone.color, lineWidth: 1.5))
+            .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+extension Color {
+    /// The fill behind white text on a call or start button: tokens.css --text-danger in light,
+    /// --danger in dark. White on it reads at 4.5:1 or more; on the system red it does not.
+    static let auraDanger = Color.aura(light: 0xB91C1C, dark: 0xDC2626)
+
+    /// A colour with a shade per theme, from hex values (the shared tokens are written in hex).
+    static func aura(light: UInt32, dark: UInt32) -> Color {
+        #if os(iOS)
+            Color(
+                uiColor: UIColor { traits in
+                    traits.userInterfaceStyle == .dark ? UIColor(hex: dark) : UIColor(hex: light)
+                })
+        #else
+            // The Watch is always dark.
+            Color(UIColor(hex: dark))
+        #endif
+    }
+}
+
+extension UIColor {
+    fileprivate convenience init(hex: UInt32) {
+        self.init(
+            red: CGFloat((hex >> 16) & 0xFF) / 255, green: CGFloat((hex >> 8) & 0xFF) / 255,
+            blue: CGFloat(hex & 0xFF) / 255, alpha: 1)
+    }
+}
+
+#Preview("Status pills") {
+    VStack(alignment: .leading, spacing: 12) {
+        AuraStatusPill("Missed", tone: .error)
+        AuraStatusPill("Taken", tone: .ok)
+        AuraStatusPill("To Come", tone: .neutral)
+        AuraStatusPill("Not Asked Yet", tone: .indeterminate)
+    }
+    .padding()
+}

@@ -2482,6 +2482,349 @@
      ]
     }
    }
+  },
+  {
+   "id": "history-059",
+   "rule": "history.md#list",
+   "title": "From and To with a time: a seizure counts from From up to To, inclusive",
+   "why": "From 3 December 23:30 to 4 December 00:15 (Oslo): b at 23:30 and c at 00:15 are both inside.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "list",
+    "zone": "Europe/Oslo",
+    "seizures": [
+     {
+      "id": "a",
+      "start": "2026-12-01T08:00:00",
+      "status": "complete",
+      "profile": {
+       "id": "p1",
+       "name": "Usual"
+      },
+      "ilae2025": null,
+      "cancelled": false
+     },
+     {
+      "id": "b",
+      "start": "2026-12-03T23:30:00",
+      "status": "complete",
+      "profile": null,
+      "ilae2025": {
+       "class": "generalized",
+       "recall": null,
+       "responsive": null,
+       "bilateralTonicClonic": null,
+       "observable": null,
+       "generalized": "tonic_clonic"
+      },
+      "cancelled": false
+     },
+     {
+      "id": "c",
+      "start": "2026-12-04T00:15:00",
+      "status": "recorded",
+      "profile": null,
+      "ilae2025": {
+       "class": "generalized",
+       "recall": null,
+       "responsive": null,
+       "bilateralTonicClonic": null,
+       "observable": null,
+       "generalized": "tonic_clonic"
+      },
+      "cancelled": false
+     },
+     {
+      "id": "d",
+      "start": "2026-12-10T12:00:00",
+      "status": "complete",
+      "profile": null,
+      "ilae2025": null,
+      "cancelled": false
+     },
+     {
+      "id": "e",
+      "start": "2026-12-10T12:00:00",
+      "status": "complete",
+      "profile": {
+       "id": "p1",
+       "name": "Usual"
+      },
+      "ilae2025": null,
+      "cancelled": true
+     }
+    ],
+    "filters": {
+     "type": null,
+     "from": "2026-12-03T23:30",
+     "to": "2026-12-04T00:15",
+     "needsDetails": false
+    }
+   },
+   "expected": {
+    "ids": [
+     "c",
+     "b"
+    ]
+   }
+  },
+  {
+   "id": "history-060",
+   "rule": "history.md#list",
+   "title": "A time just after a seizure's start leaves it out",
+   "why": "From 3 December 23:31: b, which began at 23:30, is not counted; c is.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "list",
+    "zone": "Europe/Oslo",
+    "seizures": [
+     {
+      "id": "a",
+      "start": "2026-12-01T08:00:00",
+      "status": "complete",
+      "profile": {
+       "id": "p1",
+       "name": "Usual"
+      },
+      "ilae2025": null,
+      "cancelled": false
+     },
+     {
+      "id": "b",
+      "start": "2026-12-03T23:30:00",
+      "status": "complete",
+      "profile": null,
+      "ilae2025": {
+       "class": "generalized",
+       "recall": null,
+       "responsive": null,
+       "bilateralTonicClonic": null,
+       "observable": null,
+       "generalized": "tonic_clonic"
+      },
+      "cancelled": false
+     },
+     {
+      "id": "c",
+      "start": "2026-12-04T00:15:00",
+      "status": "recorded",
+      "profile": null,
+      "ilae2025": {
+       "class": "generalized",
+       "recall": null,
+       "responsive": null,
+       "bilateralTonicClonic": null,
+       "observable": null,
+       "generalized": "tonic_clonic"
+      },
+      "cancelled": false
+     },
+     {
+      "id": "d",
+      "start": "2026-12-10T12:00:00",
+      "status": "complete",
+      "profile": null,
+      "ilae2025": null,
+      "cancelled": false
+     },
+     {
+      "id": "e",
+      "start": "2026-12-10T12:00:00",
+      "status": "complete",
+      "profile": {
+       "id": "p1",
+       "name": "Usual"
+      },
+      "ilae2025": null,
+      "cancelled": true
+     }
+    ],
+    "filters": {
+     "type": null,
+     "from": "2026-12-03T23:31",
+     "to": "2026-12-04T00:15",
+     "needsDetails": false
+    }
+   },
+   "expected": {
+    "ids": [
+     "c"
+    ]
+   }
+  },
+  {
+   "id": "history-061",
+   "rule": "history.md#list",
+   "title": "To counts its whole minute",
+   "why": "To 4 December 00:15 still holds c, which began at 00:15 (seconds are not shown in the picker).",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "list",
+    "zone": "Europe/Oslo",
+    "seizures": [
+     {
+      "id": "a",
+      "start": "2026-12-01T08:00:00",
+      "status": "complete",
+      "profile": {
+       "id": "p1",
+       "name": "Usual"
+      },
+      "ilae2025": null,
+      "cancelled": false
+     },
+     {
+      "id": "b",
+      "start": "2026-12-03T23:30:00",
+      "status": "complete",
+      "profile": null,
+      "ilae2025": {
+       "class": "generalized",
+       "recall": null,
+       "responsive": null,
+       "bilateralTonicClonic": null,
+       "observable": null,
+       "generalized": "tonic_clonic"
+      },
+      "cancelled": false
+     },
+     {
+      "id": "c",
+      "start": "2026-12-04T00:15:00",
+      "status": "recorded",
+      "profile": null,
+      "ilae2025": {
+       "class": "generalized",
+       "recall": null,
+       "responsive": null,
+       "bilateralTonicClonic": null,
+       "observable": null,
+       "generalized": "tonic_clonic"
+      },
+      "cancelled": false
+     },
+     {
+      "id": "d",
+      "start": "2026-12-10T12:00:00",
+      "status": "complete",
+      "profile": null,
+      "ilae2025": null,
+      "cancelled": false
+     },
+     {
+      "id": "e",
+      "start": "2026-12-10T12:00:00",
+      "status": "complete",
+      "profile": {
+       "id": "p1",
+       "name": "Usual"
+      },
+      "ilae2025": null,
+      "cancelled": true
+     }
+    ],
+    "filters": {
+     "type": null,
+     "from": "",
+     "to": "2026-12-04T00:15",
+     "needsDetails": false
+    }
+   },
+   "expected": {
+    "ids": [
+     "c",
+     "b",
+     "a"
+    ]
+   }
+  },
+  {
+   "id": "history-062",
+   "rule": "history.md#list",
+   "title": "A day and a time can be mixed",
+   "why": "From the day 4 December, To 10 December 11:59: c only (d and e began at 12:00).",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "list",
+    "zone": "Europe/Oslo",
+    "seizures": [
+     {
+      "id": "a",
+      "start": "2026-12-01T08:00:00",
+      "status": "complete",
+      "profile": {
+       "id": "p1",
+       "name": "Usual"
+      },
+      "ilae2025": null,
+      "cancelled": false
+     },
+     {
+      "id": "b",
+      "start": "2026-12-03T23:30:00",
+      "status": "complete",
+      "profile": null,
+      "ilae2025": {
+       "class": "generalized",
+       "recall": null,
+       "responsive": null,
+       "bilateralTonicClonic": null,
+       "observable": null,
+       "generalized": "tonic_clonic"
+      },
+      "cancelled": false
+     },
+     {
+      "id": "c",
+      "start": "2026-12-04T00:15:00",
+      "status": "recorded",
+      "profile": null,
+      "ilae2025": {
+       "class": "generalized",
+       "recall": null,
+       "responsive": null,
+       "bilateralTonicClonic": null,
+       "observable": null,
+       "generalized": "tonic_clonic"
+      },
+      "cancelled": false
+     },
+     {
+      "id": "d",
+      "start": "2026-12-10T12:00:00",
+      "status": "complete",
+      "profile": null,
+      "ilae2025": null,
+      "cancelled": false
+     },
+     {
+      "id": "e",
+      "start": "2026-12-10T12:00:00",
+      "status": "complete",
+      "profile": {
+       "id": "p1",
+       "name": "Usual"
+      },
+      "ilae2025": null,
+      "cancelled": true
+     }
+    ],
+    "filters": {
+     "type": null,
+     "from": "2026-12-04",
+     "to": "2026-12-10T11:59",
+     "needsDetails": false
+    }
+   },
+   "expected": {
+    "ids": [
+     "c"
+    ]
+   }
   }
  ]
 }

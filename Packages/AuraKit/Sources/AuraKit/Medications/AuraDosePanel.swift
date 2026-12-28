@@ -74,10 +74,22 @@
             case DoseRow.upcoming: String(localized: "To Come")
             case DoseRow.due: String(localized: "Due")
             case "taken": String(localized: "Taken")
+            case "early": String(localized: "Taken Early")
             case "late": String(localized: "Taken Late")
             case "missed": String(localized: "Missed")
             case "assumed": String(localized: "Assumed Taken")
             default: state
+            }
+        }
+
+        /// The pill's colour for a dose's state: missed is red, taken green, early, late, assumed
+        /// and not yet marked orange, to come blue.
+        static func tone(_ state: String) -> AuraStatusPill.Tone {
+            switch state {
+            case "missed": .error
+            case "taken": .ok
+            case "early", "late", "assumed", DoseRow.due: .indeterminate
+            default: .neutral
             }
         }
 
@@ -92,9 +104,22 @@
         }
 
         /// Short weekday names, Monday first (0 = Sunday as stored).
-        static func weekdays() -> [(day: Int, name: String)] {
-            let names = Calendar.current.shortWeekdaySymbols
+        static func weekdays(full: Bool = false) -> [(day: Int, name: String)] {
+            let names =
+                full
+                ? Calendar.current.standaloneWeekdaySymbols : Calendar.current.shortWeekdaySymbols
             return [1, 2, 3, 4, 5, 6, 0].map { ($0, names[$0]) }
+        }
+
+        /// "Every Day", "Weekdays", "Weekends", or the days' short names.
+        static func daysSummary(_ days: Set<Int>) -> String {
+            switch days {
+            case Set(0...6): String(localized: "Every Day")
+            case Set(1...5): String(localized: "Weekdays")
+            case [0, 6]: String(localized: "Weekends")
+            case []: String(localized: "No Days")
+            default: weekdays().filter { days.contains($0.day) }.map(\.name).joined(separator: ", ")
+            }
         }
     }
 
@@ -103,6 +128,8 @@
     struct AuraDosePanel: View {
         let model: AuraAppModel
         @State private var picked: Set<String> = []
+        /// Doses chosen that are more than 12 hours from their time: asked about before saving.
+        @State private var far: [DoseRow] = []
 
         var body: some View {
             let rows = model.todayRows()
@@ -124,8 +151,9 @@
                                     .accessibilityHidden(true)
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(verbatim: line(row)).foregroundStyle(Color.primary)
-                                    Text(verbatim: status(row)).font(.callout)
-                                        .foregroundStyle(Color.primary)
+                                    AuraDoseStatus(
+                                        state: row.state, label: AuraMedText.state(row.state),
+                                        detail: takenAt(row))
                                 }
                                 Spacer(minLength: 0)
                             }
@@ -142,25 +170,58 @@
                     if !picked.isEmpty {
                         Button("Save Doses Taken") {
                             let chosen = rows.filter { picked.contains($0.id) }
-                            Task {
-                                if await model.markTaken(chosen) { picked = [] }
-                            }
+                            let now = model.currentMs
+                            far = chosen.filter { DoseRules.isFar(slotMs: $0.slotMs, nowMs: now) }
+                            if far.isEmpty { save(chosen) }
                         }
                         .buttonStyle(.borderedProminent)
                         .accessibilityIdentifier("aura.dose.save")
                         .padding(.top, 8)
                     }
                 }
+                .confirmationDialog(
+                    far.count == 1
+                        ? "Mark This Dose as Taken Now?" : "Mark These Doses as Taken Now?",
+                    isPresented: Binding(get: { !far.isEmpty }, set: { if !$0 { far = [] } }),
+                    titleVisibility: .visible
+                ) {
+                    Button("Mark as Taken") {
+                        save(rows.filter { picked.contains($0.id) })
+                        far = []
+                    }
+                    .accessibilityIdentifier("aura.dose.farConfirm")
+                    Button("Cancel", role: .cancel) { far = [] }
+                } message: {
+                    Text(verbatim: farMessage)
+                }
             }
+        }
+
+        private func save(_ chosen: [DoseRow]) {
+            Task {
+                if await model.markTaken(chosen) { picked = [] }
+            }
+        }
+
+        /// Names each far dose and says it is saved for its own day at the time it is now.
+        private var farMessage: String {
+            let now = auraDate(model.currentMs).formatted(date: .omitted, time: .shortened)
+            let doses = far.map(line).joined(separator: "\n")
+            return String(
+                localized:
+                    "\(doses)\n\nMore than 12 hours from now. Saved for its own time today, as taken at \(now)."
+            )
         }
 
         /// Taken, late or assumed: nothing to mark. A missed dose can still be marked, late.
         static func wasTaken(_ row: DoseRow) -> Bool {
-            ["taken", "late", "assumed"].contains(row.log?.status ?? "")
+            ["taken", "early", "late", "assumed"].contains(row.log?.status ?? "")
         }
 
         private func icon(_ row: DoseRow, ticked: Bool) -> String {
-            if picked.contains(row.id) || ["taken", "late"].contains(row.log?.status ?? "") {
+            if picked.contains(row.id)
+                || ["taken", "early", "late"].contains(row.log?.status ?? "")
+            {
                 return "checkmark.circle.fill"
             }
             if row.log?.status == "assumed" { return "checkmark.circle" }
@@ -173,13 +234,29 @@
                 .joined(separator: " · ")
         }
 
-        private func status(_ row: DoseRow) -> String {
-            let state = AuraMedText.state(row.state)
-            guard let log = row.log, log.status == "taken" || log.status == "late" else {
-                return state
+        /// When a taken dose was taken, beside its pill.
+        private func takenAt(_ row: DoseRow) -> String? {
+            guard let log = row.log, ["taken", "early", "late"].contains(log.status) else {
+                return nil
             }
             let at = Date(timeIntervalSince1970: Double(log.takenAtMs) / 1000)
-            return "\(state) · \(at.formatted(date: .omitted, time: .shortened))"
+            return at.formatted(date: .omitted, time: .shortened)
+        }
+    }
+
+    /// A dose's state in its pill, and what goes with it (the time taken, "Edited").
+    struct AuraDoseStatus: View {
+        let state: String
+        let label: String
+        var detail: String?
+
+        var body: some View {
+            HStack(spacing: 8) {
+                AuraStatusPill(verbatim: label, tone: AuraMedText.tone(state))
+                if let detail {
+                    Text(verbatim: detail).font(.callout).foregroundStyle(Color.primary)
+                }
+            }
         }
     }
 #endif

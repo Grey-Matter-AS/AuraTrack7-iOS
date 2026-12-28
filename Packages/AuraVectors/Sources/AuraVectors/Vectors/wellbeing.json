@@ -1,0 +1,685 @@
+{
+ "area": "wellbeing",
+ "specVersion": 1,
+ "dataVersion": 2,
+ "cases": [
+  {
+   "id": "wellbeing-001",
+   "rule": "rules.md#wellbeing",
+   "title": "No own list asks the usual factors",
+   "why": "An empty own list means the usual ten.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "factors",
+    "own": [],
+    "usual": [
+     {
+      "code": "factor.sleep_hours",
+      "type": "number",
+      "unit": "h"
+     },
+     {
+      "code": "factor.sleep_quality",
+      "type": "scale",
+      "unit": ""
+     },
+     {
+      "code": "factor.stress",
+      "type": "scale",
+      "unit": ""
+     },
+     {
+      "code": "factor.illness_fever",
+      "type": "boolean",
+      "unit": ""
+     }
+    ]
+   },
+   "expected": {
+    "factors": [
+     {
+      "code": "factor.sleep_hours",
+      "type": "number",
+      "unit": "h"
+     },
+     {
+      "code": "factor.sleep_quality",
+      "type": "scale",
+      "unit": ""
+     },
+     {
+      "code": "factor.stress",
+      "type": "scale",
+      "unit": ""
+     },
+     {
+      "code": "factor.illness_fever",
+      "type": "boolean",
+      "unit": ""
+     }
+    ]
+   }
+  },
+  {
+   "id": "wellbeing-002",
+   "rule": "rules.md#wellbeing",
+   "title": "An own list replaces the usual",
+   "why": "Only the person's own factors are asked.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "factors",
+    "own": [
+     {
+      "code": "factor.stress",
+      "type": "scale",
+      "unit": ""
+     }
+    ],
+    "usual": [
+     {
+      "code": "factor.sleep_hours",
+      "type": "number",
+      "unit": "h"
+     },
+     {
+      "code": "factor.sleep_quality",
+      "type": "scale",
+      "unit": ""
+     },
+     {
+      "code": "factor.stress",
+      "type": "scale",
+      "unit": ""
+     },
+     {
+      "code": "factor.illness_fever",
+      "type": "boolean",
+      "unit": ""
+     }
+    ]
+   },
+   "expected": {
+    "factors": [
+     {
+      "code": "factor.stress",
+      "type": "scale",
+      "unit": ""
+     }
+    ]
+   }
+  },
+  {
+   "id": "wellbeing-003",
+   "rule": "rules.md#wellbeing",
+   "title": "Answers are cleaned",
+   "why": "A yes is kept, a no is dropped; scale 0 is no answer; 2.4 rounds to 2; 4 is off the scale; a negative amount is dropped; a factor not asked is dropped.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "clean",
+    "defs": [
+     {
+      "code": "factor.sleep_hours",
+      "type": "number",
+      "unit": "h"
+     },
+     {
+      "code": "factor.sleep_quality",
+      "type": "scale",
+      "unit": ""
+     },
+     {
+      "code": "factor.stress",
+      "type": "scale",
+      "unit": ""
+     },
+     {
+      "code": "factor.illness_fever",
+      "type": "boolean",
+      "unit": ""
+     }
+    ],
+    "raw": {
+     "factor.illness_fever": true,
+     "factor.stress": 2.4,
+     "factor.sleep_quality": 0,
+     "factor.sleep_hours": 7.5,
+     "factor.other": true
+    }
+   },
+   "expected": {
+    "factors": {
+     "factor.illness_fever": true,
+     "factor.stress": 2,
+     "factor.sleep_hours": 7.5
+    }
+   }
+  },
+  {
+   "id": "wellbeing-004",
+   "rule": "rules.md#wellbeing",
+   "title": "A scale of 4 and a negative amount are dropped",
+   "why": "Scale steps are 1 to 3; amounts are 0 or more.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "clean",
+    "defs": [
+     {
+      "code": "factor.sleep_hours",
+      "type": "number",
+      "unit": "h"
+     },
+     {
+      "code": "factor.sleep_quality",
+      "type": "scale",
+      "unit": ""
+     },
+     {
+      "code": "factor.stress",
+      "type": "scale",
+      "unit": ""
+     },
+     {
+      "code": "factor.illness_fever",
+      "type": "boolean",
+      "unit": ""
+     }
+    ],
+    "raw": {
+     "factor.stress": 4,
+     "factor.sleep_hours": -1
+    }
+   },
+   "expected": {
+    "factors": {}
+   }
+  },
+  {
+   "id": "wellbeing-005",
+   "rule": "rules.md#wellbeing",
+   "title": "An amount of 0 is kept",
+   "why": "0 hours is an answer.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "clean",
+    "defs": [
+     {
+      "code": "factor.sleep_hours",
+      "type": "number",
+      "unit": "h"
+     },
+     {
+      "code": "factor.sleep_quality",
+      "type": "scale",
+      "unit": ""
+     },
+     {
+      "code": "factor.stress",
+      "type": "scale",
+      "unit": ""
+     },
+     {
+      "code": "factor.illness_fever",
+      "type": "boolean",
+      "unit": ""
+     }
+    ],
+    "raw": {
+     "factor.sleep_hours": 0
+    }
+   },
+   "expected": {
+    "factors": {
+     "factor.sleep_hours": 0
+    }
+   }
+  },
+  {
+   "id": "wellbeing-006",
+   "rule": "rules.md#wellbeing",
+   "title": "The reminder is due after its time with no entry today",
+   "why": "20:30, time 20:00, nothing today.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "reminderDue",
+    "timeZone": "Europe/Oslo",
+    "now": "2026-06-15T20:30",
+    "time": "20:00",
+    "entries": [
+     {
+      "id": "e1",
+      "patientId": "p1",
+      "recordedAt": "2026-06-14T21:00",
+      "dayKey": "2026-06-14",
+      "moodCode": "mood.calm",
+      "intensity": 1,
+      "factors": {},
+      "notes": ""
+     }
+    ]
+   },
+   "expected": {
+    "due": true
+   }
+  },
+  {
+   "id": "wellbeing-007",
+   "rule": "rules.md#wellbeing",
+   "title": "Not before its time",
+   "why": "19:59 is before 20:00.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "reminderDue",
+    "timeZone": "Europe/Oslo",
+    "now": "2026-06-15T19:59",
+    "time": "20:00",
+    "entries": []
+   },
+   "expected": {
+    "due": false
+   }
+  },
+  {
+   "id": "wellbeing-008",
+   "rule": "rules.md#wellbeing",
+   "title": "Not once today has an entry",
+   "why": "A check-in at 08:00 today covers the day.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "reminderDue",
+    "timeZone": "Europe/Oslo",
+    "now": "2026-06-15T20:30",
+    "time": "20:00",
+    "entries": [
+     {
+      "id": "e1",
+      "patientId": "p1",
+      "recordedAt": "2026-06-15T08:00",
+      "dayKey": "2026-06-15",
+      "moodCode": "mood.calm",
+      "intensity": 1,
+      "factors": {},
+      "notes": ""
+     }
+    ]
+   },
+   "expected": {
+    "due": false
+   }
+  },
+  {
+   "id": "wellbeing-009",
+   "rule": "rules.md#wellbeing",
+   "title": "Reminders are planned for a week, skipping days with an entry",
+   "why": "Today (done) and the time passed are skipped; the next six days at 20:00.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "reminderTimes",
+    "timeZone": "Europe/Oslo",
+    "now": "2026-06-15T09:00",
+    "time": "20:00",
+    "days": 7,
+    "entries": [
+     {
+      "id": "e1",
+      "patientId": "p1",
+      "recordedAt": "2026-06-15T08:00",
+      "dayKey": "2026-06-15",
+      "moodCode": "mood.calm",
+      "intensity": 1,
+      "factors": {},
+      "notes": ""
+     }
+    ]
+   },
+   "expected": {
+    "times": [
+     "2026-06-16T20:00",
+     "2026-06-17T20:00",
+     "2026-06-18T20:00",
+     "2026-06-19T20:00",
+     "2026-06-20T20:00",
+     "2026-06-21T20:00"
+    ]
+   }
+  },
+  {
+   "id": "wellbeing-010",
+   "rule": "rules.md#wellbeing",
+   "title": "Today's reminder is planned while its time is still to come",
+   "why": "09:00 now, 20:00 today with no entry.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "reminderTimes",
+    "timeZone": "Europe/Oslo",
+    "now": "2026-06-15T09:00",
+    "time": "20:00",
+    "days": 2,
+    "entries": []
+   },
+   "expected": {
+    "times": [
+     "2026-06-15T20:00",
+     "2026-06-16T20:00"
+    ]
+   }
+  },
+  {
+   "id": "wellbeing-011",
+   "rule": "rules.md#wellbeing",
+   "title": "Moods are counted, the commonest first",
+   "why": "calm twice, then happy and sad once each in code order.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "moodCounts",
+    "entries": [
+     {
+      "id": "a",
+      "patientId": "p1",
+      "recordedAt": "2026-06-15T08:00",
+      "dayKey": "2026-06-15",
+      "moodCode": "mood.sad_low",
+      "intensity": 1,
+      "factors": {},
+      "notes": ""
+     },
+     {
+      "id": "b",
+      "patientId": "p1",
+      "recordedAt": "2026-06-16T08:00",
+      "dayKey": "2026-06-16",
+      "moodCode": "mood.calm",
+      "intensity": 1,
+      "factors": {},
+      "notes": ""
+     },
+     {
+      "id": "c",
+      "patientId": "p1",
+      "recordedAt": "2026-06-17T08:00",
+      "dayKey": "2026-06-17",
+      "moodCode": "mood.happy",
+      "intensity": 1,
+      "factors": {},
+      "notes": ""
+     },
+     {
+      "id": "d",
+      "patientId": "p1",
+      "recordedAt": "2026-06-18T08:00",
+      "dayKey": "2026-06-18",
+      "moodCode": "mood.calm",
+      "intensity": 1,
+      "factors": {},
+      "notes": ""
+     }
+    ],
+    "timeZone": "Europe/Oslo"
+   },
+   "expected": {
+    "counts": [
+     {
+      "code": "mood.calm",
+      "count": 2
+     },
+     {
+      "code": "mood.happy",
+      "count": 1
+     },
+     {
+      "code": "mood.sad_low",
+      "count": 1
+     }
+    ]
+   }
+  },
+  {
+   "id": "wellbeing-012",
+   "rule": "rules.md#wellbeing",
+   "title": "Factors on seizure days and other days",
+   "why": "Seizure on the 15th only. Stress 3 on the 15th (present), 1 on the 16th (not present: under 2). Sleep 5 h and 8 h: averages per group. Fever yes on the 16th.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "factorStats",
+    "timeZone": "Europe/Oslo",
+    "defs": [
+     {
+      "code": "factor.sleep_hours",
+      "type": "number",
+      "unit": "h"
+     },
+     {
+      "code": "factor.sleep_quality",
+      "type": "scale",
+      "unit": ""
+     },
+     {
+      "code": "factor.stress",
+      "type": "scale",
+      "unit": ""
+     },
+     {
+      "code": "factor.illness_fever",
+      "type": "boolean",
+      "unit": ""
+     }
+    ],
+    "entries": [
+     {
+      "id": "a",
+      "patientId": "p1",
+      "recordedAt": "2026-06-15T08:00",
+      "dayKey": "2026-06-15",
+      "moodCode": "mood.calm",
+      "intensity": 1,
+      "factors": {
+       "factor.stress": 3,
+       "factor.sleep_hours": 5
+      },
+      "notes": ""
+     },
+     {
+      "id": "b",
+      "patientId": "p1",
+      "recordedAt": "2026-06-16T08:00",
+      "dayKey": "2026-06-16",
+      "moodCode": "mood.calm",
+      "intensity": 1,
+      "factors": {
+       "factor.stress": 1,
+       "factor.sleep_hours": 8,
+       "factor.illness_fever": true
+      },
+      "notes": ""
+     }
+    ],
+    "seizureStarts": [
+     "2026-06-15T14:00"
+    ]
+   },
+   "expected": {
+    "stats": [
+     {
+      "code": "factor.sleep_hours",
+      "seizureDays": {
+       "days": 1,
+       "present": 1,
+       "average": 5
+      },
+      "otherDays": {
+       "days": 1,
+       "present": 1,
+       "average": 8
+      }
+     },
+     {
+      "code": "factor.sleep_quality",
+      "seizureDays": {
+       "days": 1,
+       "present": 0,
+       "average": null
+      },
+      "otherDays": {
+       "days": 1,
+       "present": 0,
+       "average": null
+      }
+     },
+     {
+      "code": "factor.stress",
+      "seizureDays": {
+       "days": 1,
+       "present": 1,
+       "average": null
+      },
+      "otherDays": {
+       "days": 1,
+       "present": 0,
+       "average": null
+      }
+     },
+     {
+      "code": "factor.illness_fever",
+      "seizureDays": {
+       "days": 1,
+       "present": 0,
+       "average": null
+      },
+      "otherDays": {
+       "days": 1,
+       "present": 1,
+       "average": null
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "wellbeing-013",
+   "rule": "rules.md#wellbeing",
+   "title": "Only the day's latest entry counts",
+   "why": "Two entries on the 15th: the 20:00 one (stress 1) counts, not the 08:00 one (stress 3).",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "factorStats",
+    "timeZone": "Europe/Oslo",
+    "defs": [
+     {
+      "code": "factor.stress",
+      "type": "scale",
+      "unit": ""
+     }
+    ],
+    "entries": [
+     {
+      "id": "a",
+      "patientId": "p1",
+      "recordedAt": "2026-06-15T08:00",
+      "dayKey": "2026-06-15",
+      "moodCode": "mood.calm",
+      "intensity": 1,
+      "factors": {
+       "factor.stress": 3
+      },
+      "notes": ""
+     },
+     {
+      "id": "b",
+      "patientId": "p1",
+      "recordedAt": "2026-06-15T20:00",
+      "dayKey": "2026-06-15",
+      "moodCode": "mood.calm",
+      "intensity": 1,
+      "factors": {
+       "factor.stress": 1
+      },
+      "notes": ""
+     }
+    ],
+    "seizureStarts": []
+   },
+   "expected": {
+    "stats": [
+     {
+      "code": "factor.stress",
+      "seizureDays": {
+       "days": 0,
+       "present": 0,
+       "average": null
+      },
+      "otherDays": {
+       "days": 1,
+       "present": 0,
+       "average": null
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "wellbeing-014",
+   "rule": "rules.md#wellbeing",
+   "title": "A seizure day is the local day of its start",
+   "why": "A seizure at 00:30 Oslo time on the 16th (22:30 UTC on the 15th) makes the 16th a seizure day.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "factorStats",
+    "timeZone": "Europe/Oslo",
+    "defs": [
+     {
+      "code": "factor.illness_fever",
+      "type": "boolean",
+      "unit": ""
+     }
+    ],
+    "entries": [
+     {
+      "id": "a",
+      "patientId": "p1",
+      "recordedAt": "2026-06-16T08:00",
+      "dayKey": "2026-06-16",
+      "moodCode": "mood.calm",
+      "intensity": 1,
+      "factors": {
+       "factor.illness_fever": true
+      },
+      "notes": ""
+     }
+    ],
+    "seizureStarts": [
+     "2026-06-16T00:30"
+    ]
+   },
+   "expected": {
+    "stats": [
+     {
+      "code": "factor.illness_fever",
+      "seizureDays": {
+       "days": 1,
+       "present": 1,
+       "average": null
+      },
+      "otherDays": {
+       "days": 0,
+       "present": 0,
+       "average": null
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

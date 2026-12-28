@@ -6,7 +6,7 @@ import PackageDescription
 // Apple frameworks only, no third-party code.
 let package = Package(
     name: "AuraRules",
-    platforms: [.iOS(.v26), .watchOS(.v26)],
+    platforms: [.iOS(.v26), .watchOS(.v26), .macOS(.v26)],
     products: [.library(name: "AuraRules", targets: ["AuraRules"])],
     dependencies: [
         .package(path: "../AuraModel"),

@@ -258,6 +258,8 @@ public struct SeizureRecord: Sendable, Equatable, Identifiable {
     public var triggerCodes: [String]
     public var notes: String
     public var recordedWhileLocked: Bool
+    /// Timed on the Apple Watch and sent to the phone (N9 part 1).
+    public var recordedOnWatch: Bool
     public var cancelled: Bool
     public var recoveryOngoing: Bool
     public var isManualEntry: Bool
@@ -294,6 +296,7 @@ public struct SeizureRecord: Sendable, Equatable, Identifiable {
         triggerCodes = (fields["triggerCodes"]?.arrayValue ?? []).compactMap(\.stringValue)
         notes = fields["notes"]?.stringValue ?? ""
         recordedWhileLocked = flag("recordedWhileLocked")
+        recordedOnWatch = flag("recordedOnWatch")
         cancelled = flag("cancelled")
         recoveryOngoing = flag("recoveryOngoing")
         isManualEntry = flag("isManualEntry")

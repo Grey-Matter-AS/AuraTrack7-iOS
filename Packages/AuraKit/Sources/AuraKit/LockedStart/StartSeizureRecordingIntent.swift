@@ -44,7 +44,7 @@
     }
 
     public struct BackToNormalIntent: LiveActivityIntent {
-        public static let title: LocalizedStringResource = "Back to Normal"
+        public static let title: LocalizedStringResource = "Back to Usual Self"
         public static var authenticationPolicy: IntentAuthenticationPolicy { .alwaysAllowed }
         public init() {}
         @MainActor public func perform() async throws -> some IntentResult {

@@ -119,8 +119,12 @@ public struct DoseLog: Sendable, Equatable, Identifiable {
     public var patientId: String
     public var medicationId: String
     public var scheduledTime: String?
+    /// The local day of the slot this log stands for, `YYYY-MM-DD`; nil for an extra dose. Stored,
+    /// so changing when it was taken never moves the dose to another day.
+    public var scheduledDay: String?
     public var takenAtMs: Int64
-    /// `taken`, `assumed`, `late` or `missed`; kept as stored (a newer value is shown, not changed).
+    /// `taken`, `early`, `late`, `assumed` or `missed`; kept as stored (a newer value is shown,
+    /// not changed).
     public var status: String
     public var note: String
     /// The dose and unit as they were then.
@@ -129,17 +133,60 @@ public struct DoseLog: Sendable, Equatable, Identifiable {
 
     public init(
         id: String = "", patientId: String = "", medicationId: String, scheduledTime: String?,
-        takenAtMs: Int64, status: String = "taken", note: String = "",
+        scheduledDay: String? = nil, takenAtMs: Int64, status: String = "taken", note: String = "",
         doseSnapshot: Double? = nil, unitSnapshot: String = ""
     ) {
         self.id = id
         self.patientId = patientId
         self.medicationId = medicationId
         self.scheduledTime = scheduledTime
+        self.scheduledDay = scheduledDay
         self.takenAtMs = takenAtMs
         self.status = status
         self.note = note
         self.doseSnapshot = doseSnapshot
         self.unitSnapshot = unitSnapshot
+    }
+}
+
+/// The medication supply (N11b, docs/spec/rules.md#medication-supply). A `box` adds what a box
+/// holds (a box already opened adds what is left in it); a `count` says how much is there now ("I
+/// have 80 tablets", also the way to start part-way through a box) and the count starts again from
+/// it. An entry can be changed or deleted for a mistake, like any record (change log, tombstone). The amount is `count` pieces (tablets, capsules, ml) of `strength`
+/// `strengthUnit` each, so half tablets, boxes of any size and boxes of another strength add up.
+public struct MedicationSupply: Sendable, Equatable, Identifiable {
+    public static let type = "medicationSupply"
+
+    public var id: String
+    public var patientId: String
+    public var medicationId: String
+    /// `box` or `count`; kept as stored (a newer value is counted as unknown, not changed).
+    public var kind: String
+    public var atMs: Int64
+    /// How many pieces: tablets, capsules, sachets, or ml for a liquid.
+    public var count: Double
+    /// What one piece holds, in `strengthUnit`; nil when the pieces are counted in the dose's own
+    /// unit (ml for a liquid dosed in ml).
+    public var strength: Double?
+    public var strengthUnit: String
+    /// `tablet`, `capsule`, `sachet`, `ml` or `piece`; kept as stored.
+    public var piece: String
+    public var note: String
+
+    public init(
+        id: String = "", patientId: String = "", medicationId: String, kind: String, atMs: Int64,
+        count: Double, strength: Double? = nil, strengthUnit: String = "",
+        piece: String = "tablet", note: String = ""
+    ) {
+        self.id = id
+        self.patientId = patientId
+        self.medicationId = medicationId
+        self.kind = kind
+        self.atMs = atMs
+        self.count = count
+        self.strength = strength
+        self.strengthUnit = strengthUnit
+        self.piece = piece
+        self.note = note
     }
 }

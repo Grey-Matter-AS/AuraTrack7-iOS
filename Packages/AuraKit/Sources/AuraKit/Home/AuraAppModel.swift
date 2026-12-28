@@ -16,14 +16,23 @@
         public private(set) var unknownRecords = 0
         public private(set) var permissions = AlertPermissions()
         public private(set) var storeProblem: String?
-        public private(set) var patientId = ""
-        /// Carer mode has the phase tiles; self mode has one Stop (F-204). A setting from N12.
-        public var recordedBy: RecordedBy = .carer
-        /// Quick note labels. Placeholders until the settings of N12.
-        public var quickNoteLabels = ["Fell", "Cried Out", "Eyes Open", "Stiffened"]
+        public internal(set) var patientId = ""
+        /// Everyone whose seizures are recorded here, in the order they were added (F-601).
+        public internal(set) var patients: [Patient] = []
+        /// The settings that count for this person on this device (docs/spec/rules.md#settings).
+        public internal(set) var settings = Settings.Resolved()
+        /// The plan the recording reads; kept in step with `settings`.
+        @ObservationIgnored let planBox = AuraPlanBox()
+        /// The person's wellbeing check-ins, newest first (N12).
+        public internal(set) var wellbeingEntries: [WellbeingEntry] = []
+        /// The person's EEG sessions, newest first, and their diary entries, oldest first (N12).
+        public internal(set) var eegSessions: [EegSession] = []
+        public internal(set) var eegActivities: [EegActivity] = []
+        /// Seizures of the person, for the wellbeing overview (all, not only the recent ones).
+        public internal(set) var seizureStartsMs: [Int64] = []
 
         @ObservationIgnored private var store: RecordStore?
-        @ObservationIgnored private var lockedStart: LockedStartVault?
+        @ObservationIgnored var lockedStart: LockedStartVault?
         @ObservationIgnored private let scheduler: any AlertScheduler
         @ObservationIgnored private let nowMs: @Sendable () -> Int64
 
@@ -47,9 +56,12 @@
             self.storeProblem = problem
             self.nowMs = now
             if let store {
-                let made = RecordingController(store: store, scheduler: scheduler, now: now)
+                let box = planBox
+                let made = RecordingController(
+                    store: store, scheduler: scheduler, settings: { box.value }, now: now)
                 controller = made
                 AuraRecordingBridge.controller = made
+                made.lockScreenText = { [weak self] in self?.lockScreenText }
             }
         }
 
@@ -86,18 +98,19 @@
         /// lists the recent seizures and reads the permissions.
         public func load() async {
             guard let store else { return }
-            if let existing = await store.records(ofType: "patient").first {
-                patientId = existing.id
-            } else if let made = try? await store.create(
-                type: "patient", values: ["name": .string("")])
-            {
-                patientId = made.id
-            }
+            await loadPeopleAndSettings(store)
+            if usesDevicePreferences { AuraPhoneWatchLink.shared.attach(self) }
             await mergeLockedStart()
             await controller?.recover()
             if controller?.isRecording != true { await AuraLiveActivity.end() }
             if controller?.isRecording != true { AuraLockedStart.clearMarker() }
             await refresh()
+            // The wizard once, on first launch; never over a recording.
+            if usesDevicePreferences, !AuraDevicePreferences.setUpDone, !isRecording,
+                setUp == nil
+            {
+                setUp = .first
+            }
         }
 
         /// Takes in what was started from outside the app while the phone was locked, and keeps
@@ -109,7 +122,7 @@
             do {
                 try lockedStart.publish(
                     enabled: true, patientId: patientId, alertMinutes: plan.alertMinutes,
-                    recordedBy: recordedBy)
+                    recordedBy: recordedBy, lockScreenText: lockScreenText)
                 let report = try await lockedStart.merge(into: store)
                 lockedStartMerged = report.recordings
                 lockedStartKeptApart += report.quarantined
@@ -124,7 +137,7 @@
             // Doses never logged become missed (or assumed) before anything is shown (F-507, F-508).
             _ = try? await store.fillInMissedDoses(
                 nowMs: nowMs(), assume: assumeDosesTaken,
-                assumeSince: AuraMedicationPreferences.assumeSince, zone: .current)
+                assumeSince: assumeSince, zone: .current)
             unknownRecords = await store.counts().unknownTypes
             permissions = await scheduler.permissions()
             await refreshDetails()
@@ -137,8 +150,10 @@
             controller?.start(patientId: patientId, recordedBy: recordedBy)
             if let session = controller?.session {
                 let startedAt = Date(timeIntervalSince1970: Double(session.startMs) / 1000)
-                Task { await AuraLiveActivity.start(startedAt: startedAt) }
+                let card = lockScreenCard
+                Task { await AuraLiveActivity.start(startedAt: startedAt, card: card) }
             }
+            publishWatchContext()
         }
 
         /// Sound alarms (AlarmKit): off until the person turns them on. Turning them on asks for
@@ -218,6 +233,7 @@
 
         func refreshDetails() async {
             guard let store else { return }
+            await refreshPeople(store)
             let all = await store.seizures(patientId: patientId)
             needDetails = all.filter { $0.status == "recorded" && !$0.cancelled }
                 .sorted { $0.start.atMs > $1.start.atMs }
@@ -235,9 +251,12 @@
             medications = await store.medications(patientId: patientId)
             medicationChanges = await store.medicationChanges(patientId: patientId)
             doseLogs = await store.doseLogs(patientId: patientId)
+            supplyEntries = await store.supplyEntries(patientId: patientId)
             editedDoses = await store.editedDoseLogIds()
             medicinesNotShown = await store.medicineRecordsNotShown()
             await rescheduleReminders()
+            await rescheduleSupplyReminder()
+            publishWatchContext()
             revision += 1
         }
 
@@ -328,73 +347,42 @@
         public var historyPage = 1
         public var tab: AuraMainView.TabId = .home
 
+        /// The set-up wizard while it is open (12.9): on first launch, or again from Settings.
+        var setUp: AuraSetUpMode?
+
         /// The editor open over the app (N8): one at a time, from any tab.
         var editing: AuraEditorModel?
-
-        /// Seizures per History page, 5 to 100 (a setting; it moves to Settings in N12).
-        public var pageSize: Int = AuraHistoryPreferences.pageSize {
-            didSet { AuraHistoryPreferences.pageSize = pageSize }
-        }
-
-        /// The last seizure in the Home Screen widget (X-107): off unless the person turns it on,
-        /// as the app lock is on.
-        public var showInWidgets: Bool = AuraHistoryPreferences.showInWidgets {
-            didSet {
-                AuraHistoryPreferences.showInWidgets = showInWidgets
-                writeWidget()
-            }
-        }
 
         /// Off for previews and tests, so they never touch the person's widget.
         @ObservationIgnored var widgetsEnabled = true
 
-        private func writeWidget() {
+        func writeWidget() {
             guard widgetsEnabled else { return }
             AuraWidgetSnapshot.write(historyEntries.first { !$0.cancelled }, shown: showInWidgets)
         }
 
-        var plan: EmergencyPlan { controller?.plan ?? EmergencyPlan() }
+        /// The emergency plan from the settings (the recording reads the same values).
+        var plan: EmergencyPlan { settings.plan }
 
         // MARK: Medications (N11)
 
         public private(set) var medications: [Medication] = []
         public private(set) var medicationChanges: [MedicationChange] = []
         public private(set) var doseLogs: [DoseLog] = []
+        /// The supply's entries (N11b): boxes added and counts.
+        public private(set) var supplyEntries: [MedicationSupply] = []
+        /// A recording timed on the Apple Watch, while it runs (N9 part 1).
+        var watchSession: RecordingSession?
         /// Dose logs changed after they were written (Dose History's "Edited").
         public private(set) var editedDoses: Set<String> = []
         /// Medicine, change and dose records this version cannot read: kept, counted.
         public private(set) var medicinesNotShown = 0
 
-        /// Unlogged doses become "assumed" instead of "missed" (F-507), from the day it was
-        /// turned on.
-        public var assumeDosesTaken: Bool = AuraMedicationPreferences.assumeDosesTaken {
-            didSet {
-                AuraMedicationPreferences.assumeDosesTaken = assumeDosesTaken
-                if assumeDosesTaken && AuraMedicationPreferences.assumeSince == nil {
-                    AuraMedicationPreferences.assumeSince = LocalDates.dateKey(
-                        ms: nowMs(), zone: .current)
-                }
-                Task { await refresh() }
-            }
-        }
-
-        /// Dose reminders on this device (F-509), as notifications or alarms.
-        public var doseReminders: Bool = AuraMedicationPreferences.doseReminders {
-            didSet {
-                AuraMedicationPreferences.doseReminders = doseReminders
-                Task { await rescheduleReminders() }
-            }
-        }
-
-        public var reminderStyle: AuraReminderStyle = AuraMedicationPreferences.reminderStyle {
-            didSet {
-                AuraMedicationPreferences.reminderStyle = reminderStyle
-                Task { await rescheduleReminders() }
-            }
-        }
-
         /// Off for previews and tests, so they never schedule on the person's phone.
         @ObservationIgnored var remindersEnabled = true
+        /// Off for previews and tests: they never copy or change this device's own preferences
+        /// (the person recorded for, the one-time copy of the old preferences).
+        @ObservationIgnored var usesDevicePreferences = true
 
         /// The Medications tab shows once there is a medicine, stopped ones included (F-409);
         /// until then More has a way in.
@@ -501,6 +489,7 @@
             // Previews never touch the person's widget or reminders.
             model.widgetsEnabled = false
             model.remindersEnabled = false
+            model.usesDevicePreferences = false
             Task { @MainActor in
                 await model.load()
                 if seeded {

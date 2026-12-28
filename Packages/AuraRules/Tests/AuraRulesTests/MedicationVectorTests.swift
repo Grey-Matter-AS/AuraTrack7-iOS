@@ -13,7 +13,7 @@ import Testing
     static let cases = Vectors.cases("medications")
 
     @Test func theFileHasCases() {
-        #expect(Self.cases.count >= 40)
+        #expect(Self.cases.count >= 84)
     }
 
     @Test(arguments: cases)
@@ -119,6 +119,10 @@ import Testing
             let log = DoseDay.taken(row, takenAtMs: at(input["at"]) ?? 0, patientId: "p1")
             #expect(log.status == expected["status"]?.stringValue, "\(id)")
             #expect(log.scheduledTime == expected["scheduledTime"]?.stringValue, "\(id)")
+            #expect(log.scheduledDay == day, "\(id) the day is stored")
+            if let want = expected["scheduledDay"]?.stringValue {
+                #expect(log.scheduledDay == want, "\(id)")
+            }
             #expect(log.doseSnapshot == expected["dose"]?.doubleValue, "\(id)")
             #expect(log.unitSnapshot == expected["unit"]?.stringValue, "\(id)")
         case "extra":
@@ -142,11 +146,16 @@ import Testing
             let counts = DoseDay.adherence(logs)
             let got = counts.mapValues { a -> JSONValue in
                 .object([
-                    "taken": .int(a.taken), "late": .int(a.late), "assumed": .int(a.assumed),
+                    "taken": .int(a.taken), "early": .int(a.early), "late": .int(a.late),
+                    "assumed": .int(a.assumed),
                     "missed": .int(a.missed),
                 ])
             }
             #expect(JSONValue.object(got) == expected, "\(id)")
+        case "far":
+            let far = DoseRules.isFar(
+                slotMs: at(input["slot"]) ?? 0, nowMs: at(input["now"]) ?? 0)
+            #expect(far == expected["far"]?.boolValue, "\(id)")
         case "reminders":
             let reminders = DoseReminders.upcoming(
                 nowMs: at(input["now"]) ?? 0, medications: medications, changes: changes,
@@ -160,6 +169,48 @@ import Testing
                 ])
             }
             #expect(got == expected["reminders"]?.arrayValue, "\(id)")
+        case "check":
+            let before = input["before"].flatMap { $0.isNull ? nil : Regimen(json: $0) }
+            let next = Regimen(json: try #require(input["next"]))
+            let flags = DoseCheck.check(before: before, next: next)
+            // Whole numbers are ints in the file.
+            func num(_ d: Double) -> JSONValue { d == d.rounded() ? .int(Int(d)) : .double(d) }
+            let got: [JSONValue] = flags.map {
+                .object([
+                    "time": $0.time.map(JSONValue.string) ?? .null, "dose": num($0.dose),
+                    "unit": .string($0.unit), "until": $0.until.map(num) ?? .null,
+                    "reason": .string($0.reason.rawValue),
+                ])
+            }
+            #expect(got == expected["flags"]?.arrayValue, "\(id)")
+        case "supply":
+            let medication = try #require(medications.first)
+            let entries = (input["supply"]?.arrayValue ?? []).map { Self.supply($0, zone: zone) }
+            let state = try #require(
+                SupplyRules.state(medication: medication, entries: entries, logs: logs))
+            let reminderDays = input["reminderDays"]?.intValue ?? 7
+            let now = at(input["now"]) ?? 0
+            let got: JSONValue = .object([
+                "amount": .number(state.amount),
+                "pieces": state.pieces.map(JSONValue.number) ?? .null,
+                "daysLeft": state.daysLeft.map { .int($0) } ?? .null,
+                "notCounted": .int(state.notCounted),
+                "needsCount": .bool(state.needsCount),
+                "low": .bool(SupplyRules.isLow(state, reminderDays: reminderDays)),
+                "reminderAt": local(
+                    SupplyRules.reminderAt(
+                        state, reminderDays: reminderDays, nowMs: now, zone: zone)),
+            ])
+            #expect(got == expected, "\(id)")
+        case "piecesPerDose":
+            let got = (input["items"]?.arrayValue ?? []).map { item -> JSONValue in
+                SupplyRules.piecesPerDose(
+                    dose: item["dose"]?.doubleValue ?? 0, unit: item["unit"]?.stringValue ?? "",
+                    strength: item["strength"]?.doubleValue,
+                    strengthUnit: item["strengthUnit"]?.stringValue ?? ""
+                ).map(JSONValue.number) ?? .null
+            }
+            #expect(got == expected["pieces"]?.arrayValue, "\(id)")
         default:
             Issue.record("\(id): unknown op")
         }
@@ -169,8 +220,21 @@ import Testing
         DoseLog(
             medicationId: json["medicationId"]?.stringValue ?? "",
             scheduledTime: json["scheduledTime"]?.stringValue,
+            scheduledDay: json["scheduledDay"]?.stringValue,
             takenAtMs: Vectors.instant(json["takenAt"]?.stringValue ?? "", zone: zone),
-            status: json["status"]?.stringValue ?? "taken")
+            status: json["status"]?.stringValue ?? "taken",
+            doseSnapshot: json["dose"]?.doubleValue, unitSnapshot: json["unit"]?.stringValue ?? "")
+    }
+
+    static func supply(_ json: JSONValue, zone: TimeZone) -> MedicationSupply {
+        MedicationSupply(
+            id: json["id"]?.stringValue ?? "",
+            medicationId: json["medicationId"]?.stringValue ?? "",
+            kind: json["kind"]?.stringValue ?? "",
+            atMs: Vectors.instant(json["at"]?.stringValue ?? "", zone: zone),
+            count: json["count"]?.doubleValue ?? 0, strength: json["strength"]?.doubleValue,
+            strengthUnit: json["strengthUnit"]?.stringValue ?? "",
+            piece: json["piece"]?.stringValue ?? "")
     }
 }
 

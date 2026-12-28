@@ -131,10 +131,10 @@
                     )
                 }
                 .confirmationDialog(
-                    "Discard this seizure?", isPresented: $confirmDiscard,
+                    "Cancel this recording?", isPresented: $confirmDiscard,
                     titleVisibility: .visible
                 ) {
-                    Button("Discard This Seizure", role: .destructive) {
+                    Button("Cancel This Recording", role: .destructive) {
                         Task {
                             saving = true
                             let discarded = await model.discard()
@@ -181,7 +181,7 @@
             }
             if !model.original.cancelled {
                 ToolbarItem(placement: .secondaryAction) {
-                    Button("Discard This Seizure", role: .destructive) { confirmDiscard = true }
+                    Button("Cancel This Recording", role: .destructive) { confirmDiscard = true }
                         .disabled(saving)
                         .accessibilityIdentifier("aura.editor.discard")
                 }
@@ -189,13 +189,13 @@
         }
 
         @ViewBuilder private var notes: some View {
-            Section("Notes for the Neurologist") {
+            Section("Notes for Your Doctor") {
                 TextEditor(text: $model.draft.notes)
                     .frame(minHeight: 140)
                     // No personalised learning of medical text (ROADMAP A3).
                     .autocorrectionDisabled()
                     .textInputAutocapitalization(.sentences)
-                    .accessibilityLabel(Text("Notes for the Neurologist"))
+                    .accessibilityLabel(Text("Notes for Your Doctor"))
                     .accessibilityIdentifier("aura.editor.notes")
             }
             if !model.original.quickNotes.isEmpty {
@@ -261,7 +261,7 @@
             case "ilae2025": String(localized: "Classification")
             case "profile": String(localized: "Seizure Profile")
             case "recoveryOngoing": String(localized: "Recovery")
-            case "cancelled": String(localized: "Discarded")
+            case "cancelled": String(localized: "Cancelled")
             default: String(localized: "Other Details")
             }
         }

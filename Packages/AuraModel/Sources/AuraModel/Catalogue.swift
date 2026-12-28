@@ -23,6 +23,12 @@ public struct Catalogue: Sendable {
     public let findingGroups: [FindingGroup]
     public let findings: [Finding]
     public let triggers: [Trigger]
+    /// The 12 moods of a check-in, in catalogue order.
+    public let moods: [String]
+    /// The usual wellbeing factors (the ten asked unless the person made their own list).
+    public let wellbeingFactors: [WellbeingFactor]
+    /// The EEG diary's activities, in catalogue order.
+    public let eegActivities: [String]
 
     /// The catalogue shipped with the app.
     public static func bundled() throws -> Catalogue {
@@ -96,6 +102,15 @@ public struct Catalogue: Sendable {
         triggers = list("triggers").compactMap { o in
             (o["code"] as? String).map { Trigger(code: $0, factor: o["factor"] as? String) }
         }
+        moods = list("moods").compactMap { $0["code"] as? String }
+        wellbeingFactors = list("wellbeingFactors").compactMap { o in
+            (o["code"] as? String).map {
+                WellbeingFactor(
+                    code: $0, type: o["type"] as? String ?? "boolean",
+                    unit: o["unit"] as? String ?? "")
+            }
+        }
+        eegActivities = list("eegActivities").compactMap { $0["code"] as? String }
         self.version = version
         self.counts = counts
         self.codes = codes
@@ -164,4 +179,20 @@ public struct Trigger: Sendable, Equatable {
 public enum CatalogueError: Error, Sendable {
     case missing
     case unreadable
+}
+
+/// A factor asked at a wellbeing check-in: yes or no (`boolean`), a little to a lot (`scale`), or a
+/// number with a unit. One the person added has a label in their own words.
+public struct WellbeingFactor: Sendable, Equatable, Hashable {
+    public let code: String
+    public let type: String
+    public let unit: String
+    public let label: String?
+
+    public init(code: String, type: String, unit: String, label: String? = nil) {
+        self.code = code
+        self.type = type
+        self.unit = unit
+        self.label = label
+    }
 }

@@ -37,7 +37,7 @@
 | IOS-P-06 | Local Swift packages: `AuraModel`, `AuraRules`, `AuraCrypto`, `AuraStore`, `AuraSync`, `AuraKit` (UI), `AuraReports`, `AuraDetect`. | P0 | N3+ | Package tests |
 | IOS-P-07 | **No third-party code** in the shipped app. Only Apple frameworks. | P0 | all | Dependency check in CI; SBOM per release (N21) |
 | IOS-P-08 | Licence GPL-3.0-or-later with the app-store exception and the name policy (D-7). | P0 | N1 | Files present |
-| IOS-P-09 | Runs fully **offline**. Nothing needs a network except optional household sync, hub and relay (F-904). | P0 | all | UI test in airplane mode |
+| IOS-P-09 | Runs fully **offline**. Nothing needs a network except optional household sync and the relay (F-904). | P0 | all | UI test in airplane mode |
 | IOS-P-10 | Version **7.0.x**, continuing the PWA's numbering (D-22); three parts, always. Build number counts up automatically. | P0 | N0 | Project settings |
 
 ## 2. Clinical rules (settled; never change without asking)
@@ -257,30 +257,30 @@ Layouts follow `docs/plan/report-inventory.md` (the 6.1 baseline) plus the PWA's
 | IOS-B-03 | **Backup reminder** (F-110) uses a local notification and a Home card. | P0 | N12 | Test |
 | IOS-B-04 | In the PWA (separate small change): a "Moving to the app" guide that makes the backup and explains the steps. | P0 | N15 | Your move test |
 
-## 13. Household and hub (F-1100, F-1200)
+## 13. Household (F-1100; the hub F-1200 dropped, D-26)
 
 | ID | Requirement | Pri | N | Verified by |
 |---|---|---|---|---|
 | F-803 | **Device sync** of the PWA is replaced by the household (F-1101 to F-1106 below); nothing is built under this ID. | P0 | N16 | See below |
 | F-1101 | **Create and join** a household: the first device creates it; others join by **QR code scan** (AVFoundation) and **PIN**; device names. | P0 | N16 | Multi-device tests |
 | F-1102 | **Follow patients** per device; **remove a device** (its key replaced for future data). | P0 | N16 | Test |
-| F-1103 | **Sync by meeting** on the same Wi-Fi: Bonjour discovery plus TLS with the household keys (Network.framework); devices pass on what they got from others; field-level merge; a search for about a minute on opening; the recording device stays reachable a little after a seizure is saved. | P0 | N16 | Multi-device tests with the TS reference as a third device |
+| F-1103 | **Sync by meeting** on the same Wi-Fi: Bonjour discovery plus TLS with the household keys (Network.framework); devices pass on what they got from others; field-level merge; a search for about a minute on opening; the recording device stays reachable a little after a seizure is saved. | P0 | N16 | Multi-device tests (simulators meeting in different orders) |
 | F-1104 | **"Household up to date?"** screen: each device's last sync and what it has not received. | P0 | N16 | UI test |
 | F-1105 | **Update by QR code or file** as a last resort (sealed). | P0 | N16 | Test |
-| F-1106 | **Background sync** (BackgroundTasks) where iOS allows it; the honest limit is explained in Settings: a closed app cannot be woken without the hub or relay. | P0 | N16 | Test |
-| F-1201 | **AuraTrack Hub client** (HTTPS to the generic hub, reached over a private network or on home Wi-Fi with its own certificate; never a public site). Hub stores only sealed entries. | P0 | N16 | Hub-protocol vectors |
-| F-1202 | **Background sync through the hub.** | P0 | N16 | Test |
-| F-1204 | **Daily encrypted backups on the hub** (hub side; the app shows the status). | P0 | N16 | Test |
-| IOS-HH-01 | **Native ↔ PWA** through the hub or the update file/QR (D-11); mixed households with iPhone, Android and PWA, devices on different versions (records an older version cannot show are kept and counted). | P0 | N16 | Mixed-household test |
+| F-1106 | **Background sync** (BackgroundTasks) where iOS allows it; the honest limit is explained in Settings: a closed app cannot be woken except by the relay's alerts; devices catch up when they meet (no hub, D-26). | P0 | N16 | Test |
+| F-1201 | ~~AuraTrack Hub client~~ **Dropped (D-26):** no home hub. | – | – | – |
+| F-1202 | ~~Background sync through the hub~~ **Dropped (D-26).** | – | – | – |
+| F-1204 | ~~Daily encrypted backups on the hub~~ **Dropped (D-26);** replaced by the automatic encrypted backup to iCloud Drive or Files (N15). | P0 | N15 | Test |
+| IOS-HH-01 | **Devices on different versions** in one household (records an older version cannot show are kept and counted). Native ↔ PWA (D-11) dropped (D-26). | P0 | N16 | Multi-version test |
 | IOS-HH-02 | **Conflict handling (F-804):** per-record merge rules and a quiet note of what changed. | P0 | N16 | Vectors |
 | IOS-HH-03 | **Local Network permission** explained before Bonjour is used; the app works without it (manual join by file/QR). | P0 | N16 | Test with permission denied |
-| IOS-LPC-01 | **Local Push Connectivity** extension: at home, on named Wi-Fi networks, alerts without any cloud server (needs Apple's entitlement ⚠, may be refused). | P1 | N16 | Entitlement result |
+| IOS-LPC-01 | ~~Local Push Connectivity~~ **Dropped (D-26):** it needed the hub. | – | – | – |
 
 ## 14. Alerts everywhere (F-1203)
 
 | ID | Requirement | Pri | N | Verified by |
 |---|---|---|---|---|
-| F-1203 | **Push alerts sealed end to end** (seizure started, past the alert time, recorded) to other household devices: APNs through the **sealed relay**, with a **Notification Service Extension** that opens the sealed alert on device. (Local Push at home is IOS-LPC-01, P1.) | P0 | N17 | Every sender/receiver pair, at home and away |
+| F-1203 | **Push alerts sealed end to end** (seizure started, past the alert time, recorded) to other household devices: APNs through the **sealed relay**, with a **Notification Service Extension** that opens the sealed alert on device. | P0 | N17 | Every sender/receiver pair |
 | IOS-A-01 | **Relay opt-in** is asked during household setup, with a plain statement of what passes through Apple, Google and the relay. The relay keeps nothing, reads nothing and cannot forge alerts; forged, replayed and unsigned alerts are shown nowhere. | P0 | N17 | Relay compromise tests |
 | IOS-A-02 | **Per-device and per-patient choices:** alerts on/off; which events (started, alert, recorded); for whom (none chosen means everyone). | P0 | N17 | Test |
 | IOS-A-03 | **Alert-only token** kept in the clear so a recording started from the lock screen alerts at once. | P0 | N17 | Test |
@@ -364,7 +364,7 @@ Each row states what it needs and what the user gets otherwise (D-20). None adds
 | ID | Requirement | Pri | N |
 |---|---|---|---|
 | IOS-REL-01 | **Apple accounts and entitlements:** organisation enrolment (Grey-Matter AS), bundle ids and app group registered, App Store Connect app record and API key; requests for **Critical Alerts** and **Local Push Connectivity** sent, and a written question to App Review on workout sessions for seizure monitoring. Drafts in `apple-requests.md`. | P0/P1 | N0 |
-| IOS-REL-02 | **Capabilities/entitlements to declare:** App Groups, Push Notifications, Time Sensitive Notifications, Critical Alerts (if granted), Local Push Connectivity (if granted), HealthKit (read), Background Modes as needed, Local Network (Bonjour service types), Camera, Microphone (video), Face ID usage text. Every permission text is neutral and says why. | P0 | N3+ |
+| IOS-REL-02 | **Capabilities/entitlements to declare:** App Groups, Push Notifications, Time Sensitive Notifications, Critical Alerts (if granted), HealthKit (read), Background Modes as needed, Local Network (Bonjour service types), Camera, Microphone (video), Face ID usage text. Every permission text is neutral and says why. | P0 | N3+ |
 | IOS-REL-03 | **MDR Class I, self-declared** (D-8): intended-use statement, ISO 14971 risk file, IEC 62304 lifecycle records, IEC 62366 usability, post-market plan, declaration of conformity, UDI, EUDAMED; CE mark and UDI in About. Change control for releases and toolchain updates. | P0 | N22 |
 | IOS-REL-04 | **Store listings** in 9 languages with careful wording; screenshots per device family and language; App Store phased release; privacy label. | P0 | N24 |
 | IOS-REL-05 | **TestFlight** internal, then external with a few families for at least two weeks with no data loss. | P0 | N23 |
@@ -385,14 +385,16 @@ The roadmap's milestone order, with what you can try on your iPhone at each step
 | 4 | N4–N5 | Model, codes and rules passing the vectors; encrypted store and app lock; backup format |
 | 5 | N6–N7 | **First usable build:** Home, recording with alerts, crash recovery, lock-screen start |
 | 6 | N8, N10 | Full editor, History and charts |
-| 7 | N11–N12 | Medications and reminders, patients, settings, wellbeing, EEG, help |
-| 8 | N13–N15 | Video, reports, backup and restore: your own PWA data moves over (**the MVP's data milestone**) |
-| 9 | N16–N17 | Household sync, hub, alerts through the relay (**MVP reached**) |
-| 10 | N9 | Apple Watch app (detection built, hidden) |
-| 11 | N18–N20 | Health data, iPad depth, accessibility pass |
+| 7 | N11–N12 | Medications and reminders, people, settings, set-up wizard, wellbeing, EEG, help |
+| 8 | N12.13–N12.14, N11b | The emergency plan's content and the opt-in first-aid card, the travel card; medication supply and scanning a box (D-26) |
+| 9 | N9 part 1 | Recording on the Apple Watch; hands-free phases by voice |
+| 10 | N13–N15 | Video, reports with questions for the doctor, restore and automatic backup (**the "use it daily" checkpoint**) |
+| 11 | N16–N17 | Household sync (no hub), alerts through the relay (**MVP reached**) |
+| 11b | N9, the rest | Watch depth (detection built, hidden) |
+| 11c | N18–N20 | Health data (with medications from Health), iPad depth, accessibility and languages |
 | 12 | N21–N24 | Security review, regulatory file, beta, store release |
 
-**MVP gate:** all P0 rows of sections 1 to 20 pass, on iPhone and iPad, with your own PWA data (7.0.8 or later) restored and the comparison report matching; reached at the end of N17. The end of N15 is the "use it daily" checkpoint, without household sync. Section 21 rows apply at release.
+**MVP gate:** all P0 rows of sections 1 to 20 pass, on iPhone and iPad, with a backup restored on another device and the comparison report matching (no PWA import, D-25); reached at the end of N17. The end of N15 is the "use it daily" checkpoint, without household sync. Section 21 rows apply at release.
 
 ## 23. Decisions (answered 2026-12-24)
 

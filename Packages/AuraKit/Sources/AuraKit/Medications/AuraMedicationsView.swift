@@ -33,7 +33,7 @@
                 if model.medicinesNotShown > 0 {
                     Section {
                         Label(
-                            "\(model.medicinesNotShown) medicine entries from a newer version of the app are not shown here. They are kept and backed up.",
+                            "\(model.medicinesNotShown) medication entries from a newer version of the app are not shown here. They are kept and backed up.",
                             systemImage: "tray.full")
                     }
                 }
@@ -70,7 +70,7 @@
                 }
                 Section {
                     if active.isEmpty {
-                        Text("No medicines added yet.")
+                        Text("No medications added yet.")
                     }
                     ForEach(active) { row($0) }
                 } header: {
@@ -99,7 +99,7 @@
                 VStack(alignment: .leading, spacing: 2) {
                     Text(verbatim: medication.name).font(.headline)
                     Text(verbatim: AuraMedText.summary(medication.regimen))
-                    if medication.isRescue { Text("Rescue Medicine").font(.callout) }
+                    if medication.isRescue { Text("Rescue Medication").font(.callout) }
                 }
             }
             .accessibilityIdentifier("aura.meds.medicine.\(medication.id)")
@@ -121,7 +121,7 @@
             let chosen = active.first { $0.id == medicationId }
             NavigationStack {
                 Form {
-                    Picker("Medicine", selection: $medicationId) {
+                    Picker("Medication", selection: $medicationId) {
                         ForEach(active) { medication in
                             Text(verbatim: medication.name).tag(medication.id)
                         }
@@ -216,7 +216,12 @@
                                             row.time, row.name,
                                             AuraMedText.dose(row.dose, row.unit),
                                         ].filter { !$0.isEmpty }.joined(separator: " · "))
-                                    Text(verbatim: status(row)).font(.callout)
+                                    AuraDoseStatus(
+                                        state: row.state,
+                                        label: row.state == DoseRow.due
+                                            ? String(localized: "Not Marked")
+                                            : AuraMedText.state(row.state),
+                                        detail: statusDetail(row))
                                 }
                                 .frame(maxWidth: .infinity, alignment: .leading)
                             }
@@ -233,11 +238,9 @@
             .sheet(item: $editing) { row in AuraEditDoseSheet(model: model, row: row) }
         }
 
-        private func status(_ row: DoseRow) -> String {
-            var parts = [
-                row.state == DoseRow.due
-                    ? String(localized: "Not Marked") : AuraMedText.state(row.state)
-            ]
+        /// The time taken and "Edited", beside the state's pill.
+        private func statusDetail(_ row: DoseRow) -> String? {
+            var parts: [String] = []
             if let log = row.log, log.status != "missed" {
                 let at = Date(timeIntervalSince1970: Double(log.takenAtMs) / 1000)
                 parts.append(at.formatted(date: .omitted, time: .shortened))
@@ -245,7 +248,7 @@
             if let log = row.log, model.editedDoses.contains(log.id) {
                 parts.append(String(localized: "Edited"))
             }
-            return parts.joined(separator: " · ")
+            return parts.isEmpty ? nil : parts.joined(separator: " · ")
         }
 
         private func dayTitle(_ day: String) -> String {
@@ -270,7 +273,7 @@
                 Form {
                     Section {
                         Picker("Status", selection: $status) {
-                            ForEach(["taken", "late", "assumed", "missed"], id: \.self) {
+                            ForEach(["taken", "early", "late", "assumed", "missed"], id: \.self) {
                                 Text(verbatim: AuraMedText.state($0)).tag($0)
                             }
                         }

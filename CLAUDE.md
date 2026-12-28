@@ -25,6 +25,7 @@ In the plan documents, a path starting `AuraTrack7-Apple/` means the root of thi
 | Plan and milestones | `docs/AuraTrack7/ROADMAP.md` ("The iOS order") |
 | Requirements and acceptance list | `docs/AuraTrack7/ios-requirements.md` |
 | PWA feature to milestone map; platform extras | `docs/AuraTrack7/parity.md`, `extras.md` |
+| Screen terms (one per meaning, en-GB base) | `docs/AuraTrack7/glossary.md` |
 | Decisions (D-1 onwards) | `docs/AuraTrack7/decisions/` |
 | Apple entitlement request drafts | `docs/AuraTrack7/apple-requests.md` |
 | What we protect and from whom | `docs/AuraTrack7/threat-model.md` |
@@ -38,7 +39,8 @@ repository, commit there, then run `scripts/sync-shared.sh <path-to-web-repo>` (
 `../AuraTrack7`). `SHARED_SOURCE` records the commit they came from; `--check` compares. When the
 specification and test vectors are written (N2), add their paths to the script.
 
-The PWA is the reference implementation: for behaviour and wording, read `AuraTrack7-PWA/` and
+The PWA is a reference, not a limit (2026-12-28): build the best app possible and use what the platform
+does better than a web app. For clinical rules and what the data means, read `AuraTrack7-PWA/` and
 `AuraTrack7-Shared/packages/{model,store,sync,i18n,reports}/src` in the web repository.
 
 ## Working rules (binding)
@@ -52,7 +54,7 @@ The PWA is the reference implementation: for behaviour and wording, read `AuraTr
   - 12-minute auto-stop
   - no extra buttons on the recording screen
   - a detected seizure (watch detection, hidden until regulatory approval) starts a recording counted from the estimated onset
-- **UI:** only SwiftUI's own components plus the small `AuraKit` package for what the platform lacks. Features are copied from the PWA; its look is not. Follow Apple's design guidelines and the system's own controls as far as possible: a button that is not a plain rectangle is still a system `Button` with a system style and border shape (for example `.borderedProminent` with `.buttonBorderShape(.circle)`), not a hand-drawn shape.
+- **UI:** only SwiftUI's own components plus the small `AuraKit` package for what the platform lacks. The PWA's features are a starting point, not a ceiling; its look is not copied. Follow Apple's design guidelines and the system's own controls as far as possible: a button that is not a plain rectangle is still a system `Button` with a system style and border shape (for example `.borderedProminent` with `.buttonBorderShape(.circle)`), not a hand-drawn shape.
   - Nothing may overlap, clip or leave the screen on any device in the matrix; the layout audits enforce this.
 - **Tests:** a feature isn't done until its unit, UI, audit and end-to-end tests pass, with the shared test vectors passing once they exist.
 - **Wording:** careful and neutral, never tone-deaf about seizures. Never "detects", "predicts", "prevents" or "life-saving" in listings.
@@ -62,7 +64,7 @@ The PWA is the reference implementation: for behaviour and wording, read `AuraTr
 - **Platform-only features** state what they need and what happens without it (`docs/AuraTrack7/extras.md`, D-20); safety never depends on one.
 - **Dates:** never use `toISOString()` for a calendar day; use the local-date helpers.
 - **Licence headers:** every new source file starts with `// SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-AuraTrack7-AppStore-Exception` (in `Package.swift`, after the tools-version line).
-- **Logging (D-24):** record content may be logged in debug builds only, with fake data; a release build logs none. Never use real medical data. The hub sees sealed data only. Bonjour service names are random or generic, never a name. Native apps never read or delete data from before 7.0.8.
+- **Logging (D-24):** record content may be logged in debug builds only, with fake data; a release build logs none. Never use real medical data. There is no home hub (D-26); the relay sees sealed data only. Bonjour service names are random or generic, never a name. Native apps never read or delete data from before 7.0.8.
 - **CI (D-24):** GitHub Actions stay (`.github/workflows/apple.yml`, pull requests and by hand, no secrets); every action is pinned by full commit hash with the version in a comment.
 - **Versions always have three parts** (`7.0.8`, never `7.2` or `7.0`). This app is 7.0.x, continuing the PWA's numbering (D-22).
 

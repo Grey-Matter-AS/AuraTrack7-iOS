@@ -86,7 +86,8 @@ public enum SeizureRecordMapper {
     /// The seizure fields for a running or finished recording. Status is `in_progress` until the
     /// recording ends, then `recorded` (it becomes `complete` once the person has looked at it).
     public static func fields(
-        for session: RecordingSession, events: [RecordingEvent], recordedWhileLocked: Bool = false
+        for session: RecordingSession, events: [RecordingEvent], recordedWhileLocked: Bool = false,
+        recordedOnWatch: Bool = false
     ) -> [String: AuraJSON] {
         let phases: AuraJSON = .object([
             "start": mark(session.startMs, late: false),
@@ -101,7 +102,8 @@ public enum SeizureRecordMapper {
             "status": .string(session.status == .running ? "in_progress" : "recorded"),
             "isEmergencyStop": .bool(session.autoStopped),
             "cancelled": .bool(session.status == .cancelled),
-            "recordedWhileLocked": .bool(recordedWhileLocked), "isManualEntry": .bool(false),
+            "recordedWhileLocked": .bool(recordedWhileLocked),
+            "recordedOnWatch": .bool(recordedOnWatch), "isManualEntry": .bool(false),
             "symptoms": .array(symptomEntries(session).map(\.json)),
             "quickNotes": .array(
                 session.quickNotes.map {
@@ -159,7 +161,8 @@ public enum SeizureRecordMapper {
         guard let previousSession = RecordingEngine.replay(known) else { return eventsOnly }
         let previous = Self.fields(
             for: previousSession, events: known,
-            recordedWhileLocked: saved.fields["recordedWhileLocked"]?.value.boolValue ?? false)
+            recordedWhileLocked: saved.fields["recordedWhileLocked"]?.value.boolValue ?? false,
+            recordedOnWatch: saved.fields["recordedOnWatch"]?.value.boolValue ?? false)
         return fields.filter { key, _ in
             key == "recordingEvents" || saved.fields[key] == nil
                 || saved.fields[key]?.value == previous[key]
@@ -184,7 +187,8 @@ public enum SeizureRecordMapper {
             ]),
             "status": .string("recorded"), "isEmergencyStop": .bool(false),
             "cancelled": .bool(false),
-            "recordedWhileLocked": .bool(false), "isManualEntry": .bool(true),
+            "recordedWhileLocked": .bool(false), "recordedOnWatch": .bool(false),
+            "isManualEntry": .bool(true),
             "symptoms": .array([]), "quickNotes": .array([]),
         ])
     }

@@ -1,5 +1,7 @@
 # D-8: MDR Class I, self-declared, with its own regulatory track
 
+**Pending since 2026-12-28 (D-26, decision 15 of the terminology review):** the class depends on a classification check before beta (EU MDR Rule 11 may place the app above Class I).
+
 **Decided:** 2026-11-03, by you, in the native-apps discussion. Part of `../ROADMAP.md`.
 
 ## Decision

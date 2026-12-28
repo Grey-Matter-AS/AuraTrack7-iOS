@@ -53,12 +53,32 @@ enum LayoutAudit {
         app.segmentedControls.allElementsBoundByIndex.filter(\.exists).map(\.frame)
     }
 
+    /// A system date picker in its compact style: the system draws its button 34 points tall
+    /// inside a full-height row, as in Apple's own apps (N12, History's From and To). Like the
+    /// segments, not counted for the 44-point rule; everything else about it still is.
+    @MainActor
+    static func datePickerFrames(in app: XCUIApplication) -> [CGRect] {
+        app.datePickers.allElementsBoundByIndex.filter(\.exists).map(\.frame)
+    }
+
+    /// A system stepper: the system draws its − and + 32 points tall, as in Apple's own Settings
+    /// (N11b supply, N12 settings). Like the segments, not counted for the 44-point rule;
+    /// everything else about it still is.
+    @MainActor
+    static func stepperFrames(in app: XCUIApplication) -> [CGRect] {
+        app.steppers.allElementsBoundByIndex.filter(\.exists).map(\.frame)
+    }
+
     @MainActor
     static func issues(in app: XCUIApplication) -> [String] {
         let screen = app.windows.firstMatch.frame
         let bars = barFrames(in: app)
         let tabBars = tabBarFrames(in: app).map { $0.insetBy(dx: -2, dy: -12) }
-        let segments = segmentFrames(in: app).map { $0.insetBy(dx: -1, dy: -1) }
+        let segments =
+            (segmentFrames(in: app) + datePickerFrames(in: app)
+            + stepperFrames(in: app)).map {
+                $0.insetBy(dx: -1, dy: -1)
+            }
         var items: [Item] = []
         for type in leafTypes {
             for element in app.descendants(matching: type).allElementsBoundByIndex
@@ -90,13 +110,26 @@ enum LayoutAudit {
                 guard !overlap.isNull, overlap.width > 2, overlap.height > 2 else { continue }
                 // Under the floating tab bar's glass: the page scrolls on beneath it.
                 if tabBars.contains(where: { $0.contains(overlap) }) { continue }
+                // Half a point of slack: frames from the accessibility tree are rounded
+                // (a part 71.99998 wide in a 72-point parent was "outside" it).
                 let contained =
-                    first.frame.contains(second.frame) || second.frame.contains(first.frame)
+                    first.frame.insetBy(dx: -0.5, dy: -0.5).contains(second.frame)
+                    || second.frame.insetBy(dx: -0.5, dy: -0.5).contains(first.frame)
                 // A toggle is reported as a switch holding another switch and its label
                 let labelAndSwitch =
                     [first.type, second.type].allSatisfy { $0 == .switch || $0 == .staticText }
                     && [first.type, second.type].contains(.switch)
-                if !contained && !labelAndSwitch {
+                // A stepper is reported holding its own label and its − and + buttons, which
+                // may stand a point or two outside its frame.
+                let stepperPart =
+                    [first, second].contains { stepper in
+                        stepper.type == .stepper
+                            && [first, second].contains {
+                                $0.type != .stepper
+                                    && stepper.frame.insetBy(dx: -4, dy: -4).contains($0.frame)
+                            }
+                    }
+                if !contained && !labelAndSwitch && !stepperPart {
                     found.append("\(first.label) overlaps \(second.label): \(overlap)")
                 }
             }

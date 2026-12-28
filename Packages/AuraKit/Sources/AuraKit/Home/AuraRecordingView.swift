@@ -15,8 +15,16 @@
         let quickNotes: [String]
         /// After the recording has ended: open the editor for it (F-310). Never shown while it runs.
         var onAddDetails: (String) -> Void = { _ in }
+        /// The person recorded for, named under the title when there are two or more (F-111).
+        var personName: String?
+        /// A tap on a tile is felt (F-602, recording haptics). The alert is always felt.
+        var haptics = true
+        /// For the emergency screen's plan (N12.13); nil in previews without one.
+        var model: AuraAppModel?
         @ScaledMetric(relativeTo: .largeTitle) private var timerSize: CGFloat = 72
         @State private var emergencyDismissed = false
+        /// The travel card from the emergency screen (N12.14).
+        @State private var showTravelCard = false
         @State private var confirmCancel = false
         @State private var recoveryEndedAt = Date()
         @State private var askingWhen = false
@@ -28,6 +36,7 @@
                         .onChange(of: Self.tickToken()) { controller.refresh() }
                 }
                 .navigationTitle("Recording")
+                .navigationSubtitle(personName ?? "")
                 .navigationBarTitleDisplayMode(.inline)
                 // The Live Activity follows the phase, and goes when the recording ends.
                 .onChange(of: controller.view?.stage) { _, stage in
@@ -44,7 +53,7 @@
                 .confirmationDialog(
                     "Cancel this recording?", isPresented: $confirmCancel, titleVisibility: .visible
                 ) {
-                    Button("Cancel Recording", role: .destructive) { controller.send(.cancel) }
+                    Button("Cancel This Recording", role: .destructive) { controller.send(.cancel) }
                     Button("Keep Recording", role: .cancel) {}
                 } message: {
                     Text("It is kept and marked as cancelled. You can delete it or keep it later.")
@@ -66,9 +75,11 @@
                 .sheet(isPresented: $askingWhen) { whenEnded }
             }
             .interactiveDismissDisabled()
+            // The Watch shows the phone's recording while it runs, and its Start again after.
+            .onChange(of: controller.session?.status) { _, _ in model?.publishWatchContext() }
             .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
             .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
-            .sensoryFeedback(.impact, trigger: controller.events.count)
+            .sensoryFeedback(.impact, trigger: haptics ? controller.events.count : 0)
             .sensoryFeedback(.warning, trigger: controller.view?.alert)
         }
 
@@ -166,7 +177,7 @@
             case .done:
                 Text(
                     controller.session?.autoStopped == true
-                        ? "The timer stopped itself. The end of the seizure is not known."
+                        ? "The timer stopped itself. The end of the seizure is unknown."
                         : "The recording is saved."
                 )
                 .multilineTextAlignment(.center)
@@ -214,7 +225,7 @@
                             controller.send(.endSeizure(late: false))
                         }
                     case .recovery:
-                        tile("Back to Normal", id: "backToNormal") {
+                        tile("Back to Usual Self", id: "backToNormal") {
                             controller.send(.backToNormal(late: false))
                         }
                     default: EmptyView()
@@ -250,8 +261,8 @@
             return view?.alert == .alert || view?.alert == .autoStop
         }
 
-        /// The red screen at the alert time: rescue medication and contacts appear here once they
-        /// are saved (N11, N12). Dismissable.
+        /// The red screen at the alert time, with the person's plan (N12.13): what to do, rescue
+        /// medication, when to call and Call buttons. Dismissable.
         private func emergency(_ view: RecordingView?) -> some View {
             // A scroll view that centres its content when short, so large text never runs under the bar.
             ScrollView {
@@ -261,6 +272,25 @@
                         message:
                             "\(controller.plan.alertMinutes) minutes have passed since Start. Think about calling for help."
                     )
+                    if let model {
+                        AuraEmergencyPlanCard(model: model)
+                        if model.planContent.hasInstructions {
+                            Button("Travel Card", systemImage: "globe") { showTravelCard = true }
+                                .buttonStyle(.bordered)
+                                .controlSize(.large)
+                                .accessibilityIdentifier("aura.emergency.travelCard")
+                                .sheet(isPresented: $showTravelCard) {
+                                    NavigationStack {
+                                        AuraTravelCardView(model: model)
+                                            .toolbar {
+                                                ToolbarItem(placement: .confirmationAction) {
+                                                    Button("Done") { showTravelCard = false }
+                                                }
+                                            }
+                                    }
+                                }
+                        }
+                    }
                     Button("Dismiss") { emergencyDismissed = true }
                         .buttonStyle(.borderedProminent)
                         .controlSize(.large)

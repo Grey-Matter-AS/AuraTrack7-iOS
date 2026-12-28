@@ -175,12 +175,12 @@ Columns: **ID · feature · milestone · Apple · Android · state**
 | F-1103 | Sync by meeting | N16 | Network.framework + Bonjour + TLS | NsdManager + TLS | not started |
 | F-1104 | "Household up to date?" | N16 | | | not started |
 | F-1105 | Update by QR code or file | N16 | | | not started |
-| F-1106 | Background sync | N16 | BackgroundTasks; Local Push at home | WorkManager; foreground connection to the hub | not started |
+| F-1106 | Background sync | N16 | BackgroundTasks (no hub, D-26) | WorkManager (Phase A) | not started |
 
-## Household hub (F-1200)
+## Household hub (F-1200): dropped, D-26
 | ID | Feature | N | Apple | Android | State |
 |---|---|---|---|---|---|
-| F-1201 | AuraTrack Hub (generic, `AuraTrack7-Server`) | N16 | Hub client | Hub client | not started |
-| F-1202 | Background sync through the hub | N16 | | | not started |
-| F-1203 | Push alerts, sealed end to end | N17 | APNs via the relay; Local Push at home; Notification Service Extension | FCM via the relay (Play); UnifiedPush (F-Droid) | not started |
-| F-1204 | Daily encrypted backups on the hub | N16 | Unchanged (hub side) | Unchanged (hub side) | not started |
+| F-1201 | AuraTrack Hub (generic, `AuraTrack7-Server`) | dropped (D-26) | No hub: same-Wi-Fi sync, QR or file | No hub | dropped |
+| F-1202 | Background sync through the hub | dropped (D-26) | | | dropped |
+| F-1203 | Push alerts, sealed end to end | N17 | APNs via the relay; Notification Service Extension | FCM via the relay (Play); UnifiedPush (F-Droid) | not started |
+| F-1204 | Daily encrypted backups on the hub | dropped (D-26) | Automatic encrypted backup to iCloud Drive or Files (N15) | Phase A | dropped |

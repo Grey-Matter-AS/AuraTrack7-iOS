@@ -1,0 +1,406 @@
+// SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-AuraTrack7-AppStore-Exception
+
+#if os(iOS)
+    import AuraModel
+    import AuraRules
+    import ContactsUI
+    import SwiftUI
+
+    /// The person's emergency plan as the emergency screen shows it (N12.13): what to do, the
+    /// rescue medication, when to call, then Call buttons for the number and each contact. Only
+    /// what the family typed; empty parts are left out. Call buttons are on the emergency screen
+    /// only, never on the recording screen (your decision, 2026-12-28); iOS asks before calling.
+    struct AuraEmergencyPlanCard: View {
+        let model: AuraAppModel
+
+        var body: some View {
+            let content = model.planContent
+            VStack(alignment: .leading, spacing: 16) {
+                part("What to Do", content.firstAid, id: "firstAid")
+                if !model.emergencyMedications.isEmpty || !blank(content.rescueInstructions) {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("Rescue Medication").font(.headline)
+                            .accessibilityAddTraits(.isHeader)
+                        ForEach(model.emergencyMedications) { medication in
+                            Text(verbatim: medication.name).bold()
+                        }
+                        if !blank(content.rescueInstructions) {
+                            Text(verbatim: content.rescueInstructions)
+                        }
+                    }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityIdentifier("aura.plan.rescue")
+                }
+                part("When to Call an Ambulance", content.callWhen, id: "callWhen")
+                calls
+                if let day = reviewedDay(content.reviewedOn) {
+                    Text("Agreed with the doctor on \(day).")
+                        .font(.footnote)
+                        .accessibilityIdentifier("aura.plan.reviewedOn")
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+
+        @ViewBuilder
+        private func part(_ title: LocalizedStringKey, _ text: String, id: String) -> some View {
+            if !blank(text) {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(title).font(.headline).accessibilityAddTraits(.isHeader)
+                    Text(verbatim: text).fixedSize(horizontal: false, vertical: true)
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("aura.plan.\(id)")
+            }
+        }
+
+        private var calls: some View {
+            let number = model.emergencyNumber.number
+            var people = model.planContacts
+            if let caregiver = model.planCaregiver { people.append(caregiver) }
+            return VStack(alignment: .leading, spacing: 10) {
+                callButton(
+                    Text("Call \(number)"), number: number, prominent: true,
+                    id: "aura.plan.callNumber")
+                ForEach(Array(people.enumerated()), id: \.offset) { index, contact in
+                    callButton(
+                        Text("Call \(contact.name)"), number: contact.phone, prominent: false,
+                        id: "aura.plan.callContact.\(index)")
+                }
+            }
+        }
+
+        @ViewBuilder
+        private func callButton(_ title: Text, number: String, prominent: Bool, id: String)
+            -> some View
+        {
+            let digits = number.filter { $0.isNumber || $0 == "+" }
+            if let url = URL(string: "tel:\(digits)"), !digits.isEmpty {
+                Group {
+                    if prominent {
+                        Link(destination: url) {
+                            Label {
+                                title
+                            } icon: {
+                                Image(systemName: "phone.fill")
+                            }
+                            .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .tint(Color.auraDanger)
+                    } else {
+                        Link(destination: url) {
+                            Label {
+                                title
+                            } icon: {
+                                Image(systemName: "phone")
+                            }
+                            .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.bordered)
+                    }
+                }
+                .controlSize(.large)
+                .accessibilityIdentifier(id)
+            }
+        }
+
+        private func blank(_ text: String) -> Bool {
+            text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        }
+
+        private func reviewedDay(_ text: String) -> String? {
+            guard !text.isEmpty,
+                let ms = LocalDates.parseDate(text, zone: .current)
+            else { return nil }
+            return Date(timeIntervalSince1970: Double(ms) / 1000)
+                .formatted(date: .long, time: .omitted)
+        }
+    }
+
+    /// Settings → Emergency Plan → the person's part: the doctor's instructions, the number, the
+    /// contacts from iPhone Contacts, the review day and this device's Lock Screen switch.
+    struct AuraEmergencyPlanSections: View {
+        let model: AuraAppModel
+        @State private var picking = false
+        @State private var confirmGeneral = false
+
+        var body: some View {
+            Section {
+                AuraSettingTextField(
+                    model: model, key: "planFirstAid", title: "What to Do", long: true)
+                // The dialog and the contact picker are on their rows: on a Section in a List
+                // they would go to every row.
+                // Row labels in the text colour: the tint on a row fails contrast in dark.
+                Button {
+                    confirmGeneral = true
+                } label: {
+                    AuraRowLabel(title: "Use General First Aid", systemImage: "cross.case")
+                }
+                .accessibilityIdentifier("aura.plan.useGeneral")
+                .confirmationDialog(
+                    "Use general first aid?", isPresented: $confirmGeneral,
+                    titleVisibility: .visible
+                ) {
+                    Button("Use General First Aid") {
+                        model.set("planFirstAid", .string(AuraGeneralFirstAid.text))
+                    }
+                    .accessibilityIdentifier("aura.plan.useGeneralConfirm")
+                    Button("Cancel", role: .cancel) {}
+                } message: {
+                    Text(
+                        "This replaces what is written now with general first aid. Change it to what the doctor said."
+                    )
+                }
+            } header: {
+                AuraSectionHeader("What to Do During a Seizure")
+            } footer: {
+                Text(
+                    "In the words of the person's doctor or epilepsy nurse. The general first aid is a draft until it is checked."
+                )
+                .foregroundStyle(Color.primary)
+            }
+            Section {
+                AuraSettingTextField(
+                    model: model, key: "planRescueInstructions", title: "When and How to Give It",
+                    long: true)
+            } header: {
+                AuraSectionHeader("Rescue Medication")
+            } footer: {
+                Text(
+                    "Medications marked Rescue Medication and Show on the Emergency Screen are shown with this."
+                )
+                .foregroundStyle(Color.primary)
+            }
+            Section {
+                AuraSettingTextField(
+                    model: model, key: "planCallWhen", title: "When to Call", long: true)
+                AuraSettingTextField(
+                    model: model, key: "planEmergencyNumber", title: "Emergency Number",
+                    phone: true)
+            } header: {
+                AuraSectionHeader("Calling for Help")
+            } footer: {
+                if model.emergencyNumber.fromRegion {
+                    Text("From Your Region: \(model.emergencyNumber.number).")
+                        .foregroundStyle(Color.primary)
+                }
+            }
+            Section {
+                ForEach(Array(model.planContent.contacts.enumerated()), id: \.offset) {
+                    index, contact in
+                    LabeledContent {
+                        Text(verbatim: contact.phone)
+                    } label: {
+                        Text(verbatim: contact.name)
+                    }
+                    .accessibilityIdentifier("aura.plan.contact.\(index)")
+                }
+                .onDelete(perform: removeContacts)
+                if model.planContent.contacts.count < EmergencyPlanContent.maxContacts {
+                    Button {
+                        picking = true
+                    } label: {
+                        AuraRowLabel(
+                            title: "Choose From Contacts",
+                            systemImage: "person.crop.circle.badge.plus")
+                    }
+                    .accessibilityIdentifier("aura.plan.addContact")
+                    .background(AuraContactPicker(isPresented: $picking, onPick: addContact))
+                }
+            } header: {
+                AuraSectionHeader("Contacts")
+            } footer: {
+                Text(contactsFooter).foregroundStyle(Color.primary)
+            }
+            Section {
+                AuraReviewedOnRow(model: model)
+            } footer: {
+                Text("When the doctor last went through this plan.")
+                    .foregroundStyle(Color.primary)
+            }
+            Section {
+                Toggle(
+                    "First Aid on the Lock Screen",
+                    isOn: Binding(
+                        get: { model.settings.bool("planOnLockScreen") },
+                        set: { model.set("planOnLockScreen", .bool($0)) })
+                )
+                .accessibilityIdentifier("aura.plan.lockScreen")
+                if model.settings.bool("planOnLockScreen"), let text = model.lockScreenText {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Anyone holding this iPhone sees:").bold()
+                        Text(verbatim: text).font(.callout)
+                    }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityIdentifier("aura.plan.lockScreenPreview")
+                }
+            } footer: {
+                Text(
+                    "While recording, the Lock Screen and the alert show this plan, so someone can help without unlocking. Off unless you turn it on, on this iPhone only."
+                )
+                .foregroundStyle(Color.primary)
+            }
+            Section {
+                NavigationLink {
+                    ScrollView {
+                        VStack(spacing: 24) {
+                            AuraEmergencyBanner(
+                                title: "Long Seizure",
+                                message:
+                                    "\(model.plan.alertMinutes) minutes have passed since Start. Think about calling for help."
+                            )
+                            AuraEmergencyPlanCard(model: model)
+                        }
+                        .padding()
+                    }
+                    .navigationTitle("Preview")
+                    .navigationBarTitleDisplayMode(.inline)
+                } label: {
+                    AuraRowLabel(title: "Preview the Emergency Screen", systemImage: "eye")
+                }
+                .accessibilityIdentifier("aura.plan.preview")
+                NavigationLink {
+                    AuraTravelCardView(model: model)
+                } label: {
+                    AuraRowLabel(title: "Travel Card", systemImage: "globe")
+                }
+                .accessibilityIdentifier("aura.plan.travelCard")
+            } footer: {
+                Text(
+                    "The travel card shows the plan translated on this iPhone into the language of the country you are in, with the local emergency number."
+                )
+                .foregroundStyle(Color.primary)
+            }
+        }
+
+        private var contactsFooter: LocalizedStringKey {
+            if model.planContent.contacts.isEmpty, let old = model.planContacts.first {
+                return "Until a contact is chosen, \(old.name) is shown. Up to 3 contacts."
+            }
+            return "Up to 3 contacts, chosen from iPhone Contacts. The name and number are copied."
+        }
+
+        private func addContact(_ contact: EmergencyPlanContent.Contact) {
+            var contacts = model.planContent.contacts
+            guard contacts.count < EmergencyPlanContent.maxContacts, !contacts.contains(contact)
+            else { return }
+            contacts.append(contact)
+            model.set("planContacts", .array(contacts.map(\.json)))
+        }
+
+        private func removeContacts(_ offsets: IndexSet) {
+            var contacts = model.planContent.contacts
+            contacts.remove(atOffsets: offsets)
+            model.set("planContacts", .array(contacts.map(\.json)))
+        }
+    }
+
+    /// "Agreed with the Doctor On": a switch, then a date.
+    private struct AuraReviewedOnRow: View {
+        let model: AuraAppModel
+
+        var body: some View {
+            let stored = model.settings.string("planReviewedOn")
+            Toggle(
+                "Agreed with the Doctor",
+                isOn: Binding(
+                    get: { !stored.isEmpty },
+                    set: { on in
+                        model.set(
+                            "planReviewedOn",
+                            .string(on ? model.todayKey : ""))
+                    })
+            )
+            .accessibilityIdentifier("aura.plan.reviewed")
+            if !stored.isEmpty {
+                DatePicker(
+                    "On", selection: binding(stored), in: ...Date(), displayedComponents: .date
+                )
+                .accessibilityIdentifier("aura.plan.reviewedOn")
+            }
+        }
+
+        private func binding(_ stored: String) -> Binding<Date> {
+            Binding(
+                get: {
+                    LocalDates.parseDate(stored, zone: .current)
+                        .map { Date(timeIntervalSince1970: Double($0) / 1000) } ?? Date()
+                },
+                set: { date in
+                    let ms = Int64(date.timeIntervalSince1970 * 1000)
+                    model.set("planReviewedOn", .string(LocalDates.dateKey(ms: ms, zone: .current)))
+                })
+        }
+    }
+
+    /// General first aid to start from. **A draft** until the approved source text and its terms
+    /// of use are confirmed in the clinical review (N12b answer 2, N23); the family changes it to
+    /// what the doctor said.
+    enum AuraGeneralFirstAid {
+        static var text: String {
+            String(
+                localized:
+                    "Stay calm and stay with them. Note the time. Move hard or sharp things away and cushion the head. Do not hold them down or put anything in their mouth. When the jerking stops, turn them onto their side. Stay until they are back to their usual self."
+            )
+        }
+    }
+
+    /// The system contact picker (no Contacts permission: only the chosen contact and number are
+    /// passed to the app). Presented from a hidden controller, as the picker must be presented
+    /// modally by UIKit.
+    struct AuraContactPicker: UIViewControllerRepresentable {
+        @Binding var isPresented: Bool
+        let onPick: (EmergencyPlanContent.Contact) -> Void
+
+        func makeUIViewController(context: Context) -> UIViewController { UIViewController() }
+
+        func updateUIViewController(_ host: UIViewController, context: Context) {
+            context.coordinator.parent = self
+            guard isPresented, host.presentedViewController == nil else { return }
+            let picker = CNContactPickerViewController()
+            picker.delegate = context.coordinator
+            picker.displayedPropertyKeys = [CNContactPhoneNumbersKey]
+            picker.predicateForEnablingContact = NSPredicate(format: "phoneNumbers.@count > 0")
+            // A contact with one number is chosen at once; with several, the number is chosen.
+            picker.predicateForSelectionOfContact = NSPredicate(format: "phoneNumbers.@count == 1")
+            DispatchQueue.main.async { host.present(picker, animated: true) }
+        }
+
+        func makeCoordinator() -> Coordinator { Coordinator(parent: self) }
+
+        @MainActor final class Coordinator: NSObject, @MainActor CNContactPickerDelegate {
+            var parent: AuraContactPicker
+
+            init(parent: AuraContactPicker) { self.parent = parent }
+
+            func contactPickerDidCancel(_ picker: CNContactPickerViewController) {
+                parent.isPresented = false
+            }
+
+            func contactPicker(
+                _ picker: CNContactPickerViewController, didSelect contact: CNContact
+            ) {
+                if let number = contact.phoneNumbers.first?.value.stringValue {
+                    pick(contact, number)
+                }
+                parent.isPresented = false
+            }
+
+            func contactPicker(
+                _ picker: CNContactPickerViewController, didSelect property: CNContactProperty
+            ) {
+                if let number = (property.value as? CNPhoneNumber)?.stringValue {
+                    pick(property.contact, number)
+                }
+                parent.isPresented = false
+            }
+
+            private func pick(_ contact: CNContact, _ number: String) {
+                let formatted = CNContactFormatter.string(from: contact, style: .fullName) ?? ""
+                let name = String((formatted.isEmpty ? number : formatted).prefix(120))
+                parent.onPick(.init(name: name, phone: String(number.prefix(40))))
+            }
+        }
+    }
+#endif

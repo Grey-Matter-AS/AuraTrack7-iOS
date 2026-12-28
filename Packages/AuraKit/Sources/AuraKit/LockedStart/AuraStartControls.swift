@@ -55,7 +55,7 @@
                     }
                     GridRow {
                         tile("End Seizure", icon: "stop.circle", EndSeizureIntent())
-                        tile("Back to Normal", icon: "checkmark.circle", BackToNormalIntent())
+                        tile("Back to Usual Self", icon: "checkmark.circle", BackToNormalIntent())
                     }
                 }
             default:
@@ -90,7 +90,7 @@
             }
             .configurationDisplayName("Start Timer")
             .description(
-                "Starts the seizure timer. The medium size also has End Aura, End Seizure and Back to Normal."
+                "Starts the seizure timer. The medium size also has End Aura, End Seizure and Back to Usual Self."
             )
             .supportedFamilies([.accessoryCircular, .systemSmall, .systemMedium])
         }

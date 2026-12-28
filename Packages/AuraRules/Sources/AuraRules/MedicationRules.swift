@@ -154,6 +154,7 @@ public struct DoseRow: Sendable, Equatable, Identifiable {
 /// Taken, late, assumed and missed doses of a medicine.
 public struct Adherence: Sendable, Equatable {
     public var taken = 0
+    public var early = 0
     public var late = 0
     public var assumed = 0
     public var missed = 0
@@ -173,8 +174,7 @@ public enum DoseDay {
         ).map { dose in
             let log = logs.first {
                 $0.medicationId == dose.medicationId && $0.scheduledTime == dose.time
-                    && DoseRules.slotDay(
-                        scheduledTime: dose.time, takenAtMs: $0.takenAtMs, zone: zone) == day
+                    && DoseRules.day(of: $0, zone: zone) == day
             }
             let state =
                 log?.status ?? (dose.slotMs <= nowMs ? DoseRow.due : DoseRow.upcoming)
@@ -185,13 +185,14 @@ public enum DoseDay {
         }
     }
 
-    /// The log for a scheduled dose marked taken at `takenAtMs`: taken, or late after 90 minutes.
+    /// The log for a scheduled dose marked taken at `takenAtMs`, for the row's day: taken, early
+    /// (more than 12 hours before), or late (more than 90 minutes after).
     public static func taken(
         _ row: DoseRow, takenAtMs: Int64, patientId: String, note: String = ""
     ) -> DoseLog {
         DoseLog(
             patientId: patientId, medicationId: row.medicationId, scheduledTime: row.time,
-            takenAtMs: takenAtMs,
+            scheduledDay: row.day, takenAtMs: takenAtMs,
             status: DoseRules.status(slotMs: row.slotMs, loggedAtMs: takenAtMs).rawValue,
             note: note, doseSnapshot: row.dose, unitSnapshot: row.unit)
     }
@@ -234,6 +235,7 @@ public enum DoseDay {
             var row = out[log.medicationId] ?? Adherence()
             switch log.status {
             case "taken": row.taken += 1
+            case "early": row.early += 1
             case "late": row.late += 1
             case "assumed": row.assumed += 1
             case "missed": row.missed += 1

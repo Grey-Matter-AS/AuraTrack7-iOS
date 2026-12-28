@@ -19,7 +19,7 @@ public enum KnownRecordTypes {
     public static let all: Set<String> = [
         "seizure", "interictalEvent", "symptomSet", "seizureProfile", "medication",
         "medicationChange", "doseLog", "patient", "wellbeingEntry", "eegSession", "eegActivity",
-        "setting", "customCode",
+        "setting", "customCode", "medicationSupply",
     ]
 }
 
@@ -50,7 +50,7 @@ public actor RecordStore {
     private var clock: Stamp
     private var unreadableItems: [StoredItem] = []
 
-    private static let dataVersionField = "dataVersion"
+    static let dataVersionField = "dataVersion"
 
     /// Opens the store: reads and opens every item. An item that does not open is kept apart and
     /// counted, never dropped.

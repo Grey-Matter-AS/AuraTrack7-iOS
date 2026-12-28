@@ -114,7 +114,7 @@ changes of one medicine with the same time could likewise be listed in either or
 ## Known risks
 - **Two writes** (decision 7). A crash between the medicine and its change record could leave a change without its
   record; a failed second write is undone. A batch write is noted for N15.
-- **No upper limit on a dose.** The form accepts any number ≥ 0; a slip such as 600500 mg is saved as typed. Should
+- **No upper limit on a dose.** **Decided 2026-12-28:** a dose check becomes N12's first slice (see `ROADMAP.md`, N12): the form will ask before saving a dose above a broad limit per unit, or more than 3 times or under a third of the previous dose. Until then, the form accepts any number ≥ 0; a slip such as 600500 mg is saved as typed. The original question was: should
   there be a check, for example a warning above a set amount? Your call; the clinical rules are unchanged.
 
 ## Not yet, by plan
@@ -130,5 +130,5 @@ changes of one medicine with the same time could likewise be listed in either or
    - **Taken** from the Lock Screen (it asks to unlock first);
    - Snooze, then Taken from the snoozed reminder;
    - a notification at a dose time with Remind With set to Notification.
-3. Decide on a dose upper limit (Known risks).
+3. ~~Decide on a dose upper limit~~: decided 2026-12-28, N12's first slice.
 4. Commit.

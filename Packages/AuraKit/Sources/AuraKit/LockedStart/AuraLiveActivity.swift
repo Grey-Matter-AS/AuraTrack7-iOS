@@ -17,14 +17,21 @@
         }
 
         public var startedAt: Date
+        /// The short first-aid card, only when this device shows it on the Lock Screen (D-26).
+        public var card: String?
 
-        public init(startedAt: Date) { self.startedAt = startedAt }
+        public init(startedAt: Date, card: String? = nil) {
+            self.startedAt = startedAt
+            self.card = card
+        }
     }
 
     /// Starts, updates and ends the Live Activity. A failure (Live Activities off, too many) is
     /// silent: the recording and its alerts never depend on it.
     public enum AuraLiveActivity {
-        public static func start(startedAt: Date, phase: AuraPhase = .aura) async {
+        public static func start(startedAt: Date, phase: AuraPhase = .aura, card: String? = nil)
+            async
+        {
             guard ActivityAuthorizationInfo().areActivitiesEnabled else { return }
             // One recording at a time: end any older one first.
             await end()
@@ -32,7 +39,8 @@
                 state: AuraRecordingAttributes.ContentState(phase: phase.rawValue),
                 staleDate: startedAt.addingTimeInterval(Double(EmergencyPlan.autoStopSec) + 60))
             _ = try? Activity.request(
-                attributes: AuraRecordingAttributes(startedAt: startedAt), content: content)
+                attributes: AuraRecordingAttributes(startedAt: startedAt, card: card),
+                content: content)
         }
 
         public static func update(phase: AuraPhase) async {
@@ -57,19 +65,24 @@
 
         public var body: some WidgetConfiguration {
             ActivityConfiguration(for: AuraRecordingAttributes.self) { context in
-                HStack {
-                    VStack(alignment: .leading) {
-                        Text("Recording").font(.headline)
-                        Text(Self.title(context.state.phase)).font(.subheadline)
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack {
+                        VStack(alignment: .leading) {
+                            Text("Recording").font(.headline)
+                            Text(Self.title(context.state.phase)).font(.subheadline)
+                        }
+                        Spacer()
+                        Text(
+                            timerInterval: context.attributes.startedAt...Date.distantFuture,
+                            countsDown: false
+                        )
+                        .font(.title.monospacedDigit().bold())
+                        .multilineTextAlignment(.trailing)
+                        .frame(maxWidth: 120, alignment: .trailing)
                     }
-                    Spacer()
-                    Text(
-                        timerInterval: context.attributes.startedAt...Date.distantFuture,
-                        countsDown: false
-                    )
-                    .font(.title.monospacedDigit().bold())
-                    .multilineTextAlignment(.trailing)
-                    .frame(maxWidth: 120, alignment: .trailing)
+                    if let card = context.attributes.card {
+                        Text(card).font(.callout).lineLimit(4)
+                    }
                 }
                 .padding()
             } dynamicIsland: { context in
@@ -104,7 +117,7 @@
                 switch AuraPhase(rawValue: phase) {
                 case .recovery:
                     Button(intent: BackToNormalIntent()) {
-                        Text("Back to Normal").frame(maxWidth: .infinity)
+                        Text("Back to Usual Self").frame(maxWidth: .infinity)
                     }
                 case .seizure:
                     Button(intent: EndSeizureIntent()) {

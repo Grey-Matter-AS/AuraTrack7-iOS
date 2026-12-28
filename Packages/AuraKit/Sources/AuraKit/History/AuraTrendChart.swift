@@ -159,7 +159,8 @@
                         model.historyEntries, fromMs: period.fromMs, toMs: period.toMs,
                         size: size, plan: model.plan, zone: .current), size: size
                 ).isEmpty {
-                    Label("Medicine Changed", systemImage: "line.diagonal").foregroundStyle(.purple)
+                    Label("Medication Changed", systemImage: "line.diagonal").foregroundStyle(
+                        .purple)
                 }
                 Label("Seizures", systemImage: "square.fill").foregroundStyle(.blue)
                 Label(

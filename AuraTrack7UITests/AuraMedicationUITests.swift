@@ -91,7 +91,50 @@ final class AuraMedicationUITests: XCTestCase {
         // Back on the medicine, with the new dose and a change in its history.
         XCTAssertTrue(element(app, "aura.med.change").waitForExistence(timeout: 5))
         XCTAssertTrue(matching(app, "label CONTAINS '600 mg'").waitForExistence(timeout: 5))
-        XCTAssertTrue(matching(app, "label CONTAINS 'Changed'").exists)
+        // The history is below the supply.
+        let changed = matching(app, "label CONTAINS 'Changed'")
+        for _ in 0..<6 where !changed.exists { app.swipeUp() }
+        XCTAssertTrue(changed.exists)
+    }
+
+    /// A dose ten times the one before asks first (N12 dose check). Correct the Dose goes back to
+    /// the field; the corrected dose goes on to the confirm sheet.
+    @MainActor
+    func testTheDoseCheckSendsBackToTheField() throws {
+        let app = launch()
+        openMedicine(app, "Keppra")
+        element(app, "aura.med.change").tap()
+        let dose = element(app, "aura.medForm.dose.08:00")
+        XCTAssertTrue(dose.waitForExistence(timeout: 5))
+        replace(dose, with: "5000")
+        element(app, "aura.medForm.save").tap()
+        let alert = app.alerts["Check the Dose at 08:00"]
+        XCTAssertTrue(alert.waitForExistence(timeout: 5))
+        XCTAssertFalse(
+            alert.buttons.matching(NSPredicate(format: "label CONTAINS '5000'")).firstMatch.exists)
+        alert.buttons["Correct the Dose"].tap()
+        XCTAssertFalse(alert.exists)
+        replace(dose, with: "600")
+        element(app, "aura.medForm.save").tap()
+        XCTAssertTrue(element(app, "aura.confirm.kind").waitForExistence(timeout: 5))
+    }
+
+    /// Save as Entered keeps the dose as typed and goes on to the confirm sheet.
+    @MainActor
+    func testTheDoseCheckCanSaveAsEntered() throws {
+        let app = launch()
+        openMedicine(app, "Keppra")
+        element(app, "aura.med.change").tap()
+        let dose = element(app, "aura.medForm.dose.08:00")
+        XCTAssertTrue(dose.waitForExistence(timeout: 5))
+        replace(dose, with: "5000")
+        element(app, "aura.medForm.save").tap()
+        let alert = app.alerts["Check the Dose at 08:00"]
+        XCTAssertTrue(alert.waitForExistence(timeout: 5))
+        alert.buttons["Save as Entered"].tap()
+        XCTAssertTrue(element(app, "aura.confirm.kind").waitForExistence(timeout: 5))
+        element(app, "aura.confirm.save").tap()
+        XCTAssertTrue(matching(app, "label CONTAINS '000 mg'").waitForExistence(timeout: 5))
     }
 
     /// Rename asks why; the brand name is a change of name with the history kept (F-503).
@@ -107,12 +150,14 @@ final class AuraMedicationUITests: XCTestCase {
         element(app, "aura.medForm.save").tap()
         let brand = app.buttons["The Brand Name"].firstMatch
         XCTAssertTrue(brand.waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["A Different Medicine"].firstMatch.exists)
+        XCTAssertTrue(app.buttons["A Different Medication"].firstMatch.exists)
         brand.tap()
         XCTAssertTrue(element(app, "aura.confirm.save").waitForExistence(timeout: 5))
         element(app, "aura.confirm.save").tap()
         XCTAssertTrue(app.navigationBars["Levetiracetam Fake"].waitForExistence(timeout: 5))
-        XCTAssertTrue(matching(app, "label CONTAINS 'Keppra → Levetiracetam Fake'").exists)
+        let renamed = matching(app, "label CONTAINS 'Keppra → Levetiracetam Fake'")
+        for _ in 0..<6 where !renamed.exists { app.swipeUp() }
+        XCTAssertTrue(renamed.exists)
     }
 
     /// Stop, then Take Up Again (F-504, F-505).
@@ -131,17 +176,20 @@ final class AuraMedicationUITests: XCTestCase {
         XCTAssertTrue(element(app, "aura.med.stop").waitForExistence(timeout: 5))
     }
 
-    /// Tick the evening dose, Save Doses Taken: it is marked taken (F-104).
+    /// Tick a dose, Save Doses Taken: it is marked taken (F-104). A dose is filed under the day
+    /// whose slot is nearest to when it was taken, so the test ticks the slot nearest to now
+    /// (the 20:00 dose ticked in the morning would belong to the evening before).
     @MainActor
     func testTickADoseAndSave() throws {
         let app = launch()
-        let evening = matching(
-            app, "identifier BEGINSWITH 'aura.dose.' AND identifier ENDSWITH '.20:00'")
-        tap(app, evening)
-        XCTAssertFalse(evening.label.contains("Taken"))
+        let slot = Calendar.current.component(.hour, from: Date()) < 14 ? "08:00" : "20:00"
+        let dose = matching(
+            app, "identifier BEGINSWITH 'aura.dose.' AND identifier ENDSWITH '.\(slot)'")
+        tap(app, dose)
+        XCTAssertFalse(dose.label.contains("Taken"))
         tap(app, element(app, "aura.dose.save"))
         let taken = NSPredicate(format: "label CONTAINS 'Taken'")
-        expectation(for: taken, evaluatedWith: evening)
+        expectation(for: taken, evaluatedWith: dose)
         waitForExpectations(timeout: 5)
         XCTAssertFalse(element(app, "aura.dose.save").exists)
     }

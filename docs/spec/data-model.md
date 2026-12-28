@@ -24,13 +24,14 @@ the Swift types in N3 follow this file. Settled rules: `CLAUDE.md` (D-18, D-24).
 ## Record types
 | Type | Holds |
 |---|---|
-| `seizure` | `timeZone`; `phases` (start, auraEnd, seizureEnd, recoveryEnd, each with an instant and a `source`: `timed`, `edited` or `entered-later`); `status` (`in_progress`, `recorded`, `complete`); `ilae2025` (answers, `rules.md`); `profile` (snapshot: id and name then); `symptoms` (code, body area, phase, order, moment); `afterFindings`; `prodromeSecondsBefore` (0 to one week); `quickNotes`; `triggerCodes`; `notes`; `video`; `recordedWhileLocked`; `cancelled`; `recoveryOngoing`; `isManualEntry`; `isEmergencyStop` (ended by the 12-minute rule); `recordedBy` (`self` or `carer`); `eegSessionId` |
+| `seizure` | `timeZone`; `phases` (start, auraEnd, seizureEnd, recoveryEnd, each with an instant and a `source`: `timed`, `edited` or `entered-later`); `status` (`in_progress`, `recorded`, `complete`); `ilae2025` (answers, `rules.md`); `profile` (snapshot: id and name then); `symptoms` (code, body area, phase, order, moment); `afterFindings`; `prodromeSecondsBefore` (0 to one week); `quickNotes`; `triggerCodes`; `notes`; `video`; `recordedWhileLocked`; `recordedOnWatch` (timed on the Apple Watch; *proposed 2026-12-28, N9 part 1*); `cancelled`; `recoveryOngoing`; `isManualEntry`; `isEmergencyStop` (ended by the 12-minute rule); `recordedBy` (`self` or `carer`); `eegSessionId` |
 | `interictalEvent` | A symptom between seizures: `occurredAt`, `timeZone`, `symptomCode`, `area`, `notes`, `recordedBy` |
 | `symptomSet` | A named set of symptoms for quick choosing |
 | `seizureProfile` | `name`, ILAE answers it pre-fills, `signs`, `position` (at most 12; 3 shown in a row) |
 | `medication` | The regimen (`rules.md`) plus `isRescue`, `showInEmergency`, `reminderEnabled`, `active`, `startedAt`, `stoppedAt` |
 | `medicationChange` | Append-only: `medicationId`, `type` (`started`, `changed`, `stopped`, `correction`), `effectiveAt`, `recordedAt`, `from`, `to`, `changedFields`, `note`, `isBaseline` |
-| `doseLog` | `medicationId`, `scheduledTime`, `takenAt`, `status` (`taken`, `assumed`, `late`, `missed`), `note`, `doseSnapshot`, `unitSnapshot` |
+| `doseLog` | `medicationId`, `scheduledTime`, `scheduledDay` (the slot's local day, `YYYY-MM-DD`; null for an extra dose; *proposed 2026-12-28*), `takenAt`, `status` (`taken`, `early`, `assumed`, `late`, `missed`; `early` *proposed 2026-12-28*), `note`, `doseSnapshot`, `unitSnapshot` |
+| `medicationSupply` | `medicationId`, `kind` (`box`, `count`), `at`, `count` (pieces, or ml), `strength` (per piece, or null), `strengthUnit`, `piece` (`tablet`, `capsule`, `sachet`, `ml`, `piece`), `note`; changed or deleted only for a mistake (`rules.md#medication-supply`; *proposed 2026-12-28*) |
 | `patient` | `name`, `dateOfBirth`, `emergencyContact`, `emergencyPhone`, `color` |
 | `wellbeingEntry` | `recordedAt`, `dayKey` (local day), `moodCode`, `intensity`, `factors`, `notes` |
 | `eegSession` / `eegActivity` | The EEG diary: times, `durationPreset`, `status`; activities with `kind`, `activityCode`, `linkedSeizureId` |

@@ -43,7 +43,7 @@ public enum RecordMerge {
     /// clocks say, and a value not listed loses to any listed one. The only rule is the dose-log
     /// status.
     public static let doseLogRules: [String: [String]] = [
-        "status": ["taken", "late", "assumed", "missed"]
+        "status": ["taken", "early", "late", "assumed", "missed"]
     ]
 
     public static func merge(

@@ -64,7 +64,7 @@
                         return [
                             String(
                                 localized:
-                                    "The Timer Stopped Itself at 12 Minutes; the End Is Not Known")
+                                    "The Timer Stopped Itself at 12 Minutes; the End Is Unknown")
                         ]
                     }
                     return hms(lengths.seizureLengthSec).map {

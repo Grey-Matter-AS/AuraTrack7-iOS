@@ -68,6 +68,13 @@ public enum BackupService {
         }
     }
 
+    /// The backup file as written to disk: its JSON, keys sorted.
+    public static func fileData(_ file: BackupFile) throws -> Data {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        return try encoder.encode(file)
+    }
+
     /// Restores a backup into the store. Everything is checked before anything is written: the
     /// counts, the change-log lines, and that every record carries `dataVersion`. Records of an
     /// unknown type or with unknown values are restored as they are and counted.

@@ -81,7 +81,8 @@ public enum History {
 
     public struct Filters: Sendable, Equatable, Hashable {
         public var kind: KindFilter = .all
-        /// First and last local day, `YYYY-MM-DD`, or empty for no limit.
+        /// From and To: a local day `YYYY-MM-DD` or moment `YYYY-MM-DDTHH:mm`, or empty for no
+        /// limit (docs/spec/history.md#list 2).
         public var from = ""
         public var to = ""
         public var needsDetails = false
@@ -146,11 +147,36 @@ public enum History {
             case .kind(let key): if entry.kindKey != key { return false }
             }
             if filters.needsDetails && !entry.needsDetails { return false }
-            let day = LocalDates.dateKey(ms: entry.startMs, zone: zone)
-            if !filters.from.isEmpty && day < filters.from { return false }
-            if !filters.to.isEmpty && day > filters.to { return false }
+            if let from = limit(filters.from, zone: zone), entry.startMs < from.startMs {
+                return false
+            }
+            if let to = limit(filters.to, zone: zone), entry.startMs >= to.endMs { return false }
             return true
         }
+    }
+
+    /// A From or To limit: a local day (`YYYY-MM-DD`, the whole day) or a local moment
+    /// (`YYYY-MM-DDTHH:mm`, the whole minute). Empty or unreadable: no limit.
+    static func limit(_ text: String, zone: TimeZone) -> (startMs: Int64, endMs: Int64)? {
+        guard !text.isEmpty else { return nil }
+        let parts = text.split(separator: "T", maxSplits: 1).map(String.init)
+        if parts.count == 2 {
+            guard let start = LocalDates.instant(day: parts[0], time: parts[1], zone: zone) else {
+                return nil
+            }
+            return (start, start + 60_000)
+        }
+        return LocalDates.dayBounds(text, zone: zone).map { ($0.startMs, $0.nextDayStartMs) }
+    }
+
+    /// The moment text for a From or To picker, to the minute.
+    public static func moment(_ ms: Int64, zone: TimeZone) -> String {
+        let day = LocalDates.dateKey(ms: ms, zone: zone)
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = zone
+        let parts = calendar.dateComponents(
+            [.hour, .minute], from: Date(timeIntervalSince1970: Double(ms) / 1000))
+        return String(format: "%@T%02d:%02d", day, parts.hour ?? 0, parts.minute ?? 0)
     }
 
     public struct Page: Sendable, Equatable {

@@ -100,7 +100,7 @@
                 triggers: s.triggerCodes, notes: s.notes, own: model.ownFindings)
             let rescue = model.rescueGiven(for: s)
             if !rescue.isEmpty {
-                Text("Rescue Medicine").font(.headline).accessibilityAddTraits(.isHeader)
+                Text("Rescue Medication").font(.headline).accessibilityAddTraits(.isHeader)
                 ForEach(rescue) { dose in
                     let at = Date(timeIntervalSince1970: Double(dose.takenAtMs) / 1000)
                     let after = DurationDigits.text(seconds: abs(dose.afterStartSec))

@@ -1,0 +1,778 @@
+{
+ "area": "eeg",
+ "specVersion": 1,
+ "dataVersion": 2,
+ "cases": [
+  {
+   "id": "eeg-001",
+   "rule": "rules.md#eeg-diary",
+   "title": "A 24-hour session ends a day later",
+   "why": "Planned end is start + 24 h.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "plannedEnd",
+    "timeZone": "Europe/Oslo",
+    "start": "2026-06-15T09:00",
+    "preset": "24h",
+    "customHours": null
+   },
+   "expected": {
+    "plannedEnd": "2026-06-16T09:00"
+   }
+  },
+  {
+   "id": "eeg-002",
+   "rule": "rules.md#eeg-diary",
+   "title": "Other hours: 1.5",
+   "why": "A custom length of 1.5 hours.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "plannedEnd",
+    "timeZone": "Europe/Oslo",
+    "start": "2026-06-15T09:00",
+    "preset": "custom",
+    "customHours": 1.5
+   },
+   "expected": {
+    "plannedEnd": "2026-06-15T10:30"
+   }
+  },
+  {
+   "id": "eeg-003",
+   "rule": "rules.md#eeg-diary",
+   "title": "Other hours without a number has no planned end",
+   "why": "No length chosen.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "plannedEnd",
+    "timeZone": "Europe/Oslo",
+    "start": "2026-06-15T09:00",
+    "preset": "custom",
+    "customHours": null
+   },
+   "expected": {
+    "plannedEnd": null
+   }
+  },
+  {
+   "id": "eeg-004",
+   "rule": "rules.md#eeg-diary",
+   "title": "Zero hours has no planned end",
+   "why": "A length must be more than 0.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "plannedEnd",
+    "timeZone": "Europe/Oslo",
+    "start": "2026-06-15T09:00",
+    "preset": "custom",
+    "customHours": 0
+   },
+   "expected": {
+    "plannedEnd": null
+   }
+  },
+  {
+   "id": "eeg-005",
+   "rule": "rules.md#eeg-diary",
+   "title": "An unknown preset has no planned end",
+   "why": "6h is not a preset.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "plannedEnd",
+    "timeZone": "Europe/Oslo",
+    "start": "2026-06-15T09:00",
+    "preset": "6h",
+    "customHours": null
+   },
+   "expected": {
+    "plannedEnd": null
+   }
+  },
+  {
+   "id": "eeg-006",
+   "rule": "rules.md#eeg-diary",
+   "title": "The running session is this person's active one",
+   "why": "p2's session and p1's completed one are not it.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "active",
+    "timeZone": "Europe/Oslo",
+    "patientId": "p1",
+    "sessions": [
+     {
+      "id": "s1",
+      "patientId": "p1",
+      "startTime": "2026-06-14T09:00",
+      "plannedEndTime": null,
+      "actualEndTime": "2026-06-14T12:00",
+      "durationPreset": "24h",
+      "customHours": null,
+      "title": "",
+      "notes": "",
+      "status": "completed"
+     },
+     {
+      "id": "s2",
+      "patientId": "p2",
+      "startTime": "2026-06-15T09:00",
+      "plannedEndTime": null,
+      "actualEndTime": null,
+      "durationPreset": "24h",
+      "customHours": null,
+      "title": "",
+      "notes": "",
+      "status": "active"
+     },
+     {
+      "id": "s3",
+      "patientId": "p1",
+      "startTime": "2026-06-15T10:00",
+      "plannedEndTime": null,
+      "actualEndTime": null,
+      "durationPreset": "24h",
+      "customHours": null,
+      "title": "",
+      "notes": "",
+      "status": "active"
+     }
+    ]
+   },
+   "expected": {
+    "active": "s3"
+   }
+  },
+  {
+   "id": "eeg-007",
+   "rule": "rules.md#eeg-diary",
+   "title": "A seizure during a session gets a reference and stops the running activity",
+   "why": "Resting from 10:00; a seizure 11:00 to 11:02 (120 s). The reference copies the times; resting stops at 11:00 after 3600 s.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "links",
+    "timeZone": "Europe/Oslo",
+    "now": "2026-06-15T12:00",
+    "sessions": [
+     {
+      "id": "s1",
+      "patientId": "p1",
+      "startTime": "2026-06-15T09:00",
+      "plannedEndTime": null,
+      "actualEndTime": null,
+      "durationPreset": "24h",
+      "customHours": null,
+      "title": "",
+      "notes": "",
+      "status": "active"
+     }
+    ],
+    "activities": [
+     {
+      "id": "a1",
+      "patientId": "p1",
+      "sessionId": "s1",
+      "kind": "activity",
+      "activityCode": "activity.resting",
+      "customText": "",
+      "moodCode": null,
+      "notes": "",
+      "startTime": "2026-06-15T10:00",
+      "endTime": null,
+      "durationSec": null,
+      "linkedSeizureId": null
+     }
+    ],
+    "seizures": [
+     {
+      "id": "z1",
+      "patientId": "p1",
+      "start": "2026-06-15T11:00",
+      "seizureEnd": "2026-06-15T11:02",
+      "cancelled": false,
+      "eegSessionId": null
+     }
+    ]
+   },
+   "expected": {
+    "links": [
+     {
+      "seizureId": "z1",
+      "sessionId": "s1",
+      "start": "2026-06-15T11:00",
+      "end": "2026-06-15T11:02",
+      "durationSec": 120
+     }
+    ],
+    "stops": [
+     {
+      "activityId": "a1",
+      "end": "2026-06-15T11:00",
+      "durationSec": 3600
+     }
+    ],
+    "refreshes": []
+   }
+  },
+  {
+   "id": "eeg-008",
+   "rule": "rules.md#eeg-diary",
+   "title": "Running the sweep again changes nothing",
+   "why": "The seizure already has its reference with the same times.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "links",
+    "timeZone": "Europe/Oslo",
+    "now": "2026-06-15T12:00",
+    "sessions": [
+     {
+      "id": "s1",
+      "patientId": "p1",
+      "startTime": "2026-06-15T09:00",
+      "plannedEndTime": null,
+      "actualEndTime": null,
+      "durationPreset": "24h",
+      "customHours": null,
+      "title": "",
+      "notes": "",
+      "status": "active"
+     }
+    ],
+    "activities": [
+     {
+      "id": "a1",
+      "patientId": "p1",
+      "sessionId": "s1",
+      "kind": "activity",
+      "activityCode": "activity.resting",
+      "customText": "",
+      "moodCode": null,
+      "notes": "",
+      "startTime": "2026-06-15T10:00",
+      "endTime": "2026-06-15T11:00",
+      "durationSec": 3600,
+      "linkedSeizureId": null
+     },
+     {
+      "id": "r1",
+      "patientId": "p1",
+      "sessionId": "s1",
+      "kind": "seizure_reference",
+      "activityCode": null,
+      "customText": "",
+      "moodCode": null,
+      "notes": "",
+      "startTime": "2026-06-15T11:00",
+      "endTime": "2026-06-15T11:02",
+      "durationSec": 120,
+      "linkedSeizureId": "z1"
+     }
+    ],
+    "seizures": [
+     {
+      "id": "z1",
+      "patientId": "p1",
+      "start": "2026-06-15T11:00",
+      "seizureEnd": "2026-06-15T11:02",
+      "cancelled": false,
+      "eegSessionId": null
+     }
+    ]
+   },
+   "expected": {
+    "links": [],
+    "stops": [],
+    "refreshes": []
+   }
+  },
+  {
+   "id": "eeg-009",
+   "rule": "rules.md#eeg-diary",
+   "title": "A seizure that ended later updates its reference",
+   "why": "The reference was made while the seizure ran; it now ended at 11:03 (180 s).",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "links",
+    "timeZone": "Europe/Oslo",
+    "now": "2026-06-15T12:00",
+    "sessions": [
+     {
+      "id": "s1",
+      "patientId": "p1",
+      "startTime": "2026-06-15T09:00",
+      "plannedEndTime": null,
+      "actualEndTime": null,
+      "durationPreset": "24h",
+      "customHours": null,
+      "title": "",
+      "notes": "",
+      "status": "active"
+     }
+    ],
+    "activities": [
+     {
+      "id": "r1",
+      "patientId": "p1",
+      "sessionId": "s1",
+      "kind": "seizure_reference",
+      "activityCode": null,
+      "customText": "",
+      "moodCode": null,
+      "notes": "",
+      "startTime": "2026-06-15T11:00",
+      "endTime": null,
+      "durationSec": null,
+      "linkedSeizureId": "z1"
+     }
+    ],
+    "seizures": [
+     {
+      "id": "z1",
+      "patientId": "p1",
+      "start": "2026-06-15T11:00",
+      "seizureEnd": "2026-06-15T11:03",
+      "cancelled": false,
+      "eegSessionId": null
+     }
+    ]
+   },
+   "expected": {
+    "links": [],
+    "stops": [],
+    "refreshes": [
+     {
+      "activityId": "r1",
+      "end": "2026-06-15T11:03",
+      "durationSec": 180
+     }
+    ]
+   }
+  },
+  {
+   "id": "eeg-010",
+   "rule": "rules.md#eeg-diary",
+   "title": "A seizure before the session is not tied",
+   "why": "It began at 08:00, the session at 09:00.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "links",
+    "timeZone": "Europe/Oslo",
+    "now": "2026-06-15T12:00",
+    "sessions": [
+     {
+      "id": "s1",
+      "patientId": "p1",
+      "startTime": "2026-06-15T09:00",
+      "plannedEndTime": null,
+      "actualEndTime": null,
+      "durationPreset": "24h",
+      "customHours": null,
+      "title": "",
+      "notes": "",
+      "status": "active"
+     }
+    ],
+    "activities": [],
+    "seizures": [
+     {
+      "id": "z1",
+      "patientId": "p1",
+      "start": "2026-06-15T08:00",
+      "seizureEnd": "2026-06-15T08:01",
+      "cancelled": false,
+      "eegSessionId": null
+     }
+    ]
+   },
+   "expected": {
+    "links": [],
+    "stops": [],
+    "refreshes": []
+   }
+  },
+  {
+   "id": "eeg-011",
+   "rule": "rules.md#eeg-diary",
+   "title": "A seizure after an ended session is not tied",
+   "why": "The session ended at 10:00; the seizure was at 11:00.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "links",
+    "timeZone": "Europe/Oslo",
+    "now": "2026-06-15T12:00",
+    "sessions": [
+     {
+      "id": "s1",
+      "patientId": "p1",
+      "startTime": "2026-06-15T09:00",
+      "plannedEndTime": null,
+      "actualEndTime": "2026-06-15T10:00",
+      "durationPreset": "24h",
+      "customHours": null,
+      "title": "",
+      "notes": "",
+      "status": "completed"
+     }
+    ],
+    "activities": [],
+    "seizures": [
+     {
+      "id": "z1",
+      "patientId": "p1",
+      "start": "2026-06-15T11:00",
+      "seizureEnd": null,
+      "cancelled": false,
+      "eegSessionId": null
+     }
+    ]
+   },
+   "expected": {
+    "links": [],
+    "stops": [],
+    "refreshes": []
+   }
+  },
+  {
+   "id": "eeg-012",
+   "rule": "rules.md#eeg-diary",
+   "title": "A cancelled seizure is not tied",
+   "why": "A recording cancelled by mistake is not a seizure in the diary.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "links",
+    "timeZone": "Europe/Oslo",
+    "now": "2026-06-15T12:00",
+    "sessions": [
+     {
+      "id": "s1",
+      "patientId": "p1",
+      "startTime": "2026-06-15T09:00",
+      "plannedEndTime": null,
+      "actualEndTime": null,
+      "durationPreset": "24h",
+      "customHours": null,
+      "title": "",
+      "notes": "",
+      "status": "active"
+     }
+    ],
+    "activities": [],
+    "seizures": [
+     {
+      "id": "z1",
+      "patientId": "p1",
+      "start": "2026-06-15T11:00",
+      "seizureEnd": null,
+      "cancelled": true,
+      "eegSessionId": null
+     }
+    ]
+   },
+   "expected": {
+    "links": [],
+    "stops": [],
+    "refreshes": []
+   }
+  },
+  {
+   "id": "eeg-013",
+   "rule": "rules.md#eeg-diary",
+   "title": "Another person's seizure is not tied",
+   "why": "The session is p1's; the seizure p2's.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "links",
+    "timeZone": "Europe/Oslo",
+    "now": "2026-06-15T12:00",
+    "sessions": [
+     {
+      "id": "s1",
+      "patientId": "p1",
+      "startTime": "2026-06-15T09:00",
+      "plannedEndTime": null,
+      "actualEndTime": null,
+      "durationPreset": "24h",
+      "customHours": null,
+      "title": "",
+      "notes": "",
+      "status": "active"
+     }
+    ],
+    "activities": [],
+    "seizures": [
+     {
+      "id": "z1",
+      "patientId": "p2",
+      "start": "2026-06-15T11:00",
+      "seizureEnd": null,
+      "cancelled": false,
+      "eegSessionId": null
+     }
+    ]
+   },
+   "expected": {
+    "links": [],
+    "stops": [],
+    "refreshes": []
+   }
+  },
+  {
+   "id": "eeg-014",
+   "rule": "rules.md#eeg-diary",
+   "title": "A seizure still running is tied without an end",
+   "why": "No end yet: the reference has no end and no length.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "links",
+    "timeZone": "Europe/Oslo",
+    "now": "2026-06-15T11:01",
+    "sessions": [
+     {
+      "id": "s1",
+      "patientId": "p1",
+      "startTime": "2026-06-15T09:00",
+      "plannedEndTime": null,
+      "actualEndTime": null,
+      "durationPreset": "24h",
+      "customHours": null,
+      "title": "",
+      "notes": "",
+      "status": "active"
+     }
+    ],
+    "activities": [],
+    "seizures": [
+     {
+      "id": "z1",
+      "patientId": "p1",
+      "start": "2026-06-15T11:00",
+      "seizureEnd": null,
+      "cancelled": false,
+      "eegSessionId": null
+     }
+    ]
+   },
+   "expected": {
+    "links": [
+     {
+      "seizureId": "z1",
+      "sessionId": "s1",
+      "start": "2026-06-15T11:00",
+      "end": null,
+      "durationSec": null
+     }
+    ],
+    "stops": [],
+    "refreshes": []
+   }
+  },
+  {
+   "id": "eeg-015",
+   "rule": "rules.md#eeg-diary",
+   "title": "Two seizures stop the activity once, at the first",
+   "why": "Resting from 10:00 stops at the 11:00 seizure; the 11:30 seizure only gets its reference.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "links",
+    "timeZone": "Europe/Oslo",
+    "now": "2026-06-15T12:00",
+    "sessions": [
+     {
+      "id": "s1",
+      "patientId": "p1",
+      "startTime": "2026-06-15T09:00",
+      "plannedEndTime": null,
+      "actualEndTime": null,
+      "durationPreset": "24h",
+      "customHours": null,
+      "title": "",
+      "notes": "",
+      "status": "active"
+     }
+    ],
+    "activities": [
+     {
+      "id": "a1",
+      "patientId": "p1",
+      "sessionId": "s1",
+      "kind": "activity",
+      "activityCode": "activity.resting",
+      "customText": "",
+      "moodCode": null,
+      "notes": "",
+      "startTime": "2026-06-15T10:00",
+      "endTime": null,
+      "durationSec": null,
+      "linkedSeizureId": null
+     }
+    ],
+    "seizures": [
+     {
+      "id": "z2",
+      "patientId": "p1",
+      "start": "2026-06-15T11:30",
+      "seizureEnd": "2026-06-15T11:31",
+      "cancelled": false,
+      "eegSessionId": null
+     },
+     {
+      "id": "z1",
+      "patientId": "p1",
+      "start": "2026-06-15T11:00",
+      "seizureEnd": "2026-06-15T11:01",
+      "cancelled": false,
+      "eegSessionId": null
+     }
+    ]
+   },
+   "expected": {
+    "links": [
+     {
+      "seizureId": "z1",
+      "sessionId": "s1",
+      "start": "2026-06-15T11:00",
+      "end": "2026-06-15T11:01",
+      "durationSec": 60
+     },
+     {
+      "seizureId": "z2",
+      "sessionId": "s1",
+      "start": "2026-06-15T11:30",
+      "end": "2026-06-15T11:31",
+      "durationSec": 60
+     }
+    ],
+    "stops": [
+     {
+      "activityId": "a1",
+      "end": "2026-06-15T11:00",
+      "durationSec": 3600
+     }
+    ],
+    "refreshes": []
+   }
+  },
+  {
+   "id": "eeg-016",
+   "rule": "rules.md#eeg-diary",
+   "title": "An activity started after the seizure keeps running",
+   "why": "Resting began at 11:10, after the 11:00 seizure.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "links",
+    "timeZone": "Europe/Oslo",
+    "now": "2026-06-15T12:00",
+    "sessions": [
+     {
+      "id": "s1",
+      "patientId": "p1",
+      "startTime": "2026-06-15T09:00",
+      "plannedEndTime": null,
+      "actualEndTime": null,
+      "durationPreset": "24h",
+      "customHours": null,
+      "title": "",
+      "notes": "",
+      "status": "active"
+     }
+    ],
+    "activities": [
+     {
+      "id": "a1",
+      "patientId": "p1",
+      "sessionId": "s1",
+      "kind": "activity",
+      "activityCode": "activity.resting",
+      "customText": "",
+      "moodCode": null,
+      "notes": "",
+      "startTime": "2026-06-15T11:10",
+      "endTime": null,
+      "durationSec": null,
+      "linkedSeizureId": null
+     }
+    ],
+    "seizures": [
+     {
+      "id": "z1",
+      "patientId": "p1",
+      "start": "2026-06-15T11:00",
+      "seizureEnd": "2026-06-15T11:01",
+      "cancelled": false,
+      "eegSessionId": null
+     }
+    ]
+   },
+   "expected": {
+    "links": [
+     {
+      "seizureId": "z1",
+      "sessionId": "s1",
+      "start": "2026-06-15T11:00",
+      "end": "2026-06-15T11:01",
+      "durationSec": 60
+     }
+    ],
+    "stops": [],
+    "refreshes": []
+   }
+  },
+  {
+   "id": "eeg-017",
+   "rule": "rules.md#eeg-diary",
+   "title": "A seizure already tied to a session is left alone",
+   "why": "eegSessionId is set: it was tied before.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "links",
+    "timeZone": "Europe/Oslo",
+    "now": "2026-06-15T12:00",
+    "sessions": [
+     {
+      "id": "s1",
+      "patientId": "p1",
+      "startTime": "2026-06-15T09:00",
+      "plannedEndTime": null,
+      "actualEndTime": null,
+      "durationPreset": "24h",
+      "customHours": null,
+      "title": "",
+      "notes": "",
+      "status": "active"
+     }
+    ],
+    "activities": [],
+    "seizures": [
+     {
+      "id": "z1",
+      "patientId": "p1",
+      "start": "2026-06-15T11:00",
+      "seizureEnd": null,
+      "cancelled": false,
+      "eegSessionId": "s1"
+     }
+    ]
+   },
+   "expected": {
+    "links": [],
+    "stops": [],
+    "refreshes": []
+   }
+  }
+ ]
+}

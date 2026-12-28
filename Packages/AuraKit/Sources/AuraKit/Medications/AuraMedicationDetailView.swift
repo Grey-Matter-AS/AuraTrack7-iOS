@@ -6,13 +6,14 @@
     import SwiftUI
 
     /// One medicine (F-502, F-504, F-505): what it is now, its change history, and Change, Stop,
-    /// Take Up Again and Delete (for a mistake only).
+    /// Restart and Delete (for a mistake only).
     struct AuraMedicationDetailView: View {
         let model: AuraAppModel
         let medicationId: String
         @Environment(\.dismiss) private var dismiss
         @State private var changing = false
         @State private var sheet: Sheet?
+        @State private var supplyForm: AuraSupplyForm.Mode?
         @State private var deleting = false
 
         enum Sheet: String, Identifiable {
@@ -25,7 +26,7 @@
                 content(medication)
             } else {
                 ContentUnavailableView {
-                    Label("This Medicine Is Gone", systemImage: "pills")
+                    Label("This Medication Is Gone", systemImage: "pills")
                 } description: {
                     Text("It was deleted, here or on another device.")
                         .foregroundStyle(Color.primary)
@@ -45,13 +46,15 @@
                     }
                     Text(verbatim: dates(medication))
                     let flags = [
-                        medication.isRescue ? String(localized: "Rescue Medicine") : nil,
+                        medication.isRescue ? String(localized: "Rescue Medication") : nil,
                         medication.showInEmergency
                             ? String(localized: "On the Emergency Screen") : nil,
-                        medication.reminderEnabled ? String(localized: "Dose Reminders") : nil,
+                        medication.reminderEnabled
+                            ? String(localized: "Reminds at Dose Times") : nil,
                     ].compactMap { $0 }
                     if !flags.isEmpty { Text(verbatim: flags.joined(separator: " · ")) }
                 }
+                AuraSupplySection(model: model, medication: medication, form: $supplyForm)
                 Section {
                     if medication.active {
                         Button {
@@ -63,7 +66,9 @@
                         Button(role: .destructive) {
                             sheet = .stop
                         } label: {
-                            AuraRowLabel(title: "Stop", systemImage: "stop.circle", iconTint: .red)
+                            AuraRowLabel(
+                                title: "Stop Medication", systemImage: "stop.circle", iconTint: .red
+                            )
                         }
                         .accessibilityIdentifier("aura.med.stop")
                     } else {
@@ -71,7 +76,7 @@
                             sheet = .restart
                         } label: {
                             AuraRowLabel(
-                                title: "Take Up Again", systemImage: "arrow.uturn.backward")
+                                title: "Restart Medication", systemImage: "arrow.uturn.backward")
                         }
                         .accessibilityIdentifier("aura.med.restart")
                     }
@@ -113,12 +118,17 @@
             .navigationDestination(isPresented: $changing) {
                 AuraMedicationForm(model: model, before: medication)
             }
+            .sheet(item: $supplyForm) { mode in
+                NavigationStack {
+                    AuraSupplyForm(model: model, medication: medication, mode: mode)
+                }
+            }
             .sheet(item: $sheet) { which in
                 AuraConfirmChangeSheet(
                     kind: which == .stop ? "stopped" : "started",
                     title: which == .stop
-                        ? "Stop \(medication.name)" : "Take Up \(medication.name) Again",
-                    confirmTitle: which == .stop ? "Stop" : "Take Up Again",
+                        ? "Stop \(medication.name)" : "Restart \(medication.name)",
+                    confirmTitle: which == .stop ? "Stop" : "Restart",
                     showsKind: false
                 ) { type, effective, note in
                     await model.applyChange(
@@ -133,14 +143,14 @@
             .confirmationDialog(
                 "Delete \(medication.name)?", isPresented: $deleting, titleVisibility: .visible
             ) {
-                Button("Delete Medicine", role: .destructive) {
+                Button("Delete Medication", role: .destructive) {
                     Task { if await model.deleteMedication(medication.id) { dismiss() } }
                 }
                 .accessibilityIdentifier("aura.med.delete.confirm")
                 Button("Keep It", role: .cancel) {}
             } message: {
                 Text(
-                    "Only for a medicine entered by mistake. To end a medicine, stop it instead: its history stays. This cannot be undone."
+                    "Only for a medication entered by mistake. To end a medication, stop it instead: its history stays. This cannot be undone."
                 )
             }
         }

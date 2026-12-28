@@ -16,7 +16,13 @@ public struct ScheduledAlert: Sendable, Equatable {
 /// minute before the alert, the alert, and the 12-minute stop, all counted from Start. Wording is
 /// neutral. The caller cancels them all when the recording stops.
 public enum AlertSchedule {
-    public static func make(startMs: Int64, plan: EmergencyPlan, nowMs: Int64) -> [ScheduledAlert] {
+    /// `lockScreenText` is the person's plan, added to the alert and the 12-minute stop only when
+    /// this device shows first aid on the Lock Screen (D-26); a notification's text can be read
+    /// there without unlocking.
+    public static func make(
+        startMs: Int64, plan: EmergencyPlan, nowMs: Int64, lockScreenText: String? = nil
+    ) -> [ScheduledAlert] {
+        let extra = lockScreenText.map { $0.isEmpty ? "" : "\n\n" + $0 } ?? ""
         var alerts: [ScheduledAlert] = []
         if plan.warnSec > 0 {
             alerts.append(
@@ -29,12 +35,13 @@ public enum AlertSchedule {
             ScheduledAlert(
                 kind: .alert, fireAtMs: startMs + Int64(plan.alertSec) * 1000,
                 title: "Long seizure",
-                body: "\(plan.alertMinutes) minutes have passed since Start."))
+                body: "\(plan.alertMinutes) minutes have passed since Start." + extra))
         alerts.append(
             ScheduledAlert(
                 kind: .autoStop, fireAtMs: startMs + Int64(EmergencyPlan.autoStopSec) * 1000,
                 title: "The timer stopped itself",
-                body: "The recording ran for 12 minutes. The end of the seizure is not known."))
+                body: "The recording ran for 12 minutes. The end of the seizure is unknown." + extra
+            ))
         // Only what is still ahead.
         return alerts.filter { $0.fireAtMs > nowMs }
     }

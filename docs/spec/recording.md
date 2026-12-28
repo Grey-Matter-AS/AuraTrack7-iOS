@@ -106,6 +106,26 @@ object (the `derive` result), as the case says.
 - `symptoms` and `quickNotes` entries use `atSec`; the symptom and phase codes in the vectors are
   placeholders until the catalogue is written (`codes.md`).
 
+## Recording on the Apple Watch
+*Proposed 2026-12-28 (N9 part 1).*
+
+1. **The same engine.** The Watch times a recording on its own with `reduce` and `derive` and the same plan (the
+   iPhone sends the alert, cluster numbers, whom it records for and `recordedBy`; until it has, the defaults). The
+   warning and the alert play haptics and are scheduled as notifications on the Watch; the 12-minute stop is the same.
+2. **Saved on the Watch first.** Every tap is written to the Watch (protected until first unlock), then sent to the
+   iPhone with **all the recording's events so far**. The system queues the messages while the iPhone is out of range.
+3. **Merging on the iPhone.** The phone joins the message's events with those its record already has, by event id,
+   sorts them by `at` (ties by id) and replays them. Any order of messages, a message twice, a late message or a mark
+   before its Start (nothing written until the Start arrives) gives the same record. A record deleted on the phone is
+   not brought back. A Start without a person gets the phone's current person. The record has `recordedOnWatch: true`.
+   A replay never undoes what the family changed on the phone (`editor.md#replay`).
+4. **One device times a recording.** While the Watch's recording runs (under 12 minutes from its Start), the phone's
+   crash recovery leaves it alone and Home shows "Recording on Apple Watch" with the time. After 12 minutes the phone
+   settles it like any other (`settle`), which covers a Watch whose battery ran out. While the phone records, the Watch
+   shows "Recording on iPhone" with the time instead of Start, for at most 12 minutes from that Start.
+5. **Letting go.** The phone tells the Watch which recordings it has saved; the Watch then removes its copy. A message
+   the phone cannot read (a newer version's event) is not merged and the Watch keeps its copy.
+
 ## Elsewhere
 Crash recovery from a saved record and Log past seizure: `data-model.md`. The saved seizure's fields: `data-model.md`.
 The locked-start drop box: `crypto.md`.

@@ -24,7 +24,7 @@
         /// "ILAE 2025: …", or "Not classified yet".
         static func result(_ answers: IlaeAnswers) -> String {
             guard let type = Ilae.type(answers) else {
-                return String(localized: "Not Classified Yet")
+                return String(localized: "Type Not Set")
             }
             return AuraLabels.text("classify.result").replacingOccurrences(
                 of: "{type}", with: typeName(type))
@@ -75,7 +75,7 @@
                     )
                 }
             }
-            Section("ILAE 2025 Classification for Your Neurologist") {
+            Section("ILAE 2025 Classification for Your Doctor") {
                 questions
                 Text(AuraIlaeText.result(model.draft.ilae2025)).bold()
                     .accessibilityIdentifier("aura.editor.ilaeResult")
@@ -145,7 +145,7 @@
                 Text("Not Answered").tag("")
                 Text("Focal").tag("focal")
                 Text("Generalized").tag("generalized")
-                Text("Not Known").tag("unknown")
+                Text("Unknown").tag("unknown")
             }
             .pickerStyle(.navigationLink)
             .accessibilityIdentifier("aura.editor.class")

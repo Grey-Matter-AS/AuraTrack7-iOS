@@ -23,6 +23,13 @@
             NavigationSplitView(columnVisibility: $columns, preferredCompactColumn: $column) {
                 List {
                     Section {
+                        // From two people on, whose history this is (F-111).
+                        if model.showsPeople {
+                            AuraPersonBadge(person: model.patient)
+                                .font(.headline)
+                                .accessibilityElement(children: .combine)
+                                .accessibilityIdentifier("aura.history.person")
+                        }
                         Picker("View", selection: $model.historyView) {
                             Text("List").tag(Mode.list)
                             Text("Trend").tag(Mode.trend)
@@ -161,7 +168,7 @@
                     AuraKindChooser(model: model, choice: kindBinding)
                 } label: {
                     HStack {
-                        Text("Kind")
+                        Text("Seizure Type")
                         Spacer(minLength: 8)
                         Text(verbatim: kindName(model.historyFilters.kind))
                             .multilineTextAlignment(.trailing)
@@ -188,10 +195,10 @@
 
         private func kindName(_ filter: History.KindFilter) -> String {
             switch filter {
-            case .all: String(localized: "All Kinds")
-            case .notClassified: String(localized: "Not Classified")
+            case .all: String(localized: "All Types")
+            case .notClassified: String(localized: "Type Not Set")
             case .kind(let key):
-                model.kinds.first { $0.key == key }?.name ?? String(localized: "All Kinds")
+                model.kinds.first { $0.key == key }?.name ?? String(localized: "All Types")
             }
         }
 
@@ -207,43 +214,52 @@
                 })
         }
 
-        /// A day limit: off (any day), or a local day from the calendar.
+        /// A From or To limit as a date-and-time picker, shown directly. Empty in the filters means
+        /// no limit: the picker then shows the first seizure's start (From) or now (To), and
+        /// leaving it there keeps the limit off, so only a real limit makes the filters active.
         @ViewBuilder
         private func dayFilter(
             _ title: LocalizedStringKey, _ path: WritableKeyPath<History.Filters, String>,
             id: String
         ) -> some View {
-            let day = filterBinding(path)
-            Toggle(
+            let limit = filterBinding(path)
+            let isFrom = path == \History.Filters.from
+            DatePicker(
                 title,
-                isOn: Binding(
-                    get: { !day.wrappedValue.isEmpty },
-                    set: { on in
-                        day.wrappedValue =
-                            on
-                            ? LocalDates.dateKey(
-                                ms: Int64(Date.now.timeIntervalSince1970 * 1000), zone: .current)
-                            : ""
+                selection: Binding(
+                    get: {
+                        Self.date(limit.wrappedValue)
+                            ?? auraDate(
+                                isFrom ? firstStartMs : Int64(Date.now.timeIntervalSince1970 * 1000)
+                            )
+                    },
+                    set: {
+                        let ms = Int64($0.timeIntervalSince1970 * 1000)
+                        let open = History.moment(
+                            isFrom ? firstStartMs : Int64(Date.now.timeIntervalSince1970 * 1000),
+                            zone: .current)
+                        let chosen = History.moment(ms, zone: .current)
+                        limit.wrappedValue = chosen == open ? "" : chosen
                     })
             )
             .accessibilityIdentifier(id)
-            if !day.wrappedValue.isEmpty {
-                DatePicker(
-                    title,
-                    selection: Binding(
-                        get: {
-                            LocalDates.parseDate(day.wrappedValue, zone: .current).map {
-                                Date(timeIntervalSince1970: Double($0) / 1000)
-                            } ?? .now
-                        },
-                        set: {
-                            day.wrappedValue = LocalDates.dateKey(
-                                ms: Int64($0.timeIntervalSince1970 * 1000), zone: .current)
-                        }),
-                    displayedComponents: .date
-                )
-                .accessibilityIdentifier("\(id).day")
-            }
+        }
+
+        /// The first seizure's start, or now with none.
+        private var firstStartMs: Int64 {
+            model.historyEntries.map(\.startMs).min()
+                ?? Int64(Date.now.timeIntervalSince1970 * 1000)
+        }
+
+        /// The picker's date for a stored limit: a moment, or a day at its first minute.
+        private static func date(_ text: String) -> Date? {
+            guard !text.isEmpty else { return nil }
+            let parts = text.split(separator: "T", maxSplits: 1).map(String.init)
+            let ms =
+                parts.count == 2
+                ? LocalDates.instant(day: parts[0], time: parts[1], zone: .current)
+                : LocalDates.parseDate(text, zone: .current)
+            return ms.map(auraDate)
         }
     }
 
@@ -255,13 +271,13 @@
 
         var body: some View {
             List {
-                row("All Kinds", .all)
-                row("Not Classified", .notClassified)
+                row("All Types", .all)
+                row("Type Not Set", .notClassified)
                 ForEach(model.kinds, id: \.key) { kind in
                     row(LocalizedStringKey(kind.name), .kind(kind.key), verbatim: kind.name)
                 }
             }
-            .navigationTitle("Kind")
+            .navigationTitle("Seizure Type")
             .navigationBarTitleDisplayMode(.inline)
         }
 

@@ -4,7 +4,7 @@ import AuraModel
 import Foundation
 
 public enum DoseStatus: String, Sendable, Equatable {
-    case taken, assumed, late, missed
+    case taken, early, assumed, late, missed
 }
 
 /// A dose due on a day.
@@ -32,13 +32,32 @@ public struct MissedDoseDraft: Sendable, Equatable {
 public enum DoseRules {
     /// A dose logged up to this long after its slot (inclusive) is `taken`; later is `late`.
     public static let graceMs: Int64 = 90 * 60_000
+    /// A dose marked more than this far from its slot asks first; marked this much before, it
+    /// is `early`.
+    public static let farMs: Int64 = 12 * 3_600_000
     /// Back-filling goes back at most this many days.
     public static let maxBackfillDays = 31
 
-    /// Never logged: missed. Logged up to 90 minutes after the slot, or early: taken. Later: late.
+    /// Never logged: missed. More than 12 hours before the slot: early. Up to 90 minutes after
+    /// it: taken. Later: late.
     public static func status(slotMs: Int64, loggedAtMs: Int64?) -> DoseStatus {
         guard let loggedAtMs else { return .missed }
+        if loggedAtMs < slotMs - farMs { return .early }
         return loggedAtMs <= slotMs + graceMs ? .taken : .late
+    }
+
+    /// Whether marking a dose now is far from its slot (more than 12 hours either way), so the
+    /// person is asked first.
+    public static func isFar(slotMs: Int64, nowMs: Int64) -> Bool {
+        abs(nowMs - slotMs) > farMs
+    }
+
+    /// The day a log stands for: its stored day; for a log without one, the day whose slot is
+    /// nearest to when it was taken. An extra dose has none.
+    public static func day(of log: DoseLog, zone: TimeZone) -> String? {
+        guard let time = log.scheduledTime else { return nil }
+        return log.scheduledDay
+            ?? slotDay(scheduledTime: time, takenAtMs: log.takenAtMs, zone: zone)
     }
 
     /// The day whose slot is nearest to when the dose was taken, so a 23:00 dose taken at 00:20
@@ -108,8 +127,7 @@ public enum DoseRules {
             logs.compactMap { log in
                 // An extra dose has no time: it never stands for a scheduled one.
                 guard let time = log.scheduledTime else { return nil }
-                return slotDay(scheduledTime: time, takenAtMs: log.takenAtMs, zone: zone)
-                    .map { "\(log.medicationId)|\(time)|\($0)" }
+                return day(of: log, zone: zone).map { "\(log.medicationId)|\(time)|\($0)" }
             })
 
         var drafts: [MissedDoseDraft] = []

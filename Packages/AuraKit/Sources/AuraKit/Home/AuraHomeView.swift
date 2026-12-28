@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-AuraTrack7-AppStore-Exception
 
 #if os(iOS)
+    import AuraModel
     import AuraRules
     import AuraStore
     import SwiftUI
@@ -40,15 +41,19 @@
             NavigationStack {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 20) {
-                        Text(AuraBrand.displayName)
-                            .font(.largeTitle.bold())
-                            .accessibilityIdentifier(AuraBrand.titleIdentifier)
-                            .accessibilityAddTraits(.isHeader)
+                        AuraWordmark()
+
+                        // From two people on: who is being recorded for (F-111).
+                        if model.showsPeople {
+                            AuraPersonSwitcher(model: model)
+                        }
 
                         if let problem = model.storeProblem {
                             AuraEmergencyBanner(
                                 title: "Something Is Wrong", message: LocalizedStringKey(problem))
                         }
+
+                        watchCard
 
                         // Three on one line at the usual text sizes, one under another from extra large up
                         if dynamicTypeSize >= .xLarge {
@@ -60,6 +65,8 @@
                         cards
                         detailsCards
                         dosesCard
+                        supplyCard
+                        moduleCards
                         recentList
                         betweenList
                     }
@@ -67,7 +74,9 @@
                 }
                 // Under the recording screen the page is neither read nor tapped.
                 .accessibilityHidden(model.controller?.session != nil)
-                .navigationDestination(isPresented: $showSetUp) { AuraSetUpView(model: model) }
+                .navigationDestination(isPresented: $showSetUp) {
+                    AuraPermissionsView(model: model)
+                }
                 .navigationDestination(
                     isPresented: Binding(
                         get: { detailId != nil }, set: { if !$0 { detailId = nil } })
@@ -89,7 +98,9 @@
                     if let controller = model.controller {
                         AuraRecordingView(
                             controller: controller, quickNotes: model.quickNoteLabels,
-                            onAddDetails: { pendingEdit = $0 })
+                            onAddDetails: { pendingEdit = $0 },
+                            personName: model.showsPeople ? auraDisplayName(model.patient) : nil,
+                            haptics: model.settings.bool("recordingHaptics"), model: model)
                     }
                 }
             }
@@ -98,11 +109,13 @@
         @ViewBuilder private var roundButtons: some View {
             AuraRoundButton("Start Timer", systemImage: "play.fill", tint: .red) { model.start() }
             AuraRoundButton(
-                "Log Past Seizure", systemImage: "clock.arrow.circlepath", tint: .orange
+                "Log a Past Seizure", systemImage: "clock.arrow.circlepath", tint: .orange
             ) {
                 showLogPast = true
             }
-            AuraRoundButton("Log Symptoms", systemImage: "list.bullet") { showSymptoms = true }
+            AuraRoundButton("Add Between-Seizure Note", systemImage: "list.bullet") {
+                showSymptoms = true
+            }
         }
 
         @ViewBuilder private var cards: some View {
@@ -111,7 +124,7 @@
                     showSetUp = true
                 } label: {
                     Label(
-                        "Set-Up: Some Alerts Need Your Permission",
+                        "Some Alerts Need Your Permission",
                         systemImage: "exclamationmark.triangle"
                     )
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -129,6 +142,24 @@
                 .padding()
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(.quaternary, in: RoundedRectangle(cornerRadius: 12))
+            }
+        }
+
+        /// What's New once per version, the backup reminder when due, and the wellbeing and EEG
+        /// cards while they are on (N12).
+        @ViewBuilder private var moduleCards: some View {
+            if model.settings.string("whatsNewSeen") != AuraVersion.current {
+                AuraWhatsNewCard(model: model)
+            }
+            let backup = model.backupReminder
+            if backup.due {
+                AuraBackupReminderCard(model: model, state: backup)
+            }
+            if model.wellbeingOn {
+                AuraWellbeingCard(model: model)
+            }
+            if model.eegOn {
+                AuraEegCard(model: model)
             }
         }
 
@@ -213,6 +244,64 @@
         /// The last five seizures (F-103): name, when, length and badges. Tap to open; touch and
         /// hold for View, Edit and Delete.
         /// Today's doses (F-104), when there are any.
+        /// A recording timed on the Apple Watch (N9 part 1): the time since Start, from the Watch's
+        /// own Start, so it matches the Watch. The taps stay on the Watch.
+        @ViewBuilder private var watchCard: some View {
+            if let session = model.watchRecordingRunning {
+                let start = Date(timeIntervalSince1970: Double(session.startMs) / 1000)
+                VStack(alignment: .leading, spacing: 6) {
+                    Label("Recording on Apple Watch", systemImage: "applewatch")
+                        .font(.headline)
+                        .accessibilityAddTraits(.isHeader)
+                    Text(timerInterval: start...start.addingTimeInterval(720), countsDown: false)
+                        .font(.title.monospacedDigit().bold())
+                    Text(
+                        "The phases are tapped on the Watch. The recording comes here when it ends."
+                    )
+                }
+                .padding()
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(.quaternary, in: RoundedRectangle(cornerRadius: 12))
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("aura.home.watchRecording")
+            }
+        }
+
+        /// Medications running low or needing a count (N11b), each opening its page.
+        @ViewBuilder private var supplyCard: some View {
+            let low = model.lowSupply
+            if !low.isEmpty {
+                VStack(alignment: .leading, spacing: 8) {
+                    Label("Running Low", systemImage: "shippingbox")
+                        .font(.headline)
+                        .accessibilityAddTraits(.isHeader)
+                    ForEach(low) { medication in
+                        NavigationLink {
+                            AuraMedicationDetailView(model: model, medicationId: medication.id)
+                        } label: {
+                            Text(verbatim: lowText(medication))
+                                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        }
+                        .accessibilityIdentifier("aura.home.lowSupply.\(medication.id)")
+                    }
+                }
+                .padding()
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(.quaternary, in: RoundedRectangle(cornerRadius: 12))
+            }
+        }
+
+        private func lowText(_ medication: Medication) -> String {
+            guard let state = model.supplyState(medication) else { return medication.name }
+            if state.needsCount {
+                return String(localized: "\(medication.name): count again")
+            }
+            let days = state.daysLeft ?? 0
+            return days == 1
+                ? String(localized: "\(medication.name): about 1 day left")
+                : String(localized: "\(medication.name): about \(days) days left")
+        }
+
         @ViewBuilder private var dosesCard: some View {
             if !model.todayRows().isEmpty {
                 Text("Today's Doses").font(.headline).accessibilityAddTraits(.isHeader)

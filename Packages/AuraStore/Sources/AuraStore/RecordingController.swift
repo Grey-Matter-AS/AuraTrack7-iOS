@@ -27,6 +27,9 @@ public final class RecordingController {
     @ObservationIgnored private let nowMs: @Sendable () -> Int64
     @ObservationIgnored private let makeId: @Sendable () -> String
     @ObservationIgnored private let settings: @MainActor () -> EmergencySettings
+    /// The plan text for the alert notification when this device shows first aid on the Lock
+    /// Screen (D-26); nil otherwise.
+    @ObservationIgnored public var lockScreenText: @MainActor () -> String? = { nil }
     @ObservationIgnored private var saving: Task<Void, Never>?
     @ObservationIgnored private var recordedWhileLocked = false
 
@@ -68,6 +71,7 @@ public final class RecordingController {
         refresh()
         guard let session else { return }
         let startMs = session.startMs
+        let text = lockScreenText()
         enqueue { [self] in
             await persist()
             let previous = await store.recentSeizures(limit: 50, plan: plan)
@@ -76,7 +80,9 @@ public final class RecordingController {
                 nowMs: startMs, previousStartsMs: previous, plan: plan)
             await MainActor.run { self.clusterWarning = warning.warn }
             await scheduler.schedule(
-                AlertSchedule.make(startMs: startMs, plan: plan, nowMs: nowMs()), nowMs: nowMs())
+                AlertSchedule.make(
+                    startMs: startMs, plan: plan, nowMs: nowMs(), lockScreenText: text),
+                nowMs: nowMs())
         }
     }
 
@@ -126,8 +132,12 @@ public final class RecordingController {
     /// One past 12 minutes ends at once (`settle`); one still running asks the person.
     public func recover() async {
         guard session == nil else { return }
+        let now = nowMs()
         let saved = await store.records(ofType: SeizureRecordMapper.recordType)
             .filter { $0.fields["status"]?.value.stringValue == "in_progress" }
+            // A recording the Watch is still timing is the Watch's (N9 part 1); after the
+            // 12 minutes it is settled here like any other.
+            .filter { !Self.timedOnWatchNow($0, nowMs: now) }
             .map { (record: $0, events: SeizureRecordMapper.events(of: $0)) }
             .compactMap { pair in
                 RecordingEngine.replay(pair.events).map {
@@ -156,9 +166,20 @@ public final class RecordingController {
             // locked, so it carries on without the "was the app closed" question.
             needsRecoveryAnswer = !newest.locked
             let startMs = settled.startMs
+            let text = lockScreenText()
             await scheduler.schedule(
-                AlertSchedule.make(startMs: startMs, plan: plan, nowMs: nowMs()), nowMs: nowMs())
+                AlertSchedule.make(
+                    startMs: startMs, plan: plan, nowMs: nowMs(), lockScreenText: text),
+                nowMs: nowMs())
         }
+    }
+
+    /// A Watch recording that started less than 12 minutes ago: the Watch is still timing it.
+    static func timedOnWatchNow(_ record: VersionedRecord, nowMs: Int64) -> Bool {
+        guard record.fields["recordedOnWatch"]?.value == .bool(true),
+            let start = SeizureRecordMapper.phases(of: record)?.startMs
+        else { return false }
+        return nowMs - start < Int64(EmergencyPlan.autoStopSec) * 1000
     }
 
     /// "It is still happening": the recording carries on from where it was.

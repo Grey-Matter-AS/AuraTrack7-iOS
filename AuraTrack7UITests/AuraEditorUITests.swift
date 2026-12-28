@@ -13,7 +13,8 @@ final class AuraEditorUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments += ["-aura-screen", "home"]
         app.launch()
-        XCTAssertTrue(app.staticTexts["aura.title"].waitForExistence(timeout: 8))
+        XCTAssertTrue(
+            app.descendants(matching: .any)["aura.title"].firstMatch.waitForExistence(timeout: 8))
         return app
     }
 
@@ -31,7 +32,7 @@ final class AuraEditorUITests: XCTestCase {
             NSPredicate(format: "identifier BEGINSWITH 'aura.home.addDetails.'"))
         XCTAssertTrue(cards.firstMatch.waitForExistence(timeout: 8))
         let waitingBefore = cards.count
-        app.buttons["Log Past Seizure"].firstMatch.tap()
+        app.buttons["Log a Past Seizure"].firstMatch.tap()
         // The seizure after the aura, 2 min 10 s, on the wheels; the total follows.
         let afterAura = element(app, "aura.logPast.afterAura")
         XCTAssertTrue(afterAura.waitForExistence(timeout: 5))
@@ -71,7 +72,8 @@ final class AuraEditorUITests: XCTestCase {
         XCTAssertTrue(first.waitForExistence(timeout: 5))
         element(app, "aura.review.save").tap()
 
-        XCTAssertTrue(app.staticTexts["aura.title"].waitForExistence(timeout: 8))
+        XCTAssertTrue(
+            app.descendants(matching: .any)["aura.title"].firstMatch.waitForExistence(timeout: 8))
         // The new seizure is complete: no new "Add Details" card.
         XCTAssertEqual(cards.count, waitingBefore)
     }
@@ -93,7 +95,8 @@ final class AuraEditorUITests: XCTestCase {
         XCTAssertTrue(element(app, "aura.editor.tabs").waitForExistence(timeout: 3))
         element(app, "aura.editor.cancel").tap()
         app.buttons["Leave"].firstMatch.tap()
-        XCTAssertTrue(app.staticTexts["aura.title"].waitForExistence(timeout: 8))
+        XCTAssertTrue(
+            app.descendants(matching: .any)["aura.title"].firstMatch.waitForExistence(timeout: 8))
     }
 
     /// The classification answers decide which questions show and the ILAE 2025 type.
@@ -115,7 +118,7 @@ final class AuraEditorUITests: XCTestCase {
     @MainActor
     func testBetweenSeizuresEntry() throws {
         let app = launchHome()
-        app.buttons["Log Symptoms"].firstMatch.tap()
+        app.buttons["Add Between-Seizure Note"].firstMatch.tap()
         let addSymptom = element(app, "aura.between.symptom")
         XCTAssertTrue(addSymptom.waitForExistence(timeout: 8))
         addSymptom.tap()

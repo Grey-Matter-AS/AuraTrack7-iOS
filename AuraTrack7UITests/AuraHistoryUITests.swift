@@ -31,7 +31,8 @@ final class AuraHistoryUITests: XCTestCase {
     @MainActor
     func testTheTabs() throws {
         let app = launch("home")
-        XCTAssertTrue(app.staticTexts["aura.title"].waitForExistence(timeout: 8))
+        XCTAssertTrue(
+            app.descendants(matching: .any)["aura.title"].firstMatch.waitForExistence(timeout: 8))
         XCTAssertTrue(app.buttons["History"].firstMatch.exists)
         XCTAssertTrue(app.buttons["More"].firstMatch.exists)
         XCTAssertFalse(app.buttons["Medications"].firstMatch.exists)

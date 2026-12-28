@@ -116,7 +116,8 @@ extension DoseLog {
         else { return nil }
         self.init(
             id: id, patientId: fields["patientId"]?.stringValue ?? "", medicationId: medicationId,
-            scheduledTime: fields["scheduledTime"]?.stringValue, takenAtMs: taken, status: status,
+            scheduledTime: fields["scheduledTime"]?.stringValue,
+            scheduledDay: fields["scheduledDay"]?.stringValue, takenAtMs: taken, status: status,
             note: fields["note"]?.stringValue ?? "",
             doseSnapshot: fields["doseSnapshot"]?.doubleValue,
             unitSnapshot: fields["unitSnapshot"]?.stringValue ?? "")
@@ -125,9 +126,34 @@ extension DoseLog {
     public var fields: [String: AuraJSON] {
         [
             "patientId": .string(patientId), "medicationId": .string(medicationId),
-            "scheduledTime": .optional(scheduledTime), "takenAt": .instant(takenAtMs),
+            "scheduledTime": .optional(scheduledTime), "scheduledDay": .optional(scheduledDay),
+            "takenAt": .instant(takenAtMs),
             "status": .string(status), "note": .string(note),
             "doseSnapshot": .number(doseSnapshot), "unitSnapshot": .string(unitSnapshot),
+        ]
+    }
+}
+
+extension MedicationSupply {
+    public init?(id: String, fields: [String: AuraJSON]) {
+        guard let medicationId = fields["medicationId"]?.stringValue,
+            let kind = fields["kind"]?.stringValue,
+            let at = fields["at"]?.instantValue,
+            let count = fields["count"]?.doubleValue
+        else { return nil }
+        self.init(
+            id: id, patientId: fields["patientId"]?.stringValue ?? "", medicationId: medicationId,
+            kind: kind, atMs: at, count: count, strength: fields["strength"]?.doubleValue,
+            strengthUnit: fields["strengthUnit"]?.stringValue ?? "",
+            piece: fields["piece"]?.stringValue ?? "", note: fields["note"]?.stringValue ?? "")
+    }
+
+    public var fields: [String: AuraJSON] {
+        [
+            "patientId": .string(patientId), "medicationId": .string(medicationId),
+            "kind": .string(kind), "at": .instant(atMs), "count": .number(count),
+            "strength": .number(strength), "strengthUnit": .string(strengthUnit),
+            "piece": .string(piece), "note": .string(note),
         ]
     }
 }

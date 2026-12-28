@@ -44,13 +44,22 @@
         @State private var problem: String?
         @State private var loaded = false
         @State private var saved = false
+        /// Doses to ask about before saving (the dose check, rules.md#checking-a-dose).
+        @State private var doseFlags: [DoseCheck.Flag] = []
+        @FocusState private var focusedDose: String?
+        /// The box scan (N11b): only for a new medication; the person checks and saves.
+        @State private var scanning = false
+        @State private var scanResult: BoxScan.Result?
+        @State private var scanned = false
 
         var body: some View {
             Form {
                 aboutSection
                 scheduleSection
+                doseSections
                 if frequency != "PRN" && !slots.isEmpty { totalSection }
-                optionsSection
+                if frequency != "PRN" { remindersSection }
+                emergencySection
                 Section {
                     if let before {
                         if let started = before.startedAtMs {
@@ -84,15 +93,37 @@
                         .accessibilityIdentifier("aura.medForm.save")
                 }
             }
+            .alert(
+                Text(verbatim: Self.checkTitle(doseFlags)),
+                isPresented: Binding(
+                    get: { !doseFlags.isEmpty }, set: { if !$0 { doseFlags = [] } })
+            ) {
+                Button(
+                    doseFlags.count > 1 ? "Correct the Doses" : "Correct the Dose", role: .cancel
+                ) {
+                    let first = doseFlags.first
+                    doseFlags = []
+                    focusedDose = first.map {
+                        $0.time.map { "aura.medForm.dose.\($0)" } ?? "aura.medForm.dose"
+                    }
+                }
+                .keyboardShortcut(.defaultAction)
+                Button("Save as Entered") {
+                    doseFlags = []
+                    save(checked: true)
+                }
+            } message: {
+                Text(verbatim: Self.checkMessage(doseFlags))
+            }
             .confirmationDialog(
                 "Why Is the Name Changing?", isPresented: $askingWhy, titleVisibility: .visible
             ) {
                 Button("A Spelling Mistake") { renamed(.typo) }
                 Button("The Brand Name") { renamed(.brand) }
-                Button("A Different Medicine") { renamed(.different) }
+                Button("A Different Medication") { renamed(.different) }
             } message: {
                 Text(
-                    "A different medicine is not a new name: the old one is stopped and the new one started, each with its own history."
+                    "A different medication is not a new name: the old one is stopped and the new one started, each with its own history."
                 )
             }
             // Back to the medicine once the sheet has closed after a save.
@@ -104,7 +135,10 @@
                     let problem = await model.applyChange(
                         before: before, next: next, type: type, effectiveAtMs: effective,
                         note: note)
-                    if problem == nil { saved = true }
+                    if problem == nil {
+                        saved = true
+                        await model.medicineReminderTurnedOn(reminder)
+                    }
                     return problem
                 }
             }
@@ -115,11 +149,44 @@
 
         private var aboutSection: some View {
             Section {
+                if before == nil {
+                    Button {
+                        scanning = true
+                    } label: {
+                        AuraRowLabel(title: "Scan the Box", systemImage: "camera.viewfinder")
+                    }
+                    .accessibilityIdentifier("aura.medForm.scan")
+                }
                 TextField("Name", text: $name)
                     .disabled(!renaming)
                     .textInputAutocapitalization(.words)
                     .autocorrectionDisabled()
                     .accessibilityIdentifier("aura.medForm.name")
+                    // The scan's sheet and question are on this row, which is always there: on a
+                    // Section in a Form they would go to every row.
+                    .sheet(isPresented: $scanning) {
+                        NavigationStack { AuraBoxScanView { scanResult = $0 } }
+                    }
+                    .confirmationDialog(
+                        "Which Is the Name?",
+                        isPresented: askingName, titleVisibility: .visible
+                    ) {
+                        ForEach(nameChoices, id: \.self) { line in
+                            Button {
+                                if let result = scanResult { applyScan(result, name: line) }
+                            } label: {
+                                Text(verbatim: line)
+                            }
+                        }
+                        Button("None of These", role: .cancel) {
+                            if let result = scanResult { applyScan(result, name: nil) }
+                        }
+                    }
+                    .onChange(of: scanResult) { _, result in
+                        if let result, result.nameCandidates.isEmpty {
+                            applyScan(result, name: nil)
+                        }
+                    }
                 if before != nil && !renaming {
                     Button("Rename") { renaming = true }
                         .accessibilityIdentifier("aura.medForm.rename")
@@ -138,10 +205,59 @@
                     title: "Form", selection: $form,
                     options: AuraMedText.forms.map { ($0, AuraLabels.text($0)) })
             } header: {
-                AuraSectionHeader("Medicine")
+                AuraSectionHeader("Medication")
+            } footer: {
+                if scanned {
+                    Text(
+                        "Filled in from the box. Check the name, and that the dose below is the prescribed dose, not only the strength of one tablet."
+                    )
+                    .foregroundStyle(Color.primary)
+                }
             }
         }
 
+        /// The lines the scan read that could be the name (at most 6).
+        private var nameChoices: [String] {
+            Array((scanResult?.nameCandidates ?? []).prefix(6))
+        }
+
+        private var askingName: Binding<Bool> {
+            Binding(
+                get: { !nameChoices.isEmpty },
+                set: { shown in
+                    if !shown, let result = scanResult { applyScan(result, name: nil) }
+                })
+        }
+
+        /// Fills in what the scan read; nothing typed already is overwritten except an empty
+        /// field. Saving still goes through the dose check.
+        private func applyScan(_ result: BoxScan.Result, name chosen: String?) {
+            scanResult = nil
+            if let chosen, name.isEmpty { name = chosen }
+            if let found = result.ingredient, ingredient.isEmpty { ingredient = found }
+            switch result.piece {
+            case "capsule": form = "form.capsule"
+            case "ml": form = "form.liquid"
+            case "tablet": form = "form.tablet"
+            default: break
+            }
+            if let strength = result.strength, let unit = result.strengthUnit, !result.perMl {
+                if frequency == "PRN" {
+                    if prnDose == nil {
+                        prnDose = strength
+                        prnUnit = unit
+                    }
+                } else {
+                    for index in slots.indices where slots[index].dose == nil {
+                        slots[index].dose = strength
+                        slots[index].unit = unit
+                    }
+                }
+            }
+            scanned = true
+        }
+
+        /// How often, and on which days (one row that opens the list, as Repeat for an alarm).
         private var scheduleSection: some View {
             Section {
                 AuraChoiceRow(
@@ -150,11 +266,30 @@
                 )
                 .accessibilityIdentifier("aura.medForm.frequency")
                 .onChange(of: frequency) { _, new in resetTimes(for: new) }
-                if frequency == "PRN" {
-                    doseRow(
-                        title: "Dose", dose: $prnDose, unit: $prnUnit, id: "aura.medForm.dose")
-                } else {
-                    ForEach($slots) { $slot in
+                if frequency != "PRN" {
+                    NavigationLink {
+                        AuraWeekdaysView(days: $days)
+                    } label: {
+                        AuraTimeRowLabel(title: "Days", value: AuraMedText.daysSummary(days))
+                    }
+                    .accessibilityIdentifier("aura.medForm.days")
+                }
+            } header: {
+                AuraSectionHeader("Schedule")
+            }
+        }
+
+        /// One section per dose time: its time, amount and unit together.
+        @ViewBuilder private var doseSections: some View {
+            if frequency == "PRN" {
+                Section {
+                    doseRow(dose: $prnDose, unit: $prnUnit, id: "aura.medForm.dose")
+                } header: {
+                    AuraSectionHeader("Dose")
+                }
+            } else {
+                ForEach($slots) { $slot in
+                    Section {
                         // A full-width row that opens a wheel, as in the seizure editor: the
                         // compact time button is smaller than 44 points.
                         Button {
@@ -173,28 +308,21 @@
                             .labelsHidden()
                         }
                         doseRow(
-                            title: "Dose at \(slot.time)", dose: $slot.dose, unit: $slot.unit,
+                            dose: $slot.dose, unit: $slot.unit,
                             id: "aura.medForm.dose.\(slot.time)")
-                    }
-                    ForEach(AuraMedText.weekdays(), id: \.day) { weekday in
-                        Toggle(
-                            isOn: Binding(
-                                get: { days.contains(weekday.day) },
-                                set: { on in
-                                    if on {
-                                        days.insert(weekday.day)
-                                    } else {
-                                        days.remove(weekday.day)
-                                    }
-                                })
-                        ) {
-                            Text(verbatim: weekday.name)
-                        }
+                    } header: {
+                        AuraSectionHeader(verbatim: doseHeader(slot.id))
                     }
                 }
-            } header: {
-                AuraSectionHeader("Schedule")
             }
+        }
+
+        /// "Dose", or "Dose 1 of 3" when there are more.
+        private func doseHeader(_ id: UUID) -> String {
+            guard slots.count > 1, let index = slots.firstIndex(where: { $0.id == id }) else {
+                return String(localized: "Dose")
+            }
+            return String(localized: "Dose \(index + 1) of \(slots.count)")
         }
 
         private var totalSection: some View {
@@ -228,31 +356,35 @@
             }
         }
 
-        private var optionsSection: some View {
+        /// This medicine's reminders. Turning one on also turns on dose reminders on this iPhone
+        /// (Settings → Medications), so the two never disagree without it showing.
+        private var remindersSection: some View {
             Section {
-                Toggle("Rescue Medicine", isOn: $rescue)
-                Toggle("Show on the Emergency Screen", isOn: $emergency)
-                Toggle("Dose Reminders", isOn: $reminder)
+                Toggle("Remind at Dose Times", isOn: $reminder)
                     .accessibilityIdentifier("aura.medForm.reminder")
             } header: {
-                AuraSectionHeader("Options")
-            } footer: {
-                Text(
-                    "Rescue medicine is given in an emergency and shows with the seizure. Dose reminders also need to be on in Set-Up."
-                )
-                .foregroundStyle(Color.primary)
+                AuraSectionHeader("Reminders")
+            }
+        }
+
+        private var emergencySection: some View {
+            Section {
+                Toggle("Rescue Medication", isOn: $rescue)
+                Toggle("Show on the Emergency Screen", isOn: $emergency)
+            } header: {
+                AuraSectionHeader("Emergency")
             }
         }
 
         @ViewBuilder
-        private func doseRow(
-            title: LocalizedStringKey, dose: Binding<Double?>, unit: Binding<String>, id: String
-        ) -> some View {
+        private func doseRow(dose: Binding<Double?>, unit: Binding<String>, id: String) -> some View
+        {
             HStack {
-                Text(title)
+                Text("Amount")
                 Spacer(minLength: 8)
                 AuraNumberField(title: "Dose", value: dose)
                     .frame(minWidth: 60)
+                    .focused($focusedDose, equals: id)
                     .accessibilityIdentifier(id)
             }
             AuraChoiceRow(
@@ -361,8 +493,15 @@
                 })
         }
 
-        private func save() {
+        private func save(checked: Bool = false) {
             problem = nil
+            if !checked {
+                let flags = DoseCheck.check(before: before?.regimen, next: regimen)
+                if !flags.isEmpty {
+                    doseFlags = flags
+                    return
+                }
+            }
             guard let before else {
                 // A start today is now; an earlier day starts at its beginning.
                 let now = model.currentMs
@@ -374,7 +513,10 @@
                     problem = await model.applyChange(
                         before: nil, next: next, type: "started", effectiveAtMs: effective,
                         note: "")
-                    if problem == nil { dismiss() }
+                    if problem == nil {
+                        await model.medicineReminderTurnedOn(reminder)
+                        dismiss()
+                    }
                 }
                 return
             }
@@ -395,6 +537,54 @@
                 problem = await model.replaceWithNew(before: before, next: next)
                 if problem == nil { dismiss() }
             }
+        }
+
+        // MARK: The dose check's question (wording approved 2026-12-28)
+
+        static func checkTitle(_ flags: [DoseCheck.Flag]) -> String {
+            guard flags.count == 1, let flag = flags.first else {
+                return String(localized: "Check These Doses")
+            }
+            guard let time = flag.time else { return String(localized: "Check the Dose") }
+            return String(localized: "Check the Dose at \(time)")
+        }
+
+        static func checkMessage(_ flags: [DoseCheck.Flag]) -> String {
+            func amount(_ dose: Double, _ unit: String) -> String { AuraMedText.dose(dose, unit) }
+            if flags.count == 1, let flag = flags.first {
+                let entered = amount(flag.dose, flag.unit)
+                if flag.reason == .aboveLimit {
+                    return String(
+                        localized:
+                            "You entered \(entered) for one dose. This is a very large number for a single dose, so it may be a typing mistake.\nSave it only if this is the prescribed dose."
+                    )
+                }
+                let until = amount(flag.until ?? 0, flag.unit)
+                return String(
+                    localized:
+                        "You entered \(entered). Until now it was \(until).\nIf this is the new prescribed dose, save it. If it is a typing mistake, correct it."
+                )
+            }
+            let lines = flags.map { flag in
+                let time = flag.time ?? String(localized: "When needed")
+                let entered = amount(flag.dose, flag.unit)
+                if flag.reason == .aboveLimit {
+                    return String(
+                        localized:
+                            "\(time): you entered \(entered) for one dose, a very large number for a single dose."
+                    )
+                }
+                let until = amount(flag.until ?? 0, flag.unit)
+                return String(localized: "\(time): you entered \(entered), until now \(until).")
+            }
+            return
+                (lines
+                + [
+                    String(
+                        localized:
+                            "If these are the new prescribed doses, save them. If not, correct them."
+                    )
+                ]).joined(separator: "\n")
         }
 
         static func date(_ ms: Int64) -> Date { Date(timeIntervalSince1970: Double(ms) / 1000) }
@@ -431,8 +621,8 @@
                         } footer: {
                             Text(
                                 type == "correction"
-                                    ? "A correction fixes something entered wrongly; the medicine was always taken like this."
-                                    : "A change: the medicine is taken differently from the day and time below."
+                                    ? "A correction fixes something entered wrongly; the medication was always taken like this."
+                                    : "A change: the medication is taken differently from the day and time below."
                             )
                             .foregroundStyle(Color.primary)
                         }
@@ -465,6 +655,42 @@
                 }
                 .onAppear { type = kind }
             }
+        }
+    }
+
+    /// The days a medicine is taken: a checklist, as Repeat for an alarm in the Clock app.
+    struct AuraWeekdaysView: View {
+        @Binding var days: Set<Int>
+
+        var body: some View {
+            List {
+                ForEach(AuraMedText.weekdays(full: true), id: \.day) { weekday in
+                    Button {
+                        if days.contains(weekday.day) {
+                            days.remove(weekday.day)
+                        } else {
+                            days.insert(weekday.day)
+                        }
+                    } label: {
+                        HStack {
+                            Text(verbatim: weekday.name).foregroundStyle(Color.primary)
+                            Spacer()
+                            if days.contains(weekday.day) {
+                                Image(systemName: "checkmark")
+                                    .fontWeight(.semibold)
+                                    .foregroundStyle(.tint)
+                                    .accessibilityHidden(true)
+                            }
+                        }
+                        .frame(minHeight: AuraMetrics.minimumTarget)
+                        .contentShape(Rectangle())
+                    }
+                    .accessibilityAddTraits(days.contains(weekday.day) ? .isSelected : [])
+                    .accessibilityIdentifier("aura.days.\(weekday.day)")
+                }
+            }
+            .navigationTitle("Days")
+            .navigationBarTitleDisplayMode(.inline)
         }
     }
 #endif

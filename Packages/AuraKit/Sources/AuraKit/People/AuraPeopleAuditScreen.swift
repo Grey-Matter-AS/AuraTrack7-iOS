@@ -1,0 +1,153 @@
+// SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-AuraTrack7-AppStore-Exception
+
+#if os(iOS)
+    import AuraModel
+    import AuraRules
+    import AuraStore
+    import SwiftUI
+
+    extension AuraAppModel {
+        /// Two people, wellbeing and the EEG diary on, three check-ins, a running EEG session with
+        /// an activity and a seizure during it. All fake, for previews and the audit. Returns the
+        /// session's id.
+        @discardableResult
+        func seedPeoplePreview(showWhatsNew: Bool = false) async -> String? {
+            guard let store = recordStore, var sam = patient else { return nil }
+            let minute: Int64 = 60_000
+            let now = currentMs
+            sam.name = "Sam Example"
+            sam.emergencyContact = "Alex Example"
+            sam.emergencyPhone = "555 0100"
+            _ = await updatePatient(sam)
+            _ = await addPatient(
+                Patient(name: "Kim Example", color: PatientColor.all[1].hex))
+            await setSetting("wellbeingEnabled", .bool(true))
+            await setSetting("eegEnabled", .bool(true))
+            if !showWhatsNew { await setSetting("whatsNewSeen", .string(AuraVersion.current)) }
+            for (daysAgo, mood, stress) in [
+                (0, "mood.calm", 1.0), (1, "mood.tired_sleepy", 3), (2, "mood.happy", 2),
+            ] {
+                let at = now - Int64(daysAgo) * 1440 * minute - 60 * minute
+                _ = try? await store.saveWellbeing(
+                    WellbeingEntry(
+                        patientId: patientId, recordedAtMs: at,
+                        dayKey: LocalDates.dateKey(ms: at, zone: .current), moodCode: mood,
+                        intensity: 2,
+                        factors: [
+                            "factor.stress": .number(stress), "factor.sleep_hours": .number(7.5),
+                        ], notes: daysAgo == 1 ? "Fake note for the audit." : ""))
+            }
+            let sessionId = try? await store.startEegSession(
+                EegSession(
+                    patientId: patientId, startMs: now - 120 * minute, durationPreset: "24h",
+                    title: "Ward EEG"))
+            if let sessionId {
+                _ = try? await store.startEegActivity(
+                    EegActivity(
+                        patientId: patientId, sessionId: sessionId,
+                        activityCode: "activity.reading", startMs: now - 90 * minute))
+                let start = now - 30 * minute
+                _ = try? await store.create(
+                    type: SeizureRecordMapper.recordType,
+                    values: SeizureRecordMapper.manualFields(
+                        patientId: patientId, timeZone: "UTC", startMs: start,
+                        phases: SeizurePhases(startMs: start, seizureEndMs: start + 75_000)))
+                // As when a recording ends: the sweep ties the seizure and stops Reading.
+                _ = try? await store.sweepEegLinks(nowMs: now - 25 * minute)
+                _ = try? await store.startEegActivity(
+                    EegActivity(
+                        patientId: patientId, sessionId: sessionId,
+                        activityCode: "activity.resting", startMs: now - 20 * minute))
+            }
+            await refresh()
+            return sessionId
+        }
+
+        /// Every part of the emergency plan written, three contacts and the review date. Fake.
+        func seedPlanPreview() async {
+            await setSetting(
+                "planFirstAid",
+                .string(
+                    "Stay with Sam and time the seizure. Move hard things away and put something "
+                        + "soft under the head. Once the jerking stops, turn Sam on the side."))
+            await setSetting(
+                "planRescueInstructions",
+                .string("Buccolam 10 mg into the cheek after 5 minutes, once only."))
+            await setSetting(
+                "planCallWhen",
+                .string("The seizure goes on for 5 minutes, or Sam is hurt or does not wake."))
+            await setSetting("planReviewedOn", .string(todayKey))
+            await setSetting(
+                "planContacts",
+                .array([
+                    EmergencyPlanContent.Contact(name: "Alex Example", phone: "555 0100").json,
+                    EmergencyPlanContent.Contact(name: "Robin Example", phone: "555 0101").json,
+                    EmergencyPlanContent.Contact(name: "Dr Example", phone: "555 0102").json,
+                ]))
+            await refresh()
+        }
+    }
+
+    /// The N12 screens on fake people, for the audit.
+    struct AuraPeopleAuditScreen: View {
+        let screen: AuraScreen
+        @State private var model = AuraAppModel.preview(seeded: false)
+        @State private var sessionId: String?
+        @State private var ready = false
+
+        var body: some View {
+            Group {
+                if !ready {
+                    ProgressView()
+                } else if screen == .homeCards {
+                    AuraMainView(model: model)
+                } else if screen == .setUp {
+                    AuraSetUpWizard(model: model, mode: .first) {}
+                } else {
+                    NavigationStack { content }
+                }
+            }
+            .task {
+                for _ in 0..<300 where model.patientId.isEmpty {
+                    try? await Task.sleep(for: .milliseconds(10))
+                }
+                sessionId = await model.seedPeoplePreview(showWhatsNew: screen == .homeCards)
+                if screen == .emergencyPlan || screen == .travelCard {
+                    await model.seedPlanPreview()
+                }
+                ready = true
+            }
+        }
+
+        @ViewBuilder private var content: some View {
+            switch screen {
+            case .people: AuraPeopleView(model: model)
+            case .personForm: AuraPersonForm(model: model, person: model.patient)
+            case .settings: AuraSettingsView(model: model)
+            case .wellbeing: AuraWellbeingView(model: model)
+            case .checkIn: AuraCheckInForm(model: model, entry: nil)
+            case .wellbeingOverview: AuraWellbeingOverviewView(model: model)
+            case .eegDiary: AuraEegDiaryView(model: model)
+            case .eegSession: AuraEegSessionView(model: model, sessionId: sessionId ?? "")
+            case .help: AuraHelpView()
+            case .about: AuraAboutView()
+            case .permissions: AuraPermissionsView(model: model)
+            case .emergencyPlan: AuraPlanSettings(model: model)
+            case .travelCard: AuraTravelCardView(model: model, choosesForYou: false)
+            default: EmptyView()
+            }
+        }
+    }
+
+    #Preview("People and modules on Home") {
+        AuraPeopleAuditScreen(screen: .homeCards)
+    }
+
+    #Preview("Set-up wizard") {
+        AuraPeopleAuditScreen(screen: .setUp)
+    }
+
+    #Preview("Settings") {
+        AuraPeopleAuditScreen(screen: .settings)
+    }
+#endif
