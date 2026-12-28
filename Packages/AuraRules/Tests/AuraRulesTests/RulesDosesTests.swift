@@ -44,7 +44,7 @@ struct RulesDosesTests {
             let expected = (item.expected["doses"]?.arrayValue ?? []).map {
                 "\($0["time"]?.stringValue ?? "")=\($0["dose"]?.doubleValue ?? -1)"
             }
-            #expect(doses.map { "\($0.time)=\($0.dose)" } == expected, "\(id)")
+            #expect(doses.map { "\($0.time)=\($0.dose ?? -1)" } == expected, "\(id)")
         default:
             let logs = (item.input["logs"]?.arrayValue ?? []).map {
                 DoseLog(

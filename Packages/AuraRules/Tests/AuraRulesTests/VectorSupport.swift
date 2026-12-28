@@ -89,7 +89,7 @@ extension Regimen {
         self.init(
             name: json["name"]?.stringValue ?? "",
             activeIngredient: json["activeIngredient"]?.stringValue ?? "",
-            form: json["form"]?.stringValue, dose: json["dose"]?.doubleValue ?? 0,
+            form: json["form"]?.stringValue, dose: json["dose"]?.doubleValue,
             unit: json["unit"]?.stringValue ?? "", slotDoses: doubles(json["slotDoses"]),
             slotUnits: strings(json["slotUnits"]), frequency: json["frequency"]?.stringValue ?? "",
             scheduledTimes: (json["scheduledTimes"]?.arrayValue ?? []).compactMap(\.stringValue),
@@ -100,10 +100,13 @@ extension Regimen {
 extension Medication {
     init(json: JSONValue, zone: TimeZone) {
         self.init(
-            id: json["id"]?.stringValue ?? "m",
+            id: json["id"]?.stringValue ?? "m", patientId: json["patientId"]?.stringValue ?? "",
             regimen: Regimen(json: json), isRescue: json["isRescue"]?.boolValue ?? false,
+            showInEmergency: json["showInEmergency"]?.boolValue ?? false,
+            reminderEnabled: json["reminderEnabled"]?.boolValue ?? false,
             active: json["active"]?.boolValue ?? true,
-            startedAtMs: json["startedAt"]?.stringValue.map { Vectors.instant($0, zone: zone) })
+            startedAtMs: json["startedAt"]?.stringValue.map { Vectors.instant($0, zone: zone) },
+            stoppedAtMs: json["stoppedAt"]?.stringValue.map { Vectors.instant($0, zone: zone) })
     }
 }
 

@@ -204,5 +204,55 @@ Vectors: `rules-doses.json`.
 
    The cut-off is `now − 90 minutes`; a dose whose slot is **later than** the cut-off is skipped.
 
+## Changing a medication
+*Proposed 2026-12-27 (N11), from the PWA's `planMedicationChange`. Vectors: `medications.json` (`proposed`).*
+
+A medicine is never rewritten silently: every confirmed change writes the medicine **and** an append-only change record
+(`data-model.md`) holding the whole regimen before (`from`) and after (`to`). A stopped medicine is kept.
+
+1. **Not in the future.** A change effective more than **5 minutes** after it is recorded is refused (`future`).
+2. **Stopped.** Refused when there is no medicine or it is already stopped (`already_stopped`). Otherwise the medicine
+   becomes `active: false`, `stoppedAt` = the effective time; the record has `from` = the regimen, `to` = none, no
+   changed fields.
+3. For every other type the name (trimmed) must not be empty (`name_empty`), and a medicine on a schedule (not `PRN`)
+   needs at least one time (`no_times`). The stored name is trimmed.
+4. **Started.** Refused when the medicine is still taken (`not_stopped`). A **new** medicine is created active, with
+   `startedAt` = the effective time and no `stoppedAt`. A **stopped** one is **taken up again**: the same medicine, active
+   again, `startedAt` = the effective time, `stoppedAt` cleared, with its earlier history kept. The record has
+   `from` = none, `to` = the regimen.
+5. **Changed** or **correction** (something entered wrongly). Refused without a medicine (`no_change`). The changed
+   fields are `RegimenRules.diff` (`#regimen-history` 4); when there are none and no flag (`isRescue`, `showInEmergency`,
+   `reminderEnabled`) changed either, it is refused (`no_change`). `active`, `startedAt` and `stoppedAt` stay as they are.
+6. The note is kept up to 5000 characters. `isBaseline` is false for every change made in the app.
+7. **Renaming** a medicine asks why. A **typo** is a `correction`; a **brand** name is a `changed`; a **different
+   medicine** is not a rename: the old one is stopped and a new one started, both effective now, each with its own history.
+
+## The day's doses
+*Proposed 2026-12-27 (N11), from the PWA's `dosePanel`, `takenDose`, `extraDose`, `doseGrid` and `adherence`.*
+
+1. **Rows of a day.** The doses scheduled that day (`#scheduled-doses-and-their-status` 2), in time order. A row's log is
+   the first log of the same medicine and time whose slot day (`#scheduled-doses-and-their-status` 3) is that day. Its
+   state is the log's status; without a log, `due` once the slot has come (slot ≤ now), else `upcoming`.
+2. **Marking taken** writes a log at the moment it is marked: status by `#scheduled-doses-and-their-status` 1
+   (`taken`, or `late` more than 90 minutes after the slot), with the dose and unit of the row.
+3. **An extra dose** (rescue medicine, or a dose outside the schedule) has no scheduled time and status `taken`. Its
+   amount is the one given, or the medicine's dose when none is given; the unit is the medicine's.
+4. **Dose History** lists the days from the newest back to the oldest, each with its rows. It includes **stopped**
+   medicines, so their doses before the stop still show; the regimen in force decides (`#regimen-history` 5).
+5. **Adherence** counts taken, late, assumed and missed per medicine; extra doses are not counted.
+
+## Dose reminders
+*Proposed 2026-12-27 (N11). The PWA reminds inside the open app only; the native app schedules them ahead.*
+
+1. **Reminded doses**: scheduled doses of active medicines with reminders on, **after now**, not logged yet (a dose taken
+   early is not reminded).
+2. **One reminder per time and person**: doses of the same person at the same instant share one reminder, which names
+   no medicine (it says the time and how many).
+3. **The rolling schedule**: the next reminders in time order over the coming **7 days**, at most **24** (iOS keeps 64
+   pending notifications; the rest stay free for the recording's alerts and other reminders). It is worked out again on
+   opening the app and after every change.
+4. **Taken** from a reminder logs each of its doses that is still not logged, as in "The day's doses" 2, at the moment
+   it is tapped. **Snooze** reminds again 10 minutes later, once, and not after the 90 minutes.
+
 ## Not yet in this file
 Crash recovery from a saved record and Log past seizure are in `data-model.md`.

@@ -19,7 +19,14 @@ final class AuraAppDelegate: NSObject, UIApplicationDelegate {
 @main
 struct AuraTrack7App: App {
     @UIApplicationDelegateAdaptor(AuraAppDelegate.self) private var delegate
-    @State private var model = AuraAppModel.live()
+    @State private var model: AuraAppModel
+
+    init() {
+        let model = AuraAppModel.live()
+        _model = State(initialValue: model)
+        // Before launch ends, so a dose reminder's Taken reaches the app even when it was closed.
+        AuraNotificationDelegate.shared.install(model: model)
+    }
 
     var body: some Scene {
         WindowGroup {

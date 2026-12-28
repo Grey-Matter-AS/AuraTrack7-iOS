@@ -96,6 +96,12 @@
                         .lineStyle(StrokeStyle(lineWidth: 2, dash: [2, 3]))
                         .foregroundStyle(.red)
                 }
+                // A medicine change: a line at the bar it falls in.
+                ForEach(changeBars(bars, size: size), id: \.self) { day in
+                    RuleMark(x: .value("When", day))
+                        .lineStyle(StrokeStyle(lineWidth: 2, dash: [3, 3]))
+                        .foregroundStyle(.purple)
+                }
                 if let selectedDay {
                     RuleMark(x: .value("When", selectedDay))
                         .foregroundStyle(.secondary.opacity(0.4))
@@ -133,10 +139,28 @@
             .chartYScale(domain: 0...max(1, Double(bars.map(\.count).max() ?? 0), lines.limit ?? 0))
         }
 
+        /// The bars that hold a medicine change (not the baseline of an import).
+        private func changeBars(_ bars: [History.Bar], size: History.BarSize) -> [String] {
+            let shown = Set(bars.map(\.day))
+            let days = model.medicationChanges.filter { !$0.isBaseline }.map {
+                History.barStart(
+                    LocalDates.dateKey(ms: $0.effectiveAtMs, zone: .current), size: size,
+                    zone: .current)
+            }
+            return Array(Set(days).intersection(shown)).sorted()
+        }
+
         private func legend(size: History.BarSize, lines: (average: Double?, limit: Double?))
             -> some View
         {
             VStack(alignment: .leading, spacing: 4) {
+                if !changeBars(
+                    History.bars(
+                        model.historyEntries, fromMs: period.fromMs, toMs: period.toMs,
+                        size: size, plan: model.plan, zone: .current), size: size
+                ).isEmpty {
+                    Label("Medicine Changed", systemImage: "line.diagonal").foregroundStyle(.purple)
+                }
                 Label("Seizures", systemImage: "square.fill").foregroundStyle(.blue)
                 Label(
                     "Long: \(model.plan.alertMinutes) minutes or more", systemImage: "square.fill"

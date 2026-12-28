@@ -64,6 +64,40 @@
                     )
                 }
                 Section {
+                    Toggle("Assume Doses Taken", isOn: $model.assumeDosesTaken)
+                        .accessibilityIdentifier("aura.setup.assume")
+                    Toggle("Dose Reminders", isOn: $model.doseReminders)
+                        .accessibilityIdentifier("aura.setup.doseReminders")
+                    if model.doseReminders {
+                        Picker("Remind With", selection: $model.reminderStyle) {
+                            Text("A Notification").tag(AuraReminderStyle.notification)
+                            Text("An Alarm").tag(AuraReminderStyle.alarm)
+                        }
+                        .accessibilityIdentifier("aura.setup.reminderStyle")
+                        if model.permissions.notificationsAllowed != true {
+                            Button("Allow Notifications") {
+                                Task { await model.requestNotifications() }
+                            }
+                        }
+                        if model.reminderStyle == .alarm
+                            && AuraDoseReminderScheduler.alarmsAllowed() != true
+                        {
+                            Button("Allow Alarms") {
+                                Task {
+                                    await AuraDoseReminderScheduler.requestAlarms()
+                                    await model.rescheduleReminders()
+                                }
+                            }
+                        }
+                    }
+                } header: {
+                    Text("Medications")
+                } footer: {
+                    Text(
+                        "Assume Doses Taken: a dose not marked within 90 minutes counts as taken, not missed, from today on. Dose Reminders: for medicines with reminders on, naming no medicine. An alarm rings even when the phone is silent or in a Focus; the reminder stays in Notification Center for Taken."
+                    )
+                }
+                Section {
                     Toggle(
                         "Sound Alarms",
                         isOn: Binding(

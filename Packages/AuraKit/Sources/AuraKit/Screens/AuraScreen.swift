@@ -23,6 +23,10 @@
         case historyBusy = "history-busy"
         case historyBusyTrend = "history-busy-trend"
         case historyBusyTimeline = "history-busy-timeline"
+        case medications
+        case medicationForm = "medication-form"
+        case medicationDetail = "medication-detail"
+        case doseHistory = "dose-history"
         #if DEBUG
             case brokenOverlap = "broken-overlap"
             case brokenSmallTarget = "broken-small-target"
@@ -103,6 +107,10 @@
             case .historyTrend: AuraMainView(model: .preview(tab: .history, historyView: .trend))
             case .historyTimeline:
                 AuraMainView(model: .preview(tab: .history, historyView: .timeline))
+            case .medications:
+                AuraMainView(model: .preview(tab: .medications, medicines: true))
+            case .medicationForm, .medicationDetail, .doseHistory:
+                AuraMedicationAuditScreen(screen: screen)
             case .historyBusy:
                 AuraMainView(model: .preview(tab: .history, historyView: .list, busy: true))
             case .historyBusyTrend:
@@ -115,6 +123,40 @@
             #endif
             }
         }
+    }
+
+    /// A medicine screen on fake medicines, for the audit.
+    struct AuraMedicationAuditScreen: View {
+        let screen: AuraScreen
+        @State private var model = AuraAppModel.preview(seeded: false)
+        @State private var medicineId: String?
+
+        var body: some View {
+            NavigationStack {
+                switch screen {
+                case .medicationForm:
+                    AuraMedicationForm(model: model, before: nil)
+                case .doseHistory:
+                    AuraDoseHistoryView(model: model)
+                default:
+                    if let medicineId {
+                        AuraMedicationDetailView(model: model, medicationId: medicineId)
+                    } else {
+                        ProgressView()
+                    }
+                }
+            }
+            .task {
+                for _ in 0..<300 where model.patientId.isEmpty {
+                    try? await Task.sleep(for: .milliseconds(10))
+                }
+                medicineId = await model.seedMedicinePreview()
+            }
+        }
+    }
+
+    #Preview("Medications") {
+        AuraMainView(model: .preview(tab: .medications, medicines: true))
     }
 
     #Preview("History trend, 2, 5 and 20 seizures") {

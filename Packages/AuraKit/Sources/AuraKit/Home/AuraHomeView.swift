@@ -59,6 +59,7 @@
 
                         cards
                         detailsCards
+                        dosesCard
                         recentList
                         betweenList
                     }
@@ -211,6 +212,17 @@
 
         /// The last five seizures (F-103): name, when, length and badges. Tap to open; touch and
         /// hold for View, Edit and Delete.
+        /// Today's doses (F-104), when there are any.
+        @ViewBuilder private var dosesCard: some View {
+            if !model.todayRows().isEmpty {
+                Text("Today's Doses").font(.headline).accessibilityAddTraits(.isHeader)
+                AuraDosePanel(model: model)
+                    .padding()
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(.quaternary, in: RoundedRectangle(cornerRadius: 12))
+            }
+        }
+
         @ViewBuilder private var recentList: some View {
             Text("Last Seizures").font(.headline).accessibilityAddTraits(.isHeader)
             let recent = model.historyEntries.prefix(5).compactMap { model.seizures[$0.id] }

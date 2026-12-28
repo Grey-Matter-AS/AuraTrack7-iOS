@@ -121,10 +121,17 @@
 
         public func refresh() async {
             guard let store else { return }
+            // Doses never logged become missed (or assumed) before anything is shown (F-507, F-508).
+            _ = try? await store.fillInMissedDoses(
+                nowMs: nowMs(), assume: assumeDosesTaken,
+                assumeSince: AuraMedicationPreferences.assumeSince, zone: .current)
             unknownRecords = await store.counts().unknownTypes
             permissions = await scheduler.permissions()
             await refreshDetails()
         }
+
+        /// Now, on the model's clock (moved in previews).
+        var currentMs: Int64 { nowMs() }
 
         public func start() {
             controller?.start(patientId: patientId, recordedBy: recordedBy)
@@ -225,6 +232,12 @@
             betweenEntries = await store.interictalEvents(patientId: patientId)
             ownSymptoms = await store.customCodes(kind: "symptom")
             ownFindings = await store.customCodes(kind: "finding")
+            medications = await store.medications(patientId: patientId)
+            medicationChanges = await store.medicationChanges(patientId: patientId)
+            doseLogs = await store.doseLogs(patientId: patientId)
+            editedDoses = await store.editedDoseLogIds()
+            medicinesNotShown = await store.medicineRecordsNotShown()
+            await rescheduleReminders()
             revision += 1
         }
 
@@ -342,9 +355,50 @@
 
         var plan: EmergencyPlan { controller?.plan ?? EmergencyPlan() }
 
-        /// The Medications tab shows once medicines are switched on or there are any (F-409).
-        /// Nothing makes medicines before N11, so it stays hidden.
-        var medicationsInUse: Bool { false }
+        // MARK: Medications (N11)
+
+        public private(set) var medications: [Medication] = []
+        public private(set) var medicationChanges: [MedicationChange] = []
+        public private(set) var doseLogs: [DoseLog] = []
+        /// Dose logs changed after they were written (Dose History's "Edited").
+        public private(set) var editedDoses: Set<String> = []
+        /// Medicine, change and dose records this version cannot read: kept, counted.
+        public private(set) var medicinesNotShown = 0
+
+        /// Unlogged doses become "assumed" instead of "missed" (F-507), from the day it was
+        /// turned on.
+        public var assumeDosesTaken: Bool = AuraMedicationPreferences.assumeDosesTaken {
+            didSet {
+                AuraMedicationPreferences.assumeDosesTaken = assumeDosesTaken
+                if assumeDosesTaken && AuraMedicationPreferences.assumeSince == nil {
+                    AuraMedicationPreferences.assumeSince = LocalDates.dateKey(
+                        ms: nowMs(), zone: .current)
+                }
+                Task { await refresh() }
+            }
+        }
+
+        /// Dose reminders on this device (F-509), as notifications or alarms.
+        public var doseReminders: Bool = AuraMedicationPreferences.doseReminders {
+            didSet {
+                AuraMedicationPreferences.doseReminders = doseReminders
+                Task { await rescheduleReminders() }
+            }
+        }
+
+        public var reminderStyle: AuraReminderStyle = AuraMedicationPreferences.reminderStyle {
+            didSet {
+                AuraMedicationPreferences.reminderStyle = reminderStyle
+                Task { await rescheduleReminders() }
+            }
+        }
+
+        /// Off for previews and tests, so they never schedule on the person's phone.
+        @ObservationIgnored var remindersEnabled = true
+
+        /// The Medications tab shows once there is a medicine, stopped ones included (F-409);
+        /// until then More has a way in.
+        var medicationsInUse: Bool { !medications.isEmpty }
 
         /// The kinds that occur (profiles first, then ILAE types), for the filter and the colours.
         var kinds: [History.Kind] {
@@ -433,7 +487,7 @@
         public static func preview(
             seeded: Bool = true, recordingStartedSecondsAgo: Int? = nil,
             tab: AuraMainView.TabId = .home, historyView: AuraHistoryView.Mode = .list,
-            busy: Bool = false
+            busy: Bool = false, medicines: Bool = false
         ) -> AuraAppModel {
             let clock = PreviewClock()
             let now: @Sendable () -> Int64 = { clock.now() }
@@ -444,8 +498,9 @@
             let model = AuraAppModel(store: store, scheduler: NoAlertScheduler(), now: now)
             model.tab = tab
             model.historyView = historyView
-            // Previews never touch the person's widget.
+            // Previews never touch the person's widget or reminders.
             model.widgetsEnabled = false
+            model.remindersEnabled = false
             Task { @MainActor in
                 await model.load()
                 if seeded {
@@ -460,6 +515,7 @@
                     }
                     await model.refresh()
                 }
+                if medicines { await model.seedMedicinePreview() }
                 if let ago = recordingStartedSecondsAgo {
                     model.start()
                     clock.shift(seconds: ago)

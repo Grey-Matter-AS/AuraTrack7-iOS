@@ -28,7 +28,9 @@ final class AuraLayoutAuditTests: XCTestCase {
 
     /// The platform audit, with each issue named so a failure says which element and what.
     @MainActor
-    private func audit(_ app: XCUIApplication, formRows: Bool = false) throws {
+    private func audit(_ app: XCUIApplication, formRows: Bool = false, context: String = "")
+        throws
+    {
         let bars = LayoutAudit.barFrames(in: app)
         let tabBars = LayoutAudit.tabBarFrames(in: app)
         try app.performAccessibilityAudit { issue in
@@ -82,7 +84,7 @@ final class AuraLayoutAuditTests: XCTestCase {
             if issue.auditType == .contrast, issue.element?.label == "Save" { return true }
             let element = issue.element.map { "\($0.elementType) '\($0.label)'" } ?? "?"
             XCTFail(
-                "\(issue.auditType): \(issue.compactDescription) on \(element) [\(issue.detailedDescription)]"
+                "\(issue.auditType): \(issue.compactDescription) on \(element) [\(issue.detailedDescription)] \(context)"
             )
             return true
         }
@@ -187,6 +189,33 @@ final class AuraLayoutAuditTests: XCTestCase {
                         LayoutAudit.issues(in: app), [],
                         "layout of \(screen) at \(size), dark=\(dark)")
                     try audit(app, formRows: true)
+                    app.terminate()
+                }
+            }
+        }
+    }
+
+    /// The medicine screens (N11), at the usual and the largest text size, light and dark.
+    @MainActor
+    func testMedicationScreens() throws {
+        continueAfterFailure = true
+        let screens = [
+            // The titles: at the largest size the rows below are off the screen.
+            ("medications", "Today's Doses"), ("medication-form", "aura.medForm.name"),
+            ("medication-detail", "Keppra"), ("dose-history", "aura.doseHistory.span"),
+        ]
+        for (screen, anchor) in screens {
+            for size in [Self.sizes[1], Self.sizes[4]] {
+                for dark in [false, true] {
+                    let app = launch(screen: screen, size: size, dark: dark)
+                    XCTAssertTrue(
+                        app.descendants(matching: .any)[anchor].firstMatch.waitForExistence(
+                            timeout: 10),
+                        "\(screen) \(size) dark=\(dark)")
+                    XCTAssertEqual(
+                        LayoutAudit.issues(in: app), [],
+                        "layout of \(screen) at \(size), dark=\(dark)")
+                    try audit(app, formRows: true, context: "\(screen) \(size) dark=\(dark)")
                     app.terminate()
                 }
             }

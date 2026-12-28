@@ -32,8 +32,19 @@
                 between: model.betweenEntries.map {
                     History.BetweenInput(id: $0.id, atMs: $0.occurredAtMs, code: $0.symptomCode)
                 },
-                // Medicines and doses come with N11; until then there are none to show.
-                changes: [], doses: [], medications: [:],
+                changes: model.medicationChanges.map {
+                    History.ChangeInput(
+                        id: $0.id, atMs: $0.effectiveAtMs, isBaseline: $0.isBaseline,
+                        medicationId: $0.medicationId, name: $0.medicationName, type: $0.type)
+                },
+                doses: model.doseLogs.map {
+                    History.DoseInput(
+                        id: $0.id, atMs: $0.takenAtMs, status: $0.status,
+                        medicationId: $0.medicationId)
+                },
+                // Missed doses of the person's own medicines only.
+                medications: Dictionary(
+                    model.medications.map { ($0.id, $0.name) }, uniquingKeysWith: { a, _ in a }),
                 fromMs: period.fromMs, toMs: period.toMs)
             let circles = History.circles(
                 items.compactMap(\.entry), zoom: zoom, kinds: model.kinds.map(\.key),

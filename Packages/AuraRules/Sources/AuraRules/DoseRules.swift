@@ -12,7 +12,7 @@ public struct ScheduledDose: Sendable, Equatable {
     public let medicationId: String
     public let time: String
     public let slotMs: Int64
-    public let dose: Double
+    public let dose: Double?
     public let unit: String
 }
 
@@ -24,7 +24,7 @@ public struct MissedDoseDraft: Sendable, Equatable {
     public let slotMs: Int64
     public let status: DoseStatus
     /// The dose and unit as they were then.
-    public let dose: Double
+    public let dose: Double?
     public let unit: String
 }
 
@@ -57,13 +57,16 @@ public enum DoseRules {
     }
 
     /// Doses due on a day, in time order. Active, not rescue, not PRN, and the weekday listed; each
-    /// slot uses the regimen in force at that slot's time.
+    /// slot uses the regimen in force at that slot's time. With `includeStopped` (Dose History,
+    /// docs/spec/rules.md#the-days-doses 4) stopped medicines count too, up to their stop.
     public static func scheduled(
-        day: String, medications: [Medication], changes: [MedicationChange], zone: TimeZone
+        day: String, medications: [Medication], changes: [MedicationChange], zone: TimeZone,
+        includeStopped: Bool = false
     ) -> [ScheduledDose] {
         guard let weekday = LocalDates.weekday(of: day, zone: zone) else { return [] }
         var doses: [ScheduledDose] = []
-        for medication in medications where medication.active && !medication.isRescue {
+        for medication in medications
+        where (medication.active || includeStopped) && !medication.isRescue {
             let own = changes.filter { $0.medicationId == medication.id }
             var times = Set(medication.regimen.scheduledTimes)
             for change in own {
@@ -103,8 +106,10 @@ public enum DoseRules {
         let cutoff = nowMs - graceMs
         let loggedSlots: Set<String> = Set(
             logs.compactMap { log in
-                slotDay(scheduledTime: log.scheduledTime, takenAtMs: log.takenAtMs, zone: zone)
-                    .map { "\(log.medicationId)|\(log.scheduledTime)|\($0)" }
+                // An extra dose has no time: it never stands for a scheduled one.
+                guard let time = log.scheduledTime else { return nil }
+                return slotDay(scheduledTime: time, takenAtMs: log.takenAtMs, zone: zone)
+                    .map { "\(log.medicationId)|\(time)|\($0)" }
             })
 
         var drafts: [MissedDoseDraft] = []

@@ -98,6 +98,22 @@
                 customFindings: s.afterFindings.filter { $0.code == FindingEntry.customCode }
                     .compactMap(\.customLabel),
                 triggers: s.triggerCodes, notes: s.notes, own: model.ownFindings)
+            let rescue = model.rescueGiven(for: s)
+            if !rescue.isEmpty {
+                Text("Rescue Medicine").font(.headline).accessibilityAddTraits(.isHeader)
+                ForEach(rescue) { dose in
+                    let at = Date(timeIntervalSince1970: Double(dose.takenAtMs) / 1000)
+                    let after = DurationDigits.text(seconds: abs(dose.afterStartSec))
+                    let line = [dose.name, AuraMedText.dose(dose.dose, dose.unit)]
+                        .filter { !$0.isEmpty }.joined(separator: " ")
+                    Text(
+                        dose.afterStartSec >= 0
+                            ? "\(line) at \(at.formatted(date: .omitted, time: .standard)), \(after) after the start"
+                            : "\(line) at \(at.formatted(date: .omitted, time: .standard)), \(after) before the start"
+                    )
+                    .accessibilityIdentifier("aura.detail.rescue.\(dose.id)")
+                }
+            }
             if !s.quickNotes.isEmpty {
                 Text("Quick Notes").font(.headline).accessibilityAddTraits(.isHeader)
                 ForEach(s.quickNotes, id: \.id) { note in

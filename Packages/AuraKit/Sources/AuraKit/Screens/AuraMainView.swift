@@ -28,8 +28,9 @@
                 .accessibilityIdentifier("aura.tab.history")
                 if model.medicationsInUse {
                     Tab("Medications", systemImage: "pills", value: TabId.medications) {
-                        Text("Medications")
+                        AuraMedicationsView(model: model)
                     }
+                    .accessibilityIdentifier("aura.tab.medications")
                 }
                 Tab("More", systemImage: "ellipsis.circle", value: TabId.more) {
                     AuraMoreView(model: model)
@@ -54,10 +55,15 @@
             .onOpenURL { url in
                 if url.scheme == "auratrack7" && url.host == "history" { model.tab = .history }
             }
+            // The Medications tab goes when the last medicine does (deleted as a mistake).
+            .onChange(of: model.medicationsInUse) { _, inUse in
+                if !inUse && model.tab == .medications { model.tab = .home }
+            }
         }
     }
 
-    /// More: Set-up for now; Settings, Patients and Help come in N12.
+    /// More: Set-up for now; Settings, Patients and Help come in N12. Before the first medicine
+    /// there is no Medications tab, so the way in is here (F-409).
     struct AuraMoreView: View {
         let model: AuraAppModel
 
@@ -70,6 +76,14 @@
                         Label("Set-Up", systemImage: "gearshape")
                     }
                     .accessibilityIdentifier("aura.more.setup")
+                    if !model.medicationsInUse {
+                        NavigationLink {
+                            AuraMedicationsView(model: model, ownStack: false)
+                        } label: {
+                            Label("Medications", systemImage: "pills")
+                        }
+                        .accessibilityIdentifier("aura.more.medications")
+                    }
                 }
                 .navigationTitle("More")
             }

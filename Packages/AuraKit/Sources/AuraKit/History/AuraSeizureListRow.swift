@@ -91,12 +91,14 @@
 
     /// A section title in the primary colour (the system's grey fails the contrast check).
     struct AuraSectionHeader: View {
-        let title: LocalizedStringKey
-        init(_ title: LocalizedStringKey) { self.title = title }
+        let title: Text
+        init(_ title: LocalizedStringKey) { self.title = Text(title) }
+        /// A title that is not translated (a date, a name).
+        init(verbatim: String) { self.title = Text(verbatim: verbatim) }
 
         var body: some View {
             // `Color.primary`: a header's `.primary` would be its own dimmed style.
-            Text(title).font(.headline).foregroundStyle(Color.primary).textCase(nil)
+            title.font(.headline).foregroundStyle(Color.primary).textCase(nil)
                 .accessibilityAddTraits(.isHeader)
         }
     }

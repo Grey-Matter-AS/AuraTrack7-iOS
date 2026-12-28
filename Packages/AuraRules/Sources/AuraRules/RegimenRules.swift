@@ -16,7 +16,7 @@ public enum RegimenRules {
     }
 
     /// The slot's own dose if set, else the medication's dose.
-    public static func slotDose(_ regimen: Regimen, time: String) -> Double {
+    public static func slotDose(_ regimen: Regimen, time: String) -> Double? {
         regimen.slotDoses[time] ?? regimen.dose
     }
 
@@ -31,9 +31,11 @@ public enum RegimenRules {
         var order: [String] = []
         var sums: [String: Double] = [:]
         for time in regimen.scheduledTimes {
+            // A time without a dose adds nothing.
+            guard let dose = slotDose(regimen, time: time) else { continue }
             let unit = slotUnit(regimen, time: time)
             if sums[unit] == nil { order.append(unit) }
-            sums[unit, default: 0] += slotDose(regimen, time: time)
+            sums[unit, default: 0] += dose
         }
         return order.map { ($0, (sums[$0, default: 0] * 1000).rounded() / 1000) }
     }
