@@ -21,7 +21,8 @@ extension RecordStore {
     /// person is filled in with `patientId` when the Watch did not know it.
     @discardableResult
     public func mergeWatchRecording(
-        id recordingId: String, events incoming: [RecordingEvent], patientId: String
+        id recordingId: String, events incoming: [RecordingEvent], patientId: String,
+        heartRate: [HeartRateSample] = []
     ) async throws -> WatchMergeResult? {
         let saved = record(type: SeizureRecordMapper.recordType, id: recordingId)
         if let saved, saved.isDeleted { return nil }
@@ -34,15 +35,20 @@ extension RecordStore {
         guard let session = RecordingEngine.replay(all), session.seizureId == recordingId else {
             return nil
         }
-        guard !fresh.isEmpty || saved == nil else {
+        // Each message carries every sample so far: the longer list wins (D-28).
+        let savedSamples =
+            saved.map { HeartRateSample.samples(in: $0.fields["heartRate"]?.value) } ?? []
+        let newHeartRate = heartRate.count > savedSamples.count
+        guard !fresh.isEmpty || saved == nil || newHeartRate else {
             return WatchMergeResult(session: session, added: 0)
         }
-        let fields = SeizureRecordMapper.fields(
+        var fields = SeizureRecordMapper.fields(
             for: session, events: all, recordedOnWatch: true)
+        if newHeartRate { fields["heartRate"] = HeartRateSample.json(heartRate) }
         if let saved {
-            try update(
-                type: SeizureRecordMapper.recordType, id: recordingId,
-                changes: SeizureRecordMapper.updating(fields, saved: saved))
+            var changes = SeizureRecordMapper.updating(fields, saved: saved)
+            if newHeartRate { changes["heartRate"] = fields["heartRate"] }
+            try update(type: SeizureRecordMapper.recordType, id: recordingId, changes: changes)
         } else {
             try create(
                 type: SeizureRecordMapper.recordType, id: recordingId,

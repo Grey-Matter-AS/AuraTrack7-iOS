@@ -57,7 +57,8 @@ Vectors: `csv-tokens.json`.
 ## Ids, duplicates and the report
 Vectors: `csv-ids.json`.
 1. **Id:** the row's `id` if it is a valid UUID, else a **derived id**: SHA-256 of the parts joined by a zero byte (household, `csv`,
-   record type, person, then what identifies the row), first 16 bytes as a version-5 UUID. The same file imported twice gives the same ids.
+   record type, person, then what identifies the row), first 16 bytes as a version-5 UUID. The same file imported twice gives the same ids. *Until households exist (N16) the
+   household part is the person's id (N15, 2026-12-28): it is the same on every iPhone the data is restored on.*
 2. **Records already in the app are never changed.** A row whose id is there, or that has the same time (to the minute, same
    person, and the same symptom or medicine where that applies) as one that is, is counted as **already there** and left out.
 3. Each imported record keeps its CSV row (`importedFrom`), so nothing is lost in translation.

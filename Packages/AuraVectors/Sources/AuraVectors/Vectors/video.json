@@ -1,0 +1,418 @@
+{
+  "area": "video",
+  "specVersion": 1,
+  "dataVersion": 2,
+  "cases": [
+    {
+      "id": "video-001",
+      "rule": "recording.md#video",
+      "title": "No video",
+      "why": "A record with video null has no video.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "place",
+        "video": null,
+        "thisDevice": "d1",
+        "fileExists": false
+      },
+      "expected": {
+        "place": "none"
+      }
+    },
+    {
+      "id": "video-002",
+      "rule": "recording.md#video",
+      "title": "On this device, file there",
+      "why": "Same device id and the file exists.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "place",
+        "video": {
+          "fileName": "seizure-s1-1000.mov",
+          "deviceId": "d1",
+          "startMs": 1000,
+          "durationSec": 42
+        },
+        "thisDevice": "d1",
+        "fileExists": true
+      },
+      "expected": {
+        "place": "here"
+      }
+    },
+    {
+      "id": "video-003",
+      "rule": "recording.md#video",
+      "title": "On this device, file gone",
+      "why": "Said plainly as missing, never hidden.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "place",
+        "video": {
+          "fileName": "seizure-s1-1000.mov",
+          "deviceId": "d1",
+          "startMs": 1000,
+          "durationSec": 42
+        },
+        "thisDevice": "d1",
+        "fileExists": false
+      },
+      "expected": {
+        "place": "missing"
+      }
+    },
+    {
+      "id": "video-004",
+      "rule": "recording.md#video",
+      "title": "On another device",
+      "why": "Another device's id: 'On another device', whether or not a file of that name is here.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "place",
+        "video": {
+          "fileName": "seizure-s1-1000.mov",
+          "deviceId": "d1",
+          "startMs": 1000,
+          "durationSec": 42
+        },
+        "thisDevice": "d2",
+        "fileExists": true
+      },
+      "expected": {
+        "place": "otherDevice"
+      }
+    },
+    {
+      "id": "video-005",
+      "rule": "recording.md#video",
+      "title": "A path as the name is missing",
+      "why": "A name with a slash could leave the folder: refused, so the video counts as missing.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "place",
+        "video": {
+          "fileName": "../store/x.mov",
+          "deviceId": "d1",
+          "startMs": 1000,
+          "durationSec": 42
+        },
+        "thisDevice": "d1",
+        "fileExists": true
+      },
+      "expected": {
+        "place": "missing"
+      }
+    },
+    {
+      "id": "video-006",
+      "rule": "recording.md#video",
+      "title": "File name 'seizure-s1-1000.mov'",
+      "why": "The app's own form.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "safeName",
+        "fileName": "seizure-s1-1000.mov"
+      },
+      "expected": {
+        "safe": true
+      }
+    },
+    {
+      "id": "video-007",
+      "rule": "recording.md#video",
+      "title": "File name 'clip.MP4'",
+      "why": "mp4 in any case.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "safeName",
+        "fileName": "clip.MP4"
+      },
+      "expected": {
+        "safe": true
+      }
+    },
+    {
+      "id": "video-008",
+      "rule": "recording.md#video",
+      "title": "File name '..mov'",
+      "why": "An empty base name.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "safeName",
+        "fileName": "..mov"
+      },
+      "expected": {
+        "safe": false
+      }
+    },
+    {
+      "id": "video-009",
+      "rule": "recording.md#video",
+      "title": "File name 'a/b.mov'",
+      "why": "A slash.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "safeName",
+        "fileName": "a/b.mov"
+      },
+      "expected": {
+        "safe": false
+      }
+    },
+    {
+      "id": "video-010",
+      "rule": "recording.md#video",
+      "title": "File name 'a.b.mov'",
+      "why": "Two dots.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "safeName",
+        "fileName": "a.b.mov"
+      },
+      "expected": {
+        "safe": false
+      }
+    },
+    {
+      "id": "video-011",
+      "rule": "recording.md#video",
+      "title": "File name 'a.avi'",
+      "why": "Not mov or mp4.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "safeName",
+        "fileName": "a.avi"
+      },
+      "expected": {
+        "safe": false
+      }
+    },
+    {
+      "id": "video-012",
+      "rule": "recording.md#video",
+      "title": "File name '.mov'",
+      "why": "A hidden file.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "safeName",
+        "fileName": ".mov"
+      },
+      "expected": {
+        "safe": false
+      }
+    },
+    {
+      "id": "video-013",
+      "rule": "recording.md#video",
+      "title": "File name 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'",
+      "why": "121 characters is over the limit.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "safeName",
+        "fileName": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.mov"
+      },
+      "expected": {
+        "safe": false
+      }
+    },
+    {
+      "id": "video-014",
+      "rule": "recording.md#video",
+      "title": "The name of a new video",
+      "why": "seizure-, the id, -, the start in ms, .mov.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "fileName",
+        "seizureId": "3f2a-9b",
+        "startMs": 1767000000000
+      },
+      "expected": {
+        "fileName": "seizure-3f2a-9b-1767000000000.mov"
+      }
+    },
+    {
+      "id": "video-015",
+      "rule": "recording.md#video",
+      "title": "Characters a file may not hold are left out of a new name",
+      "why": "Only letters, digits and - are kept from the id.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "fileName",
+        "seizureId": "a/b c",
+        "startMs": 5
+      },
+      "expected": {
+        "fileName": "seizure-abc-5.mov"
+      }
+    },
+    {
+      "id": "video-016",
+      "rule": "recording.md#video",
+      "title": "Overlay at Start",
+      "why": "Start 14:05:30 in Oslo (UTC+1 in winter); elapsed 0:00.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "overlay",
+        "recordingStart": "2026-01-10T13:05:30Z",
+        "at": "2026-01-10T13:05:30Z",
+        "timeZone": "Europe/Oslo"
+      },
+      "expected": {
+        "start": "14:05:30",
+        "elapsed": "0:00"
+      }
+    },
+    {
+      "id": "video-017",
+      "rule": "recording.md#video",
+      "title": "Overlay after 5 minutes 7 seconds",
+      "why": "Elapsed is m:ss.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "overlay",
+        "recordingStart": "2026-01-10T13:05:30Z",
+        "at": "2026-01-10T13:10:37Z",
+        "timeZone": "Europe/Oslo"
+      },
+      "expected": {
+        "start": "14:05:30",
+        "elapsed": "5:07"
+      }
+    },
+    {
+      "id": "video-018",
+      "rule": "recording.md#video",
+      "title": "Overlay over an hour",
+      "why": "From one hour h:mm:ss (a video added afterwards may run longer than the recording).",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "overlay",
+        "recordingStart": "2026-01-10T13:05:30Z",
+        "at": "2026-01-10T14:06:31Z",
+        "timeZone": "Europe/Oslo"
+      },
+      "expected": {
+        "start": "14:05:30",
+        "elapsed": "1:01:01"
+      }
+    },
+    {
+      "id": "video-019",
+      "rule": "recording.md#video",
+      "title": "Overlay before Start",
+      "why": "A frame filmed before Start shows 0:00, never a negative time.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "overlay",
+        "recordingStart": "2026-01-10T13:05:30Z",
+        "at": "2026-01-10T13:05:00Z",
+        "timeZone": "Europe/Oslo"
+      },
+      "expected": {
+        "start": "14:05:30",
+        "elapsed": "0:00"
+      }
+    },
+    {
+      "id": "video-020",
+      "rule": "recording.md#video",
+      "title": "Overlay start is local",
+      "why": "The same instant in New York is 08:05:30; one second has passed.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "overlay",
+        "recordingStart": "2026-01-10T13:05:30Z",
+        "at": "2026-01-10T13:05:31Z",
+        "timeZone": "America/New_York"
+      },
+      "expected": {
+        "start": "08:05:30",
+        "elapsed": "0:01"
+      }
+    },
+    {
+      "id": "video-021",
+      "rule": "recording.md#video",
+      "title": "Filming while the recording is running",
+      "why": "Filming stops by itself once the recording is no longer running.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "mustStop",
+        "status": "running"
+      },
+      "expected": {
+        "mustStop": false
+      }
+    },
+    {
+      "id": "video-022",
+      "rule": "recording.md#video",
+      "title": "Filming while the recording is finished",
+      "why": "Filming stops by itself once the recording is no longer running.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "mustStop",
+        "status": "finished"
+      },
+      "expected": {
+        "mustStop": true
+      }
+    },
+    {
+      "id": "video-023",
+      "rule": "recording.md#video",
+      "title": "Filming while the recording is cancelled",
+      "why": "Filming stops by itself once the recording is no longer running.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "mustStop",
+        "status": "cancelled"
+      },
+      "expected": {
+        "mustStop": true
+      }
+    },
+    {
+      "id": "video-024",
+      "rule": "recording.md#video",
+      "title": "A video field this version cannot read is no video",
+      "why": "A value without fileName reads as none; the stored value stays untouched.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "place",
+        "video": {
+          "something": "new"
+        },
+        "thisDevice": "d1",
+        "fileExists": true
+      },
+      "expected": {
+        "place": "none"
+      }
+    }
+  ]
+}

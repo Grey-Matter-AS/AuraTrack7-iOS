@@ -58,16 +58,66 @@
             let number = model.emergencyNumber.number
             var people = model.planContacts
             if let caregiver = model.planCaregiver { people.append(caregiver) }
+            let abroad = model.emergencyAbroad
             return VStack(alignment: .leading, spacing: 10) {
+                // During a trip, the local number with the country's name (rules.md#trips 8).
                 callButton(
-                    Text("Call \(number)"), number: number, prominent: true,
-                    id: "aura.plan.callNumber")
+                    abroad.map { Text("Call \(number) (\($0.country))") } ?? Text("Call \(number)"),
+                    number: number, prominent: true, id: "aura.plan.callNumber")
+                if let abroad {
+                    Group {
+                        if !abroad.listed {
+                            Text(
+                                "This country is not in the app's list. 112 reaches emergency services from most mobile phones; check the local number."
+                            )
+                        } else if abroad.also112 {
+                            Text("112 also works.")
+                        }
+                    }
+                    .font(.footnote)
+                    .accessibilityIdentifier("aura.plan.abroadNote")
+                }
                 ForEach(Array(people.enumerated()), id: \.offset) { index, contact in
                     callButton(
                         Text("Call \(contact.name)"), number: contact.phone, prominent: false,
                         id: "aura.plan.callContact.\(index)")
                 }
+                // One message to every contact (N17): works without the relay or a household.
+                if let url = textURL(people.map(\.phone)) {
+                    Link(destination: url) {
+                        Label("Text Your Contacts", systemImage: "message")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.large)
+                    .accessibilityIdentifier("aura.plan.textContacts")
+                }
             }
+        }
+
+        /// Messages with every contact's number and a short text; the person sends it themselves.
+        private func textURL(_ numbers: [String]) -> URL? {
+            let clean = numbers.map { $0.filter { $0.isNumber || $0 == "+" } }.filter {
+                !$0.isEmpty
+            }
+            guard !clean.isEmpty else { return nil }
+            let body: String
+            if let start = model.controller?.session?.startMs {
+                let time = Date(timeIntervalSince1970: Double(start) / 1000)
+                    .formatted(date: .omitted, time: .shortened)
+                body = String(
+                    localized: "A seizure started at \(time). I am recording it in AuraTrack7.")
+            } else {
+                body = String(localized: "I may need help with a seizure.")
+            }
+            var parts = URLComponents()
+            parts.scheme = "sms"
+            parts.path = "/open"
+            parts.queryItems = [
+                URLQueryItem(name: "addresses", value: clean.joined(separator: ",")),
+                URLQueryItem(name: "body", value: body),
+            ]
+            return parts.url
         }
 
         @ViewBuilder
@@ -266,6 +316,12 @@
                     AuraRowLabel(title: "Travel Card", systemImage: "globe")
                 }
                 .accessibilityIdentifier("aura.plan.travelCard")
+                NavigationLink {
+                    AuraTripsView(model: model)
+                } label: {
+                    AuraRowLabel(title: "Trips", systemImage: "airplane")
+                }
+                .accessibilityIdentifier("aura.plan.trips")
             } footer: {
                 Text(
                     "The travel card shows the plan translated on this iPhone into the language of the country you are in, with the local emergency number."

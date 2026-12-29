@@ -42,6 +42,18 @@
         }
 
         @ViewBuilder private var content: some View {
+            #if DEBUG
+                if AuraWatchMonitor.shared.countdownEnds != nil {
+                    AuraWatchCountdownView(monitor: .shared)
+                } else {
+                    recordingContent
+                }
+            #else
+                recordingContent
+            #endif
+        }
+
+        @ViewBuilder private var recordingContent: some View {
             if let session = recorder.session {
                 recording(session, view: recorder.view)
             } else if recorder.phoneIsRecording, let start = recorder.context.phoneRecordingStartMs
@@ -64,10 +76,16 @@
                 .buttonStyle(.borderedProminent)
                 .buttonBorderShape(.circle)
                 .tint(Color.auraDanger)
+                // Double Tap presses Start (N9).
+                .handGestureShortcut(.primaryAction)
                 .accessibilityIdentifier("aura.watch.start")
                 Text("Starts the seizure timer.")
                     .font(.footnote)
                     .multilineTextAlignment(.center)
+                #if DEBUG
+                    // Monitoring: debug builds only until regulatory approval (detection.md 11).
+                    AuraWatchMonitorRow()
+                #endif
             }
         }
 
@@ -158,7 +176,7 @@
                 switch view?.stage {
                 case .aura:
                     tile("End Aura", id: "endAura") { recorder.send(.endAura(late: false)) }
-                    tile("End Seizure", id: "endSeizure") {
+                    tile("End Seizure", id: "endSeizure", primary: false) {
                         recorder.send(.endSeizure(late: false))
                     }
                 case .seizure:
@@ -174,12 +192,20 @@
             }
         }
 
-        private func tile(_ title: LocalizedStringKey, id: String, action: @escaping () -> Void)
-            -> some View
-        {
-            Button(action: action) { Text(title).frame(maxWidth: .infinity) }
+        /// A phase button; Double Tap presses the first one on the screen (N9).
+        @ViewBuilder
+        private func tile(
+            _ title: LocalizedStringKey, id: String, primary: Bool = true,
+            action: @escaping () -> Void
+        ) -> some View {
+            let button = Button(action: action) { Text(title).frame(maxWidth: .infinity) }
                 .buttonStyle(.borderedProminent)
                 .accessibilityIdentifier("aura.watch.\(id)")
+            if primary {
+                button.handGestureShortcut(.primaryAction)
+            } else {
+                button
+            }
         }
     }
 #endif

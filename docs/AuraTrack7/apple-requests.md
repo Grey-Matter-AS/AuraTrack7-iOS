@@ -80,6 +80,19 @@ AuraTrack7 is a privacy-first app for people with epilepsy and their carers. It 
 
 ---
 
+## 4. Notification filtering (entitlement `com.apple.developer.usernotifications.filtering`, N17)
+
+Ask when the relay is deployed (D-29), from the same request form, in English.
+
+> **What the app does.** AuraTrack7 lets a household's devices alert each other when a seizure recording starts. Each alert is sealed and signed on the sending device; our relay and Apple's push service pass it on without being able to read it. The receiving device's notification service extension opens it and checks, against the household's own keys stored on that device, who sent it and that it is new.
+>
+> **Why we ask.** If a push cannot be checked (damaged, from a device that was removed from the household, a replay, or forged), we must not show it as a seizure alert, because a false alert frightens carers and a wrong one could send them to the wrong place. Without filtering, iOS still shows something; today we replace the text with "AuraTrack7 received a message it could not check." With the filtering entitlement, the extension would show nothing for such a push. Pushes that check out are always shown.
+
+**Notes for you**
+- Without it, nothing breaks: the neutral text is shown for a refused push (relay.md rule 11).
+
+---
+
 ## After sending
 
 | Item | Where Claude records it |

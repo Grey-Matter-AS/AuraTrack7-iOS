@@ -8,6 +8,11 @@ import SwiftUI
 /// recording goes to the iPhone and is saved there.
 @main
 struct AuraTrack7WatchApp: App {
+    init() {
+        // The Watch control starts the timer here, in the app (N9).
+        AuraWatchControlLink.connect()
+    }
+
     var body: some Scene {
         WindowGroup {
             AuraWatchRecordingView()

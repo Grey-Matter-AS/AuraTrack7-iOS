@@ -29,6 +29,7 @@ let package = Package(
             dependencies: [
                 "AuraStore",
                 .product(name: "AuraModel", package: "AuraModel"),
+                .product(name: "AuraRules", package: "AuraRules"),
                 .product(name: "AuraVectors", package: "AuraVectors"),
             ],
             swiftSettings: [.swiftLanguageMode(.v6)]

@@ -330,7 +330,8 @@ through a box).* Records: `medicationSupply` (`data-model.md`).
    (`#emergency-settings`).
 5. **Defaults**: theme System *(the PWA's is Dark)*, page size 20, who records "a carer", alert 5 minutes, cluster 3
    in 8 minutes, wellbeing and the EEG diary off, no quick-note labels, backup reminder on every 30 days, wellbeing
-   reminder 20:00, app lock on after 60 seconds, the report includes the date of birth.
+   reminder 20:00, app lock on after 60 seconds, the report includes the date of birth, video while locked off
+   (`lockedVideo`, N13), automatic backup off, daily, keeping 7 (`autoBackup*`, device, N15; `backup.md`).
 6. **Unknown keys** are kept on their records, backed up and synced, and not read.
 7. **Changing a setting** changes the record that counts for this person and device (3), or makes a new one when
    there is none.
@@ -360,8 +361,9 @@ Rules:
 2. **The number to call** is `planEmergencyNumber`, or when empty the **region's medical emergency number**: a
    country's own medical number where it has one (Norway 113, France 15, Italy 118, Austria and Switzerland 144,
    the UK 999, the US and Canada 911, Australia 000, New Zealand 111), 112 for the other listed European
-   countries, and 112 for any region not listed. Shown as "From Your Region" until a number is entered. The list
-   is checked in the clinical review.
+   countries, and 112 for any region not listed. Shown as "From Your Region" until a number is entered. N12.15
+   extends the list beyond Europe (`trips.json`, op `number`); every entry is `proposed` until checked against an
+   official source, and the list is checked again in the clinical review.
 3. **Contacts** are chosen from the phone's contacts; the name and number are copied. The person's older typed
    emergency contact (`patient.emergencyContact`, `emergencyPhone`) is shown first while `planContacts` is empty;
    it is never deleted.
@@ -369,6 +371,42 @@ Rules:
 5. **The Lock Screen** shows the plan only when this device's `planOnLockScreen` is on: a short card on the Live
    Activity after the alert time, and the plan in the alert notification's text.
 6. Empty parts are not shown anywhere.
+
+## Trips
+*Proposed 2026-12-28 (N12.15, approved with you the same day). Cases: `trips.json`.*
+
+A trip says where the person will be and when, so the travel card is ready before leaving and the local emergency
+number is at hand during the stay. Each trip is a `trip` record (`data-model.md`).
+
+1. **A trip** has a country (ISO 3166-1 alpha-2, two letters A to Z, kept in upper case), a first and a last day
+   (`YYYY-MM-DD`, the iPhone's calendar), and a language (a language code such as `es`; empty means the country's
+   main language as the iPhone knows it). The last day is not before the first, and a trip is at most 365 days
+   long. Saving anything else is refused with a message; nothing is changed. A stored trip this version cannot read
+   is kept and counted, never dropped (D-18).
+2. **Several trips** may follow each other or overlap. On a day, the **current trip** is one whose first day is on
+   or before it and whose last day is on or after it. When two are current (a day of travel between countries), the
+   one that began later counts: the country being arrived in; then the later last day, then the id.
+3. **The trips list**: Now (the current trip), Upcoming (first day after today, earliest first), Past (last day
+   before today, latest first). Past trips stay until deleted.
+4. **The number abroad.** During a current trip the number to call is the trip country's number from the list
+   (`#emergency-plan-content` 2), not `planEmergencyNumber`, which was typed for home. A country not in the list
+   gets 112 with "check the local number". In the EU and EEA, where 112 reaches emergency services by law, a
+   country number other than 112 is shown with "112 also works".
+5. **Which country, where.** The travel card takes the location when allowed (asked when the card opens), else
+   the current trip, else the phone's region; the person can change it. Home and the emergency screen take the
+   current trip only; they never read the location.
+6. **Prepared before leaving.** Saving a trip asks iOS to download the language and translates the plan's parts on
+   the device (`#emergency-plan-content`; machine translation, marked as such). The translation is kept with the
+   trip. It is **current** when its language is the trip's and each part's heading and text are the plan's now,
+   with the same parts; otherwise the trip shows "Translate Again" and the card translates live when it can, else
+   shows the original. A stale translation is never shown as if it were current.
+7. **One reminder** per upcoming trip, at 10:00 three days before the first day, when that time is still to come:
+   "Your travel card for Spain is ready." when the translation is current, else "Your travel card for Spain needs
+   the internet once."; the text below is "Open AuraTrack7 before you leave." No medical detail. Worked out again
+   after every change to trips or the plan; deleting a trip removes its reminder.
+8. **During a trip** Home shows a card: the country, until which day, the local number and the travel card; the
+   emergency screen's first Call button is the local number with the country's name, and its travel card opens in
+   the trip's language.
 
 ## Wellbeing
 *Proposed 2026-12-28 (N12), from the PWA's `rules/wellbeing.ts` and `screens/Wellbeing.tsx`. Cases: `wellbeing.json`.*

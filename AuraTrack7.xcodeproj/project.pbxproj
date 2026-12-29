@@ -9,6 +9,12 @@
 /* Begin PBXBuildFile section */
 		0E2CABA990FC2EAB603535C9 /* AuraTrack7Watch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = BEACC60821DB3F9281E01B47 /* AuraTrack7Watch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		16EE1E3F3C29990A92E61572 /* AuraKit in Frameworks */ = {isa = PBXBuildFile; productRef = F627283A59C5A1D62D481276 /* AuraKit */; };
+		271623B930E459BB0000B2BF /* AuraTrack7NotificationService.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 271623B230E459BB0000B2BF /* AuraTrack7NotificationService.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		271623C330E459BE0000B2BF /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 27AFCBFF30DF581E00A2EE7A /* WidgetKit.framework */; };
+		271623C430E459BE0000B2BF /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 27AFCC0130DF581E00A2EE7A /* SwiftUI.framework */; };
+		271623D130E459BF0000B2BF /* AuraTrack7WatchWidgetsExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 271623C230E459BE0000B2BF /* AuraTrack7WatchWidgetsExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		271623E130E466E20000B2BF /* AuraNotify in Frameworks */ = {isa = PBXBuildFile; productRef = 271623E030E466E20000B2BF /* AuraNotify */; };
+		271623E530E46AE00000B2BF /* AuraWatchControl in Frameworks */ = {isa = PBXBuildFile; productRef = 271623E430E46AE00000B2BF /* AuraWatchControl */; };
 		2775C98B30E051D00009C67D /* AuraKit in Frameworks */ = {isa = PBXBuildFile; productRef = 2775C98A30E051D00009C67D /* AuraKit */; };
 		27AFCC0030DF581E00A2EE7A /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 27AFCBFF30DF581E00A2EE7A /* WidgetKit.framework */; };
 		27AFCC0230DF581E00A2EE7A /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 27AFCC0130DF581E00A2EE7A /* SwiftUI.framework */; };
@@ -24,6 +30,20 @@
 			proxyType = 1;
 			remoteGlobalIDString = 435E03C9E6EF8188B35EB286;
 			remoteInfo = AuraTrack7Watch;
+		};
+		271623B730E459BB0000B2BF /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 4DC844ABCCFC0D132D087C1C /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 271623B130E459BB0000B2BF;
+			remoteInfo = AuraTrack7NotificationService;
+		};
+		271623CF30E459BF0000B2BF /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 4DC844ABCCFC0D132D087C1C /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 271623C130E459BE0000B2BF;
+			remoteInfo = AuraTrack7WatchWidgetsExtension;
 		};
 		27AFCC0B30DF581F00A2EE7A /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -42,12 +62,24 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
+		271623D630E459BF0000B2BF /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				271623D130E459BF0000B2BF /* AuraTrack7WatchWidgetsExtension.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		27AFCC1230DF581F00A2EE7A /* Embed Foundation Extensions */ = {
 			isa = PBXCopyFilesBuildPhase;
 			buildActionMask = 2147483647;
 			dstPath = "";
 			dstSubfolderSpec = 13;
 			files = (
+				271623B930E459BB0000B2BF /* AuraTrack7NotificationService.appex in Embed Foundation Extensions */,
 				27AFCC0D30DF581F00A2EE7A /* AuraTrack7WidgetsExtension.appex in Embed Foundation Extensions */,
 			);
 			name = "Embed Foundation Extensions";
@@ -67,6 +99,9 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		271623B230E459BB0000B2BF /* AuraTrack7NotificationService.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = AuraTrack7NotificationService.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		271623C230E459BE0000B2BF /* AuraTrack7WatchWidgetsExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = AuraTrack7WatchWidgetsExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		271623DB30E460E70000B2BF /* AuraTrack7WatchWidgetsExtension.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = AuraTrack7WatchWidgetsExtension.entitlements; sourceTree = "<group>"; };
 		2775C98530E027070009C67D /* AuraTrack7WidgetsExtension.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = AuraTrack7WidgetsExtension.entitlements; sourceTree = "<group>"; };
 		27AFCBFD30DF581E00A2EE7A /* AuraTrack7WidgetsExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = AuraTrack7WidgetsExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		27AFCBFF30DF581E00A2EE7A /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = /System/Library/Frameworks/WidgetKit.framework; sourceTree = "<absolute>"; };
@@ -78,6 +113,27 @@
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		271623BD30E459BB0000B2BF /* Exceptions for "AuraTrack7NotificationService" folder in "AuraTrack7NotificationService" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = 271623B130E459BB0000B2BF /* AuraTrack7NotificationService */;
+		};
+		271623D530E459BF0000B2BF /* Exceptions for "AuraTrack7WatchWidgets" folder in "AuraTrack7WatchWidgetsExtension" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = 271623C130E459BE0000B2BF /* AuraTrack7WatchWidgetsExtension */;
+		};
+		271623DA30E460D60000B2BF /* Exceptions for "AuraTrack7Watch" folder in "AuraTrack7Watch" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = 435E03C9E6EF8188B35EB286 /* AuraTrack7Watch */;
+		};
 		2775C98D30E05E080009C67D /* Exceptions for "AuraTrack7" folder in "AuraTrack7" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
@@ -95,6 +151,22 @@
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
+		271623B330E459BB0000B2BF /* AuraTrack7NotificationService */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				271623BD30E459BB0000B2BF /* Exceptions for "AuraTrack7NotificationService" folder in "AuraTrack7NotificationService" target */,
+			);
+			path = AuraTrack7NotificationService;
+			sourceTree = "<group>";
+		};
+		271623C530E459BE0000B2BF /* AuraTrack7WatchWidgets */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				271623D530E459BF0000B2BF /* Exceptions for "AuraTrack7WatchWidgets" folder in "AuraTrack7WatchWidgetsExtension" target */,
+			);
+			path = AuraTrack7WatchWidgets;
+			sourceTree = "<group>";
+		};
 		27AFCC0330DF581E00A2EE7A /* AuraTrack7Widgets */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
@@ -123,6 +195,9 @@
 		};
 		F42BA1F09E5BE91983C8386E /* AuraTrack7Watch */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				271623DA30E460D60000B2BF /* Exceptions for "AuraTrack7Watch" folder in "AuraTrack7Watch" target */,
+			);
 			path = AuraTrack7Watch;
 			sourceTree = "<group>";
 		};
@@ -134,6 +209,24 @@
 			buildActionMask = 2147483647;
 			files = (
 				C19215819A4AE52D13983DAB /* AuraKit in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		271623AF30E459BB0000B2BF /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				271623E130E466E20000B2BF /* AuraNotify in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		271623BF30E459BE0000B2BF /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				271623E530E46AE00000B2BF /* AuraWatchControl in Frameworks */,
+				271623C430E459BE0000B2BF /* SwiftUI.framework in Frameworks */,
+				271623C330E459BE0000B2BF /* WidgetKit.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -176,12 +269,15 @@
 		212FBC48079FA4C7EEC9CAE1 = {
 			isa = PBXGroup;
 			children = (
+				271623DB30E460E70000B2BF /* AuraTrack7WatchWidgetsExtension.entitlements */,
 				2775C98530E027070009C67D /* AuraTrack7WidgetsExtension.entitlements */,
 				A3CAB0E35466C93E3B3E4F2A /* AuraTrack7 */,
 				F42BA1F09E5BE91983C8386E /* AuraTrack7Watch */,
 				326FB037BBECB040164215D3 /* AuraTrack7Tests */,
 				D6EC03621CD99ACFB435C331 /* AuraTrack7UITests */,
 				27AFCC0330DF581E00A2EE7A /* AuraTrack7Widgets */,
+				271623B330E459BB0000B2BF /* AuraTrack7NotificationService */,
+				271623C530E459BE0000B2BF /* AuraTrack7WatchWidgets */,
 				27AFCBFE30DF581E00A2EE7A /* Frameworks */,
 				73786AEB2F182BB9DDD97FD5 /* Products */,
 			);
@@ -204,6 +300,8 @@
 				B6E8C4A997B5B0D70B7B5DB8 /* AuraTrack7Tests.xctest */,
 				E07886A042949F4748892A46 /* AuraTrack7UITests.xctest */,
 				27AFCBFD30DF581E00A2EE7A /* AuraTrack7WidgetsExtension.appex */,
+				271623B230E459BB0000B2BF /* AuraTrack7NotificationService.appex */,
+				271623C230E459BE0000B2BF /* AuraTrack7WatchWidgetsExtension.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -211,6 +309,52 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		271623B130E459BB0000B2BF /* AuraTrack7NotificationService */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 271623BA30E459BB0000B2BF /* Build configuration list for PBXNativeTarget "AuraTrack7NotificationService" */;
+			buildPhases = (
+				271623AE30E459BB0000B2BF /* Sources */,
+				271623AF30E459BB0000B2BF /* Frameworks */,
+				271623B030E459BB0000B2BF /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				271623B330E459BB0000B2BF /* AuraTrack7NotificationService */,
+			);
+			name = AuraTrack7NotificationService;
+			packageProductDependencies = (
+				271623E030E466E20000B2BF /* AuraNotify */,
+			);
+			productName = AuraTrack7NotificationService;
+			productReference = 271623B230E459BB0000B2BF /* AuraTrack7NotificationService.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		271623C130E459BE0000B2BF /* AuraTrack7WatchWidgetsExtension */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 271623D230E459BF0000B2BF /* Build configuration list for PBXNativeTarget "AuraTrack7WatchWidgetsExtension" */;
+			buildPhases = (
+				271623BE30E459BE0000B2BF /* Sources */,
+				271623BF30E459BE0000B2BF /* Frameworks */,
+				271623C030E459BE0000B2BF /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				271623C530E459BE0000B2BF /* AuraTrack7WatchWidgets */,
+			);
+			name = AuraTrack7WatchWidgetsExtension;
+			packageProductDependencies = (
+				271623E430E46AE00000B2BF /* AuraWatchControl */,
+			);
+			productName = AuraTrack7WatchWidgetsExtension;
+			productReference = 271623C230E459BE0000B2BF /* AuraTrack7WatchWidgetsExtension.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 		27AFCBFC30DF581E00A2EE7A /* AuraTrack7WidgetsExtension */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 27AFCC0F30DF581F00A2EE7A /* Build configuration list for PBXNativeTarget "AuraTrack7WidgetsExtension" */;
@@ -241,10 +385,12 @@
 				4ADB65C4CB4E1D391A2F75A3 /* Sources */,
 				E4BEDF8FC047D88220276165 /* Frameworks */,
 				9D0400DCEBC77878B8B8F961 /* Resources */,
+				271623D630E459BF0000B2BF /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				271623D030E459BF0000B2BF /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				F42BA1F09E5BE91983C8386E /* AuraTrack7Watch */,
@@ -316,6 +462,7 @@
 			dependencies = (
 				ED5F16A456EA94A1B4C33B2E /* PBXTargetDependency */,
 				27AFCC0C30DF581F00A2EE7A /* PBXTargetDependency */,
+				271623B830E459BB0000B2BF /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				A3CAB0E35466C93E3B3E4F2A /* AuraTrack7 */,
@@ -338,6 +485,12 @@
 				LastSwiftUpdateCheck = 2730;
 				LastUpgradeCheck = 2730;
 				TargetAttributes = {
+					271623B130E459BB0000B2BF = {
+						CreatedOnToolsVersion = 27.3;
+					};
+					271623C130E459BE0000B2BF = {
+						CreatedOnToolsVersion = 27.3;
+					};
 					27AFCBFC30DF581E00A2EE7A = {
 						CreatedOnToolsVersion = 27.3;
 					};
@@ -365,12 +518,28 @@
 				53768ECFA9564C7800310ADB /* AuraTrack7Tests */,
 				7B6EC3B925FD03F548E164E2 /* AuraTrack7UITests */,
 				27AFCBFC30DF581E00A2EE7A /* AuraTrack7WidgetsExtension */,
+				271623B130E459BB0000B2BF /* AuraTrack7NotificationService */,
+				271623C130E459BE0000B2BF /* AuraTrack7WatchWidgetsExtension */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
 		0BCC31EFDCF8E2B168719413 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		271623B030E459BB0000B2BF /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		271623C030E459BE0000B2BF /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -408,6 +577,20 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		271623AE30E459BB0000B2BF /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		271623BE30E459BE0000B2BF /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		27AFCBF930DF581E00A2EE7A /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -451,6 +634,16 @@
 			target = 87527B1DF0716BB45F1E766F /* AuraTrack7 */;
 			targetProxy = 4A921385D1672793028246B3 /* PBXContainerItemProxy */;
 		};
+		271623B830E459BB0000B2BF /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 271623B130E459BB0000B2BF /* AuraTrack7NotificationService */;
+			targetProxy = 271623B730E459BB0000B2BF /* PBXContainerItemProxy */;
+		};
+		271623D030E459BF0000B2BF /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 271623C130E459BE0000B2BF /* AuraTrack7WatchWidgetsExtension */;
+			targetProxy = 271623CF30E459BF0000B2BF /* PBXContainerItemProxy */;
+		};
 		27AFCC0C30DF581F00A2EE7A /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = 27AFCBFC30DF581E00A2EE7A /* AuraTrack7WidgetsExtension */;
@@ -470,9 +663,13 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CLANG_ENABLE_OBJC_WEAK = YES;
+				CODE_SIGN_ENTITLEMENTS = AuraTrack7Watch/AuraTrack7Watch.entitlements;
 				DEVELOPMENT_TEAM = 9Y2Y8J58UD;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = AuraTrack7Watch/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = AuraTrack7;
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "AuraTrack7 reads your heart rate during a seizure recording on Apple Watch and keeps it with that seizure. It never changes your Health data.";
+				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "AuraTrack7 runs a workout session during a recording so Apple Watch keeps timing with the screen off. It saves no workout; watchOS may record the energy used.";
 				INFOPLIST_KEY_WKApplication = YES;
 				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = eu.greymatter.auratrack7;
 				INFOPLIST_KEY_WKRunsIndependentlyOfCompanionApp = YES;
@@ -482,6 +679,7 @@
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = eu.greymatter.auratrack7.watchkitapp;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				REGISTER_APP_GROUPS = YES;
 				SDKROOT = watchos;
 				SUPPORTED_PLATFORMS = "watchos watchsimulator";
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -495,9 +693,13 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CLANG_ENABLE_OBJC_WEAK = YES;
+				CODE_SIGN_ENTITLEMENTS = AuraTrack7Watch/AuraTrack7Watch.entitlements;
 				DEVELOPMENT_TEAM = 9Y2Y8J58UD;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = AuraTrack7Watch/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = AuraTrack7;
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "AuraTrack7 reads your heart rate during a seizure recording on Apple Watch and keeps it with that seizure. It never changes your Health data.";
+				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "AuraTrack7 runs a workout session during a recording so Apple Watch keeps timing with the screen off. It saves no workout; watchOS may record the energy used.";
 				INFOPLIST_KEY_WKApplication = YES;
 				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = eu.greymatter.auratrack7;
 				INFOPLIST_KEY_WKRunsIndependentlyOfCompanionApp = YES;
@@ -507,10 +709,219 @@
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = eu.greymatter.auratrack7.watchkitapp;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				REGISTER_APP_GROUPS = YES;
 				SDKROOT = watchos;
 				SUPPORTED_PLATFORMS = "watchos watchsimulator";
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				TARGETED_DEVICE_FAMILY = 4;
+			};
+			name = Release;
+		};
+		271623BB30E459BB0000B2BF /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CODE_SIGN_ENTITLEMENTS = AuraTrack7NotificationService/AuraTrack7NotificationService.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 9Y2Y8J58UD;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = AuraTrack7NotificationService/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = AuraTrack7NotificationService;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 7.0.8;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = eu.greymatter.auratrack7.notificationservice;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				REGISTER_APP_GROUPS = YES;
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) AURA_NOTIFY_LINKED";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		271623BC30E459BB0000B2BF /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CODE_SIGN_ENTITLEMENTS = AuraTrack7NotificationService/AuraTrack7NotificationService.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 9Y2Y8J58UD;
+				ENABLE_NS_ASSERTIONS = NO;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = AuraTrack7NotificationService/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = AuraTrack7NotificationService;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 7.0.8;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = eu.greymatter.auratrack7.notificationservice;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				REGISTER_APP_GROUPS = YES;
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) AURA_NOTIFY_LINKED";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		271623D330E459BF0000B2BF /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME = WidgetBackground;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CODE_SIGN_ENTITLEMENTS = AuraTrack7WatchWidgetsExtension.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 9Y2Y8J58UD;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = AuraTrack7WatchWidgets/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = AuraTrack7WatchWidgets;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				MARKETING_VERSION = 7.0.8;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = eu.greymatter.auratrack7.watchkitapp.widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				REGISTER_APP_GROUPS = YES;
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) AURA_WATCH_CONTROL_LINKED";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 26.0;
+			};
+			name = Debug;
+		};
+		271623D430E459BF0000B2BF /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME = WidgetBackground;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CODE_SIGN_ENTITLEMENTS = AuraTrack7WatchWidgetsExtension.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 9Y2Y8J58UD;
+				ENABLE_NS_ASSERTIONS = NO;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = AuraTrack7WatchWidgets/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = AuraTrack7WatchWidgets;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				MARKETING_VERSION = 7.0.8;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = eu.greymatter.auratrack7.watchkitapp.widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				REGISTER_APP_GROUPS = YES;
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) AURA_WATCH_CONTROL_LINKED";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 26.0;
 			};
 			name = Release;
 		};
@@ -561,7 +972,7 @@
 				MARKETING_VERSION = 7.0.8;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = eu.greymatter.auratrack7.AuraTrack7Widgets;
+				PRODUCT_BUNDLE_IDENTIFIER = eu.greymatter.auratrack7.widgets;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				REGISTER_APP_GROUPS = YES;
 				SDKROOT = auto;
@@ -621,7 +1032,7 @@
 				MARKETING_VERSION = 7.0.8;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = eu.greymatter.auratrack7.AuraTrack7Widgets;
+				PRODUCT_BUNDLE_IDENTIFIER = eu.greymatter.auratrack7.widgets;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				REGISTER_APP_GROUPS = YES;
 				SDKROOT = auto;
@@ -898,6 +1309,24 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		271623BA30E459BB0000B2BF /* Build configuration list for PBXNativeTarget "AuraTrack7NotificationService" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				271623BB30E459BB0000B2BF /* Debug */,
+				271623BC30E459BB0000B2BF /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		271623D230E459BF0000B2BF /* Build configuration list for PBXNativeTarget "AuraTrack7WatchWidgetsExtension" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				271623D330E459BF0000B2BF /* Debug */,
+				271623D430E459BF0000B2BF /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 		27AFCC0F30DF581F00A2EE7A /* Build configuration list for PBXNativeTarget "AuraTrack7WidgetsExtension" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
@@ -962,6 +1391,16 @@
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
+		271623E030E466E20000B2BF /* AuraNotify */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 00399ED3B3FA2FCA129B1CCE /* XCLocalSwiftPackageReference "Packages/AuraKit" */;
+			productName = AuraNotify;
+		};
+		271623E430E46AE00000B2BF /* AuraWatchControl */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 00399ED3B3FA2FCA129B1CCE /* XCLocalSwiftPackageReference "Packages/AuraKit" */;
+			productName = AuraWatchControl;
+		};
 		2775C98A30E051D00009C67D /* AuraKit */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = 00399ED3B3FA2FCA129B1CCE /* XCLocalSwiftPackageReference "Packages/AuraKit" */;

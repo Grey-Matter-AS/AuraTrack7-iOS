@@ -4,6 +4,7 @@
     import AuraModel
     import AuraRules
     import AuraStore
+    import AuraSync
     import Foundation
     import Observation
 
@@ -28,15 +29,30 @@
         /// The person's EEG sessions, newest first, and their diary entries, oldest first (N12).
         public internal(set) var eegSessions: [EegSession] = []
         public internal(set) var eegActivities: [EegActivity] = []
+        /// The person's questions for the doctor (D-26, N14): open first.
+        public internal(set) var doctorQuestions: [DoctorQuestion] = []
+        /// The person's trips (N12.15), and how many of their trip records cannot be read.
+        public internal(set) var trips: [Trip] = []
+        public internal(set) var unreadableTrips = 0
         /// Seizures of the person, for the wellbeing overview (all, not only the recent ones).
         public internal(set) var seizureStartsMs: [Int64] = []
+        /// The household (N16): nil until the store is open.
+        public internal(set) var household: AuraHouseholdModel?
 
         @ObservationIgnored private var store: RecordStore?
+        /// This device's seizure videos (N13); nil only if the folder could not be made.
+        @ObservationIgnored var videoFiles: VideoFiles?
         @ObservationIgnored var lockedStart: LockedStartVault?
         @ObservationIgnored private let scheduler: any AlertScheduler
         @ObservationIgnored private let nowMs: @Sendable () -> Int64
 
         public var isRecording: Bool { controller?.isRecording ?? false }
+
+        /// A backup file opened from Files, Mail or AirDrop, for the restore screen (N15).
+        public var openedBackup: AuraOpenedFile?
+
+        /// The app's own model, for Siri and the background backup (never a preview's).
+        public internal(set) static weak var current: AuraAppModel?
 
         /// Locked-start drop box events merged on the last load, for a notice on Home.
         public private(set) var lockedStartMerged = 0
@@ -62,6 +78,7 @@
                 controller = made
                 AuraRecordingBridge.controller = made
                 made.lockScreenText = { [weak self] in self?.lockScreenText }
+                made.onLifecycle = { [weak self] event in self?.recordingLifecycle(event) }
             }
         }
 
@@ -82,8 +99,13 @@
                         privateFolder: folder.deletingLastPathComponent(),
                         keyProvider: KeychainDeviceKey())
                 }
-                return AuraAppModel(
+                let model = AuraAppModel(
                     store: store, scheduler: AuraAlertScheduler(), lockedStart: vault)
+                model.videoFiles = AuraVideoStore.liveFolder().flatMap {
+                    try? VideoFiles(folder: $0)
+                }
+                AuraAppModel.current = model
+                return model
             } catch {
                 var text = "The store could not be opened. Nothing was changed."
                 #if DEBUG
@@ -99,18 +121,43 @@
         public func load() async {
             guard let store else { return }
             await loadPeopleAndSettings(store)
+            await openHousehold(store)
             if usesDevicePreferences { AuraPhoneWatchLink.shared.attach(self) }
             await mergeLockedStart()
             await controller?.recover()
             if controller?.isRecording != true { await AuraLiveActivity.end() }
             if controller?.isRecording != true { AuraLockedStart.clearMarker() }
             await refresh()
+            // The Lock Screen's copy: the number to call follows a trip that began meanwhile.
+            publishLockedStart()
+            // The household's devices on this network, for a minute (N16, sync.md rule 23).
+            if usesDevicePreferences { await household?.search(for: 60) }
             // The wizard once, on first launch; never over a recording.
             if usesDevicePreferences, !AuraDevicePreferences.setUpDone, !isRecording,
                 setUp == nil
             {
                 setUp = .first
             }
+        }
+
+        /// Opens the household once (N16); a sync or an update reloads everything.
+        private func openHousehold(_ store: RecordStore) async {
+            guard household == nil else { return }
+            let made =
+                usesDevicePreferences
+                ? await AuraHouseholdModel.live(store: store, keyProvider: KeychainDeviceKey())
+                : await AuraHouseholdModel.memory(store: store)
+            made.onChange = { [weak self] in await self?.householdChanged() }
+            household = made
+            await householdChanged()
+        }
+
+        /// Records came from another device (or the household changed): everything is read again.
+        func householdChanged() async {
+            guard let store else { return }
+            await loadPeopleAndSettings(store)
+            await refresh()
+            await publishAlertKit()
         }
 
         /// Takes in what was started from outside the app while the phone was locked, and keeps
@@ -140,6 +187,7 @@
                 assumeSince: assumeSince, zone: .current)
             unknownRecords = await store.counts().unknownTypes
             permissions = await scheduler.permissions()
+            await sweepDeletedVideos()
             await refreshDetails()
         }
 
@@ -254,8 +302,12 @@
             supplyEntries = await store.supplyEntries(patientId: patientId)
             editedDoses = await store.editedDoseLogIds()
             medicinesNotShown = await store.medicineRecordsNotShown()
+            doctorQuestions = await store.doctorQuestions(patientId: patientId)
+            trips = await store.trips(patientId: patientId)
+            unreadableTrips = await store.unreadableTrips(patientId: patientId)
             await rescheduleReminders()
             await rescheduleSupplyReminder()
+            await rescheduleTripReminders()
             publishWatchContext()
             revision += 1
         }
@@ -383,6 +435,9 @@
         /// Off for previews and tests: they never copy or change this device's own preferences
         /// (the person recorded for, the one-time copy of the old preferences).
         @ObservationIgnored var usesDevicePreferences = true
+        /// Where the running recording happened, only when the household shares the place in
+        /// alerts (N17); never stored here, only sealed in the alert.
+        @ObservationIgnored var alertPlace: AlertContent.Place?
 
         /// The Medications tab shows once there is a medicine, stopped ones included (F-409);
         /// until then More has a way in.
@@ -410,11 +465,11 @@
         }
 
         /// Deletes a seizure: a tombstone, so the deletion also reaches the other devices and the
-        /// backup. Its edit history stays in the change log.
+        /// backup. Its edit history stays in the change log; its video on this device goes (N13).
         func deleteSeizure(_ id: String) async -> Bool {
             guard let store else { return false }
             do {
-                try await store.delete(type: SeizureRecord.type, id: id)
+                try await store.deleteSeizure(id, videos: videoFiles)
             } catch {
                 return false
             }
@@ -484,6 +539,7 @@
                     storage: MemoryRecordStorage(), keyProvider: MemoryDeviceKey(), now: now)
             else { return AuraAppModel(store: nil, scheduler: NoAlertScheduler()) }
             let model = AuraAppModel(store: store, scheduler: NoAlertScheduler(), now: now)
+            model.videoFiles = try? VideoFiles(folder: AuraVideoStore.previewFolder())
             model.tab = tab
             model.historyView = historyView
             // Previews never touch the person's widget or reminders.

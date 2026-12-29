@@ -72,11 +72,26 @@
             .task { await model.load() }
             // Back in the app: take in anything started from the Lock Screen meanwhile.
             .onChange(of: scenePhase) { _, phase in
-                if phase == .active { Task { await model.load() } }
+                if phase == .active {
+                    Task {
+                        await model.load()
+                        // An automatic backup that is due runs now too, not only at night (N15).
+                        if !model.isRecording { await model.runAutoBackupIfDue() }
+                    }
+                }
+                if phase == .background {
+                    AuraAutoBackupTask.schedule(model: model)
+                    AuraSyncTask.schedule()
+                }
             }
-            // The last-entry widget opens History.
+            // The last-entry widget opens History; a backup file opened from Files, Mail or
+            // AirDrop opens the restore screen (N15).
             .onOpenURL { url in
                 if url.scheme == "auratrack7" && url.host == "history" { model.tab = .history }
+                model.open(url)
+            }
+            .sheet(item: $model.openedBackup) { opened in
+                NavigationStack { AuraRestoreView(model: model, file: opened.url) }
             }
             // The Medications tab goes when the last medicine does (deleted as a mistake).
             .onChange(of: model.medicationsInUse) { _, inUse in
@@ -85,8 +100,9 @@
         }
     }
 
-    /// More (N12): People, Settings, Wellbeing and the EEG diary while they are on, Help and
-    /// About. Before the first medicine there is no Medications tab, so the way in is here (F-409).
+    /// More (N12): People, Settings, Wellbeing and the EEG diary while they are on, Reports and
+    /// the questions for the doctor (N14), Help and About. Before the first medicine there is no
+    /// Medications tab, so the way in is here (F-409).
     struct AuraMoreView: View {
         let model: AuraAppModel
 
@@ -116,6 +132,16 @@
                             link("EEG Diary", "waveform.path.ecg", "aura.more.eeg") {
                                 AuraEegDiaryView(model: model)
                             }
+                        }
+                    }
+                    Section {
+                        link("Reports", "doc.richtext", "aura.more.reports") {
+                            AuraReportsView(model: model)
+                        }
+                        link(
+                            "Questions for the Doctor", "questionmark.bubble", "aura.more.questions"
+                        ) {
+                            AuraDoctorQuestionsView(model: model)
                         }
                     }
                     Section {

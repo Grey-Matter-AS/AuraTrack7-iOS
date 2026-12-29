@@ -8,8 +8,9 @@
     import UIKit
 
     /// The recording screen: the timer, the phase tiles (or one Stop in self mode), quick notes, the
-    /// warning and the red emergency screen. **No other buttons** (settled rule): Cancel is a small
-    /// button at the top, a way out and not a recording action.
+    /// warning and the red emergency screen. **No other buttons** (settled rule) **except Video**
+    /// (D-27), below the phase tiles: Cancel is a small button at the top, a way out and not a
+    /// recording action.
     struct AuraRecordingView: View {
         let controller: RecordingController
         let quickNotes: [String]
@@ -28,6 +29,8 @@
         @State private var confirmCancel = false
         @State private var recoveryEndedAt = Date()
         @State private var askingWhen = false
+        /// The camera over the recording (N13).
+        @State private var filming = false
 
         var body: some View {
             NavigationStack {
@@ -73,6 +76,9 @@
                     Text("The app was closed during this recording.")
                 }
                 .sheet(isPresented: $askingWhen) { whenEnded }
+                .fullScreenCover(isPresented: $filming) {
+                    AuraCameraView(controller: controller, model: model)
+                }
             }
             .interactiveDismissDisabled()
             // The Watch shows the phone's recording while it runs, and its Start again after.
@@ -137,6 +143,7 @@
                                 .font(.headline)
                         }
                         actions(view)
+                        if controller.isRecording { videoButton }
                         if controller.isRecording { noteChips }
                     }
                     .padding()
@@ -241,6 +248,24 @@
                 .buttonStyle(.borderedProminent)
                 .controlSize(.extraLarge)
                 .accessibilityIdentifier("aura.recording.\(id)")
+        }
+
+        /// Video (D-27): one button below the phase tiles. While the recording was started from the
+        /// Lock Screen it shows only with Video While Locked on (F-209). One video per seizure.
+        @ViewBuilder private var videoButton: some View {
+            let locked = controller.recordedWhileLocked
+            if let model, !locked || model.settings.bool("lockedVideo") {
+                if let id = controller.session?.seizureId, model.seizures[id]?.video != nil {
+                    Label("Video Saved", systemImage: "checkmark.circle")
+                        .accessibilityIdentifier("aura.recording.videoSaved")
+                } else {
+                    Button("Video", systemImage: "video") { filming = true }
+                        .buttonStyle(.bordered)
+                        .controlSize(.large)
+                        .foregroundStyle(.primary)
+                        .accessibilityIdentifier("aura.recording.video")
+                }
+            }
         }
 
         private var noteChips: some View {

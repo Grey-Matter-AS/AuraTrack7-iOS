@@ -11,6 +11,8 @@ public enum PhaseSource {
     public static let timed = "timed"
     public static let edited = "edited"
     public static let enteredLater = "entered-later"
+    /// Start only: an estimated onset from a detection on the Watch, approximate (N9).
+    public static let detected = "detected"
 }
 
 /// A place on the body as catalogue codes: the region, its side or sub-area, and a close-up part.
@@ -265,6 +267,8 @@ public struct SeizureRecord: Sendable, Equatable, Identifiable {
     public var isManualEntry: Bool
     public var isEmergencyStop: Bool
     public var recordedBy: String
+    /// The seizure's video, if one was linked (N13); the file stays on `video.deviceId`.
+    public var video: SeizureVideo?
 
     public var phases: SeizurePhases {
         SeizurePhases(
@@ -302,6 +306,7 @@ public struct SeizureRecord: Sendable, Equatable, Identifiable {
         isManualEntry = flag("isManualEntry")
         isEmergencyStop = flag("isEmergencyStop")
         recordedBy = fields["recordedBy"]?.stringValue ?? "self"
+        video = SeizureVideo(json: fields["video"])
     }
 
     /// The fields every new seizure starts with that a recording does not fill in
@@ -310,6 +315,7 @@ public struct SeizureRecord: Sendable, Equatable, Identifiable {
         "ilae2025": .null, "profile": .null, "afterFindings": .array([]),
         "prodromeSecondsBefore": .null, "recoveryOngoing": .bool(false),
         "triggerCodes": .array([]), "notes": .string(""), "video": .null, "eegSessionId": .null,
+        "place": .null, "heartRate": .null,
     ]
 }
 

@@ -83,6 +83,20 @@ public enum SeizureRecordMapper {
         return .object(["at": .int(Int(ms)), "source": .string(late ? "entered-later" : "timed")])
     }
 
+    /// A Start event made by a detection on the Watch (detection.md rule 9) has an id with this
+    /// prefix, so every replay marks the Start `detected` (approximate) the same way.
+    public static let detectedStartPrefix = "detected:"
+
+    private static func startMark(_ session: RecordingSession, events: [RecordingEvent]) -> AuraJSON
+    {
+        let detected = events.contains {
+            if case .start = $0.kind { return $0.id.hasPrefix(detectedStartPrefix) }
+            return false
+        }
+        guard detected else { return mark(session.startMs, late: false) }
+        return .object(["at": .int(Int(session.startMs)), "source": .string(PhaseSource.detected)])
+    }
+
     /// The seizure fields for a running or finished recording. Status is `in_progress` until the
     /// recording ends, then `recorded` (it becomes `complete` once the person has looked at it).
     public static func fields(
@@ -90,7 +104,7 @@ public enum SeizureRecordMapper {
         recordedOnWatch: Bool = false
     ) -> [String: AuraJSON] {
         let phases: AuraJSON = .object([
-            "start": mark(session.startMs, late: false),
+            "start": startMark(session, events: events),
             "auraEnd": mark(session.auraEndMs, late: session.auraEndLate),
             "seizureEnd": mark(session.seizureEndMs, late: session.seizureEndLate),
             "recoveryEnd": mark(session.recoveryEndMs, late: session.recoveryEndLate),

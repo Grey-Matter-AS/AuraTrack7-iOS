@@ -16,6 +16,8 @@ public enum AuraPermission: String, CaseIterable, Sendable, Identifiable {
     case faceID
     case location
     case camera
+    case microphone
+    case localNetwork
 
     public var id: String { rawValue }
 
@@ -27,6 +29,8 @@ public enum AuraPermission: String, CaseIterable, Sendable, Identifiable {
         case .faceID: "NSFaceIDUsageDescription"
         case .location: "NSLocationWhenInUseUsageDescription"
         case .camera: "NSCameraUsageDescription"
+        case .microphone: "NSMicrophoneUsageDescription"
+        case .localNetwork: "NSLocalNetworkUsageDescription"
         }
     }
 
@@ -39,6 +43,8 @@ public enum AuraPermission: String, CaseIterable, Sendable, Identifiable {
         case .faceID: "Face ID"
         case .location: "Location"
         case .camera: "Camera"
+        case .microphone: "Microphone"
+        case .localNetwork: "Local Network"
         }
     }
 
@@ -51,6 +57,8 @@ public enum AuraPermission: String, CaseIterable, Sendable, Identifiable {
         case .faceID: "faceid"
         case .location: "location"
         case .camera: "camera"
+        case .microphone: "mic"
+        case .localNetwork: "network"
         }
     }
 
@@ -70,7 +78,11 @@ public enum AuraPermission: String, CaseIterable, Sendable, Identifiable {
         case .location:
             "Finds the country you are in when you open the travel card, to show the local emergency number. The location is sent to Apple Maps to name the country; it is not kept."
         case .camera:
-            "Reads a medication box or pharmacy label to fill in the form, on this iPhone. Nothing is photographed or kept."
+            "Films a seizure when you tap Video during a recording, and reads a medication box or pharmacy label to fill in the form. The video stays on this iPhone; a box scan is not kept."
+        case .microphone:
+            "Records sound with a seizure video. Only while filming."
+        case .localNetwork:
+            "Finds your household's other devices on the same Wi-Fi to sync records directly between them. iOS asks the first time the household looks for them; change it in the Settings app, Privacy and Security, Local Network."
         }
     }
 
@@ -83,7 +95,9 @@ public enum AuraPermission: String, CaseIterable, Sendable, Identifiable {
         case .alarms: "Without it the alerts are notifications only."
         case .faceID: "Without it the app is unlocked with the phone's passcode."
         case .location: "Without it, pick the country on the travel card yourself."
-        case .camera: "Without it, type the details in."
+        case .camera: "Without it there is no video, and medication details are typed in."
+        case .microphone: "Without it the video has no sound."
+        case .localNetwork: "Without it the household syncs by QR codes and files."
         }
     }
 }

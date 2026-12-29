@@ -19,7 +19,8 @@ public enum KnownRecordTypes {
     public static let all: Set<String> = [
         "seizure", "interictalEvent", "symptomSet", "seizureProfile", "medication",
         "medicationChange", "doseLog", "patient", "wellbeingEntry", "eegSession", "eegActivity",
-        "setting", "customCode", "medicationSupply",
+        "setting", "customCode", "medicationSupply", "doctorQuestion", "trip", "household",
+        "householdDevice", "householdKey", "detectionEvent",
     ]
 }
 
@@ -196,6 +197,34 @@ public actor RecordStore {
         return record
     }
 
+    /// New records in one go (a CSV import): every one is checked first (a type, an id not in
+    /// the store and not twice in the batch) and nothing is written if any fails.
+    @discardableResult
+    public func createAll(_ batch: [(type: String, id: String, values: [String: AuraJSON])]) throws
+        -> Int
+    {
+        var seen: Set<String> = []
+        for item in batch {
+            guard !item.type.isEmpty else { throw StoreError.emptyType }
+            let key = "\(item.type)/\(item.id)"
+            guard records[key] == nil, seen.insert(key).inserted else {
+                throw StoreError.alreadyExists
+            }
+        }
+        for item in batch { try create(type: item.type, id: item.id, values: item.values) }
+        return batch.count
+    }
+
+    /// Clear All Data (F-805): every record, tombstone, change-log line and unreadable item on
+    /// this device goes; the device id and clock stay. Nothing is sent anywhere: other devices
+    /// keep their copies. The person confirms by typing and is offered a backup first.
+    public func clearAll() throws {
+        try storage.removeAllButMeta()
+        records = [:]
+        log = [:]
+        unreadableItems = []
+    }
+
     /// Changes some fields of a live record; a value that did not change is not an edit.
     @discardableResult
     public func update(type: String, id: String, changes: [String: AuraJSON]) throws
@@ -236,7 +265,7 @@ public actor RecordStore {
             clock = try HybridClock.receive(local: clock, remote: stamp, nowMs: nowMs())
         }
         let key = "\(incoming.type)/\(incoming.id)"
-        let rules = incoming.type == "doseLog" ? RecordMerge.doseLogRules : [:]
+        let rules = RecordMerge.rules(forType: incoming.type)
         let merged =
             try records[key].map { try RecordMerge.merge($0, incoming, rules: rules) } ?? incoming
         if merged != records[key] {

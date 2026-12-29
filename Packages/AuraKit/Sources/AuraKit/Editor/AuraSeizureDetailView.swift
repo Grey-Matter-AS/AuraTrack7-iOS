@@ -17,6 +17,7 @@
         @State private var seizure: SeizureRecord?
         @State private var history: [EditHistoryLine] = []
         @State private var missing = false
+        @State private var asking = false
 
         var body: some View {
             ScrollView {
@@ -120,6 +121,23 @@
                     Text(
                         "\(DurationDigits.text(seconds: Int((Double(note.atMs - s.start.atMs) / 1000).rounded()))) \(note.label)"
                     )
+                }
+            }
+            AuraVideoSection(model: model, seizure: s)
+            // A question about this seizure for the next visit (D-26, N14).
+            Button {
+                asking = true
+            } label: {
+                Label("Add a Question for the Doctor", systemImage: "questionmark.bubble")
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.large)
+            .accessibilityIdentifier("aura.detail.question")
+            .sheet(isPresented: $asking) {
+                NavigationStack {
+                    AuraQuestionForm(
+                        model: model,
+                        start: Date(timeIntervalSince1970: Double(s.start.atMs) / 1000))
                 }
             }
             Text("Edit History").font(.headline).accessibilityAddTraits(.isHeader)

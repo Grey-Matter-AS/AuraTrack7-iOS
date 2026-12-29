@@ -4,6 +4,7 @@
     import AuraModel
     import AuraRules
     import AuraStore
+    import AuraSync
     import SwiftUI
 
     extension AuraAppModel {
@@ -63,6 +64,15 @@
             return sessionId
         }
 
+        /// Two fake questions for the doctor, one of them ticked off.
+        func seedQuestionsPreview() async {
+            await addDoctorQuestion("Is it all right to drive again after a year without seizures?")
+            await addDoctorQuestion("Could the evening dose be moved earlier?")
+            if let first = doctorQuestions.first(where: { $0.text.hasPrefix("Could") }) {
+                await setDoctorQuestion(first.id, answered: true)
+            }
+        }
+
         /// Every part of the emergency plan written, three contacts and the review date. Fake.
         func seedPlanPreview() async {
             await setSetting(
@@ -93,13 +103,14 @@
         let screen: AuraScreen
         @State private var model = AuraAppModel.preview(seeded: false)
         @State private var sessionId: String?
+        @State private var backupFile: URL?
         @State private var ready = false
 
         var body: some View {
             Group {
                 if !ready {
                     ProgressView()
-                } else if screen == .homeCards {
+                } else if screen == .homeCards || screen == .homeTrip {
                     AuraMainView(model: model)
                 } else if screen == .setUp {
                     AuraSetUpWizard(model: model, mode: .first) {}
@@ -114,6 +125,19 @@
                 sessionId = await model.seedPeoplePreview(showWhatsNew: screen == .homeCards)
                 if screen == .emergencyPlan || screen == .travelCard {
                     await model.seedPlanPreview()
+                }
+                if screen == .trips || screen == .tripForm || screen == .homeTrip {
+                    await model.seedTripsPreview()
+                }
+                if screen == .reports || screen == .doctorQuestions {
+                    await model.seedQuestionsPreview()
+                }
+                if screen == .householdMember {
+                    _ = await model.household?.create(
+                        name: "Test iPhone", choices: HouseholdChoices())
+                }
+                if screen == .restore {
+                    backupFile = try? await model.makeBackup(passphrase: "fake passphrase 123")
                 }
                 ready = true
             }
@@ -134,6 +158,18 @@
             case .permissions: AuraPermissionsView(model: model)
             case .emergencyPlan: AuraPlanSettings(model: model)
             case .travelCard: AuraTravelCardView(model: model, choosesForYou: false)
+            case .reports: AuraReportsView(model: model)
+            case .doctorQuestions: AuraDoctorQuestionsView(model: model)
+            case .restore: AuraRestoreView(model: model, file: backupFile)
+            case .importCSV: AuraImportView(model: model)
+            case .autoBackup: AuraAutoBackupView(model: model)
+            case .clearAll: AuraClearAllView(model: model)
+            case .trips: AuraTripsView(model: model)
+            case .tripForm: AuraTripForm(model: model, trip: model.trips.first)
+            case .household, .householdMember:
+                if let household = model.household {
+                    AuraHouseholdView(model: model, household: household)
+                }
             default: EmptyView()
             }
         }

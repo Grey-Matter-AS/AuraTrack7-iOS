@@ -254,6 +254,43 @@ final class AuraLayoutAuditTests: XCTestCase {
             ("permissions", "Permissions"), ("emergency-plan", "Emergency Plan"),
             ("travel-card", "Travel Card"),
         ]
+        try auditScreens(screens)
+    }
+
+    /// The N14 and N15 screens: Reports, Questions for the Doctor, Restore, CSV import, Automatic
+    /// Backup and Clear All Data, at the usual and the largest text size, light and dark.
+    @MainActor
+    func testRecordsScreens() throws {
+        continueAfterFailure = true
+        try auditScreens([
+            ("reports", "aura.reports.kind"), ("doctor-questions", "aura.questions.text"),
+            ("restore", "aura.restore.passphrase"), ("import-csv", "aura.import.choose"),
+            ("auto-backup", "aura.autoBackup.folder"), ("clear-all", "aura.clearAll.backup"),
+        ])
+    }
+
+    /// The N12.15 screens: Trips, the trip form and Home during a trip.
+    @MainActor
+    func testTripScreens() throws {
+        continueAfterFailure = true
+        try auditScreens([
+            ("trips", "aura.trips.add"), ("trip-form", "aura.tripForm.country"),
+            ("home-trip", "aura.home.trip"),
+        ])
+    }
+
+    /// The N16 screens: Settings → Household, not set and as a member.
+    @MainActor
+    func testHouseholdScreens() throws {
+        continueAfterFailure = true
+        try auditScreens([
+            ("household", "aura.household.create"), ("household-member", "aura.household.sync"),
+        ])
+    }
+
+    /// Each screen at the usual and the largest text size, light and dark: layout and audit.
+    @MainActor
+    private func auditScreens(_ screens: [(String, String)]) throws {
         for (screen, anchor) in screens {
             for size in [Self.sizes[1], Self.sizes[4]] {
                 for dark in [false, true] {

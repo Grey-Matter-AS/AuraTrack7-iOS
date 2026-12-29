@@ -62,6 +62,10 @@
         nonisolated func session(
             _ session: WCSession, didReceiveUserInfo userInfo: [String: Any] = [:]
         ) {
+            if let detection = AuraWatchDetectionMessage(userInfo: userInfo) {
+                Task { @MainActor in await self.model?.receiveWatchDetection(detection) }
+                return
+            }
             guard let message = AuraWatchRecordingMessage(userInfo: userInfo) else { return }
             Task { @MainActor in await self.model?.receiveWatchRecording(message) }
         }
@@ -74,13 +78,35 @@
 
         /// A recording from the Watch: merged into its seizure record (every order of messages
         /// gives the same record), then the Watch is told it is saved.
+        /// A detection's outcome from the Watch: kept once, by its id (a message that comes twice
+        /// changes nothing).
+        func receiveWatchDetection(_ message: AuraWatchDetectionMessage) async {
+            guard let store = recordStore,
+                await store.record(type: "detectionEvent", id: message.id) == nil
+            else { return }
+            _ = try? await store.create(
+                type: "detectionEvent", id: message.id, values: message.fields)
+            await refresh()
+        }
+
         func receiveWatchRecording(_ message: AuraWatchRecordingMessage) async {
             guard let store = recordStore else { return }
             do {
                 guard
                     let result = try await store.mergeWatchRecording(
-                        id: message.recordingId, events: message.events, patientId: patientId)
+                        id: message.recordingId, events: message.events, patientId: patientId,
+                        heartRate: message.heartRate)
                 else { return }
+                // The household hears of a Watch recording through this iPhone (N9.9, N17).
+                let wasRunning = watchSession?.seizureId == message.recordingId
+                if result.session.status == .running, !wasRunning {
+                    Task { await sendAlert(.started, session: result.session) }
+                } else if result.session.status != .running, wasRunning {
+                    Task {
+                        await sendAlert(.ended, session: result.session)
+                        await household?.search(for: 180)
+                    }
+                }
                 watchSession = result.session.status == .running ? result.session : nil
                 var saved = UserDefaults.standard.stringArray(forKey: Self.savedKey) ?? []
                 saved.removeAll { $0 == message.recordingId }

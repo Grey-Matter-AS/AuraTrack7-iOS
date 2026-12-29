@@ -163,6 +163,38 @@
     }
 
     /// The backup reminder on Home when due (F-906): Back Up Now, Remind Me in 3 Days, Turn Off.
+    /// The automatic backup did not work after its last success (N15): never silent.
+    struct AuraAutoBackupFailedCard: View {
+        let model: AuraAppModel
+        @State private var working = false
+
+        var body: some View {
+            VStack(alignment: .leading, spacing: 8) {
+                Label {
+                    Text("The automatic backup did not work.")
+                } icon: {
+                    Image(systemName: "exclamationmark.triangle")
+                }
+                .font(.headline)
+                Text("Check that the backup folder is still there, then try again.")
+                Button("Try Again") {
+                    Task {
+                        working = true
+                        await model.runAutoBackup()
+                        working = false
+                    }
+                }
+                .buttonStyle(.borderedProminent)
+                .disabled(working)
+                .accessibilityIdentifier("aura.home.autoBackupRetry")
+            }
+            .padding()
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(.quaternary, in: RoundedRectangle(cornerRadius: 12))
+            .accessibilityIdentifier("aura.home.autoBackupFailed")
+        }
+    }
+
     struct AuraBackupReminderCard: View {
         let model: AuraAppModel
         let state: BackupReminder.State

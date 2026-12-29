@@ -1,0 +1,217 @@
+{
+  "area": "sync",
+  "specVersion": 1,
+  "dataVersion": 2,
+  "cases": [
+    {
+      "id": "sync-001",
+      "rule": "sync.md#sessions",
+      "title": "The TLS pre-shared key of an epoch",
+      "why": "HKDF-SHA-256 of the household key, empty salt, info 'auratrack sync psk v1'.",
+      "source": "crosscheck",
+      "status": "proposed",
+      "tool": "Python 3 hashlib and hmac (HKDF per RFC 5869 written out)",
+      "input": {
+        "op": "psk",
+        "householdKeyHex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
+      },
+      "expected": {
+        "pskHex": "a53c02d542c8cc2ae04b9a0e1bf1b2d0945697f72240b7b4262eff2ab3c04872"
+      }
+    },
+    {
+      "id": "sync-002",
+      "rule": "sync.md#sessions",
+      "title": "Another household key gives another key",
+      "why": "The pre-shared key follows the household key.",
+      "source": "crosscheck",
+      "status": "proposed",
+      "tool": "Python 3 hashlib and hmac (HKDF per RFC 5869 written out)",
+      "input": {
+        "op": "psk",
+        "householdKeyHex": "202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f"
+      },
+      "expected": {
+        "pskHex": "f1c6d1aa8bea1d3cab8cf2de18134a484ce8f17c5d917c55a669f88daa2918c9"
+      }
+    },
+    {
+      "id": "sync-003",
+      "rule": "sync.md#sessions",
+      "title": "The Bonjour tag names the household without revealing it",
+      "why": "The first 8 bytes of HMAC-SHA-256(household key, 'auratrack bonjour v1'), as hex.",
+      "source": "crosscheck",
+      "status": "proposed",
+      "tool": "Python 3 hashlib and hmac (HKDF per RFC 5869 written out)",
+      "input": {
+        "op": "bonjourTag",
+        "householdKeyHex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
+      },
+      "expected": {
+        "tag": "0514e9b34063ac27"
+      }
+    },
+    {
+      "id": "sync-004",
+      "rule": "sync.md#sessions",
+      "title": "The session key from both nonces",
+      "why": "Salt is the two nonces in byte order.",
+      "source": "crosscheck",
+      "status": "proposed",
+      "tool": "Python 3 hashlib and hmac (HKDF per RFC 5869 written out)",
+      "input": {
+        "op": "sessionKey",
+        "householdKeyHex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "nonceAHex": "01010101010101010101010101010101",
+        "nonceBHex": "02020202020202020202020202020202"
+      },
+      "expected": {
+        "keyHex": "2e5369dafbbbdf99d4b4c44fbbe8a7bd3e023c97a21fa5e6c96938a8eb82cf8f"
+      }
+    },
+    {
+      "id": "sync-005",
+      "rule": "sync.md#sessions",
+      "title": "The nonces in the other order give the same key",
+      "why": "Both sides derive the same key whoever spoke first.",
+      "source": "crosscheck",
+      "status": "proposed",
+      "tool": "Python 3 hashlib and hmac (HKDF per RFC 5869 written out)",
+      "input": {
+        "op": "sessionKey",
+        "householdKeyHex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "nonceAHex": "02020202020202020202020202020202",
+        "nonceBHex": "01010101010101010101010101010101"
+      },
+      "expected": {
+        "keyHex": "2e5369dafbbbdf99d4b4c44fbbe8a7bd3e023c97a21fa5e6c96938a8eb82cf8f"
+      }
+    },
+    {
+      "id": "sync-006",
+      "rule": "sync.md#joining",
+      "title": "The join key with PIN 123456",
+      "why": "HKDF-SHA-256(shared x, salt = joinId, info = 'auratrack join v1|<PIN>'); one digit changes the key.",
+      "source": "crosscheck",
+      "status": "proposed",
+      "tool": "Python 3 hashlib and hmac (HKDF per RFC 5869 written out)",
+      "input": {
+        "op": "joinKey",
+        "sharedHex": "6465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f80818283",
+        "joinIdHex": "000102030405060708090a0b0c0d0e0f",
+        "pin": "123456"
+      },
+      "expected": {
+        "keyHex": "c4fbde3cb011242dab7fe89bc23e23726c6ea3e985a57a6f5e53799381a96ed1"
+      }
+    },
+    {
+      "id": "sync-007",
+      "rule": "sync.md#joining",
+      "title": "The join key with PIN 123457",
+      "why": "HKDF-SHA-256(shared x, salt = joinId, info = 'auratrack join v1|<PIN>'); one digit changes the key.",
+      "source": "crosscheck",
+      "status": "proposed",
+      "tool": "Python 3 hashlib and hmac (HKDF per RFC 5869 written out)",
+      "input": {
+        "op": "joinKey",
+        "sharedHex": "6465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f80818283",
+        "joinIdHex": "000102030405060708090a0b0c0d0e0f",
+        "pin": "123457"
+      },
+      "expected": {
+        "keyHex": "770bed98f7b5ad5359c5ff7d4ad946ac0668743cfe510ad85ce3d586c41e7e4a"
+      }
+    },
+    {
+      "id": "sync-008",
+      "rule": "sync.md#sessions",
+      "title": "A record's hash",
+      "why": "The first 16 bytes of SHA-256 of the record's stable text, as hex.",
+      "source": "crosscheck",
+      "status": "proposed",
+      "tool": "Python 3 hashlib and hmac (HKDF per RFC 5869 written out)",
+      "input": {
+        "op": "recordHash",
+        "stableText": "{\"deletedAt\":null,\"fields\":{\"dataVersion\":{\"stamp\":\"001767225600000-00000-dev-a\",\"value\":2},\"name\":{\"stamp\":\"001767225600000-00000-dev-a\",\"value\":\"Fake\"}},\"id\":\"p1\",\"type\":\"patient\"}"
+      },
+      "expected": {
+        "hash": "181f403c059e5d4f333a5ba5f50be6c0"
+      }
+    },
+    {
+      "id": "sync-009",
+      "rule": "sync.md#sessions",
+      "title": "The bucket of patient/p1",
+      "why": "The first byte of SHA-256 of '<type>/<id>'.",
+      "source": "crosscheck",
+      "status": "proposed",
+      "tool": "Python 3 hashlib and hmac (HKDF per RFC 5869 written out)",
+      "input": {
+        "op": "bucket",
+        "key": "patient/p1"
+      },
+      "expected": {
+        "bucket": 203
+      }
+    },
+    {
+      "id": "sync-010",
+      "rule": "sync.md#sessions",
+      "title": "The bucket of seizure/0b9a2c4e-1f00-4c1e-9e55-000000000001",
+      "why": "The first byte of SHA-256 of '<type>/<id>'.",
+      "source": "crosscheck",
+      "status": "proposed",
+      "tool": "Python 3 hashlib and hmac (HKDF per RFC 5869 written out)",
+      "input": {
+        "op": "bucket",
+        "key": "seizure/0b9a2c4e-1f00-4c1e-9e55-000000000001"
+      },
+      "expected": {
+        "bucket": 90
+      }
+    },
+    {
+      "id": "sync-011",
+      "rule": "sync.md#sessions",
+      "title": "A bucket's hash",
+      "why": "SHA-256 of the sorted '<type>/<id>:<hash>' lines joined by newlines, first 8 bytes.",
+      "source": "crosscheck",
+      "status": "proposed",
+      "tool": "Python 3 hashlib and hmac (HKDF per RFC 5869 written out)",
+      "input": {
+        "op": "bucketHash",
+        "lines": [
+          "seizure/b:22222222222222222222222222222222",
+          "patient/a:11111111111111111111111111111111"
+        ]
+      },
+      "expected": {
+        "hash": "b8ac3457466eca90"
+      }
+    },
+    {
+      "id": "sync-012",
+      "rule": "sync.md#the-household",
+      "title": "A removal is final whatever the clocks say",
+      "why": "state 'removed' ranks over 'active' (merge.md rule 5), even with an older stamp.",
+      "source": "crosscheck",
+      "status": "proposed",
+      "tool": "Python 3 hashlib and hmac (HKDF per RFC 5869 written out)",
+      "input": {
+        "op": "mergeState",
+        "a": {
+          "value": "removed",
+          "stamp": "001767225600000-00000-dev-a"
+        },
+        "b": {
+          "value": "active",
+          "stamp": "001767225700000-00000-dev-b"
+        }
+      },
+      "expected": {
+        "value": "removed"
+      }
+    }
+  ]
+}

@@ -50,6 +50,21 @@
         /// Keppra's supply: the Add a Box form, and the history of 3 boxes, an opened one and a count.
         case supplyForm = "supply-form"
         case supplyHistory = "supply-history"
+        /// More → Reports, and the questions for the doctor with one open and one answered (N14).
+        case reports
+        case doctorQuestions = "doctor-questions"
+        /// Settings → Backup's N15 pages; the restore screen opens a fake backup made on the spot
+        /// (passphrase "fake passphrase 123").
+        case restore
+        case importCSV = "import-csv"
+        case autoBackup = "auto-backup"
+        case clearAll = "clear-all"
+        case trips
+        case tripForm = "trip-form"
+        case homeTrip = "home-trip"
+        /// Settings → Household (N16): not set, and a member with one device.
+        case household
+        case householdMember = "household-member"
         #if DEBUG
             case brokenOverlap = "broken-overlap"
             case brokenSmallTarget = "broken-small-target"
@@ -136,7 +151,8 @@
                 AuraMedicationAuditScreen(screen: screen)
             case .people, .personForm, .settings, .wellbeing, .checkIn, .wellbeingOverview,
                 .eegDiary, .eegSession, .help, .about, .homeCards, .setUp, .permissions,
-                .emergencyPlan, .travelCard:
+                .emergencyPlan, .travelCard, .reports, .doctorQuestions, .restore, .importCSV,
+                .autoBackup, .clearAll, .trips, .tripForm, .homeTrip, .household, .householdMember:
                 AuraPeopleAuditScreen(screen: screen)
             case .historyBusy:
                 AuraMainView(model: .preview(tab: .history, historyView: .list, busy: true))

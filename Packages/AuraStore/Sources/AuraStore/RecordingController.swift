@@ -5,6 +5,12 @@ import AuraRules
 import Foundation
 import Observation
 
+/// A recording started or ended on this device.
+public enum RecordingLifecycle: Sendable, Equatable {
+    case started(RecordingSession)
+    case ended(RecordingSession)
+}
+
 /// Runs one recording: the pure engine for what happens, the store for saving every tap, the
 /// scheduler for alerts that fire with the app closed. The screen reacts from memory first, so
 /// Start responds at once; saving follows in order, and a failed save shows a warning and is
@@ -31,7 +37,12 @@ public final class RecordingController {
     /// Screen (D-26); nil otherwise.
     @ObservationIgnored public var lockScreenText: @MainActor () -> String? = { nil }
     @ObservationIgnored private var saving: Task<Void, Never>?
-    @ObservationIgnored private var recordedWhileLocked = false
+    /// Started from the Lock Screen (the record's `recordedWhileLocked`): Video shows only with
+    /// `lockedVideo` on (D-27).
+    @ObservationIgnored public private(set) var recordedWhileLocked = false
+    /// Told when a recording starts here and when it ends (saved, cancelled or stopped by the
+    /// 12-minute rule): the household stays findable and carers are alerted (N16, N17).
+    @ObservationIgnored public var onLifecycle: @MainActor (RecordingLifecycle) -> Void = { _ in }
 
     public init(
         store: RecordStore, scheduler: any AlertScheduler = NoAlertScheduler(),
@@ -70,6 +81,7 @@ public final class RecordingController {
         needsRecoveryAnswer = false
         refresh()
         guard let session else { return }
+        onLifecycle(.started(session))
         let startMs = session.startMs
         let text = lockScreenText()
         enqueue { [self] in
@@ -97,6 +109,9 @@ public final class RecordingController {
         guard let current = session else { return }
         events.append(event)
         session = RecordingEngine.reduce(current, event)
+        if current.status == .running, let ended = session, ended.status != .running {
+            onLifecycle(.ended(ended))
+        }
         refresh()
         enqueue { [self] in
             await persist()
