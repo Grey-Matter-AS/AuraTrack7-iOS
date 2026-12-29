@@ -65,6 +65,8 @@ public enum Settings {
             }
         },
         "recordingHaptics": bool(.device, true),
+        // Video during a recording started from the Lock Screen (N13, F-209): off by default.
+        "lockedVideo": bool(.device, false),
         "emergencyAlertMinutes": int(.household, 5, Int.min...Int.max),
         "clusterMinCount": int(.household, 3, Int.min...Int.max),
         "clusterWindowMinutes": int(.household, 8, Int.min...Int.max),
@@ -117,6 +119,13 @@ public enum Settings {
         "backupReminderIntervalDays": int(.device, 30, 1...365),
         "backupSnoozedUntil": int(.device, 0, 0...Int.max),
         "lastBackupAt": int(.device, 0, 0...Int.max),
+        // Automatic backup (N15, D-27): this device's own; the passphrase is in its Keychain.
+        "autoBackupEnabled": bool(.device, false),
+        "autoBackupIntervalDays": int(.device, 1, 1...7),
+        "autoBackupKeep": int(.device, 7, 1...60),
+        "autoBackupFolderName": text(.device, max: 200),
+        "autoBackupLastAt": int(.device, 0, 0...Int.max),
+        "autoBackupFailedAt": int(.device, 0, 0...Int.max),
         "whatsNewSeen": text(.device, max: 20),
         "appLockEnabled": bool(.device, true),
         "autoLockSeconds": int(.device, 60, 0...3600),

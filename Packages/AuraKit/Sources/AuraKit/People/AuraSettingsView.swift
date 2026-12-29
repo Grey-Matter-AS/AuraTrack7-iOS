@@ -95,6 +95,14 @@
                     }
                 }
                 Section {
+                    if let household = model.household {
+                        page(
+                            "Household", "house", .green, value: householdValue(household),
+                            id: "household"
+                        ) {
+                            AuraHouseholdView(model: model, household: household)
+                        }
+                    }
                     page("Backup", "externaldrive", .gray, value: backupValue, id: "backup") {
                         AuraBackupSettings(model: model)
                     }
@@ -173,6 +181,16 @@
             guard last > 0 else { return String(localized: "Never") }
             return Date(timeIntervalSince1970: Double(last) / 1000).formatted(
                 date: .abbreviated, time: .omitted)
+        }
+
+        private func householdValue(_ household: AuraHouseholdModel) -> String? {
+            switch household.phase {
+            case .member:
+                let count = household.devices.filter { !$0.removed }.count
+                return String(localized: "\(count) devices")
+            case .removed: return String(localized: "Removed")
+            case .none, .loading: return String(localized: "Off")
+            }
         }
 
         /// The app's language, in itself (as the Settings app names it).
@@ -294,6 +312,17 @@
                 } footer: {
                     Text("A short vibration with each tap on the recording screen.")
                         .foregroundStyle(Color.primary)
+                }
+                Section {
+                    Toggle("Video While Locked", isOn: boolSetting(model, "lockedVideo"))
+                        .accessibilityIdentifier("aura.settings.lockedVideo")
+                } header: {
+                    AuraSectionHeader("Video")
+                } footer: {
+                    Text(
+                        "Shows Video on a recording started from the Lock Screen. Videos stay on this iPhone and are never in a backup."
+                    )
+                    .foregroundStyle(Color.primary)
                 }
             }
         }
@@ -573,6 +602,8 @@
     struct AuraBackupSettings: View {
         let model: AuraAppModel
         @State private var makingBackup = false
+        @State private var restoring = false
+        @State private var importing = false
 
         var body: some View {
             AuraSettingsPage(title: "Backup") {
@@ -599,6 +630,47 @@
                 } header: {
                     AuraSectionHeader("Reminder")
                 }
+                Section {
+                    NavigationLink {
+                        AuraAutoBackupView(model: model)
+                    } label: {
+                        LabeledContent("Automatic Backup") {
+                            Text(
+                                model.settings.bool("autoBackupEnabled")
+                                    ? String(localized: "On") : String(localized: "Off")
+                            )
+                            .foregroundStyle(Color.primary)
+                        }
+                    }
+                    .accessibilityIdentifier("aura.settings.autoBackup")
+                }
+                Section {
+                    Button("Restore a Backup") { restoring = true }
+                        .disabled(model.isRecording)
+                        .accessibilityIdentifier("aura.settings.restore")
+                    Button("Import a CSV File") { importing = true }
+                        .disabled(model.isRecording)
+                        .accessibilityIdentifier("aura.settings.import")
+                } footer: {
+                    Text(
+                        "A restore adds the backup's records to this iPhone; to move to a new iPhone, restore there. Nothing here is deleted."
+                    )
+                    .foregroundStyle(Color.primary)
+                }
+                Section {
+                    NavigationLink {
+                        AuraClearAllView(model: model)
+                    } label: {
+                        Text("Clear All Data")
+                    }
+                    .accessibilityIdentifier("aura.settings.clearAll")
+                }
+            }
+            .sheet(isPresented: $restoring) {
+                NavigationStack { AuraRestoreView(model: model) }
+            }
+            .sheet(isPresented: $importing) {
+                NavigationStack { AuraImportView(model: model) }
             }
             .sheet(isPresented: $makingBackup) {
                 NavigationStack { AuraBackupView(model: model) }

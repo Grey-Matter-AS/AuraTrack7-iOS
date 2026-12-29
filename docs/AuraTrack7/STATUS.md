@@ -4,6 +4,31 @@
 
 - **Repository:** `AuraTrack7-iOS` (this one), split from the web repository on 2026-12-24 (D-23). This copy of the plan is the live one. `AuraTrack7-Apple/` in these documents means the root here.
 - **Direction: iOS first (D-21, 2026-12-24).** Android deferred to Phase A.
+- **N16, N17 (app side) and the rest of N9 built 2026-12-29 in one run (`N16-N17-N9b.md`, `N16-N17-N9b-signoff.md`), not committed; D-28 (Watch workout session) and D-29 (relay on Cloud Run after TestFlight; Domeneshop ruled out) logged.** **N16:**
+  - `AuraSync` (household keys, joining by QR code and PIN, removal with new keys, digest sync over TLS-PSK on the same Wi-Fi, updates by file or QR codes)
+  - Settings → Household with Household Up to Date?; background sync; Local Network on the Permissions page
+
+  **N17 app side:**
+  - sealed, signed alerts, the alert kit, and the Notification Service Extension's checks
+  - the relay client is off until the relay exists
+  - Text Your Contacts on the emergency screen
+
+  **N9:**
+  - Watch complications, Double Tap, and a control (behind a flag)
+  - heart rate through a workout session, kept on the seizure
+  - `AuraDetect` with an 8-trace replay bench; monitoring with countdown and I'm OK in debug builds only (release check passes)
+
+  **Checks:**
+  - pass: packages, iPhone and Watch builds, build-for-testing, lint
+  - app unit tests 75 of 76: a clock-dependent N11 test fails late in the evening
+  - UI tests written, not run
+
+  **Next (you):**
+  - link `AuraNotify` to the NSE and `AuraKit` to the Watch widget extension, and set their flags (sign-off, "Needs you" 1)
+  - capabilities; device checks; the batched UI run; commit
+  - after TestFlight: the relay
+- **N12.15 (trips on the travel card) built 2026-12-28 (`N12c.md`, `N12c-signoff.md`), not committed, approved the same day ("go + execute"):** several trips per person (country, days, language) in Settings → Emergency Plan → Trips; the card translated on the iPhone when a trip is saved and kept for use without a signal ("Translate Again" when the plan changes); one reminder 10:00 three days before; during a trip a Home card and "Call 112 (Spain)" on the emergency screen (a number typed for home is not used abroad); emergency numbers for 93 countries (56 new, `proposed`), "112 also works" in the EU and EEA. `rules.md#trips`, `trip` record, `trips.json` 47 cases. Packages and app unit tests (70 of 70) pass; builds and lint pass. **UI tests and the trip audit written, not run (your instruction).** **Next: check the numbers, device checks, the batched UI run, commit; then N16.**
+- **N13, N14 and N15 built 2026-12-28 in one run (`N13.md`, `N14.md`, `N15.md`, `N13-N15-signoff.md`), not committed:** D-27 logged. **N13** Video button on the recording screen (camera full screen, phase bar, burnt-in Start and elapsed time, stays on the iPhone, never in a backup; Microphone permission). **N14** questions for the doctor (More, Reports page, seizure detail, Siri); PDF reports R-1 to R-4 in 9 languages (38 native texts English until added to the shared package) with a section for the neurologist and the surgical team (counts only); CSV export; `reports.md`. **N15** restore with preview and comparison, `.atbak` "Open in AuraTrack7", automatic backup to a Files folder (Keychain passphrase, night task, failure card on Home), CSV import (all or nothing), Clear All Data; `backup.md`. Builds (iPhone, Watch, build-for-testing) and lint pass. **Batched test run done 2026-12-28 (iPhone 18 Pro):** packages all pass; app unit tests 66 of 66; `AuraRecordsUITests` 7 of 7 and the rest of the UI suite pass; `testEditorScreens` passes. Fixed on the way: the video overlay crashed the test process (now Core Image), the camera screen hid its Close button from VoiceOver, small or clipped controls on the new screens, the questions' contrast, and the unit tests' host app leaving a passcode prompt over the next UI test (debug only). Left open for a look by eye: "contrast nearly passed" on tinted buttons and row values (light, usual size), two "text clipped" findings, and the Travel Card's older "Country" (list in the sign-off). **Next: read the 100 new cases and the departures (now 14), device checks, commit.**
 - **N8 built 2026-12-26/27 (`N8.md`, `N8-signoff.md`):** the seizure editor (Classification, Timeline, Notes; symptom picker in any language; drawn body map; timeline; Review), seizure detail, Profiles and Saved Symptom Sets (from Set-up), between seizures, and the ways in ("Add Details" after a recording, on Home, after Log Past Seizure). `docs/spec/editor.md` and 38 editor cases (`proposed`). All package tests, UI tests and audits pass (iPhone 18 Pro, 17e; editor also on iPad mini); lint clean. A replay no longer overwrites a completed seizure; the duration-field fix also reaches N6's Log Past Seizure. Screen strings still English (departs from 8.5). **Needs you: read the 38 cases, the device check (body map with Pencil, VoiceOver), check the audit exemptions by eye, commit.** Committed and pushed 2026-12-27. Next: **N10** (History and graphical timelines; the iOS order puts N9 Watch after N16–N17), plan approved 2026-12-27 (`N10.md`), built.
 - **N9 part 1 built 2026-12-28 (`N9-part1-signoff.md`), not committed, tests not run (your rule):** a standalone Watch recording by the same engine and rules (Start, the iPhone's phase buttons, haptics and notifications at the warning, alert and 12-minute stop), saved on the Watch and sent to the iPhone with all events so far; the phone merges by event id so every order of messages gives the same record (10 store tests); "Recording on Apple Watch" on Home and "Recording on iPhone" on the Watch; Siri phrases for the phases on the iPhone and the Watch. Builds, build-for-testing and lint pass. **Batched test run done 2026-12-28 (N12b, N11b, N9 part 1): all 84 unit and UI tests pass; the audit findings fixed (list in `N12b-signoff.md`), the last audit pass stopped at your request; status pills and the centred wordmark added. Next: your commit; then N13.**
 - **N11b built 2026-12-28 (`N11b-signoff.md`), not committed, tests not run (your rule):** medication supply counted in the medication itself (boxes with count and strength; halves and quarters, any box size or strength; several boxes and an opened one at once; count again; entries editable), days and tablets left, Running Low on Home and a 09:00 reminder naming no medication; Scan the Box (VisionKit, on the device) fills in the form and the supply form, checked before saving; Camera on the Permissions page. 18 new cases and the package tests pass; builds and lint pass. **Next:** N9 part 1 (Watch recording, voice phases), then the batched test run with your permission.
@@ -21,7 +46,7 @@
 - **Current milestone:** N0, Apple part of Part B (waiting on Apple's answers, your device run and the CI decision). **N1 built 2026-12-26 (`N1.md`, `N1-signoff.md`), waiting for your read-through, commit and the first CI run.** **N3 built 2026-12-26 (`N3.md`, `N3-signoff.md`): five package skeletons, design tokens with unit-tested contrast, four components, a kitchen-sink screen, the layout and accessibility audit (5 text sizes x light/dark, landscape, 7 screen sizes all passing, with a self-test that the audit catches broken screens) and a placeholder widget extension. Not built: Notification Service, push provider, App Intents, app group (they come with N6, N17, N10).** **N2 written 2026-12-26 (`N2.md`, `N2-signoff.md`, D-25): every slice done except the screen-message strings (proposed to come screen by screen from N4). 277 vector cases in 19 files; all 277 cases `approved` 2026-12-26 at your request (the 180 non-clinical ones before reading); the spec is in `docs/spec/` (`codes`, `data-model`, `rules`, `recording`, `crypto`, `merge`, `csv`).** The crypto vectors rest on NIST/RFC test vectors and OpenSSL/Python cross-checks; the rest are worked out by hand. The lint passes; no Swift implementation has run against them yet (N4 onwards). `Labels.xcstrings` (325 labels x 9 languages) is in AuraKit; 248 per language are model-drafted and need a native check. **Decided 2026-12-26:** K1 (no separate app PIN), message strings screen by screen from N4, native label checks before beta. **Waiting for you:** read the cases when you can and name any change (see `N2-signoff.md`); check the clinical definitions with your adviser. Decided 2026-12-26 as recommended: R1 (length is null with no seizure end), R2 (stored length rounds to nearest second), R3 (cluster window edges inclusive). To run the package tests in Xcode, add `Packages/AuraVectors` as a local package and its test target to the test plan; until then `swift test --package-path Packages/AuraVectors` and CI. The Apple project is built, tested and on `main`.
 - **Roadmap:** approved 2026-11-03 (`ROADMAP.md`); changed to iOS first on 2026-12-24.
 - **PWA:** paused 2026-11-03. Its open checks are listed in `docs/plan/STATUS.md`.
-- **Last updated:** 2026-12-28 (Mac). PWA version 7.0.8.
+- **Last updated:** 2026-12-29 (Mac), after N16, N17 (app side) and the rest of N9 were built. PWA version 7.0.8.
 
 ## Next step
 Done on 2026-12-24 (Mac): iOS/watchOS 27.3 simulator runtimes installed; team set in Xcode; Developer Mode on the iPhone (iPhone 17e, iOS 27.2.1, is the run destination); app icons added (draft, see below). Build, tests (iPhone 17, iOS 27.3) and `swift-format lint --strict` pass.
@@ -79,9 +104,10 @@ Baseline (all green):
 | N10 | History and graphical timelines | built 2026-12-27; committed by you |
 | N11 | Medications and doses | built 2026-12-27, waiting for your review (`N11.md`, `N11-signoff.md`) |
 | N12 | Patients, settings, wellbeing, EEG diary, help | built 2026-12-28, waiting for your review (`N12.md`, `N12-signoff.md`) |
-| N13 | Video | not started |
-| N14 | Reports and export | not started |
-| N15 | Import, backup and the move from the PWA | not started |
+| N13 | Video | built 2026-12-28; tests pass but for open audit findings; not committed (`N13-N15-signoff.md`) |
+| N14 | Reports and export | built 2026-12-28; tests pass but for open audit findings; not committed (`N13-N15-signoff.md`) |
+| N15 | Import, backup and the move from the PWA | built 2026-12-28; tests pass but for open audit findings; not committed (`N13-N15-signoff.md`) |
+| N12.15 | Trips on the travel card | built 2026-12-28; unit tests pass, UI tests not run; not committed (`N12c-signoff.md`) |
 | N16 | Household sync, native | not started |
 | N17 | Alerts everywhere: relay, push, SMS | not started |
 | N18 | Health data and correlations | not started |

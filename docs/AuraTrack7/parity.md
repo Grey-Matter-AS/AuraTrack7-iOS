@@ -44,7 +44,7 @@ Columns: **ID · feature · milestone · Apple · Android · state**
 | F-206 | Warning one minute before | N6 | Scheduled notification + banner | Exact alarm + banner | not started |
 | F-207 | 12-minute auto-stop | N6 | Scheduled at Start; stops even if the app was closed | Exact alarm; foreground service stops it | not started |
 | F-208 | Quick notes | N6 | Buttons on the recording screen (existing) | Buttons on the recording screen (existing) | not started |
-| F-209 | Video | N13 | AVFoundation, overlay, file protection | CameraX, overlay | not started |
+| F-209 | Video | N13 | AVFoundation, overlay, file protection | CameraX, overlay | built in N13 (2026-12-28), tests not run yet |
 | F-210 | Wake lock | N6 | `isIdleTimerDisabled` | `keepScreenOn` | not started |
 | F-211 | Haptics | N6 | Core Haptics / sensory feedback | `VibrationEffect` | not started |
 | F-212 | Crash recovery | N6 | `recover()` on launch | `recover()` on launch | not started |
@@ -81,7 +81,7 @@ Columns: **ID · feature · milestone · Apple · Android · state**
 | F-405 | Dose history grid | N11 | `Grid` | `LazyVerticalGrid` | not started |
 | F-406 | Wellbeing tab (module on only) | N12 | | | not started |
 | F-407 | EEG diary tab | N12 | | | not started |
-| F-408 | Export tab | N14 | | | not started |
+| F-408 | Export tab | N14 | | | built in N14 (2026-12-28; More → Reports), tests not run yet |
 | F-409 | Tabs hidden when off and empty | N10 | | | not started |
 
 ## Medications (F-500)
@@ -111,7 +111,7 @@ Columns: **ID · feature · milestone · Apple · Android · state**
 | F-581 | Sessions | N12 | | | not started |
 | F-582 | Activities | N12 | | | not started |
 | F-583 | Seizure references | N12 | | | not started |
-| F-584 | EEG diary PDF | N14 | PDFKit | `PdfDocument` | not started |
+| F-584 | EEG diary PDF | N14 | PDFKit | `PdfDocument` | built in N14 (2026-12-28), tests not run yet |
 | F-585 | On or off | N12 | | | not started |
 
 ## Settings (F-600)
@@ -128,22 +128,22 @@ Columns: **ID · feature · milestone · Apple · Android · state**
 ## Reports and export (F-700)
 | ID | Feature | N | Apple | Android | State |
 |---|---|---|---|---|---|
-| F-701 | Neurologist report PDF | N14 | PDFKit / `ImageRenderer` | `PdfDocument` / Canvas | not started |
-| F-702 | Event log PDF | N14 | | | not started |
-| F-703 | Monthly seizure diary PDF | N14 | | | not started |
-| F-704 | EEG diary PDF (with F-584) | N14 | | | not started |
-| F-705 | CSV export (current format only: `lengthSeconds`, `recoverySeconds`, `slotDoses`, `slotUnits`, `formCode`, four phases, ILAE 2025 columns; no type or ILAE 2017 columns; unknown values listed as problems, never dropped) | N14 | | | not started |
-| F-706 | Print preview | N14 | `PDFView` / Quick Look | PDF viewer intent / in-app preview | not started |
-| F-707 | Save and Share | N14 | Share sheet, Files | Share sheet, Storage Access Framework | not started |
+| F-701 | Neurologist report PDF | N14 | PDFKit / `ImageRenderer` | `PdfDocument` / Canvas | built in N14 (2026-12-28; with the neurologist and surgical team section), tests not run yet |
+| F-702 | Event log PDF | N14 | | | built in N14 (2026-12-28), tests not run yet |
+| F-703 | Monthly seizure diary PDF | N14 | | | built in N14 (2026-12-28), tests not run yet |
+| F-704 | EEG diary PDF (with F-584) | N14 | | | built in N14 (2026-12-28), tests not run yet |
+| F-705 | CSV export (current format only: `lengthSeconds`, `recoverySeconds`, `slotDoses`, `slotUnits`, `formCode`, four phases, ILAE 2025 columns; no type or ILAE 2017 columns; unknown values listed as problems, never dropped) | N14 | | | built in N14 (2026-12-28), tests not run yet |
+| F-706 | Print preview | N14 | `PDFView` / Quick Look | PDF viewer intent / in-app preview | built in N14 (2026-12-28; PDFKit preview), tests not run yet |
+| F-707 | Save and Share | N14 | Share sheet, Files | Share sheet, Storage Access Framework | built in N14 (2026-12-28), tests not run yet |
 
 ## Backup, sync, data safety (F-800)
 | ID | Feature | N | Apple | Android | State |
 |---|---|---|---|---|---|
-| F-801 | Encrypted backup (v7 format, PWA-compatible) | N5, N15 | CommonCrypto PBKDF2 + CryptoKit AES-GCM | JCA PBKDF2 + AES-GCM | not started |
-| F-802 | Restore (incl. from the PWA; comparison report) | N15 | Document type, "Open in AuraTrack7" | Intent filter, Storage Access Framework | not started |
+| F-801 | Encrypted backup (v7 format, PWA-compatible) | N5, N15 | CommonCrypto PBKDF2 + CryptoKit AES-GCM | JCA PBKDF2 + AES-GCM | manual backup built in N12; automatic backup and CSV import built in N15 (2026-12-28), tests not run yet |
+| F-802 | Restore (incl. from the PWA; comparison report) | N15 | Document type, "Open in AuraTrack7" | Intent filter, Storage Access Framework | built in N15 (2026-12-28) for native backups; a PWA 7.0.8 backup is not checked yet; tests not run yet |
 | F-803 | Device sync (replaced by the household) | N16 | see F-1101–F-1106 | see F-1101–F-1106 | not started |
 | F-804 | Conflict handling (merge rules, quiet note) | N16 | Vectors | Vectors | not started |
-| F-805 | Clear all data | N15 | | | not started |
+| F-805 | Clear all data | N15 | | | built in N15 (2026-12-28), tests not run yet |
 | F-806 | Persistent storage request | dropped | Native storage is persistent | Native storage is persistent | dropped |
 
 ## Help and general (F-900)

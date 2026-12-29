@@ -1,0 +1,135 @@
+{
+  "area": "relay",
+  "specVersion": 1,
+  "dataVersion": 2,
+  "cases": [
+    {
+      "id": "relay-001",
+      "rule": "relay.md#sending",
+      "title": "The sender's proof",
+      "why": "HMAC-SHA-256(push secret, 'auratrack relay v1|<sent>|<p>'), base64url.",
+      "source": "crosscheck",
+      "status": "proposed",
+      "tool": "Python 3 hashlib and hmac (HKDF per RFC 5869 written out)",
+      "input": {
+        "op": "proof",
+        "secret": "MjM0NTY3ODk6Ozw9Pj9AQUJDREVGR0hJSktMTU5PUFE",
+        "sent": 1767225600000,
+        "p": "AAAAAAAAAAAAAAAAAAAA"
+      },
+      "expected": {
+        "m": "kyivhGfGIrZOspbmOZb6mL_GCESzh4-3mHoMGb66kyA"
+      }
+    },
+    {
+      "id": "relay-002",
+      "rule": "relay.md#sending",
+      "title": "Another time, another proof",
+      "why": "A proof cannot be moved to another request.",
+      "source": "crosscheck",
+      "status": "proposed",
+      "tool": "Python 3 hashlib and hmac (HKDF per RFC 5869 written out)",
+      "input": {
+        "op": "proof",
+        "secret": "MjM0NTY3ODk6Ozw9Pj9AQUJDREVGR0hJSktMTU5PUFE",
+        "sent": 1767225600001,
+        "p": "AAAAAAAAAAAAAAAAAAAA"
+      },
+      "expected": {
+        "m": "sWTm0lS8XSbZz2CHhZXVqUa9bl7dHFuJ9isbbn3UtbA"
+      }
+    },
+    {
+      "id": "relay-003",
+      "rule": "relay.md#the-alert",
+      "title": "The text an alert is signed over",
+      "why": "The stable text of the alert without 'sig': keys sorted, no spaces.",
+      "source": "crosscheck",
+      "status": "proposed",
+      "tool": "Python 3 hashlib and hmac (HKDF per RFC 5869 written out)",
+      "input": {
+        "op": "signText",
+        "alert": {
+          "v": 1,
+          "id": "a1",
+          "k": "started",
+          "from": "dev-a",
+          "rid": "r1",
+          "pid": "p1",
+          "st": 1767225600000,
+          "al": 1767225900000,
+          "sent": 1767225600500
+        }
+      },
+      "expected": {
+        "text": "{\"al\":1767225900000,\"from\":\"dev-a\",\"id\":\"a1\",\"k\":\"started\",\"pid\":\"p1\",\"rid\":\"r1\",\"sent\":1767225600500,\"st\":1767225600000,\"v\":1}",
+        "sha256Hex": "cb661b5d75f88492afbdc49e8e5d1eae2c426a86766714b0568e6b40133c27eb"
+      }
+    },
+    {
+      "id": "relay-004",
+      "rule": "relay.md#the-alert",
+      "title": "Every alert is 640 bytes before sealing",
+      "why": "A 2-byte length, the JSON, random bytes after it.",
+      "source": "crosscheck",
+      "status": "proposed",
+      "tool": "Python 3 hashlib and hmac (HKDF per RFC 5869 written out)",
+      "input": {
+        "op": "padSize",
+        "jsonBytes": 127
+      },
+      "expected": {
+        "padded": 640,
+        "lengthPrefixHex": "007f"
+      }
+    },
+    {
+      "id": "relay-005",
+      "rule": "relay.md#the-alert",
+      "title": "The sealed payload's length is fixed",
+      "why": "65 (one-time key) + 12 (iv) + 640 + 16 (tag) = 733 bytes, 978 characters in base64url.",
+      "source": "crosscheck",
+      "status": "proposed",
+      "tool": "Python 3 hashlib and hmac (HKDF per RFC 5869 written out)",
+      "input": {
+        "op": "payloadSize"
+      },
+      "expected": {
+        "bytes": 733,
+        "base64urlLength": 978
+      }
+    },
+    {
+      "id": "relay-006",
+      "rule": "relay.md#the-alert",
+      "title": "Too long for 640 bytes",
+      "why": "An alert whose JSON with the length is over 640 bytes cannot be sent as it is; the name, then the place, are left out.",
+      "source": "crosscheck",
+      "status": "proposed",
+      "tool": "Python 3 hashlib and hmac (HKDF per RFC 5869 written out)",
+      "input": {
+        "op": "fits",
+        "jsonBytes": 639
+      },
+      "expected": {
+        "fits": false
+      }
+    },
+    {
+      "id": "relay-007",
+      "rule": "relay.md#the-alert",
+      "title": "Exactly fits",
+      "why": "638 bytes of JSON plus the 2-byte length is 640.",
+      "source": "crosscheck",
+      "status": "proposed",
+      "tool": "Python 3 hashlib and hmac (HKDF per RFC 5869 written out)",
+      "input": {
+        "op": "fits",
+        "jsonBytes": 638
+      },
+      "expected": {
+        "fits": true
+      }
+    }
+  ]
+}

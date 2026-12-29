@@ -14,6 +14,15 @@ final class AuraAppDelegate: NSObject, UIApplicationDelegate {
     ) -> Bool {
         extensionPointIdentifier != .keyboard
     }
+
+    /// A push token for alerts through the relay (N17); nothing is asked for until the household
+    /// turns the relay on and a relay exists.
+    func application(
+        _ application: UIApplication,
+        didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data
+    ) {
+        Task { @MainActor in await AuraAppModel.current?.pushTokenArrived(deviceToken) }
+    }
 }
 
 @main
@@ -26,6 +35,10 @@ struct AuraTrack7App: App {
         _model = State(initialValue: model)
         // Before launch ends, so a dose reminder's Taken reaches the app even when it was closed.
         AuraNotificationDelegate.shared.install(model: model)
+        // Before launch ends too: the night-time automatic backup (N15).
+        AuraAutoBackupTask.register()
+        // And the household's background sync (N16).
+        AuraSyncTask.register()
     }
 
     var body: some Scene {

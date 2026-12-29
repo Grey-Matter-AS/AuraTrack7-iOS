@@ -19,6 +19,7 @@
         @State private var faceIDOnThisPhone = false
         @State private var locationState: Bool?
         @State private var cameraState: Bool?
+        @State private var microphoneState: Bool?
 
         var body: some View {
             List {
@@ -49,6 +50,7 @@
                     if faceIDOnThisPhone { row(.faceID) }
                     row(.location)
                     row(.camera)
+                    row(.microphone)
                 } header: {
                     AuraSectionHeader("Other")
                 }
@@ -77,6 +79,7 @@
             faceIDState = AuraFaceID.state
             locationState = location.state
             cameraState = AuraCamera.state
+            microphoneState = AuraMicrophone.state
         }
 
         private func state(_ permission: AuraPermission) -> Bool? {
@@ -88,6 +91,9 @@
             case .faceID: faceIDState
             case .location: locationState
             case .camera: cameraState
+            case .microphone: microphoneState
+            // iOS does not tell apps whether Local Network is allowed.
+            case .localNetwork: nil
             }
         }
 
@@ -113,9 +119,14 @@
                     _ = await AuraCamera.request()
                     cameraState = AuraCamera.state
                 }
+            case .microphone:
+                return {
+                    _ = await AuraMicrophone.request()
+                    microphoneState = AuraMicrophone.state
+                }
             case .alarms:
                 return { await model.setAlarms(true) }
-            case .timeSensitive, .criticalAlerts:
+            case .timeSensitive, .criticalAlerts, .localNetwork:
                 return nil
             }
         }
@@ -127,9 +138,9 @@
                 // The words as one element; the Allow button is its own.
                 VStack(alignment: .leading, spacing: 6) {
                     Text(permission.title).font(.headline)
-                    Self.pill(current)
+                    if permission != .localNetwork { Self.pill(current) }
                     if permission != .alarms { Text(permission.reason) }
-                    if current != true { Text(permission.without) }
+                    if current != true || permission == .localNetwork { Text(permission.without) }
                 }
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityElement(children: .combine)

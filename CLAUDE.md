@@ -52,7 +52,7 @@ does better than a web app. For clinical rules and what the data means, read `Au
 - **Clinical rules are settled.** Don't change them without asking:
   - emergency plan: alert 5 min (counted from Start, aura included), cluster 3 inside one 8-minute window (D-19), both settings
   - 12-minute auto-stop
-  - no extra buttons on the recording screen
+  - no extra buttons on the recording screen, except Video (D-27, 2026-12-28)
   - a detected seizure (watch detection, hidden until regulatory approval) starts a recording counted from the estimated onset
 - **UI:** only SwiftUI's own components plus the small `AuraKit` package for what the platform lacks. The PWA's features are a starting point, not a ceiling; its look is not copied. Follow Apple's design guidelines and the system's own controls as far as possible: a button that is not a plain rectangle is still a system `Button` with a system style and border shape (for example `.borderedProminent` with `.buttonBorderShape(.circle)`), not a hand-drawn shape.
   - Nothing may overlap, clip or leave the screen on any device in the matrix; the layout audits enforce this.
@@ -60,7 +60,7 @@ does better than a web app. For clinical rules and what the data means, read `Au
 - **Wording:** careful and neutral, never tone-deaf about seizures. Never "detects", "predicts", "prevents" or "life-saving" in listings.
 - **No third-party scripts, analytics, crash SDKs or ads.** Native apps ship only platform libraries (AndroidX on Android; Firebase Messaging only in the Play build).
 - **No records on any hosted server.** The only hosted part is the push relay: opt-in at household setup, it passes on sealed alerts it cannot read and keeps nothing.
-- **Health data:** read from HealthKit and Health Connect only; never write.
+- **Health data:** read from HealthKit and Health Connect only; never write, except the Watch's workout session (D-28).
 - **Platform-only features** state what they need and what happens without it (`docs/AuraTrack7/extras.md`, D-20); safety never depends on one.
 - **Dates:** never use `toISOString()` for a calendar day; use the local-date helpers.
 - **Licence headers:** every new source file starts with `// SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-AuraTrack7-AppStore-Exception` (in `Package.swift`, after the tools-version line).
@@ -89,7 +89,7 @@ does better than a web app. For clinical rules and what the data means, read `Au
 - UI: only SwiftUI components plus `AuraKit`. Text must pass the accessibility audit (contrast
   4.5:1, hit areas 44 pt); do not use `.secondary` for text that matters (the audit failed on it).
 - Stored data uses codes, not English text; labels come from the shared i18n package.
-- HealthKit: read only, never write.
+- HealthKit: read only, never write, except the Watch's workout session (D-28: no workout saved).
 
 ## Build, test, lint (from the repository root)
 

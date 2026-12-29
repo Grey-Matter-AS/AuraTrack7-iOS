@@ -52,7 +52,9 @@ final class AuraPlanAndSupplyUITests: XCTestCase {
     func testThePermissionsPageListsEveryPermission() throws {
         let app = launch("settings", anchor: "aura.settings.people")
         tap(app, element(app, "aura.settings.permissions"))
-        for id in ["notifications", "timeSensitive", "criticalAlerts", "location", "camera"] {
+        for id in [
+            "notifications", "timeSensitive", "criticalAlerts", "location", "camera", "microphone",
+        ] {
             let row = element(app, "aura.permissions.\(id)")
             for _ in 0..<6 where !row.exists { app.swipeUp() }
             XCTAssertTrue(row.waitForExistence(timeout: 5), id)

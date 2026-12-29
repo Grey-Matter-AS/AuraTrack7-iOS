@@ -1,0 +1,504 @@
+{
+  "area": "csv-writing",
+  "specVersion": 1,
+  "dataVersion": 2,
+  "cases": [
+    {
+      "id": "csv-writing-001",
+      "rule": "csv.md#export",
+      "title": "Cell 'abc'",
+      "why": "Plain text is written as it is.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "cell",
+        "text": "abc"
+      },
+      "expected": {
+        "cell": "abc"
+      }
+    },
+    {
+      "id": "csv-writing-002",
+      "rule": "csv.md#export",
+      "title": "Cell 'a,b'",
+      "why": "A comma: quoted.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "cell",
+        "text": "a,b"
+      },
+      "expected": {
+        "cell": "\"a,b\""
+      }
+    },
+    {
+      "id": "csv-writing-003",
+      "rule": "csv.md#export",
+      "title": "Cell 'say \"hi\"'",
+      "why": "A quote: quoted, the quote doubled.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "cell",
+        "text": "say \"hi\""
+      },
+      "expected": {
+        "cell": "\"say \"\"hi\"\"\""
+      }
+    },
+    {
+      "id": "csv-writing-004",
+      "rule": "csv.md#export",
+      "title": "Cell 'l1\\nl2'",
+      "why": "A line break: quoted.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "cell",
+        "text": "l1\nl2"
+      },
+      "expected": {
+        "cell": "\"l1\nl2\""
+      }
+    },
+    {
+      "id": "csv-writing-005",
+      "rule": "csv.md#export",
+      "title": "Cell '=SUM(A1)'",
+      "why": "The formula guard: a spreadsheet must not run it.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "cell",
+        "text": "=SUM(A1)"
+      },
+      "expected": {
+        "cell": "'=SUM(A1)"
+      }
+    },
+    {
+      "id": "csv-writing-006",
+      "rule": "csv.md#export",
+      "title": "Cell '-5 mg'",
+      "why": "A leading minus is guarded too.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "cell",
+        "text": "-5 mg"
+      },
+      "expected": {
+        "cell": "'-5 mg"
+      }
+    },
+    {
+      "id": "csv-writing-007",
+      "rule": "csv.md#export",
+      "title": "Cell '@home'",
+      "why": "A leading @ is guarded.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "cell",
+        "text": "@home"
+      },
+      "expected": {
+        "cell": "'@home"
+      }
+    },
+    {
+      "id": "csv-writing-008",
+      "rule": "csv.md#export",
+      "title": "Cell '=1,2'",
+      "why": "Guarded first, then quoted.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "cell",
+        "text": "=1,2"
+      },
+      "expected": {
+        "cell": "\"'=1,2\""
+      }
+    },
+    {
+      "id": "csv-writing-009",
+      "rule": "csv.md#export",
+      "title": "Cell ''",
+      "why": "An empty value is an empty cell.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "cell",
+        "text": ""
+      },
+      "expected": {
+        "cell": ""
+      }
+    },
+    {
+      "id": "csv-writing-010",
+      "rule": "csv.md#export",
+      "title": "Number 500.0",
+      "why": "Whole numbers without decimals, a point as the decimal mark, nothing for none.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "number",
+        "value": 500.0
+      },
+      "expected": {
+        "text": "500"
+      }
+    },
+    {
+      "id": "csv-writing-011",
+      "rule": "csv.md#export",
+      "title": "Number 2.5",
+      "why": "Whole numbers without decimals, a point as the decimal mark, nothing for none.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "number",
+        "value": 2.5
+      },
+      "expected": {
+        "text": "2.5"
+      }
+    },
+    {
+      "id": "csv-writing-012",
+      "rule": "csv.md#export",
+      "title": "Number None",
+      "why": "Whole numbers without decimals, a point as the decimal mark, nothing for none.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "number",
+        "value": null
+      },
+      "expected": {
+        "text": ""
+      }
+    },
+    {
+      "id": "csv-writing-013",
+      "rule": "csv.md#export",
+      "title": "Number 0.25",
+      "why": "Whole numbers without decimals, a point as the decimal mark, nothing for none.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "number",
+        "value": 0.25
+      },
+      "expected": {
+        "text": "0.25"
+      }
+    },
+    {
+      "id": "csv-writing-014",
+      "rule": "csv.md#export",
+      "title": "The empty export is the template",
+      "why": "Every block in order with its heading line and no rows; a byte-order mark first; CRLF line ends.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "template"
+      },
+      "expected": {
+        "text": "﻿SEIZURES\r\nid,date,time,timeZone,profile,ilae2025Type,ilae2025Start,ilae2025Remembered,ilae2025Responded,ilae2025BilateralTonicClonic,ilae2025Observable,ilae2025Kind,lengthSeconds,recoverySeconds,auraEnd,seizureEnd,recoveryEnd,symptoms,symptomCodes,triggers,triggerCodes,afterFindings,afterFindingCodes,afterFindingAreas,warningSecondsBefore,notes,recordedBy,status,autoStopped,enteredLater,recordedWhileLocked,video\r\n\r\nBETWEEN_SEIZURES\r\nid,date,time,symptom,symptomCode,area,areaCode,notes,recordedBy\r\n\r\nMEDICATIONS\r\nid,name,activeIngredient,form,formCode,dose,unit,frequency,scheduledTimes,scheduledDays,slotDoses,slotUnits,rescue,showInEmergency,reminder,active,startedAt,stoppedAt\r\n\r\nMEDICATION_LOGS\r\nid,medicationId,medication,takenAt,scheduledTime,status,dose,unit,note\r\n\r\nMEDICATION_CHANGES\r\nid,medicationId,medication,type,effectiveAt,changedFields,fromDose,toDose,note,name,activeIngredient,form,formCode,dose,unit,frequency,scheduledTimes,scheduledDays,slotDoses,slotUnits\r\n\r\nWELLBEING_ENTRIES\r\nid,recordedAt,day,mood,moodCode,intensity,factors,factorCodes,notes\r\n\r\nEEG_SESSIONS\r\nid,startTime,plannedEndTime,actualEndTime,durationPreset,customHours,title,status,notes\r\n\r\nEEG_ACTIVITIES\r\nid,sessionId,kind,activity,activityCode,customText,mood,moodCode,startTime,endTime,durationSec,linkedSeizureId,notes\r\n"
+      }
+    },
+    {
+      "id": "csv-writing-015",
+      "rule": "csv.md#export",
+      "title": "A seizure row",
+      "why": "Local date and time in the seizure's zone (03:59:30 in Oslo, summer time from 02:00 that day); the marks as seconds after Start; symptom tokens in order; the length and recovery from the marks.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "seizureRow",
+        "seizure": {
+          "id": "0b7c2a52-5d0e-4f4e-9a52-1f0a8c1d2e3f",
+          "timeZone": "Europe/Oslo",
+          "start": "2026-03-29T01:59:30Z",
+          "auraEndSec": 20,
+          "seizureEndSec": 95,
+          "recoveryEndSec": 400,
+          "status": "complete",
+          "ilae": {
+            "class": "focal",
+            "recall": "no",
+            "responsive": null,
+            "bilateralTonicClonic": null,
+            "observable": null,
+            "generalized": null
+          },
+          "symptoms": [
+            {
+              "code": "symptom.eyes.staring_blankly",
+              "phase": "seizure",
+              "area": {
+                "region": "body.head",
+                "subRegion": null,
+                "part": null
+              }
+            },
+            {
+              "code": "symptom.x",
+              "phase": "aura",
+              "area": null
+            }
+          ],
+          "triggers": [
+            "trigger.sleep"
+          ],
+          "findings": [
+            {
+              "code": "after.weakness",
+              "areas": [
+                {
+                  "region": "body.arms",
+                  "subRegion": "body.arms.left_arm",
+                  "part": null
+                }
+              ]
+            }
+          ],
+          "notes": "=fell, then \"cried\"\nlong",
+          "prodromeSec": 600,
+          "recordedBy": "carer"
+        }
+      },
+      "expected": {
+        "row": {
+          "date": "2026-03-29",
+          "time": "03:59:30",
+          "timeZone": "Europe/Oslo",
+          "ilae2025Type": "focal_impaired_consciousness",
+          "ilae2025Start": "focal",
+          "ilae2025Remembered": "no",
+          "lengthSeconds": "95",
+          "recoverySeconds": "305",
+          "auraEnd": "20",
+          "seizureEnd": "95",
+          "recoveryEnd": "400",
+          "symptomCodes": "symptom.eyes.staring_blankly@body.head#seizure|symptom.x#aura",
+          "triggerCodes": "trigger.sleep",
+          "afterFindingCodes": "after.weakness@body.arms/body.arms.left_arm",
+          "warningSecondsBefore": "600",
+          "notes": "=fell, then \"cried\"\nlong",
+          "recordedBy": "carer",
+          "status": "complete",
+          "autoStopped": "false",
+          "enteredLater": "false",
+          "video": ""
+        }
+      }
+    },
+    {
+      "id": "csv-writing-016",
+      "rule": "csv.md#ids-duplicates-and-the-report",
+      "title": "A seizure comes back the same through export and import",
+      "why": "Written, then read by the import into an empty app: the times to the second, symptoms, findings, triggers, notes with a comma, quotes, a line break and a leading = are the same.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "roundTrip",
+        "seizure": {
+          "id": "0b7c2a52-5d0e-4f4e-9a52-1f0a8c1d2e3f",
+          "timeZone": "Europe/Oslo",
+          "start": "2026-03-29T01:59:30Z",
+          "auraEndSec": 20,
+          "seizureEndSec": 95,
+          "recoveryEndSec": 400,
+          "status": "complete",
+          "ilae": {
+            "class": "focal",
+            "recall": "no",
+            "responsive": null,
+            "bilateralTonicClonic": null,
+            "observable": null,
+            "generalized": null
+          },
+          "symptoms": [
+            {
+              "code": "symptom.eyes.staring_blankly",
+              "phase": "seizure",
+              "area": {
+                "region": "body.head",
+                "subRegion": null,
+                "part": null
+              }
+            },
+            {
+              "code": "symptom.x",
+              "phase": "aura",
+              "area": null
+            }
+          ],
+          "triggers": [
+            "trigger.sleep"
+          ],
+          "findings": [
+            {
+              "code": "after.weakness",
+              "areas": [
+                {
+                  "region": "body.arms",
+                  "subRegion": "body.arms.left_arm",
+                  "part": null
+                }
+              ]
+            }
+          ],
+          "notes": "=fell, then \"cried\"\nlong",
+          "prodromeSec": 600,
+          "recordedBy": "carer"
+        }
+      },
+      "expected": {
+        "same": true
+      }
+    },
+    {
+      "id": "csv-writing-017",
+      "rule": "csv.md#ids-duplicates-and-the-report",
+      "title": "Importing the same file twice adds nothing",
+      "why": "The second time every row is already there.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "importTwice",
+        "seizure": {
+          "id": "0b7c2a52-5d0e-4f4e-9a52-1f0a8c1d2e3f",
+          "timeZone": "Europe/Oslo",
+          "start": "2026-03-29T01:59:30Z",
+          "auraEndSec": 20,
+          "seizureEndSec": 95,
+          "recoveryEndSec": 400,
+          "status": "complete",
+          "ilae": {
+            "class": "focal",
+            "recall": "no",
+            "responsive": null,
+            "bilateralTonicClonic": null,
+            "observable": null,
+            "generalized": null
+          },
+          "symptoms": [
+            {
+              "code": "symptom.eyes.staring_blankly",
+              "phase": "seizure",
+              "area": {
+                "region": "body.head",
+                "subRegion": null,
+                "part": null
+              }
+            },
+            {
+              "code": "symptom.x",
+              "phase": "aura",
+              "area": null
+            }
+          ],
+          "triggers": [
+            "trigger.sleep"
+          ],
+          "findings": [
+            {
+              "code": "after.weakness",
+              "areas": [
+                {
+                  "region": "body.arms",
+                  "subRegion": "body.arms.left_arm",
+                  "part": null
+                }
+              ]
+            }
+          ],
+          "notes": "=fell, then \"cried\"\nlong",
+          "prodromeSec": 600,
+          "recordedBy": "carer"
+        }
+      },
+      "expected": {
+        "first": {
+          "ready": 1,
+          "alreadyThere": 0
+        },
+        "second": {
+          "ready": 0,
+          "alreadyThere": 1
+        }
+      }
+    },
+    {
+      "id": "csv-writing-018",
+      "rule": "csv.md#tokens",
+      "title": "A row with a bad phase is rejected and listed",
+      "why": "The phase dream is not one of the four: the row is left out and the problem has its line.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "import",
+        "text": "SEIZURES\r\nid,date,time,timeZone,symptomCodes\r\n,2026-03-02,10:00,Europe/Oslo,symptom.x#dream\r\n"
+      },
+      "expected": {
+        "ready": 0,
+        "rejected": 1,
+        "problems": [
+          {
+            "section": "SEIZURES",
+            "line": 3,
+            "reason": "symptomCodes: phase \"dream\" is not prodrome, aura, seizure or recovery"
+          }
+        ]
+      }
+    },
+    {
+      "id": "csv-writing-019",
+      "rule": "csv.md#ids-duplicates-and-the-report",
+      "title": "Blocks this version does not import are listed, row by row",
+      "why": "A medication row is counted and rejected with the reason; nothing is dropped silently.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "import",
+        "text": "MEDICATIONS\r\nid,name\r\nm1,Keppra\r\n"
+      },
+      "expected": {
+        "ready": 0,
+        "rejected": 1,
+        "problems": [
+          {
+            "section": "MEDICATIONS",
+            "line": 3,
+            "reason": "this block is not imported; medications and the EEG diary move with a backup"
+          }
+        ]
+      }
+    },
+    {
+      "id": "csv-writing-020",
+      "rule": "csv.md#ids-duplicates-and-the-report",
+      "title": "A seizure at the same minute as one in the app is already there",
+      "why": "Same person and the same start to the minute: left out, counted as already there.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "import",
+        "text": "SEIZURES\r\nid,date,time,timeZone\r\n,2026-03-02,10:00:40,Europe/Oslo\r\n",
+        "existingSeizureMinute": "2026-03-02T10:00:05"
+      },
+      "expected": {
+        "ready": 0,
+        "alreadyThere": 1,
+        "rejected": 0
+      }
+    }
+  ]
+}

@@ -21,12 +21,15 @@
         }
 
         /// The lock is on. A debug build run by the audit (`-aura-screen`, or `-aura-lock-off`) has
-        /// it off so the tests can reach the screens; a release build ignores both.
+        /// it off so the tests can reach the screens, and so has a debug build hosting the unit
+        /// tests: its passcode prompt stayed over the UI test that ran next. A release build
+        /// ignores all three.
         private static func launchSettings() -> AppLockSettings {
             #if DEBUG
                 let arguments = ProcessInfo.processInfo.arguments
                 if arguments.contains("-aura-lock-off")
                     || arguments.contains(AuraScreen.launchArgument)
+                    || ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
                 {
                     return AppLockSettings(enabled: false)
                 }

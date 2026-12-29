@@ -1,0 +1,1737 @@
+{
+  "area": "reports",
+  "specVersion": 1,
+  "dataVersion": 2,
+  "cases": [
+    {
+      "id": "reports-001",
+      "rule": "reports.md#the-period",
+      "title": "An empty month",
+      "why": "31 days, nothing counted, no average and no confidence.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "numbers",
+        "zone": "Europe/Oslo",
+        "from": "2026-03-01",
+        "to": "2026-03-31",
+        "seizures": []
+      },
+      "expected": {
+        "periodDays": 31,
+        "seizures": 0,
+        "daysWithSeizures": 0,
+        "averageLengthSec": null,
+        "confidence": null
+      }
+    },
+    {
+      "id": "reports-002",
+      "rule": "reports.md#the-period",
+      "title": "Both ends of the period are included",
+      "why": "A seizure at 00:00 on the first day and 23:59 on the last count; 00:00 the day after does not.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "numbers",
+        "zone": "Europe/Oslo",
+        "from": "2026-03-01",
+        "to": "2026-03-31",
+        "seizures": [
+          {
+            "id": "a",
+            "start": "2026-03-01T00:00",
+            "lengthSec": 60,
+            "status": "complete",
+            "kind": "profile:p1"
+          },
+          {
+            "id": "b",
+            "start": "2026-03-31T23:59",
+            "lengthSec": 60,
+            "status": "complete",
+            "kind": "profile:p1"
+          },
+          {
+            "id": "c",
+            "start": "2026-04-01T00:00",
+            "lengthSec": 60,
+            "status": "complete",
+            "kind": "profile:p1"
+          }
+        ]
+      },
+      "expected": {
+        "seizures": 2
+      }
+    },
+    {
+      "id": "reports-003",
+      "rule": "reports.md#the-period",
+      "title": "A seizure belongs to its local day",
+      "why": "00:30 in Oslo on 1 March is still 28 February in UTC; it counts in March.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "numbers",
+        "zone": "Europe/Oslo",
+        "from": "2026-03-01",
+        "to": "2026-03-31",
+        "seizures": [
+          {
+            "id": "a",
+            "start": "2026-03-01T00:30",
+            "lengthSec": 60,
+            "status": "complete",
+            "kind": "profile:p1"
+          }
+        ]
+      },
+      "expected": {
+        "seizures": 1,
+        "daysWithSeizures": 1
+      }
+    },
+    {
+      "id": "reports-004",
+      "rule": "reports.md#the-period",
+      "title": "The day the clocks change is one day",
+      "why": "29 March 2026 has 23 hours in Oslo; the period is still 1 day.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "numbers",
+        "zone": "Europe/Oslo",
+        "from": "2026-03-29",
+        "to": "2026-03-29",
+        "seizures": []
+      },
+      "expected": {
+        "periodDays": 1
+      }
+    },
+    {
+      "id": "reports-005",
+      "rule": "reports.md#the-numbers-r-1",
+      "title": "The average rounds halves up",
+      "why": "60 s and 61 s average 60.5 s, shown as 61 s.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "numbers",
+        "zone": "Europe/Oslo",
+        "from": "2026-03-01",
+        "to": "2026-03-31",
+        "seizures": [
+          {
+            "id": "a",
+            "start": "2026-03-02T10:00",
+            "lengthSec": 60,
+            "status": "complete",
+            "kind": "profile:p1"
+          },
+          {
+            "id": "b",
+            "start": "2026-03-03T10:00",
+            "lengthSec": 61,
+            "status": "complete",
+            "kind": "profile:p1"
+          }
+        ]
+      },
+      "expected": {
+        "averageLengthSec": 61,
+        "longestLengthSec": 61
+      }
+    },
+    {
+      "id": "reports-006",
+      "rule": "reports.md#the-numbers-r-1",
+      "title": "A seizure stopped by the timer has no length",
+      "why": "It is left out of the average and counted as prolonged and auto-stopped.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "numbers",
+        "zone": "Europe/Oslo",
+        "from": "2026-03-01",
+        "to": "2026-03-31",
+        "seizures": [
+          {
+            "id": "a",
+            "start": "2026-03-02T10:00",
+            "lengthSec": 100,
+            "status": "complete",
+            "kind": "profile:p1"
+          },
+          {
+            "id": "b",
+            "start": "2026-03-03T10:00",
+            "lengthSec": null,
+            "status": "complete",
+            "kind": "profile:p1",
+            "emergencyStop": true
+          }
+        ]
+      },
+      "expected": {
+        "averageLengthSec": 100,
+        "prolonged": 1,
+        "autoStopped": 1
+      }
+    },
+    {
+      "id": "reports-007",
+      "rule": "reports.md#the-numbers-r-1",
+      "title": "Prolonged is the plan's 5 minutes",
+      "why": "299 s is not prolonged; 300 s is. The number is stated.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "numbers",
+        "zone": "Europe/Oslo",
+        "from": "2026-03-01",
+        "to": "2026-03-31",
+        "seizures": [
+          {
+            "id": "a",
+            "start": "2026-03-02T10:00",
+            "lengthSec": 299,
+            "status": "complete",
+            "kind": "profile:p1"
+          },
+          {
+            "id": "b",
+            "start": "2026-03-03T10:00",
+            "lengthSec": 300,
+            "status": "complete",
+            "kind": "profile:p1"
+          }
+        ]
+      },
+      "expected": {
+        "prolonged": 1,
+        "prolongedMinutes": 5
+      }
+    },
+    {
+      "id": "reports-008",
+      "rule": "reports.md#the-numbers-r-1",
+      "title": "Prolonged follows the person's plan",
+      "why": "With an alert at 7 minutes, 300 s is not prolonged and 420 s is (D-27).",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "numbers",
+        "zone": "Europe/Oslo",
+        "from": "2026-03-01",
+        "to": "2026-03-31",
+        "seizures": [
+          {
+            "id": "a",
+            "start": "2026-03-02T10:00",
+            "lengthSec": 300,
+            "status": "complete",
+            "kind": "profile:p1"
+          },
+          {
+            "id": "b",
+            "start": "2026-03-03T10:00",
+            "lengthSec": 420,
+            "status": "complete",
+            "kind": "profile:p1"
+          }
+        ],
+        "alertMinutes": 7
+      },
+      "expected": {
+        "prolonged": 1,
+        "prolongedMinutes": 7
+      }
+    },
+    {
+      "id": "reports-009",
+      "rule": "reports.md#which-seizures-count",
+      "title": "Cancelled and still recording are stated, not counted",
+      "why": "One counted, one cancelled, one still recording.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "numbers",
+        "zone": "Europe/Oslo",
+        "from": "2026-03-01",
+        "to": "2026-03-31",
+        "seizures": [
+          {
+            "id": "a",
+            "start": "2026-03-02T10:00",
+            "lengthSec": 60,
+            "status": "complete",
+            "kind": "profile:p1"
+          },
+          {
+            "id": "b",
+            "start": "2026-03-03T10:00",
+            "lengthSec": 60,
+            "status": "complete",
+            "kind": "profile:p1",
+            "cancelled": true
+          },
+          {
+            "id": "c",
+            "start": "2026-03-04T10:00",
+            "lengthSec": null,
+            "status": "in_progress",
+            "kind": "profile:p1"
+          }
+        ]
+      },
+      "expected": {
+        "seizures": 1,
+        "cancelled": 1,
+        "stillRecording": 1
+      }
+    },
+    {
+      "id": "reports-010",
+      "rule": "reports.md#the-numbers-r-1",
+      "title": "Kinds are profiles or types; Type Not Set is not one",
+      "why": "Two of profile p1, one focal with impaired consciousness, one without a kind: 2 types.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "numbers",
+        "zone": "Europe/Oslo",
+        "from": "2026-03-01",
+        "to": "2026-03-31",
+        "seizures": [
+          {
+            "id": "a",
+            "start": "2026-03-02T10:00",
+            "lengthSec": 60,
+            "status": "complete",
+            "kind": "profile:p1"
+          },
+          {
+            "id": "b",
+            "start": "2026-03-03T10:00",
+            "lengthSec": 60,
+            "status": "complete",
+            "kind": "profile:p1"
+          },
+          {
+            "id": "c",
+            "start": "2026-03-04T10:00",
+            "lengthSec": 60,
+            "status": "complete",
+            "kind": "ilae:focal",
+            "recall": "no"
+          },
+          {
+            "id": "d",
+            "start": "2026-03-05T10:00",
+            "lengthSec": 60,
+            "status": "complete",
+            "kind": null
+          }
+        ]
+      },
+      "expected": {
+        "types": 2
+      }
+    },
+    {
+      "id": "reports-011",
+      "rule": "reports.md#data-quality",
+      "title": "Confidence high at 80 per cent",
+      "why": "4 of 5 fully recorded.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "numbers",
+        "zone": "Europe/Oslo",
+        "from": "2026-03-01",
+        "to": "2026-03-31",
+        "seizures": [
+          {
+            "id": "a",
+            "start": "2026-03-02T10:00",
+            "lengthSec": 60,
+            "status": "complete",
+            "kind": "profile:p1"
+          },
+          {
+            "id": "b",
+            "start": "2026-03-03T10:00",
+            "lengthSec": 60,
+            "status": "complete",
+            "kind": "profile:p1"
+          },
+          {
+            "id": "c",
+            "start": "2026-03-04T10:00",
+            "lengthSec": 60,
+            "status": "complete",
+            "kind": "profile:p1"
+          },
+          {
+            "id": "d",
+            "start": "2026-03-05T10:00",
+            "lengthSec": 60,
+            "status": "complete",
+            "kind": "profile:p1"
+          },
+          {
+            "id": "e",
+            "start": "2026-03-06T10:00",
+            "lengthSec": 60,
+            "status": "complete",
+            "kind": null
+          }
+        ]
+      },
+      "expected": {
+        "fully": 4,
+        "partly": 1,
+        "noDetails": 0,
+        "confidence": "high"
+      }
+    },
+    {
+      "id": "reports-012",
+      "rule": "reports.md#data-quality",
+      "title": "Confidence medium from 50 per cent",
+      "why": "3 of 5 fully, 2 without details yet.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "numbers",
+        "zone": "Europe/Oslo",
+        "from": "2026-03-01",
+        "to": "2026-03-31",
+        "seizures": [
+          {
+            "id": "a",
+            "start": "2026-03-02T10:00",
+            "lengthSec": 60,
+            "status": "complete",
+            "kind": "profile:p1"
+          },
+          {
+            "id": "b",
+            "start": "2026-03-03T10:00",
+            "lengthSec": 60,
+            "status": "complete",
+            "kind": "profile:p1"
+          },
+          {
+            "id": "c",
+            "start": "2026-03-04T10:00",
+            "lengthSec": 60,
+            "status": "complete",
+            "kind": "profile:p1"
+          },
+          {
+            "id": "d",
+            "start": "2026-03-05T10:00",
+            "lengthSec": 60,
+            "status": "recorded",
+            "kind": "profile:p1"
+          },
+          {
+            "id": "e",
+            "start": "2026-03-06T10:00",
+            "lengthSec": 60,
+            "status": "recorded",
+            "kind": "profile:p1"
+          }
+        ]
+      },
+      "expected": {
+        "fully": 3,
+        "noDetails": 2,
+        "confidence": "medium"
+      }
+    },
+    {
+      "id": "reports-013",
+      "rule": "reports.md#data-quality",
+      "title": "Confidence low under 50 per cent",
+      "why": "2 of 5 fully.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "numbers",
+        "zone": "Europe/Oslo",
+        "from": "2026-03-01",
+        "to": "2026-03-31",
+        "seizures": [
+          {
+            "id": "a",
+            "start": "2026-03-02T10:00",
+            "lengthSec": 60,
+            "status": "complete",
+            "kind": "profile:p1"
+          },
+          {
+            "id": "b",
+            "start": "2026-03-03T10:00",
+            "lengthSec": 60,
+            "status": "complete",
+            "kind": "profile:p1"
+          },
+          {
+            "id": "c",
+            "start": "2026-03-04T10:00",
+            "lengthSec": 60,
+            "status": "recorded",
+            "kind": "profile:p1"
+          },
+          {
+            "id": "d",
+            "start": "2026-03-05T10:00",
+            "lengthSec": 60,
+            "status": "recorded",
+            "kind": "profile:p1"
+          },
+          {
+            "id": "e",
+            "start": "2026-03-06T10:00",
+            "lengthSec": 60,
+            "status": "complete",
+            "kind": null
+          }
+        ]
+      },
+      "expected": {
+        "confidence": "low"
+      }
+    },
+    {
+      "id": "reports-014",
+      "rule": "reports.md#the-numbers-r-1",
+      "title": "Days with seizures and the count per day",
+      "why": "Three seizures on two days of a 3-day period.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "numbers",
+        "zone": "Europe/Oslo",
+        "from": "2026-03-01",
+        "to": "2026-03-03",
+        "seizures": [
+          {
+            "id": "a",
+            "start": "2026-03-01T08:00",
+            "lengthSec": 60,
+            "status": "complete",
+            "kind": "profile:p1"
+          },
+          {
+            "id": "b",
+            "start": "2026-03-01T20:00",
+            "lengthSec": 60,
+            "status": "complete",
+            "kind": "profile:p1"
+          },
+          {
+            "id": "c",
+            "start": "2026-03-03T09:00",
+            "lengthSec": 60,
+            "status": "complete",
+            "kind": "profile:p1"
+          }
+        ]
+      },
+      "expected": {
+        "daysWithSeizures": 2,
+        "perDay": [
+          [
+            "2026-03-01",
+            2
+          ],
+          [
+            "2026-03-02",
+            0
+          ],
+          [
+            "2026-03-03",
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "id": "reports-015",
+      "rule": "reports.md#the-period",
+      "title": "The period before has the same length",
+      "why": "Ten days from 11 March; the ten days before are 1 to 10 March. 28 February is outside.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "numbers",
+        "zone": "Europe/Oslo",
+        "from": "2026-03-11",
+        "to": "2026-03-20",
+        "seizures": [
+          {
+            "id": "a",
+            "start": "2026-03-01T10:00",
+            "lengthSec": 60,
+            "status": "complete",
+            "kind": "profile:p1"
+          },
+          {
+            "id": "b",
+            "start": "2026-03-10T23:00",
+            "lengthSec": 60,
+            "status": "complete",
+            "kind": "profile:p1"
+          },
+          {
+            "id": "c",
+            "start": "2026-02-28T10:00",
+            "lengthSec": 60,
+            "status": "complete",
+            "kind": "profile:p1"
+          }
+        ]
+      },
+      "expected": {
+        "previousPeriodSeizures": 2,
+        "seizures": 0
+      }
+    },
+    {
+      "id": "reports-016",
+      "rule": "reports.md#the-numbers-r-1",
+      "title": "First and second half",
+      "why": "A 7-day period: the first half is 3 days.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "numbers",
+        "zone": "Europe/Oslo",
+        "from": "2026-03-01",
+        "to": "2026-03-07",
+        "seizures": [
+          {
+            "id": "a",
+            "start": "2026-03-01T10:00",
+            "lengthSec": 60,
+            "status": "complete",
+            "kind": "profile:p1"
+          },
+          {
+            "id": "b",
+            "start": "2026-03-04T10:00",
+            "lengthSec": 60,
+            "status": "complete",
+            "kind": "profile:p1"
+          }
+        ]
+      },
+      "expected": {
+        "firstHalf": 1,
+        "secondHalf": 1
+      }
+    },
+    {
+      "id": "reports-017",
+      "rule": "reports.md#doses",
+      "title": "Assumed doses are never in the taken percentage",
+      "why": "2 taken, 1 late, 1 missed, 3 assumed: 3 of 4 marked or missed is 75 per cent; the 3 assumed are shown apart.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "numbers",
+        "zone": "Europe/Oslo",
+        "from": "2026-03-01",
+        "to": "2026-03-31",
+        "seizures": [],
+        "doses": [
+          {
+            "medicationId": "m1",
+            "status": "taken",
+            "scheduledDay": "2026-03-05",
+            "takenAt": "2026-03-05T08:00"
+          },
+          {
+            "medicationId": "m1",
+            "status": "taken",
+            "scheduledDay": "2026-03-06",
+            "takenAt": "2026-03-05T08:00"
+          },
+          {
+            "medicationId": "m1",
+            "status": "late",
+            "scheduledDay": "2026-03-07",
+            "takenAt": "2026-03-05T08:00"
+          },
+          {
+            "medicationId": "m1",
+            "status": "missed",
+            "scheduledDay": "2026-03-08",
+            "takenAt": "2026-03-05T08:00"
+          },
+          {
+            "medicationId": "m1",
+            "status": "assumed",
+            "scheduledDay": "2026-03-09",
+            "takenAt": "2026-03-05T08:00"
+          },
+          {
+            "medicationId": "m1",
+            "status": "assumed",
+            "scheduledDay": "2026-03-10",
+            "takenAt": "2026-03-05T08:00"
+          },
+          {
+            "medicationId": "m1",
+            "status": "assumed",
+            "scheduledDay": "2026-03-11",
+            "takenAt": "2026-03-05T08:00"
+          }
+        ]
+      },
+      "expected": {
+        "doses": [
+          {
+            "medicationId": "m1",
+            "taken": 2,
+            "early": 0,
+            "late": 1,
+            "assumed": 3,
+            "missed": 1,
+            "takenPercent": 75
+          }
+        ]
+      }
+    },
+    {
+      "id": "reports-018",
+      "rule": "reports.md#doses",
+      "title": "Only assumed doses give no percentage",
+      "why": "Nothing was marked: no percentage, never 100.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "numbers",
+        "zone": "Europe/Oslo",
+        "from": "2026-03-01",
+        "to": "2026-03-31",
+        "seizures": [],
+        "doses": [
+          {
+            "medicationId": "m1",
+            "status": "assumed",
+            "scheduledDay": "2026-03-05",
+            "takenAt": "2026-03-05T08:00"
+          }
+        ]
+      },
+      "expected": {
+        "doses": [
+          {
+            "medicationId": "m1",
+            "taken": 0,
+            "early": 0,
+            "late": 0,
+            "assumed": 1,
+            "missed": 0,
+            "takenPercent": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "reports-019",
+      "rule": "reports.md#doses",
+      "title": "A dose belongs to its slot's day",
+      "why": "The 31 March evening dose taken after midnight belongs to 31 March; an extra dose to the day it was taken.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "numbers",
+        "zone": "Europe/Oslo",
+        "from": "2026-03-01",
+        "to": "2026-03-31",
+        "seizures": [],
+        "doses": [
+          {
+            "medicationId": "m1",
+            "status": "late",
+            "scheduledDay": "2026-03-31",
+            "takenAt": "2026-04-01T00:30"
+          },
+          {
+            "medicationId": "m1",
+            "status": "taken",
+            "scheduledDay": null,
+            "takenAt": "2026-04-01T09:00"
+          },
+          {
+            "medicationId": "m1",
+            "status": "taken",
+            "scheduledDay": null,
+            "takenAt": "2026-03-15T09:00"
+          }
+        ]
+      },
+      "expected": {
+        "doses": [
+          {
+            "medicationId": "m1",
+            "taken": 1,
+            "early": 0,
+            "late": 1,
+            "assumed": 0,
+            "missed": 0,
+            "takenPercent": 100
+          }
+        ]
+      }
+    },
+    {
+      "id": "reports-020",
+      "rule": "reports.md#doses",
+      "title": "Rescue medication used",
+      "why": "A rescue medicine given once and missed once counts 1 use.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "numbers",
+        "zone": "Europe/Oslo",
+        "from": "2026-03-01",
+        "to": "2026-03-31",
+        "seizures": [],
+        "doses": [
+          {
+            "medicationId": "r1",
+            "status": "taken",
+            "scheduledDay": null,
+            "takenAt": "2026-03-05T08:00"
+          },
+          {
+            "medicationId": "r1",
+            "status": "missed",
+            "scheduledDay": "2026-03-06",
+            "takenAt": "2026-03-05T08:00"
+          }
+        ],
+        "rescue": [
+          "r1"
+        ]
+      },
+      "expected": {
+        "rescueUses": 1
+      }
+    },
+    {
+      "id": "reports-021",
+      "rule": "reports.md#the-numbers-r-1",
+      "title": "Triggers by count, then code, at most 5",
+      "why": "b and a twice, the rest once: a, b first, then c, d, e; f is the sixth.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "numbers",
+        "zone": "Europe/Oslo",
+        "from": "2026-03-01",
+        "to": "2026-03-31",
+        "seizures": [
+          {
+            "id": "1",
+            "start": "2026-03-02T10:00",
+            "lengthSec": 60,
+            "status": "complete",
+            "kind": "profile:p1",
+            "triggers": [
+              "b",
+              "a",
+              "c"
+            ]
+          },
+          {
+            "id": "2",
+            "start": "2026-03-03T10:00",
+            "lengthSec": 60,
+            "status": "complete",
+            "kind": "profile:p1",
+            "triggers": [
+              "b",
+              "a",
+              "d"
+            ]
+          },
+          {
+            "id": "3",
+            "start": "2026-03-04T10:00",
+            "lengthSec": 60,
+            "status": "complete",
+            "kind": "profile:p1",
+            "triggers": [
+              "f",
+              "e"
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "triggers": [
+          [
+            "a",
+            2
+          ],
+          [
+            "b",
+            2
+          ],
+          [
+            "c",
+            1
+          ],
+          [
+            "d",
+            1
+          ],
+          [
+            "e",
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "id": "reports-022",
+      "rule": "reports.md#the-numbers-r-1",
+      "title": "Awareness from the ILAE answers",
+      "why": "Recall no is impaired; both yes is preserved; no answers is unknown.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "numbers",
+        "zone": "Europe/Oslo",
+        "from": "2026-03-01",
+        "to": "2026-03-31",
+        "seizures": [
+          {
+            "id": "1",
+            "start": "2026-03-02T10:00",
+            "lengthSec": 60,
+            "status": "complete",
+            "kind": "profile:p1",
+            "recall": "no"
+          },
+          {
+            "id": "2",
+            "start": "2026-03-03T10:00",
+            "lengthSec": 60,
+            "status": "complete",
+            "kind": "profile:p1",
+            "recall": "yes",
+            "responsive": "yes"
+          },
+          {
+            "id": "3",
+            "start": "2026-03-04T10:00",
+            "lengthSec": 60,
+            "status": "complete",
+            "kind": "profile:p1"
+          }
+        ]
+      },
+      "expected": {
+        "awareness": {
+          "impaired": 1,
+          "preserved": 1,
+          "unknown": 1
+        }
+      }
+    },
+    {
+      "id": "reports-023",
+      "rule": "reports.md#the-numbers-r-1",
+      "title": "A cluster that began before the period still counts",
+      "why": "Plan 3 in 8 minutes: two seizures late on 28 February and one at 00:01 on 1 March make a cluster; the one in March is counted.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "numbers",
+        "zone": "Europe/Oslo",
+        "from": "2026-03-01",
+        "to": "2026-03-31",
+        "seizures": [
+          {
+            "id": "1",
+            "start": "2026-02-28T23:55",
+            "lengthSec": 60,
+            "status": "complete",
+            "kind": "profile:p1"
+          },
+          {
+            "id": "2",
+            "start": "2026-02-28T23:58",
+            "lengthSec": 60,
+            "status": "complete",
+            "kind": "profile:p1"
+          },
+          {
+            "id": "3",
+            "start": "2026-03-01T00:01",
+            "lengthSec": 60,
+            "status": "complete",
+            "kind": "profile:p1"
+          }
+        ]
+      },
+      "expected": {
+        "inCluster": 1,
+        "seizures": 1
+      }
+    },
+    {
+      "id": "reports-024",
+      "rule": "reports.md#questions-for-the-doctor-d-26",
+      "title": "Open questions for the doctor, oldest first",
+      "why": "Ticked-off questions are not printed.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "numbers",
+        "zone": "Europe/Oslo",
+        "from": "2026-03-01",
+        "to": "2026-03-31",
+        "seizures": [],
+        "questions": [
+          {
+            "id": "q2",
+            "createdAtMs": 2000,
+            "answered": false
+          },
+          {
+            "id": "q1",
+            "createdAtMs": 1000,
+            "answered": false
+          },
+          {
+            "id": "q3",
+            "createdAtMs": 500,
+            "answered": true
+          }
+        ]
+      },
+      "expected": {
+        "openQuestions": [
+          "q1",
+          "q2"
+        ]
+      }
+    },
+    {
+      "id": "reports-025",
+      "rule": "reports.md#wellbeing",
+      "title": "Wellbeing check-ins in the period",
+      "why": "Three check-ins on two days in March, one in April; moods by count then code.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "numbers",
+        "zone": "Europe/Oslo",
+        "from": "2026-03-01",
+        "to": "2026-03-31",
+        "seizures": [],
+        "wellbeing": [
+          {
+            "day": "2026-03-02",
+            "mood": "mood.low"
+          },
+          {
+            "day": "2026-03-02",
+            "mood": "mood.good"
+          },
+          {
+            "day": "2026-03-03",
+            "mood": "mood.good"
+          },
+          {
+            "day": "2026-04-01",
+            "mood": "mood.low"
+          }
+        ]
+      },
+      "expected": {
+        "wellbeingEntries": 3,
+        "wellbeingDays": 2,
+        "moods": [
+          [
+            "mood.good",
+            2
+          ],
+          [
+            "mood.low",
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "id": "reports-026",
+      "rule": "reports.md#monthly-diary-r-3",
+      "title": "The monthly diary lists every day of the month",
+      "why": "February 2026 has 28 days; the seizure on the 10th is on its day.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "month",
+        "zone": "Europe/Oslo",
+        "month": "2026-02",
+        "seizures": [
+          {
+            "id": "a",
+            "start": "2026-02-10T10:00",
+            "lengthSec": 60,
+            "status": "complete",
+            "kind": "profile:p1"
+          },
+          {
+            "id": "b",
+            "start": "2026-03-01T00:10",
+            "lengthSec": 60,
+            "status": "complete",
+            "kind": "profile:p1"
+          }
+        ]
+      },
+      "expected": {
+        "days": 28,
+        "withSeizures": [
+          [
+            "2026-02-10",
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "id": "reports-027",
+      "rule": "reports.md#the-period",
+      "title": "A bad period is refused",
+      "why": "The last day before the first gives no report.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "period",
+        "zone": "Europe/Oslo",
+        "from": "2026-03-10",
+        "to": "2026-03-01"
+      },
+      "expected": {
+        "valid": false
+      }
+    },
+    {
+      "id": "reports-028",
+      "rule": "reports.md#for-the-neurologist-and-the-surgical-team-native-additions-2026-12-28",
+      "title": "Seizures per 28 days",
+      "why": "3 seizures in a 31-day month: 3 x 28 / 31 = 2.709..., shown as 2.7.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "numbers",
+        "zone": "Europe/Oslo",
+        "from": "2026-03-01",
+        "to": "2026-03-31",
+        "seizures": [
+          {
+            "id": "a",
+            "start": "2026-03-02T10:00",
+            "lengthSec": 60,
+            "status": "complete",
+            "kind": "profile:p1"
+          },
+          {
+            "id": "b",
+            "start": "2026-03-10T10:00",
+            "lengthSec": 60,
+            "status": "complete",
+            "kind": "profile:p1"
+          },
+          {
+            "id": "c",
+            "start": "2026-03-20T10:00",
+            "lengthSec": 60,
+            "status": "complete",
+            "kind": "profile:p1"
+          }
+        ]
+      },
+      "expected": {
+        "per28Days": 2.7
+      }
+    },
+    {
+      "id": "reports-029",
+      "rule": "reports.md#for-the-neurologist-and-the-surgical-team-native-additions-2026-12-28",
+      "title": "Change against the period before",
+      "why": "4 now and 8 in the 10 days before: down 50 per cent.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "numbers",
+        "zone": "Europe/Oslo",
+        "from": "2026-03-11",
+        "to": "2026-03-20",
+        "seizures": [
+          {
+            "id": "n0",
+            "start": "2026-03-11T10:00",
+            "lengthSec": 60,
+            "status": "complete",
+            "kind": "profile:p1"
+          },
+          {
+            "id": "n1",
+            "start": "2026-03-12T10:00",
+            "lengthSec": 60,
+            "status": "complete",
+            "kind": "profile:p1"
+          },
+          {
+            "id": "n2",
+            "start": "2026-03-13T10:00",
+            "lengthSec": 60,
+            "status": "complete",
+            "kind": "profile:p1"
+          },
+          {
+            "id": "n3",
+            "start": "2026-03-14T10:00",
+            "lengthSec": 60,
+            "status": "complete",
+            "kind": "profile:p1"
+          },
+          {
+            "id": "p0",
+            "start": "2026-03-01T10:00",
+            "lengthSec": 60,
+            "status": "complete",
+            "kind": "profile:p1"
+          },
+          {
+            "id": "p1",
+            "start": "2026-03-02T10:00",
+            "lengthSec": 60,
+            "status": "complete",
+            "kind": "profile:p1"
+          },
+          {
+            "id": "p2",
+            "start": "2026-03-03T10:00",
+            "lengthSec": 60,
+            "status": "complete",
+            "kind": "profile:p1"
+          },
+          {
+            "id": "p3",
+            "start": "2026-03-04T10:00",
+            "lengthSec": 60,
+            "status": "complete",
+            "kind": "profile:p1"
+          },
+          {
+            "id": "p4",
+            "start": "2026-03-05T10:00",
+            "lengthSec": 60,
+            "status": "complete",
+            "kind": "profile:p1"
+          },
+          {
+            "id": "p5",
+            "start": "2026-03-06T10:00",
+            "lengthSec": 60,
+            "status": "complete",
+            "kind": "profile:p1"
+          },
+          {
+            "id": "p6",
+            "start": "2026-03-07T10:00",
+            "lengthSec": 60,
+            "status": "complete",
+            "kind": "profile:p1"
+          },
+          {
+            "id": "p7",
+            "start": "2026-03-08T10:00",
+            "lengthSec": 60,
+            "status": "complete",
+            "kind": "profile:p1"
+          }
+        ]
+      },
+      "expected": {
+        "changePercent": -50,
+        "previousPeriodSeizures": 8,
+        "seizures": 4
+      }
+    },
+    {
+      "id": "reports-030",
+      "rule": "reports.md#for-the-neurologist-and-the-surgical-team-native-additions-2026-12-28",
+      "title": "No change percentage without seizures before",
+      "why": "Nothing in the period before: no percentage, never infinite.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "numbers",
+        "zone": "Europe/Oslo",
+        "from": "2026-03-11",
+        "to": "2026-03-20",
+        "seizures": [
+          {
+            "id": "a",
+            "start": "2026-03-12T10:00",
+            "lengthSec": 60,
+            "status": "complete",
+            "kind": "profile:p1"
+          }
+        ]
+      },
+      "expected": {
+        "changePercent": null
+      }
+    },
+    {
+      "id": "reports-031",
+      "rule": "reports.md#for-the-neurologist-and-the-surgical-team-native-additions-2026-12-28",
+      "title": "The longest seizure-free run",
+      "why": "Seizures on 3 and 10 March in a 15-day period: 6 days free between them (4 to 9) and 5 after; the longest is 6.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "numbers",
+        "zone": "Europe/Oslo",
+        "from": "2026-03-01",
+        "to": "2026-03-15",
+        "seizures": [
+          {
+            "id": "a",
+            "start": "2026-03-03T10:00",
+            "lengthSec": 60,
+            "status": "complete",
+            "kind": "profile:p1"
+          },
+          {
+            "id": "b",
+            "start": "2026-03-10T10:00",
+            "lengthSec": 60,
+            "status": "complete",
+            "kind": "profile:p1"
+          }
+        ]
+      },
+      "expected": {
+        "longestFreeDays": 6,
+        "lastSeizureDay": "2026-03-10"
+      }
+    },
+    {
+      "id": "reports-032",
+      "rule": "reports.md#for-the-neurologist-and-the-surgical-team-native-additions-2026-12-28",
+      "title": "Bilateral tonic-clonic seizures",
+      "why": "Focal to bilateral and generalised tonic-clonic count; a focal seizure with impaired consciousness does not.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "numbers",
+        "zone": "Europe/Oslo",
+        "from": "2026-03-01",
+        "to": "2026-03-31",
+        "seizures": [
+          {
+            "id": "a",
+            "start": "2026-03-02T10:00",
+            "lengthSec": 60,
+            "status": "complete",
+            "kind": null,
+            "ilae": {
+              "class": "focal",
+              "bilateralTonicClonic": "yes"
+            }
+          },
+          {
+            "id": "b",
+            "start": "2026-03-03T10:00",
+            "lengthSec": 60,
+            "status": "complete",
+            "kind": null,
+            "ilae": {
+              "class": "generalized",
+              "generalized": "tonic_clonic"
+            }
+          },
+          {
+            "id": "c",
+            "start": "2026-03-04T10:00",
+            "lengthSec": 60,
+            "status": "complete",
+            "kind": "ilae:focal",
+            "recall": "no"
+          }
+        ]
+      },
+      "expected": {
+        "bilateralTonicClonic": 2
+      }
+    },
+    {
+      "id": "reports-033",
+      "rule": "reports.md#for-the-neurologist-and-the-surgical-team-native-additions-2026-12-28",
+      "title": "Time of day",
+      "why": "Night is 22:00 to 05:59 local: 23:30 and 05:59 are night, 06:00 morning, 12:00 afternoon, 21:59 evening.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "numbers",
+        "zone": "Europe/Oslo",
+        "from": "2026-03-01",
+        "to": "2026-03-31",
+        "seizures": [
+          {
+            "id": "a",
+            "start": "2026-03-02T23:30",
+            "lengthSec": 60,
+            "status": "complete",
+            "kind": "profile:p1"
+          },
+          {
+            "id": "b",
+            "start": "2026-03-03T05:59",
+            "lengthSec": 60,
+            "status": "complete",
+            "kind": "profile:p1"
+          },
+          {
+            "id": "c",
+            "start": "2026-03-04T06:00",
+            "lengthSec": 60,
+            "status": "complete",
+            "kind": "profile:p1"
+          },
+          {
+            "id": "d",
+            "start": "2026-03-05T12:00",
+            "lengthSec": 60,
+            "status": "complete",
+            "kind": "profile:p1"
+          },
+          {
+            "id": "e",
+            "start": "2026-03-06T21:59",
+            "lengthSec": 60,
+            "status": "complete",
+            "kind": "profile:p1"
+          }
+        ]
+      },
+      "expected": {
+        "timeOfDay": {
+          "night": 2,
+          "morning": 1,
+          "afternoon": 1,
+          "evening": 1
+        }
+      }
+    },
+    {
+      "id": "reports-034",
+      "rule": "reports.md#for-the-neurologist-and-the-surgical-team-native-additions-2026-12-28",
+      "title": "The first sign and its side",
+      "why": "The first symptom by order: twice staring with no place, once shaking in the left arm.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "numbers",
+        "zone": "Europe/Oslo",
+        "from": "2026-03-01",
+        "to": "2026-03-31",
+        "seizures": [
+          {
+            "id": "a",
+            "start": "2026-03-02T10:00",
+            "lengthSec": 60,
+            "status": "complete",
+            "kind": "profile:p1",
+            "symptoms": [
+              {
+                "code": "symptom.stare",
+                "phase": "seizure",
+                "area": null
+              }
+            ]
+          },
+          {
+            "id": "b",
+            "start": "2026-03-03T10:00",
+            "lengthSec": 60,
+            "status": "complete",
+            "kind": "profile:p1",
+            "symptoms": [
+              {
+                "code": "symptom.stare",
+                "phase": "seizure",
+                "area": null
+              },
+              {
+                "code": "symptom.shake",
+                "phase": "seizure",
+                "area": {
+                  "region": "body.arms",
+                  "subRegion": "body.arms.right_arm",
+                  "part": null
+                }
+              }
+            ]
+          },
+          {
+            "id": "c",
+            "start": "2026-03-04T10:00",
+            "lengthSec": 60,
+            "status": "complete",
+            "kind": "profile:p1",
+            "symptoms": [
+              {
+                "code": "symptom.shake",
+                "phase": "seizure",
+                "area": {
+                  "region": "body.arms",
+                  "subRegion": "body.arms.left_arm",
+                  "part": null
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "firstSigns": [
+          [
+            "symptom.stare",
+            2
+          ],
+          [
+            "symptom.shake",
+            1
+          ]
+        ],
+        "firstSignSide": {
+          "left": 1,
+          "right": 0,
+          "notGiven": 2
+        }
+      }
+    },
+    {
+      "id": "reports-035",
+      "rule": "reports.md#for-the-neurologist-and-the-surgical-team-native-additions-2026-12-28",
+      "title": "Seizures with an aura",
+      "why": "An aura end mark, or an aura-phase symptom.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "numbers",
+        "zone": "Europe/Oslo",
+        "from": "2026-03-01",
+        "to": "2026-03-31",
+        "seizures": [
+          {
+            "id": "a",
+            "start": "2026-03-02T10:00",
+            "lengthSec": 60,
+            "status": "complete",
+            "kind": "profile:p1",
+            "auraEndSec": 10
+          },
+          {
+            "id": "b",
+            "start": "2026-03-03T10:00",
+            "lengthSec": 60,
+            "status": "complete",
+            "kind": "profile:p1",
+            "symptoms": [
+              {
+                "code": "symptom.smell",
+                "phase": "aura",
+                "area": null
+              }
+            ]
+          },
+          {
+            "id": "c",
+            "start": "2026-03-04T10:00",
+            "lengthSec": 60,
+            "status": "complete",
+            "kind": "profile:p1"
+          }
+        ]
+      },
+      "expected": {
+        "withAura": 2
+      }
+    },
+    {
+      "id": "reports-036",
+      "rule": "reports.md#for-the-neurologist-and-the-surgical-team-native-additions-2026-12-28",
+      "title": "Recovery: median and range",
+      "why": "Recovery times 100, 300 and 200 s: median 200, shortest 100, longest 300; one without recovery is left out.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "numbers",
+        "zone": "Europe/Oslo",
+        "from": "2026-03-01",
+        "to": "2026-03-31",
+        "seizures": [
+          {
+            "id": "a",
+            "start": "2026-03-02T10:00",
+            "lengthSec": 60,
+            "status": "complete",
+            "kind": "profile:p1",
+            "recoveryEndSec": 160
+          },
+          {
+            "id": "b",
+            "start": "2026-03-03T10:00",
+            "lengthSec": 60,
+            "status": "complete",
+            "kind": "profile:p1",
+            "recoveryEndSec": 360
+          },
+          {
+            "id": "c",
+            "start": "2026-03-04T10:00",
+            "lengthSec": 60,
+            "status": "complete",
+            "kind": "profile:p1",
+            "recoveryEndSec": 260
+          },
+          {
+            "id": "d",
+            "start": "2026-03-05T10:00",
+            "lengthSec": 60,
+            "status": "complete",
+            "kind": "profile:p1"
+          }
+        ]
+      },
+      "expected": {
+        "recovery": {
+          "median": 200,
+          "shortest": 100,
+          "longest": 300,
+          "count": 3
+        }
+      }
+    },
+    {
+      "id": "reports-037",
+      "rule": "reports.md#for-the-neurologist-and-the-surgical-team-native-additions-2026-12-28",
+      "title": "Recovery median of an even count",
+      "why": "100 and 301 s: the mean of the two middle ones, 200.5, rounds to 201.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "numbers",
+        "zone": "Europe/Oslo",
+        "from": "2026-03-01",
+        "to": "2026-03-31",
+        "seizures": [
+          {
+            "id": "a",
+            "start": "2026-03-02T10:00",
+            "lengthSec": 60,
+            "status": "complete",
+            "kind": "profile:p1",
+            "recoveryEndSec": 160
+          },
+          {
+            "id": "b",
+            "start": "2026-03-03T10:00",
+            "lengthSec": 60,
+            "status": "complete",
+            "kind": "profile:p1",
+            "recoveryEndSec": 361
+          }
+        ]
+      },
+      "expected": {
+        "recovery": {
+          "median": 201,
+          "shortest": 100,
+          "longest": 301,
+          "count": 2
+        }
+      }
+    },
+    {
+      "id": "reports-038",
+      "rule": "reports.md#for-the-neurologist-and-the-surgical-team-native-additions-2026-12-28",
+      "title": "Seizures before and after a medication change",
+      "why": "A change on 15 March: 2 seizures in the 28 days before, 1 in the 28 days from it; one 40 days before is outside.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "numbers",
+        "zone": "Europe/Oslo",
+        "from": "2026-03-01",
+        "to": "2026-03-31",
+        "seizures": [
+          {
+            "id": "a",
+            "start": "2026-02-20T10:00",
+            "lengthSec": 60,
+            "status": "complete",
+            "kind": "profile:p1"
+          },
+          {
+            "id": "b",
+            "start": "2026-03-10T10:00",
+            "lengthSec": 60,
+            "status": "complete",
+            "kind": "profile:p1"
+          },
+          {
+            "id": "c",
+            "start": "2026-03-20T10:00",
+            "lengthSec": 60,
+            "status": "complete",
+            "kind": "profile:p1"
+          },
+          {
+            "id": "d",
+            "start": "2026-02-03T10:00",
+            "lengthSec": 60,
+            "status": "complete",
+            "kind": "profile:p1"
+          }
+        ],
+        "changes": [
+          {
+            "id": "c1",
+            "effectiveAt": "2026-03-15T09:00"
+          }
+        ]
+      },
+      "expected": {
+        "changeEffects": [
+          {
+            "changeId": "c1",
+            "before": 2,
+            "after": 1
+          }
+        ]
+      }
+    }
+  ]
+}

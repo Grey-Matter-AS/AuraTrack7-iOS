@@ -126,6 +126,26 @@ object (the `derive` result), as the case says.
 5. **Letting go.** The phone tells the Watch which recordings it has saved; the Watch then removes its copy. A message
    the phone cannot read (a newer version's event) is not merged and the Watch keeps its copy.
 
+## Video
+*Proposed 2026-12-28 (N13, D-27). Cases: `video.json`.*
+
+1. **A video belongs to one seizure.** The record holds `video`: `null`, or `{fileName, deviceId, startMs, durationSec}`;
+   never the file. `fileName` is 1 to 120 of `A-Z a-z 0-9 - _`, one `.` and `mov` or `mp4`; any other name (a path, `..`)
+   is refused and the video counts as missing. A new video is named `seizure-<seizureId>-<startMs>.mov`.
+2. **The file stays on the device that filmed it** (or the one a video was added on): in one folder, with complete file
+   protection, left out of device backups and iCloud, and never in the `.atbak` backup (which holds records only).
+3. **Where it is, seen from a device:** `none` (no video); `here` (this device's id and the file is there); `missing`
+   (this device's id but no file: said plainly, never hidden); `otherDevice` ("On another device").
+4. **Deleting** the seizure deletes its video file on this device (the record becomes a tombstone first). Deleting the
+   video deletes the file, then sets `video` to `null`. Clearing all data deletes every video.
+5. **Filming during a recording:** the recording screen's one Video button (D-27) opens the camera; the timer, alerts and
+   the 12-minute stop run on, and the phase buttons stay on the camera screen with the same actions. Filming stops by
+   itself when the recording is no longer running (finished, cancelled, or stopped at 12 minutes). While the recording
+   was started from the Lock Screen, Video shows only if the device setting `lockedVideo` is on (default off).
+6. **The overlay burnt in:** the seizure's Start time, local, `HH:MM:SS`, and the time since Start at that frame, `m:ss`
+   (from one hour `h:mm:ss`); a frame filmed before Start shows `0:00`.
+7. A video can be added afterwards from Photos or Files; it is copied into the folder, never linked where it was.
+
 ## Elsewhere
 Crash recovery from a saved record and Log past seizure: `data-model.md`. The saved seizure's fields: `data-model.md`.
 The locked-start drop box: `crypto.md`.

@@ -1,0 +1,1189 @@
+{
+  "area": "trips",
+  "specVersion": 1,
+  "dataVersion": 2,
+  "cases": [
+    {
+      "id": "trips-001",
+      "rule": "rules.md#trips",
+      "title": "A one-week trip",
+      "why": "Country, days in order: allowed.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "problem",
+        "country": "ES",
+        "firstDay": "2027-07-03",
+        "lastDay": "2027-07-10"
+      },
+      "expected": {
+        "problem": null
+      }
+    },
+    {
+      "id": "trips-002",
+      "rule": "rules.md#trips",
+      "title": "A one-day trip",
+      "why": "First and last day may be the same.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "problem",
+        "country": "ES",
+        "firstDay": "2027-07-03",
+        "lastDay": "2027-07-03"
+      },
+      "expected": {
+        "problem": null
+      }
+    },
+    {
+      "id": "trips-003",
+      "rule": "rules.md#trips",
+      "title": "Lower-case country",
+      "why": "Stored in upper case; the rule checks what is stored.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "problem",
+        "country": "es",
+        "firstDay": "2027-07-03",
+        "lastDay": "2027-07-10"
+      },
+      "expected": {
+        "problem": "country"
+      }
+    },
+    {
+      "id": "trips-004",
+      "rule": "rules.md#trips",
+      "title": "Three letters",
+      "why": "ISO 3166-1 alpha-2 only.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "problem",
+        "country": "ESP",
+        "firstDay": "2027-07-03",
+        "lastDay": "2027-07-10"
+      },
+      "expected": {
+        "problem": "country"
+      }
+    },
+    {
+      "id": "trips-005",
+      "rule": "rules.md#trips",
+      "title": "No country",
+      "why": "A trip needs a country.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "problem",
+        "country": "",
+        "firstDay": "2027-07-03",
+        "lastDay": "2027-07-10"
+      },
+      "expected": {
+        "problem": "country"
+      }
+    },
+    {
+      "id": "trips-006",
+      "rule": "rules.md#trips",
+      "title": "Not a real first day",
+      "why": "30 February does not exist.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "problem",
+        "country": "ES",
+        "firstDay": "2027-02-30",
+        "lastDay": "2027-03-02"
+      },
+      "expected": {
+        "problem": "firstDay"
+      }
+    },
+    {
+      "id": "trips-007",
+      "rule": "rules.md#trips",
+      "title": "Badly written last day",
+      "why": "YYYY-MM-DD only.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "problem",
+        "country": "ES",
+        "firstDay": "2027-07-03",
+        "lastDay": "2027-7-10"
+      },
+      "expected": {
+        "problem": "lastDay"
+      }
+    },
+    {
+      "id": "trips-008",
+      "rule": "rules.md#trips",
+      "title": "Last day before the first",
+      "why": "The order is checked.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "problem",
+        "country": "ES",
+        "firstDay": "2027-07-10",
+        "lastDay": "2027-07-03"
+      },
+      "expected": {
+        "problem": "lastBeforeFirst"
+      }
+    },
+    {
+      "id": "trips-009",
+      "rule": "rules.md#trips",
+      "title": "365 days",
+      "why": "A whole non-leap year is the longest trip.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "problem",
+        "country": "ES",
+        "firstDay": "2027-01-01",
+        "lastDay": "2027-12-31"
+      },
+      "expected": {
+        "problem": null
+      }
+    },
+    {
+      "id": "trips-010",
+      "rule": "rules.md#trips",
+      "title": "366 days",
+      "why": "One day too long (2028 is a leap year).",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "problem",
+        "country": "ES",
+        "firstDay": "2028-01-01",
+        "lastDay": "2028-12-31"
+      },
+      "expected": {
+        "problem": "tooLong"
+      }
+    },
+    {
+      "id": "trips-011",
+      "rule": "rules.md#trips",
+      "title": "The day before",
+      "why": "No trip covers the day before the first day.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "current",
+        "today": "2027-07-02",
+        "trips": [
+          {
+            "id": "a",
+            "country": "ES",
+            "firstDay": "2027-07-03",
+            "lastDay": "2027-07-10"
+          },
+          {
+            "id": "b",
+            "country": "PT",
+            "firstDay": "2027-07-10",
+            "lastDay": "2027-07-14"
+          },
+          {
+            "id": "c",
+            "country": "JP",
+            "firstDay": "2027-12-01",
+            "lastDay": "2027-12-20"
+          },
+          {
+            "id": "d",
+            "country": "FR",
+            "firstDay": "2026-05-01",
+            "lastDay": "2026-05-05"
+          }
+        ]
+      },
+      "expected": {
+        "current": null
+      }
+    },
+    {
+      "id": "trips-012",
+      "rule": "rules.md#trips",
+      "title": "The first day",
+      "why": "The first day is part of the trip.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "current",
+        "today": "2027-07-03",
+        "trips": [
+          {
+            "id": "a",
+            "country": "ES",
+            "firstDay": "2027-07-03",
+            "lastDay": "2027-07-10"
+          },
+          {
+            "id": "b",
+            "country": "PT",
+            "firstDay": "2027-07-10",
+            "lastDay": "2027-07-14"
+          },
+          {
+            "id": "c",
+            "country": "JP",
+            "firstDay": "2027-12-01",
+            "lastDay": "2027-12-20"
+          },
+          {
+            "id": "d",
+            "country": "FR",
+            "firstDay": "2026-05-01",
+            "lastDay": "2026-05-05"
+          }
+        ]
+      },
+      "expected": {
+        "current": "a"
+      }
+    },
+    {
+      "id": "trips-013",
+      "rule": "rules.md#trips",
+      "title": "Mid-trip",
+      "why": "One trip covers the day.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "current",
+        "today": "2027-07-09",
+        "trips": [
+          {
+            "id": "a",
+            "country": "ES",
+            "firstDay": "2027-07-03",
+            "lastDay": "2027-07-10"
+          },
+          {
+            "id": "b",
+            "country": "PT",
+            "firstDay": "2027-07-10",
+            "lastDay": "2027-07-14"
+          },
+          {
+            "id": "c",
+            "country": "JP",
+            "firstDay": "2027-12-01",
+            "lastDay": "2027-12-20"
+          },
+          {
+            "id": "d",
+            "country": "FR",
+            "firstDay": "2026-05-01",
+            "lastDay": "2026-05-05"
+          }
+        ]
+      },
+      "expected": {
+        "current": "a"
+      }
+    },
+    {
+      "id": "trips-014",
+      "rule": "rules.md#trips",
+      "title": "Travel day between two countries",
+      "why": "Both cover the day; the one that began later counts (the country being arrived in).",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "current",
+        "today": "2027-07-10",
+        "trips": [
+          {
+            "id": "a",
+            "country": "ES",
+            "firstDay": "2027-07-03",
+            "lastDay": "2027-07-10"
+          },
+          {
+            "id": "b",
+            "country": "PT",
+            "firstDay": "2027-07-10",
+            "lastDay": "2027-07-14"
+          },
+          {
+            "id": "c",
+            "country": "JP",
+            "firstDay": "2027-12-01",
+            "lastDay": "2027-12-20"
+          },
+          {
+            "id": "d",
+            "country": "FR",
+            "firstDay": "2026-05-01",
+            "lastDay": "2026-05-05"
+          }
+        ]
+      },
+      "expected": {
+        "current": "b"
+      }
+    },
+    {
+      "id": "trips-015",
+      "rule": "rules.md#trips",
+      "title": "The last day",
+      "why": "The last day is part of the trip.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "current",
+        "today": "2027-07-14",
+        "trips": [
+          {
+            "id": "a",
+            "country": "ES",
+            "firstDay": "2027-07-03",
+            "lastDay": "2027-07-10"
+          },
+          {
+            "id": "b",
+            "country": "PT",
+            "firstDay": "2027-07-10",
+            "lastDay": "2027-07-14"
+          },
+          {
+            "id": "c",
+            "country": "JP",
+            "firstDay": "2027-12-01",
+            "lastDay": "2027-12-20"
+          },
+          {
+            "id": "d",
+            "country": "FR",
+            "firstDay": "2026-05-01",
+            "lastDay": "2026-05-05"
+          }
+        ]
+      },
+      "expected": {
+        "current": "b"
+      }
+    },
+    {
+      "id": "trips-016",
+      "rule": "rules.md#trips",
+      "title": "The day after",
+      "why": "No trip after the last day.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "current",
+        "today": "2027-07-15",
+        "trips": [
+          {
+            "id": "a",
+            "country": "ES",
+            "firstDay": "2027-07-03",
+            "lastDay": "2027-07-10"
+          },
+          {
+            "id": "b",
+            "country": "PT",
+            "firstDay": "2027-07-10",
+            "lastDay": "2027-07-14"
+          },
+          {
+            "id": "c",
+            "country": "JP",
+            "firstDay": "2027-12-01",
+            "lastDay": "2027-12-20"
+          },
+          {
+            "id": "d",
+            "country": "FR",
+            "firstDay": "2026-05-01",
+            "lastDay": "2026-05-05"
+          }
+        ]
+      },
+      "expected": {
+        "current": null
+      }
+    },
+    {
+      "id": "trips-017",
+      "rule": "rules.md#trips",
+      "title": "Same first day",
+      "why": "Same first day: the later last day counts.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "current",
+        "today": "2027-07-05",
+        "trips": [
+          {
+            "id": "x",
+            "country": "ES",
+            "firstDay": "2027-07-01",
+            "lastDay": "2027-07-08"
+          },
+          {
+            "id": "y",
+            "country": "FR",
+            "firstDay": "2027-07-01",
+            "lastDay": "2027-07-09"
+          }
+        ]
+      },
+      "expected": {
+        "current": "y"
+      }
+    },
+    {
+      "id": "trips-018",
+      "rule": "rules.md#trips",
+      "title": "Same days",
+      "why": "Same days: the lower id counts, so every device agrees.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "current",
+        "today": "2027-07-05",
+        "trips": [
+          {
+            "id": "q",
+            "country": "ES",
+            "firstDay": "2027-07-01",
+            "lastDay": "2027-07-08"
+          },
+          {
+            "id": "p",
+            "country": "FR",
+            "firstDay": "2027-07-01",
+            "lastDay": "2027-07-08"
+          }
+        ]
+      },
+      "expected": {
+        "current": "p"
+      }
+    },
+    {
+      "id": "trips-019",
+      "rule": "rules.md#trips",
+      "title": "A trip that cannot be read",
+      "why": "A trip with an impossible day is in no list and never current.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "current",
+        "today": "2027-07-05",
+        "trips": [
+          {
+            "id": "z",
+            "country": "ES",
+            "firstDay": "2027-07-01",
+            "lastDay": "2027-02-30"
+          }
+        ]
+      },
+      "expected": {
+        "current": null
+      }
+    },
+    {
+      "id": "trips-020",
+      "rule": "rules.md#trips",
+      "title": "The lists",
+      "why": "Now, Upcoming (earliest first) and Past (latest first).",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "lists",
+        "today": "2027-07-10",
+        "trips": [
+          {
+            "id": "a",
+            "country": "ES",
+            "firstDay": "2027-07-03",
+            "lastDay": "2027-07-10"
+          },
+          {
+            "id": "b",
+            "country": "PT",
+            "firstDay": "2027-07-10",
+            "lastDay": "2027-07-14"
+          },
+          {
+            "id": "c",
+            "country": "JP",
+            "firstDay": "2027-12-01",
+            "lastDay": "2027-12-20"
+          },
+          {
+            "id": "d",
+            "country": "FR",
+            "firstDay": "2026-05-01",
+            "lastDay": "2026-05-05"
+          }
+        ]
+      },
+      "expected": {
+        "now": [
+          "b",
+          "a"
+        ],
+        "upcoming": [
+          "c"
+        ],
+        "past": [
+          "d"
+        ]
+      }
+    },
+    {
+      "id": "trips-021",
+      "rule": "rules.md#trips",
+      "title": "The lists after the trips",
+      "why": "Everything is past, latest first.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "lists",
+        "today": "2028-01-01",
+        "trips": [
+          {
+            "id": "a",
+            "country": "ES",
+            "firstDay": "2027-07-03",
+            "lastDay": "2027-07-10"
+          },
+          {
+            "id": "b",
+            "country": "PT",
+            "firstDay": "2027-07-10",
+            "lastDay": "2027-07-14"
+          },
+          {
+            "id": "c",
+            "country": "JP",
+            "firstDay": "2027-12-01",
+            "lastDay": "2027-12-20"
+          },
+          {
+            "id": "d",
+            "country": "FR",
+            "firstDay": "2026-05-01",
+            "lastDay": "2026-05-05"
+          }
+        ]
+      },
+      "expected": {
+        "now": [],
+        "upcoming": [],
+        "past": [
+          "c",
+          "b",
+          "a",
+          "d"
+        ]
+      }
+    },
+    {
+      "id": "trips-022",
+      "rule": "rules.md#trips",
+      "title": "Three days before at 10:00",
+      "why": "The reminder is at 10:00 three days before the first day.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "reminder",
+        "firstDay": "2027-07-10",
+        "now": "2027-07-01T12:00",
+        "timeZone": "Europe/Oslo"
+      },
+      "expected": {
+        "at": "2027-07-07T10:00"
+      }
+    },
+    {
+      "id": "trips-023",
+      "rule": "rules.md#trips",
+      "title": "A minute before",
+      "why": "Still to come.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "reminder",
+        "firstDay": "2027-07-10",
+        "now": "2027-07-07T09:59",
+        "timeZone": "Europe/Oslo"
+      },
+      "expected": {
+        "at": "2027-07-07T10:00"
+      }
+    },
+    {
+      "id": "trips-024",
+      "rule": "rules.md#trips",
+      "title": "At the time",
+      "why": "A time already reached is not scheduled.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "reminder",
+        "firstDay": "2027-07-10",
+        "now": "2027-07-07T10:00",
+        "timeZone": "Europe/Oslo"
+      },
+      "expected": {
+        "at": null
+      }
+    },
+    {
+      "id": "trips-025",
+      "rule": "rules.md#trips",
+      "title": "Added two days before",
+      "why": "Too late for the reminder; the trip screen shows whether the card is ready.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "reminder",
+        "firstDay": "2027-07-10",
+        "now": "2027-07-08T08:00",
+        "timeZone": "Europe/Oslo"
+      },
+      "expected": {
+        "at": null
+      }
+    },
+    {
+      "id": "trips-026",
+      "rule": "rules.md#trips",
+      "title": "Across the clock change",
+      "why": "28 March 2027 is the switch to summer time in Oslo; still 10:00 local.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "reminder",
+        "firstDay": "2027-03-31",
+        "now": "2027-03-01T12:00",
+        "timeZone": "Europe/Oslo"
+      },
+      "expected": {
+        "at": "2027-03-28T10:00"
+      }
+    },
+    {
+      "id": "trips-027",
+      "rule": "rules.md#trips",
+      "title": "Across the new year",
+      "why": "Three days before 2 January is 30 December.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "reminder",
+        "firstDay": "2027-01-02",
+        "now": "2026-12-01T12:00",
+        "timeZone": "America/New_York"
+      },
+      "expected": {
+        "at": "2026-12-30T10:00"
+      }
+    },
+    {
+      "id": "trips-028",
+      "rule": "rules.md#trips",
+      "title": "Norway",
+      "why": "Norway's medical number; 112 there is the police but reaches help by law.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "number",
+        "country": "NO"
+      },
+      "expected": {
+        "number": "113",
+        "listed": true,
+        "also112": true
+      }
+    },
+    {
+      "id": "trips-029",
+      "rule": "rules.md#trips",
+      "title": "Spain",
+      "why": "112 itself: no note needed.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "number",
+        "country": "ES"
+      },
+      "expected": {
+        "number": "112",
+        "listed": true,
+        "also112": false
+      }
+    },
+    {
+      "id": "trips-030",
+      "rule": "rules.md#trips",
+      "title": "France",
+      "why": "The medical number (SAMU), with 112 also working in the EU.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "number",
+        "country": "FR"
+      },
+      "expected": {
+        "number": "15",
+        "listed": true,
+        "also112": true
+      }
+    },
+    {
+      "id": "trips-031",
+      "rule": "rules.md#trips",
+      "title": "Italy",
+      "why": "The medical number, with 112 also working.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "number",
+        "country": "IT"
+      },
+      "expected": {
+        "number": "118",
+        "listed": true,
+        "also112": true
+      }
+    },
+    {
+      "id": "trips-032",
+      "rule": "rules.md#trips",
+      "title": "Switzerland",
+      "why": "Not in the EU or EEA: no 112 note.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "number",
+        "country": "CH"
+      },
+      "expected": {
+        "number": "144",
+        "listed": true,
+        "also112": false
+      }
+    },
+    {
+      "id": "trips-033",
+      "rule": "rules.md#trips",
+      "title": "The United Kingdom",
+      "why": "No longer in the EU: no 112 note.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "number",
+        "country": "GB"
+      },
+      "expected": {
+        "number": "999",
+        "listed": true,
+        "also112": false
+      }
+    },
+    {
+      "id": "trips-034",
+      "rule": "rules.md#trips",
+      "title": "The United States",
+      "why": "911.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "number",
+        "country": "US"
+      },
+      "expected": {
+        "number": "911",
+        "listed": true,
+        "also112": false
+      }
+    },
+    {
+      "id": "trips-035",
+      "rule": "rules.md#trips",
+      "title": "Japan",
+      "why": "Ambulance and fire.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "number",
+        "country": "JP"
+      },
+      "expected": {
+        "number": "119",
+        "listed": true,
+        "also112": false
+      }
+    },
+    {
+      "id": "trips-036",
+      "rule": "rules.md#trips",
+      "title": "China",
+      "why": "The ambulance number.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "number",
+        "country": "CN"
+      },
+      "expected": {
+        "number": "120",
+        "listed": true,
+        "also112": false
+      }
+    },
+    {
+      "id": "trips-037",
+      "rule": "rules.md#trips",
+      "title": "Thailand",
+      "why": "The medical emergency number.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "number",
+        "country": "TH"
+      },
+      "expected": {
+        "number": "1669",
+        "listed": true,
+        "also112": false
+      }
+    },
+    {
+      "id": "trips-038",
+      "rule": "rules.md#trips",
+      "title": "Brazil",
+      "why": "SAMU.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "number",
+        "country": "BR"
+      },
+      "expected": {
+        "number": "192",
+        "listed": true,
+        "also112": false
+      }
+    },
+    {
+      "id": "trips-039",
+      "rule": "rules.md#trips",
+      "title": "South Africa",
+      "why": "The ambulance number from a landline.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "number",
+        "country": "ZA"
+      },
+      "expected": {
+        "number": "10177",
+        "listed": true,
+        "also112": false
+      }
+    },
+    {
+      "id": "trips-040",
+      "rule": "rules.md#trips",
+      "title": "Lower case",
+      "why": "The country code is read in upper case.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "number",
+        "country": "es"
+      },
+      "expected": {
+        "number": "112",
+        "listed": true,
+        "also112": false
+      }
+    },
+    {
+      "id": "trips-041",
+      "rule": "rules.md#trips",
+      "title": "Not listed",
+      "why": "112 and 'check the local number', never a guess.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "number",
+        "country": "XK"
+      },
+      "expected": {
+        "number": "112",
+        "listed": false,
+        "also112": false
+      }
+    },
+    {
+      "id": "trips-042",
+      "rule": "rules.md#trips",
+      "title": "Made from this plan",
+      "why": "Same language, same parts.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "translationCurrent",
+        "translation": {
+          "language": "es",
+          "madeAt": 1,
+          "heading": "Traducción automática",
+          "parts": [
+            {
+              "id": "firstAid",
+              "title": "What to Do",
+              "text": "Turn on side.",
+              "translatedTitle": "T",
+              "translatedText": "T"
+            },
+            {
+              "id": "callWhen",
+              "title": "When to Call an Ambulance",
+              "text": "After 5 minutes.",
+              "translatedTitle": "T",
+              "translatedText": "T"
+            }
+          ]
+        },
+        "language": "es",
+        "parts": [
+          {
+            "id": "firstAid",
+            "title": "What to Do",
+            "text": "Turn on side."
+          },
+          {
+            "id": "callWhen",
+            "title": "When to Call an Ambulance",
+            "text": "After 5 minutes."
+          }
+        ]
+      },
+      "expected": {
+        "current": true
+      }
+    },
+    {
+      "id": "trips-043",
+      "rule": "rules.md#trips",
+      "title": "Never made",
+      "why": "Nothing kept.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "translationCurrent",
+        "translation": null,
+        "language": "es",
+        "parts": [
+          {
+            "id": "firstAid",
+            "title": "What to Do",
+            "text": "Turn on side."
+          },
+          {
+            "id": "callWhen",
+            "title": "When to Call an Ambulance",
+            "text": "After 5 minutes."
+          }
+        ]
+      },
+      "expected": {
+        "current": false
+      }
+    },
+    {
+      "id": "trips-044",
+      "rule": "rules.md#trips",
+      "title": "Another language",
+      "why": "The trip's language changed.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "translationCurrent",
+        "translation": {
+          "language": "es",
+          "madeAt": 1,
+          "heading": "Traducción automática",
+          "parts": [
+            {
+              "id": "firstAid",
+              "title": "What to Do",
+              "text": "Turn on side.",
+              "translatedTitle": "T",
+              "translatedText": "T"
+            },
+            {
+              "id": "callWhen",
+              "title": "When to Call an Ambulance",
+              "text": "After 5 minutes.",
+              "translatedTitle": "T",
+              "translatedText": "T"
+            }
+          ]
+        },
+        "language": "pt",
+        "parts": [
+          {
+            "id": "firstAid",
+            "title": "What to Do",
+            "text": "Turn on side."
+          },
+          {
+            "id": "callWhen",
+            "title": "When to Call an Ambulance",
+            "text": "After 5 minutes."
+          }
+        ]
+      },
+      "expected": {
+        "current": false
+      }
+    },
+    {
+      "id": "trips-045",
+      "rule": "rules.md#trips",
+      "title": "The plan changed",
+      "why": "A changed text makes it stale; it is never shown as current.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "translationCurrent",
+        "translation": {
+          "language": "es",
+          "madeAt": 1,
+          "heading": "Traducción automática",
+          "parts": [
+            {
+              "id": "firstAid",
+              "title": "What to Do",
+              "text": "Turn on side.",
+              "translatedTitle": "T",
+              "translatedText": "T"
+            },
+            {
+              "id": "callWhen",
+              "title": "When to Call an Ambulance",
+              "text": "After 5 minutes.",
+              "translatedTitle": "T",
+              "translatedText": "T"
+            }
+          ]
+        },
+        "language": "es",
+        "parts": [
+          {
+            "id": "firstAid",
+            "title": "What to Do",
+            "text": "Turn on side."
+          },
+          {
+            "id": "callWhen",
+            "title": "When to Call an Ambulance",
+            "text": "After 3 minutes."
+          }
+        ]
+      },
+      "expected": {
+        "current": false
+      }
+    },
+    {
+      "id": "trips-046",
+      "rule": "rules.md#trips",
+      "title": "A part was added",
+      "why": "Different parts make it stale.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "translationCurrent",
+        "translation": {
+          "language": "es",
+          "madeAt": 1,
+          "heading": "Traducción automática",
+          "parts": [
+            {
+              "id": "firstAid",
+              "title": "What to Do",
+              "text": "Turn on side.",
+              "translatedTitle": "T",
+              "translatedText": "T"
+            },
+            {
+              "id": "callWhen",
+              "title": "When to Call an Ambulance",
+              "text": "After 5 minutes.",
+              "translatedTitle": "T",
+              "translatedText": "T"
+            }
+          ]
+        },
+        "language": "es",
+        "parts": [
+          {
+            "id": "firstAid",
+            "title": "What to Do",
+            "text": "Turn on side."
+          },
+          {
+            "id": "callWhen",
+            "title": "When to Call an Ambulance",
+            "text": "After 5 minutes."
+          },
+          {
+            "id": "rescue",
+            "title": "Rescue Medication",
+            "text": "Fake medicine"
+          }
+        ]
+      },
+      "expected": {
+        "current": false
+      }
+    },
+    {
+      "id": "trips-047",
+      "rule": "rules.md#trips",
+      "title": "An empty plan",
+      "why": "Nothing to show.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "translationCurrent",
+        "translation": {
+          "language": "es",
+          "madeAt": 1,
+          "heading": "Traducción automática",
+          "parts": []
+        },
+        "language": "es",
+        "parts": []
+      },
+      "expected": {
+        "current": false
+      }
+    }
+  ]
+}

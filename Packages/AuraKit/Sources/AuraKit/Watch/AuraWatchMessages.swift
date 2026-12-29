@@ -15,15 +15,20 @@ public struct AuraWatchRecordingMessage: Sendable, Equatable {
 
     public var recordingId: String
     public var events: [RecordingEvent]
+    /// Heart rate read during the recording (N9, D-28): `[seconds from Start, beats per minute]`.
+    public var heartRate: [HeartRateSample]
 
-    public init(recordingId: String, events: [RecordingEvent]) {
+    public init(recordingId: String, events: [RecordingEvent], heartRate: [HeartRateSample] = []) {
         self.recordingId = recordingId
         self.events = events
+        self.heartRate = heartRate
     }
 
     public var userInfo: [String: Any] {
         let text = AuraJSON.array(events.map(SeizureRecordMapper.json)).stableText
-        return ["kind": Self.kind, "recordingId": recordingId, "events": text]
+        var info: [String: Any] = ["kind": Self.kind, "recordingId": recordingId, "events": text]
+        if !heartRate.isEmpty { info["heartRate"] = heartRate.flatMap { [$0.second, $0.bpm] } }
+        return info
     }
 
     /// nil for anything else, or events this version cannot read (then nothing is merged and the
@@ -37,7 +42,11 @@ public struct AuraWatchRecordingMessage: Sendable, Equatable {
         else { return nil }
         let events = items.compactMap(SeizureRecordMapper.event)
         guard events.count == items.count else { return nil }
-        self.init(recordingId: id, events: events)
+        let flat = userInfo["heartRate"] as? [Int] ?? []
+        let samples = stride(from: 0, to: flat.count - 1, by: 2).map {
+            HeartRateSample(second: flat[$0], bpm: flat[$0 + 1])
+        }
+        self.init(recordingId: id, events: events, heartRate: samples)
     }
 }
 
@@ -96,5 +105,63 @@ public struct AuraWatchContext: Codable, Sendable, Equatable {
     public func phoneIsRecording(nowMs: Int64) -> Bool {
         guard let start = phoneRecordingStartMs else { return false }
         return nowMs >= start && nowMs - start < 720_000
+    }
+}
+
+/// Watch → iPhone: a detection's outcome (N9, detection.md rule 9), kept as a `detectionEvent`
+/// record. Debug builds only until regulatory approval.
+public struct AuraWatchDetectionMessage: Sendable, Equatable {
+    static let kind = "aura.watch.detection"
+
+    public var id: String
+    public var atMs: Int64
+    public var onsetMs: Int64
+    /// `cancelled` or `recorded`.
+    public var outcome: String
+    public var recordingId: String?
+    public var patientId: String
+    public var detector: String
+
+    public init(
+        id: String, atMs: Int64, onsetMs: Int64, outcome: String, recordingId: String?,
+        patientId: String, detector: String
+    ) {
+        self.id = id
+        self.atMs = atMs
+        self.onsetMs = onsetMs
+        self.outcome = outcome
+        self.recordingId = recordingId
+        self.patientId = patientId
+        self.detector = detector
+    }
+
+    public var userInfo: [String: Any] {
+        var info: [String: Any] = [
+            "kind": Self.kind, "id": id, "at": atMs, "onsetAt": onsetMs, "outcome": outcome,
+            "patientId": patientId, "detector": detector,
+        ]
+        if let recordingId { info["recordingId"] = recordingId }
+        return info
+    }
+
+    public init?(userInfo: [String: Any]) {
+        guard userInfo["kind"] as? String == Self.kind, let id = userInfo["id"] as? String,
+            let at = userInfo["at"] as? Int64, let onset = userInfo["onsetAt"] as? Int64,
+            let outcome = userInfo["outcome"] as? String,
+            let detector = userInfo["detector"] as? String
+        else { return nil }
+        self.init(
+            id: id, atMs: at, onsetMs: onset, outcome: outcome,
+            recordingId: userInfo["recordingId"] as? String,
+            patientId: userInfo["patientId"] as? String ?? "", detector: detector)
+    }
+
+    /// The record's values (data-model.md `detectionEvent`).
+    public var fields: [String: AuraJSON] {
+        [
+            "at": .int(Int(atMs)), "onsetAt": .int(Int(onsetMs)), "outcome": .string(outcome),
+            "recordingId": .optional(recordingId), "patientId": .string(patientId),
+            "detector": .string(detector),
+        ]
     }
 }

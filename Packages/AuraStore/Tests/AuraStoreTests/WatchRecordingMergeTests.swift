@@ -54,6 +54,39 @@ struct WatchRecordingMergeTests {
         #expect(record.fields["status"]?.value == .string("recorded"))
     }
 
+    /// Heart rate (N9, D-28): each message carries every sample so far; the longer list is kept,
+    /// a shorter or repeated one changes nothing, and the phases are untouched.
+    @Test func heartRateIsKeptAndNeverShrinks() async throws {
+        let store = try makeStore()
+        let two = [HeartRateSample(second: 5, bpm: 80), HeartRateSample(second: 10, bpm: 96)]
+        let three = two + [HeartRateSample(second: 15, bpm: 110)]
+        try await store.mergeWatchRecording(
+            id: "r1", events: Array(events.prefix(2)), patientId: "p1", heartRate: two)
+        try await store.mergeWatchRecording(
+            id: "r1", events: events, patientId: "p1", heartRate: three)
+        try await store.mergeWatchRecording(
+            id: "r1", events: events, patientId: "p1", heartRate: two)
+        let record = try #require(await store.record(type: "seizure", id: "r1"))
+        #expect(HeartRateSample.samples(in: record.fields["heartRate"]?.value) == three)
+        #expect(try await phases(store) == expected)
+    }
+
+    /// A Start made by a detection is marked `detected` on every replay (detection.md rule 9).
+    @Test func detectedStartIsMarked() async throws {
+        let store = try makeStore()
+        var detected = events
+        detected[0] = RecordingEvent(
+            id: SeizureRecordMapper.detectedStartPrefix + "w1", atMs: Self.start,
+            kind: events[0].kind)
+        try await store.mergeWatchRecording(
+            id: "r1", events: Array(detected.prefix(2)), patientId: "p1")
+        try await store.mergeWatchRecording(id: "r1", events: detected, patientId: "p1")
+        let record = try #require(await store.record(type: "seizure", id: "r1"))
+        let start = record.fields["phases"]?.value.objectValue?["start"]?.objectValue
+        #expect(start?["source"] == .string(PhaseSource.detected))
+        #expect(try await phases(store) == expected)
+    }
+
     @Test func stepByStepAsTheWatchSendsThem() async throws {
         let store = try makeStore()
         for count in 1...4 {

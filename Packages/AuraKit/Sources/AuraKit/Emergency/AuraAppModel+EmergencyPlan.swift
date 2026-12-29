@@ -14,9 +14,21 @@ import Foundation
             medications.filter { $0.active && $0.isRescue && $0.showInEmergency }
         }
 
-        /// The number to call and whether it is the region's.
+        /// The number to call and whether it is the region's. During a trip, the trip country's
+        /// number: a number typed in the plan is for home (rules.md#trips 4).
         var emergencyNumber: (number: String, fromRegion: Bool) {
-            planContent.number(region: Locale.current.region?.identifier)
+            if let trip = currentTrip {
+                return (TripRules.number(country: trip.country).number, true)
+            }
+            return planContent.number(region: Locale.current.region?.identifier)
+        }
+
+        /// During a trip: the country's name, whether its number is listed, and whether 112 also
+        /// works there. Nil at home.
+        var emergencyAbroad: (country: String, listed: Bool, also112: Bool)? {
+            guard let trip = currentTrip else { return nil }
+            let number = TripRules.number(country: trip.country)
+            return (Self.countryName(trip.country), number.listed, number.also112)
         }
 
         /// The contacts to show: those chosen for the plan, else the person's older typed

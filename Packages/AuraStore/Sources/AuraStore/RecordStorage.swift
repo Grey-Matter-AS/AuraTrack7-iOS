@@ -24,6 +24,9 @@ public struct StoredItem: Sendable, Equatable, Codable {
 public protocol RecordStorage: Sendable {
     func readAll() throws -> [StoredItem]
     func write(_ item: StoredItem) throws
+    /// Removes every item except the store's own `meta` items (device id, clock). Only for Clear
+    /// All Data, which the person asks for and confirms by typing (F-805).
+    func removeAllButMeta() throws
 }
 
 /// Items in memory, for tests.
@@ -43,6 +46,12 @@ public final class MemoryRecordStorage: RecordStorage, @unchecked Sendable {
         lock.lock()
         defer { lock.unlock() }
         items["\(item.kind)/\(item.type)/\(item.id)"] = item
+    }
+
+    public func removeAllButMeta() throws {
+        lock.lock()
+        defer { lock.unlock() }
+        items = items.filter { $0.value.kind == "meta" }
     }
 }
 
@@ -91,5 +100,15 @@ public final class FileRecordStorage: RecordStorage, @unchecked Sendable {
             let options: Data.WritingOptions = [.atomic]
         #endif
         try data.write(to: folder.appendingPathComponent(fileName(item)), options: options)
+    }
+
+    public func removeAllButMeta() throws {
+        lock.lock()
+        defer { lock.unlock() }
+        let names = try FileManager.default.contentsOfDirectory(atPath: folder.path)
+            .filter { $0.hasSuffix(".json") && !$0.hasPrefix("meta-") }
+        for name in names {
+            try FileManager.default.removeItem(at: folder.appendingPathComponent(name))
+        }
     }
 }

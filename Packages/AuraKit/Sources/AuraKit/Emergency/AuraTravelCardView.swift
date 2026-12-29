@@ -16,12 +16,15 @@
     /// picker, starting at the phone's region.
     struct AuraTravelCardView: View {
         let model: AuraAppModel
+        /// Opened for this trip (N12.15): its country and its kept translation, no location.
+        /// Without one, the location when allowed, else the current trip, else the region.
+        let trip: Trip?
         /// Chooses the country's language and the location on opening. Off for the audit's
         /// screen, which checks this card and not the system's language download prompt.
-        var choosesForYou = true
+        let choosesForYou: Bool
 
         @State private var location = AuraLocation()
-        @State private var region = Locale.current.region?.identifier ?? "NO"
+        @State private var region: String
         @State private var regionFromLocation = false
         @State private var finding = false
         @State private var languages: [Locale.Language] = []
@@ -29,6 +32,15 @@
         @State private var configuration: TranslationSession.Configuration?
         @State private var translated: [String: String] = [:]
         @State private var translationFailed = false
+
+        init(model: AuraAppModel, trip: Trip? = nil, choosesForYou: Bool = true) {
+            self.model = model
+            self.trip = trip
+            self.choosesForYou = choosesForYou
+            _region = State(
+                initialValue: trip?.country ?? model.currentTrip?.country
+                    ?? Locale.current.region?.identifier ?? "NO")
+        }
 
         /// One part of the card: an id, the heading and the family's text.
         private struct Part: Identifiable {
@@ -38,32 +50,23 @@
         }
 
         private var parts: [Part] {
-            let content = model.planContent
-            var parts: [Part] = []
-            let firstAid = content.firstAid.trimmingCharacters(in: .whitespacesAndNewlines)
-            if !firstAid.isEmpty {
-                parts.append(
-                    Part(id: "firstAid", title: String(localized: "What to Do"), text: firstAid))
-            }
-            var rescue = model.emergencyMedications.map(\.name).joined(separator: ", ")
-            let instructions = content.rescueInstructions.trimmingCharacters(
-                in: .whitespacesAndNewlines)
-            if !instructions.isEmpty {
-                rescue = rescue.isEmpty ? instructions : rescue + "\n" + instructions
-            }
-            if !rescue.isEmpty {
-                parts.append(
-                    Part(
-                        id: "rescue", title: String(localized: "Rescue Medication"), text: rescue))
-            }
-            let call = content.callWhen.trimmingCharacters(in: .whitespacesAndNewlines)
-            if !call.isEmpty {
-                parts.append(
-                    Part(
-                        id: "callWhen", title: String(localized: "When to Call an Ambulance"),
-                        text: call))
-            }
-            return parts
+            model.travelCardParts.map { Part(id: $0.id, title: $0.title, text: $0.text) }
+        }
+
+        /// The trip whose kept card applies: the one opened for, else the current one, when the
+        /// card shows its country.
+        private var keptTrip: Trip? {
+            let candidate = trip ?? model.currentTrip
+            guard let candidate, candidate.country == region else { return nil }
+            return candidate
+        }
+
+        /// The kept translation, when it is current and in the chosen language (rules.md#trips 6).
+        private var kept: TripTranslation? {
+            guard let keptTrip, let target, model.tripIsReady(keptTrip),
+                target.languageCode?.identifier == model.tripLanguage(keptTrip)
+            else { return nil }
+            return keptTrip.translation
         }
 
         /// The language the plan was typed in: taken to be the app's language.
@@ -233,7 +236,13 @@
                     }
                     .accessibilityElement(children: .combine)
                     .accessibilityIdentifier("aura.travel.machineTranslation")
-                    if translationFailed {
+                    if let kept {
+                        Text(
+                            "Prepared on \(Date(timeIntervalSince1970: Double(kept.madeAtMs) / 1000).formatted(date: .abbreviated, time: .omitted)); opens without a signal."
+                        )
+                        .font(.footnote)
+                        .accessibilityIdentifier("aura.travel.prepared")
+                    } else if translationFailed {
                         Text("The translation is not available. The original is shown.")
                     } else if translated.isEmpty {
                         ProgressView("Translating on this iPhone…")
@@ -276,7 +285,8 @@
                 .sorted { name(of: $0).localizedStandardCompare(name(of: $1)) == .orderedAscending }
             guard choosesForYou else { return }
             chooseLanguage()
-            guard location.state != false else { return }
+            // A card opened for a trip stays on the trip's country.
+            guard trip == nil, location.state != false else { return }
             finding = true
             if let found = await location.currentRegion() {
                 region = found.uppercased()
@@ -292,6 +302,13 @@
 
         /// The country's main language, when the device can translate into it.
         private func chooseLanguage() {
+            if let keptTrip {
+                let code = model.tripLanguage(keptTrip)
+                if let language = languages.first(where: { $0.languageCode?.identifier == code }) {
+                    target = language
+                    return
+                }
+            }
             let likely = Locale.Language(identifier: "und-\(region)").maximalIdentifier
             let code = Locale.Language(identifier: likely).languageCode
             target = languages.first { $0.languageCode == code } ?? target
@@ -301,6 +318,17 @@
             translated = [:]
             translationFailed = false
             guard let target, !sameLanguage, !parts.isEmpty else {
+                configuration = nil
+                return
+            }
+            // Prepared before leaving: no signal needed.
+            if let kept {
+                var result = ["heading": kept.heading]
+                for part in kept.parts {
+                    result["title.\(part.id)"] = part.translatedTitle
+                    result[part.id] = part.translatedText
+                }
+                translated = result
                 configuration = nil
                 return
             }

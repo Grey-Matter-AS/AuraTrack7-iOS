@@ -1,0 +1,327 @@
+{
+  "area": "backup",
+  "specVersion": 1,
+  "dataVersion": 2,
+  "cases": [
+    {
+      "id": "backup-001",
+      "rule": "backup.md#automatic-backup",
+      "title": "File name by local day",
+      "why": "AuraTrack7- then the local day.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "fileName",
+        "day": "2026-12-28"
+      },
+      "expected": {
+        "fileName": "AuraTrack7-2026-12-28.atbak"
+      }
+    },
+    {
+      "id": "backup-002",
+      "rule": "backup.md#automatic-backup",
+      "title": "Ours: AuraTrack7-2026-12-28.atbak",
+      "why": "Exactly our pattern.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "isOurs",
+        "name": "AuraTrack7-2026-12-28.atbak"
+      },
+      "expected": {
+        "ours": true
+      }
+    },
+    {
+      "id": "backup-003",
+      "rule": "backup.md#automatic-backup",
+      "title": "Ours: auratrack-backup-2026-12-28.atbak",
+      "why": "A backup made by hand is the person's, never removed.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "isOurs",
+        "name": "auratrack-backup-2026-12-28.atbak"
+      },
+      "expected": {
+        "ours": false
+      }
+    },
+    {
+      "id": "backup-004",
+      "rule": "backup.md#automatic-backup",
+      "title": "Ours: AuraTrack7-2026-12-28.atbak.txt",
+      "why": "Another extension.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "isOurs",
+        "name": "AuraTrack7-2026-12-28.atbak.txt"
+      },
+      "expected": {
+        "ours": false
+      }
+    },
+    {
+      "id": "backup-005",
+      "rule": "backup.md#automatic-backup",
+      "title": "Ours: AuraTrack7-2026-1-28.atbak",
+      "why": "The day must have two-digit month.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "isOurs",
+        "name": "AuraTrack7-2026-1-28.atbak"
+      },
+      "expected": {
+        "ours": false
+      }
+    },
+    {
+      "id": "backup-006",
+      "rule": "backup.md#automatic-backup",
+      "title": "Ours: Copy of AuraTrack7-2026-12-28.atbak",
+      "why": "A copy the person made.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "isOurs",
+        "name": "Copy of AuraTrack7-2026-12-28.atbak"
+      },
+      "expected": {
+        "ours": false
+      }
+    },
+    {
+      "id": "backup-007",
+      "rule": "backup.md#automatic-backup",
+      "title": "Ours: holiday notes.txt",
+      "why": "Any other file.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "isOurs",
+        "name": "holiday notes.txt"
+      },
+      "expected": {
+        "ours": false
+      }
+    },
+    {
+      "id": "backup-008",
+      "rule": "backup.md#automatic-backup",
+      "title": "Never made",
+      "why": "No automatic backup yet: due.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "isDue",
+        "nowMs": 864000000,
+        "lastMs": 0,
+        "intervalDays": 1
+      },
+      "expected": {
+        "due": true
+      }
+    },
+    {
+      "id": "backup-009",
+      "rule": "backup.md#automatic-backup",
+      "title": "A day later",
+      "why": "Exactly the interval.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "isDue",
+        "nowMs": 864000000,
+        "lastMs": 777600000,
+        "intervalDays": 1
+      },
+      "expected": {
+        "due": true
+      }
+    },
+    {
+      "id": "backup-010",
+      "rule": "backup.md#automatic-backup",
+      "title": "An hour early",
+      "why": "Up to 2 hours early still runs.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "isDue",
+        "nowMs": 864000000,
+        "lastMs": 781200000,
+        "intervalDays": 1
+      },
+      "expected": {
+        "due": true
+      }
+    },
+    {
+      "id": "backup-011",
+      "rule": "backup.md#automatic-backup",
+      "title": "Two hours early",
+      "why": "The edge is included.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "isDue",
+        "nowMs": 864000000,
+        "lastMs": 784800000,
+        "intervalDays": 1
+      },
+      "expected": {
+        "due": true
+      }
+    },
+    {
+      "id": "backup-012",
+      "rule": "backup.md#automatic-backup",
+      "title": "Just over two hours early",
+      "why": "Not yet due.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "isDue",
+        "nowMs": 864000000,
+        "lastMs": 784800001,
+        "intervalDays": 1
+      },
+      "expected": {
+        "due": false
+      }
+    },
+    {
+      "id": "backup-013",
+      "rule": "backup.md#automatic-backup",
+      "title": "Weekly after 5 days",
+      "why": "Not yet due.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "isDue",
+        "nowMs": 864000000,
+        "lastMs": 432000000,
+        "intervalDays": 7
+      },
+      "expected": {
+        "due": false
+      }
+    },
+    {
+      "id": "backup-014",
+      "rule": "backup.md#automatic-backup",
+      "title": "Weekly after 7 days",
+      "why": "Due.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "isDue",
+        "nowMs": 864000000,
+        "lastMs": 259200000,
+        "intervalDays": 7
+      },
+      "expected": {
+        "due": true
+      }
+    },
+    {
+      "id": "backup-015",
+      "rule": "backup.md#automatic-backup",
+      "title": "Keep the newest 2",
+      "why": "Only ours, oldest first out; other files stay.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "toRemove",
+        "names": [
+          "AuraTrack7-2026-12-20.atbak",
+          "AuraTrack7-2026-12-21.atbak",
+          "AuraTrack7-2026-12-22.atbak",
+          "notes.txt",
+          "auratrack-backup-2026-12-01.atbak"
+        ],
+        "keep": 2
+      },
+      "expected": {
+        "remove": [
+          "AuraTrack7-2026-12-20.atbak"
+        ]
+      }
+    },
+    {
+      "id": "backup-016",
+      "rule": "backup.md#automatic-backup",
+      "title": "Keep 1",
+      "why": "Only the newest stays.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "toRemove",
+        "names": [
+          "AuraTrack7-2026-12-20.atbak",
+          "AuraTrack7-2026-12-21.atbak",
+          "AuraTrack7-2026-12-22.atbak",
+          "notes.txt",
+          "auratrack-backup-2026-12-01.atbak"
+        ],
+        "keep": 1
+      },
+      "expected": {
+        "remove": [
+          "AuraTrack7-2026-12-21.atbak",
+          "AuraTrack7-2026-12-20.atbak"
+        ]
+      }
+    },
+    {
+      "id": "backup-017",
+      "rule": "backup.md#automatic-backup",
+      "title": "Keep more than there are",
+      "why": "Nothing goes.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "toRemove",
+        "names": [
+          "AuraTrack7-2026-12-20.atbak",
+          "AuraTrack7-2026-12-21.atbak",
+          "AuraTrack7-2026-12-22.atbak",
+          "notes.txt",
+          "auratrack-backup-2026-12-01.atbak"
+        ],
+        "keep": 7
+      },
+      "expected": {
+        "remove": []
+      }
+    },
+    {
+      "id": "backup-018",
+      "rule": "backup.md#automatic-backup",
+      "title": "Keep 0 counts as 1",
+      "why": "The newest backup is never removed.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "toRemove",
+        "names": [
+          "AuraTrack7-2026-12-20.atbak",
+          "AuraTrack7-2026-12-21.atbak",
+          "AuraTrack7-2026-12-22.atbak",
+          "notes.txt",
+          "auratrack-backup-2026-12-01.atbak"
+        ],
+        "keep": 0
+      },
+      "expected": {
+        "remove": [
+          "AuraTrack7-2026-12-21.atbak",
+          "AuraTrack7-2026-12-20.atbak"
+        ]
+      }
+    }
+  ]
+}

@@ -103,6 +103,32 @@ public struct EmergencyPlanContent: Sendable, Equatable {
         "GR": "112", "CY": "112", "MT": "112", "LI": "112",
         "FR": "15", "IT": "118", "AT": "144", "CH": "144",
         "GB": "999", "US": "911", "CA": "911", "AU": "000", "NZ": "111",
+        // N12.15: beyond the first list. The medical number (an ambulance) where the country has
+        // one. Every entry is proposed until checked against an official source; a country left
+        // out gets 112 and "check the local number", never a guess.
+        // Europe, outside the first list.
+        "MC": "112", "SM": "118", "AD": "112", "FO": "112", "MD": "112", "TR": "112",
+        "GE": "112", "RS": "194", "BA": "124", "ME": "124", "MK": "194", "AL": "127",
+        "UA": "103", "BY": "103", "RU": "103", "AZ": "103", "KZ": "103", "UZ": "103",
+        // The Americas.
+        "PR": "911", "MX": "911", "CR": "911", "PA": "911", "DO": "911", "EC": "911",
+        "UY": "911", "BR": "192", "AR": "107", "CL": "131", "CO": "123", "PE": "106",
+        // Asia.
+        "JP": "119", "KR": "119", "TW": "119", "CN": "120", "HK": "999", "MO": "999",
+        "SG": "995", "MY": "999", "TH": "1669", "VN": "115", "PH": "911", "IN": "112",
+        "BD": "999",
+        // The Middle East and Africa.
+        "AE": "998", "SA": "997", "QA": "999", "BH": "999", "KW": "112", "OM": "9999",
+        "IL": "101", "JO": "911", "LB": "140", "EG": "123", "TN": "190", "ZA": "10177",
+        "KE": "999", "NG": "112",
+    ]
+
+    /// The EU and EEA, where 112 reaches emergency services by law: a country number other than
+    /// 112 is shown with "112 also works" (rules.md#trips 4).
+    public static let law112: Set<String> = [
+        "AT", "BE", "BG", "HR", "CY", "CZ", "DK", "EE", "FI", "FR", "DE", "GR", "HU", "IE",
+        "IT", "LV", "LT", "LU", "MT", "NL", "PL", "PT", "RO", "SK", "SI", "ES", "SE", "IS",
+        "LI", "NO",
     ]
 
     public static let fallbackNumber = "112"

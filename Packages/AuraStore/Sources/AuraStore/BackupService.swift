@@ -28,6 +28,18 @@ public struct RestoreReport: Sendable, Equatable {
     public var differsFromBackup: [String]
 }
 
+/// A backup opened and checked, before anything is written: what a restore would bring.
+public struct BackupContents: Sendable, Equatable {
+    public var records: [VersionedRecord]
+    public var changeLog: [ChangeLogEntry]
+    public var exportedAtMs: Int64?
+    /// Live records per type in the file, unknown types included.
+    public var perType: [String: Int]
+    public var tombstones: Int
+    /// Live records of a type this version does not know: restored as they are, counted (D-18).
+    public var unknownTypeRecords: Int
+}
+
 /// Making and restoring the encrypted backup (docs/spec/crypto.md#backup-file). The payload is one
 /// JSON text: records with their per-field stamps, tombstones and the whole change log.
 public enum BackupService {
@@ -75,12 +87,9 @@ public enum BackupService {
         return try encoder.encode(file)
     }
 
-    /// Restores a backup into the store. Everything is checked before anything is written: the
-    /// counts, the change-log lines, and that every record carries `dataVersion`. Records of an
-    /// unknown type or with unknown values are restored as they are and counted.
-    public static func restore(
-        _ file: BackupFile, passphrase: String, into store: RecordStore
-    ) async throws -> RestoreReport {
+    /// Opens and checks a backup without writing anything: the counts, the change-log lines,
+    /// and that every record carries `dataVersion` (a file from before 7.0.8 is refused here).
+    public static func open(_ file: BackupFile, passphrase: String) throws -> BackupContents {
         let text: String
         do {
             text = try BackupCrypto.open(file, passphrase: passphrase)
@@ -123,17 +132,37 @@ public enum BackupService {
         let bad = records.filter { $0.fields["dataVersion"]?.value.intValue != AuraData.version }
         guard bad.isEmpty else { throw BackupError.recordsFromBefore708(bad.map(\.id)) }
 
+        return BackupContents(
+            records: records, changeLog: log,
+            exportedAtMs: object["exportedAt"]?.intValue.map(Int64.init), perType: perType,
+            tombstones: tombstones,
+            unknownTypeRecords: perType.filter { !KnownRecordTypes.all.contains($0.key) }.values
+                .reduce(0, +))
+    }
+
+    /// Restores a backup into the store. Everything is checked before anything is written: the
+    /// counts, the change-log lines, and that every record carries `dataVersion`. Records of an
+    /// unknown type or with unknown values are restored as they are and counted.
+    public static func restore(
+        _ file: BackupFile, passphrase: String, into store: RecordStore
+    ) async throws -> RestoreReport {
+        try await restore(open(file, passphrase: passphrase), into: store)
+    }
+
+    /// Restores what `open` checked. Each record merges field by field with what is here, so a
+    /// newer edit on this device is never overwritten; those records are listed as differing.
+    public static func restore(_ contents: BackupContents, into store: RecordStore) async throws
+        -> RestoreReport
+    {
         var differs: [String] = []
-        for record in records {
+        for record in contents.records {
             let merged = try await store.merge(record, logImport: false)
             if merged != record { differs.append("\(record.type)/\(record.id)") }
         }
-        try await store.addChangeLog(log)
+        try await store.addChangeLog(contents.changeLog)
         return RestoreReport(
-            restored: records.count - tombstones, tombstones: tombstones, changeLogLines: log.count,
-            unknownTypeRecords: records.filter {
-                !$0.isDeleted && !KnownRecordTypes.all.contains($0.type)
-            }.count,
-            differsFromBackup: differs)
+            restored: contents.records.count - contents.tombstones,
+            tombstones: contents.tombstones, changeLogLines: contents.changeLog.count,
+            unknownTypeRecords: contents.unknownTypeRecords, differsFromBackup: differs)
     }
 }

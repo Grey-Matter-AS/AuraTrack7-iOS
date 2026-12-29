@@ -3,6 +3,7 @@
 #if os(watchOS)
     import AppIntents
     import AuraModel
+    import AuraWatchControl
 
     /// Hands-free on the Watch (D-26, X-116): Siri starts the timer and marks the phases of the
     /// Watch's own recording. The same taps as the buttons; nothing donated, no screen added.
@@ -65,6 +66,20 @@
         }
     }
 
+    /// Connects the Watch control (`AuraWatchControl`) to the recorder. Call once at launch.
+    public enum AuraWatchControlLink {
+        @MainActor public static func connect() {
+            AuraWatchControlHandler.start = {
+                let recorder = AuraWatchRecorder.shared
+                if !recorder.isRecording, !recorder.phoneIsRecording { recorder.start() }
+            }
+        }
+    }
+
     /// Tells the system where this package's Watch intents are.
-    public struct AuraWatchIntentsPackage: AppIntentsPackage {}
+    public struct AuraWatchIntentsPackage: AppIntentsPackage {
+        public static var includedPackages: [any AppIntentsPackage.Type] {
+            [AuraWatchControlPackage.self]
+        }
+    }
 #endif

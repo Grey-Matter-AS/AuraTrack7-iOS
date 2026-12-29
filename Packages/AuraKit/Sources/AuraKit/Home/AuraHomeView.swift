@@ -145,11 +145,18 @@
             }
         }
 
-        /// What's New once per version, the backup reminder when due, and the wellbeing and EEG
-        /// cards while they are on (N12).
+        /// The current trip, What's New once per version, the backup reminder when due, and the
+        /// wellbeing and EEG cards while they are on (N12).
         @ViewBuilder private var moduleCards: some View {
+            // During a trip, first: the local number (N12.15).
+            if let trip = model.currentTrip {
+                AuraTripHomeCard(model: model, trip: trip)
+            }
             if model.settings.string("whatsNewSeen") != AuraVersion.current {
                 AuraWhatsNewCard(model: model)
+            }
+            if model.autoBackupFailed {
+                AuraAutoBackupFailedCard(model: model)
             }
             let backup = model.backupReminder
             if backup.due {
