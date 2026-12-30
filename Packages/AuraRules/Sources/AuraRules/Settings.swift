@@ -98,6 +98,12 @@ public enum Settings {
             guard let text = $0.stringValue else { return false }
             return LocalTime.minutes(text) != nil
         },
+        // The menstrual cycle in the check-in, per person, off by default; the app never asks or
+        // stores sex or gender (N12d D4).
+        "trackMenstrualCycle": bool(.patient, false),
+        // Whose Apple Health data is on this device: one person's id, or "" for nobody. Read only
+        // (State of Mind, Cycle Tracking) and only into that person's check-ins (N12d D5).
+        "healthPersonId": text(.device, max: 120),
         // Medications (N11).
         "assumeDosesTaken": bool(.device, false),
         "assumeDosesTakenSince": text(.device, max: 40),

@@ -48,16 +48,17 @@ public enum CSVFormat {
             "fromDose", "toDose", "note",
         ] + regimenColumns,
         "WELLBEING_ENTRIES": [
-            "id", "recordedAt", "day", "mood", "moodCode", "intensity", "factors", "factorCodes",
-            "notes",
+            "id", "recordedAt", "day", "mood", "moodCode", "feelings", "feelingCodes", "factors",
+            "factorCodes", "notes", "fromHealth",
         ],
         "EEG_SESSIONS": [
             "id", "startTime", "plannedEndTime", "actualEndTime", "durationPreset", "customHours",
-            "title", "status", "notes",
+            "title", "status", "notes", "recorderOffsetSec",
         ],
         "EEG_ACTIVITIES": [
             "id", "sessionId", "kind", "activity", "activityCode", "customText", "mood",
-            "moodCode", "startTime", "endTime", "durationSec", "linkedSeizureId", "notes",
+            "moodCode", "feelings", "feelingCodes", "startTime", "endTime", "durationSec",
+            "linkedSeizureId", "symptoms", "symptomCodes", "eventButton", "notes",
         ],
     ]
 

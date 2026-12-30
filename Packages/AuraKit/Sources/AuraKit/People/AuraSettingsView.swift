@@ -215,7 +215,7 @@
                     .font(.body.weight(.medium))
                     .foregroundStyle(.white)
                     .frame(width: 30, height: 30)
-                    .background(tint.gradient, in: RoundedRectangle(cornerRadius: 7))
+                    .background(tint, in: RoundedRectangle(cornerRadius: 7))
                     .accessibilityHidden(true)
                 Text(title).foregroundStyle(Color.primary)
                 Spacer(minLength: 8)
@@ -504,6 +504,40 @@
                     } footer: {
                         Text("Only on days without a check-in.")
                             .foregroundStyle(Color.primary)
+                    }
+                    Section {
+                        Toggle(
+                            "Track Menstrual Cycle",
+                            isOn: boolSetting(model, "trackMenstrualCycle")
+                        )
+                        .accessibilityIdentifier("aura.settings.menstrual")
+                    } footer: {
+                        Text(
+                            "Asks Period Today and Premenstrual Symptoms in \(auraDisplayName(model.patient))'s check-ins. Nobody else is asked. The app never asks for sex or gender."
+                        )
+                        .foregroundStyle(Color.primary)
+                    }
+                    Section {
+                        Toggle(
+                            "Read From Apple Health",
+                            isOn: Binding(
+                                get: { model.readsHealthForThisPerson },
+                                set: { on in
+                                    Task {
+                                        if on { await AuraHealthReader.request() }
+                                        await model.setSetting(
+                                            "healthPersonId",
+                                            .string(on ? model.patientId : ""))
+                                    }
+                                })
+                        )
+                        .disabled(!AuraHealthReader.isAvailable)
+                        .accessibilityIdentifier("aura.settings.health")
+                    } footer: {
+                        Text(
+                            "Only when this iPhone's Health data is \(auraDisplayName(model.patient))'s own. Fills in the check-in from State of Mind and, when tracked, Cycle Tracking. Read only: nothing is written to Health. Change it at any time before saving."
+                        )
+                        .foregroundStyle(Color.primary)
                     }
                     Section {
                         NavigationLink("Factors") { AuraFactorsView(model: model) }

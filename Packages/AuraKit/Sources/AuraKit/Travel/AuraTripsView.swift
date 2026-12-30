@@ -556,9 +556,7 @@
                     .controlSize(.large)
                     .accessibilityIdentifier("aura.home.tripCard")
             }
-            .padding()
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(.quaternary, in: RoundedRectangle(cornerRadius: 12))
             .accessibilityIdentifier("aura.home.trip")
             .sheet(isPresented: $showingCard) {
                 NavigationStack {

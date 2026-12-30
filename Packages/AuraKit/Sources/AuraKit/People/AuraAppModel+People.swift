@@ -130,7 +130,7 @@
             settings = await store.settings(patientId: patientId)
             planBox.update(settings)
             controller?.refresh()
-            _ = try? await store.sweepEegLinks(nowMs: currentMs)
+            _ = try? await store.sweepEegLinks(nowMs: currentMs, momentCodes: eegMomentCodes)
             wellbeingEntries = await store.wellbeingEntries(patientId: patientId)
             eegSessions = await store.eegSessions(patientId: patientId)
             eegActivities = await store.eegActivities(patientId: patientId)

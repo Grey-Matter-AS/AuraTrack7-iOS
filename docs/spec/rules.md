@@ -409,37 +409,72 @@ number is at hand during the stay. Each trip is a `trip` record (`data-model.md`
    the trip's language.
 
 ## Wellbeing
-*Proposed 2026-12-28 (N12), from the PWA's `rules/wellbeing.ts` and `screens/Wellbeing.tsx`. Cases: `wellbeing.json`.*
+*Proposed 2026-12-28 (N12), from the PWA's `rules/wellbeing.ts`; rebuilt 2026-12-30 (N12d, `N12d.md` D1 to D6). Cases:
+`wellbeing.json`. Earlier check-ins are not read (N12d D1, allowed before the public release).*
 
-1. **The factors asked** are the person's own list when they made one, otherwise the usual ten from the catalogue.
-2. **Cleaning the answers** before saving: a yes is kept (no is no answer); a scale is rounded and kept for 1 to 3
-   (0 means none, the same as no answer); an amount is kept for 0 or more. Answers to factors not asked are left out.
+1. **The factors asked**, in the catalogue's group order (Sleep, Health, Daily Life, Medication, Menstrual Cycle, More
+   Factors): the person's own list when they made one, otherwise the usual ones (every catalogue factor but the
+   extras, Constipation and Recreational Drugs, and the menstrual cycle). A catalogue factor keeps its catalogue
+   group; the person's own factors are in More Factors. **The menstrual cycle's factors** (Period Today, Premenstrual
+   Symptoms) are asked **only when the person's Track Menstrual Cycle is on** (`trackMenstrualCycle`, off by default,
+   asked per person in the set-up wizard); the app never asks or stores sex or gender.
+2. **A check-in** is one step of a **seven-step scale**, Very Unpleasant (−3) to Very Pleasant (3), as Health's State
+   of Mind; then **feelings** (optional, more than one: kept once each, in catalogue order, unknown codes left out);
+   then the factors. **Cleaning the answers** before saving: a yes is kept (no is no answer); a scale is rounded and
+   kept for 1 to 3 (0 means none, the same as no answer); an amount is kept for 0 or more. Answers to factors not
+   asked are left out.
 3. **An entry belongs to the local day** it was recorded (`dayKey`). A day can have more than one; the latest counts in
    the overview.
 4. **The daily reminder** is due once its time has come on a day without an entry. The app schedules it for the next 7
    days, skipping days that have an entry and times already past, and again after every change.
-5. **Moods** are counted per mood, the commonest first, then by code.
+5. **The overview** shows the scale's spread (each of the seven steps, in order, with its count) and the feelings by
+   count, the commonest first, then by code.
 6. **Factors on seizure days and other days.** A seizure day is the local day of a seizure's start. For each factor,
    over the days with an entry: the number of days, the days it was present (a yes, a scale of 2 or more, an amount
    above 0) and, for amounts, the average. **This shows what came on the same days; it does not show what caused
    what.** The screen says so.
+7. **Missed Medication from the doses** (D6). When the person has scheduled medications, Missed Medication is not
+   asked: a day has it when a dose log of that day is `missed`. The check-in shows it, marked "From your doses", and
+   the overview reads it from the doses, so it never contradicts them. Without scheduled medications it is asked.
+8. **Apple Health** (D5), read only, never written, on the one device whose owner's Health it is: Settings names that
+   person (`healthPersonId`, a device setting; nobody by default). In that person's check-in the scale is filled in
+   from today's latest State of Mind (valence × 3, rounded, held from −3 to 3) and, while the menstrual cycle is
+   tracked, Period Today from today's menstrual flow. Either can be changed before saving; what was kept from Health
+   is listed in `fromHealth`. Without permission or without data, everything is typed by hand.
 
 ## EEG diary
-*Proposed 2026-12-28 (N12), from the PWA's `rules/eeg.ts` and `screens/EegSession.tsx`. Cases: `eeg.json`.*
+*Proposed 2026-12-28 (N12), from the PWA's `rules/eeg.ts`; rebuilt 2026-12-30 as a timeline of moments (N12d D7 to
+D11). Cases: `eeg.json`. Earlier entries are not read (N12d D1).*
 
 1. **Planned end**: the start plus 2, 4, 24, 48 or 72 hours, or the hours given for "other" (more than 0). Without a
    length there is no planned end.
 2. **One session at a time** per person: the running one is the person's `active` session (the earliest if there were
    ever two).
-3. **One activity at a time**: the running activity has no end. Stopping it sets its end and length in whole seconds.
+3. **Entries** are activities from the catalogue's list in five groups (or the person's own words), events (**Felt
+   Something Unusual**: the symptom codes of the seizure editor's picker and Event Button Pressed, yes, no or not
+   said) and seizure references. An activity has a start and **an end that is optional**. **Moments** (Went to Bed,
+   Lights Off, Fell Asleep, Woke Up, Got Up) never have a length. An activity that is not a moment and has no end is
+   **open**; several can be open at once. Adding an entry ends the open ones **only when the person says so**.
 4. **Linking seizures** (F-214, F-583). A seizure of the same person that began during a session (from its start to
    its end, or to now while it runs), not cancelled and not tied before, gets a **reference** in the diary: its start,
-   end and length. An activity running at the seizure's start **stops at that moment**; with two seizures, at the
-   first.
+   end and length. An open activity at the seizure's start **stops at that moment**; with two seizures, at the first.
+   A moment is never given a length.
 5. **Safe to run again**: a seizure that has its reference is not linked twice. When the seizure changed (it ended,
    or its end was edited), the reference's end and length follow.
-6. The sweep runs on every refresh and when a recording ends. Deleting a session deletes its activities and
-   references; **the seizures stay in History**.
+6. The sweep runs on every refresh and when a recording ends. Ending a session ends its open activities at that
+   moment. Deleting a session deletes its entries; **the seizures stay in History**.
+7. **Times can be changed** at any time, and an entry can be added at any past moment of the session. Changing the end
+   changes the length; changing the length moves the end; an end before the start is held at the start. The length
+   is in whole seconds, rounded.
+8. **The drawn timeline**: entries in time order. An activity without an end is drawn to the start of the next
+   activity, else to the session's end (now while it runs); events do not end it. Moments, events and a seizure
+   without an end are marks. Bars that overlap sit on separate lanes, each on the lowest free one.
+9. **Doses during the session** come from the dose records (D9): taken, early, late or assumed, from the session's
+   start to its end (or now). Nobody types them twice.
+10. **The recorder's clock** (D10, optional): at the start the person types the time the EEG recorder shows. The
+    difference to the phone (the nearest one, at most 12 hours either way) is stored on the session as
+    `recorderOffsetSec`; the R-4 report prints each entry in phone time and recorder time. Skipped means no recorder
+    time is shown.
 
 ## Backup reminder
 *Proposed 2026-12-28 (N12), from the PWA's `app/backupReminder.ts`. Cases: `settings.json` (op `backup`).*

@@ -65,27 +65,39 @@
         }
 
         private var startScreen: some View {
-            VStack(spacing: 8) {
-                Button {
-                    recorder.start()
-                } label: {
-                    Text("Start")
-                        .font(.title2.bold())
-                        .frame(width: 110, height: 110)
+            // Scrolls when the EEG Diary row is there too; Start stays at the top.
+            ScrollView {
+                VStack(spacing: 8) {
+                    Button {
+                        recorder.start()
+                    } label: {
+                        Text("Start")
+                            .font(.title2.bold())
+                            .frame(width: 110, height: 110)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .buttonBorderShape(.circle)
+                    .tint(Color.auraDanger)
+                    // Double Tap presses Start (N9).
+                    .handGestureShortcut(.primaryAction)
+                    .accessibilityIdentifier("aura.watch.start")
+                    Text("Starts the seizure timer.")
+                        .font(.footnote)
+                        .multilineTextAlignment(.center)
+                    if recorder.context.eegSessionId != nil {
+                        // Quick diary entries while the iPhone runs an EEG session (N12d D11).
+                        NavigationLink {
+                            AuraWatchEegView(recorder: recorder)
+                        } label: {
+                            Label("EEG Diary", systemImage: "waveform.path.ecg")
+                        }
+                        .accessibilityIdentifier("aura.watch.eeg")
+                    }
+                    #if DEBUG
+                        // Monitoring: debug builds only until regulatory approval (detection.md 11).
+                        AuraWatchMonitorRow()
+                    #endif
                 }
-                .buttonStyle(.borderedProminent)
-                .buttonBorderShape(.circle)
-                .tint(Color.auraDanger)
-                // Double Tap presses Start (N9).
-                .handGestureShortcut(.primaryAction)
-                .accessibilityIdentifier("aura.watch.start")
-                Text("Starts the seizure timer.")
-                    .font(.footnote)
-                    .multilineTextAlignment(.center)
-                #if DEBUG
-                    // Monitoring: debug builds only until regulatory approval (detection.md 11).
-                    AuraWatchMonitorRow()
-                #endif
             }
         }
 

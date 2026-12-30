@@ -2,11 +2,10 @@
 
 import SwiftUI
 
-/// A status in a capsule: "Missed", "Taken", "To Come", "On", "Not Asked Yet". The words carry
-/// the meaning and stay in the normal text colour (4.5:1 in both themes); the border and a light
-/// tint of the same colour only help. The border colours are the shared tokens' meaning colours
-/// (`AuraTrack7-Shared/packages/ui/src/tokens.css`), each at 3:1 or more against the background
-/// in light and dark, as WCAG asks of a non-text mark.
+/// A status beside its words: "Missed", "Taken", "To Come", "On", "Not Asked Yet". The words
+/// carry the meaning and stay in the normal text colour (4.5:1 in both themes); a symbol in the
+/// system's meaning colour only helps, the way Apple's own apps show a state. System colours follow
+/// dark mode and Increase Contrast by themselves. (Once a capsule, hence the name.)
 public struct AuraStatusPill: View {
     /// What the status means.
     public enum Tone: Sendable, CaseIterable {
@@ -19,14 +18,21 @@ public struct AuraStatusPill: View {
         /// Not known yet, or needs a look: orange.
         case indeterminate
 
-        /// Light and dark shades: --text-danger, --text-success, --phase-recovery and
-        /// --text-warning.
         var color: Color {
             switch self {
-            case .error: Color.aura(light: 0xB91C1C, dark: 0xEF4444)
-            case .ok: Color.aura(light: 0x15803D, dark: 0x4ADE80)
-            case .neutral: Color.aura(light: 0x1D4ED8, dark: 0x5B8DEF)
-            case .indeterminate: Color.aura(light: 0xB45309, dark: 0xF59E0B)
+            case .error: .red
+            case .ok: .green
+            case .neutral: .blue
+            case .indeterminate: .orange
+            }
+        }
+
+        var systemImage: String {
+            switch self {
+            case .error: "xmark.circle.fill"
+            case .ok: "checkmark.circle.fill"
+            case .neutral: "clock"
+            case .indeterminate: "exclamationmark.circle.fill"
             }
         }
     }
@@ -45,14 +51,16 @@ public struct AuraStatusPill: View {
     }
 
     public var body: some View {
-        text
-            .font(.callout.weight(.semibold))
-            .foregroundStyle(Color.primary)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 3)
-            .background(Capsule().fill(tone.color.opacity(0.14)))
-            .overlay(Capsule().strokeBorder(tone.color, lineWidth: 1.5))
-            .fixedSize(horizontal: false, vertical: true)
+        // A stack, not a Label, as AuraRowLabel: the audit reads a Label's text in a row as text
+        // that may be clipped.
+        HStack(alignment: .firstTextBaseline, spacing: 4) {
+            Image(systemName: tone.systemImage)
+                .foregroundStyle(tone.color)
+                .accessibilityHidden(true)
+            text.foregroundStyle(Color.primary)
+        }
+        .font(.callout.weight(.medium))
+        .fixedSize(horizontal: false, vertical: true)
     }
 }
 

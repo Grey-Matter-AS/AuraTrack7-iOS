@@ -133,7 +133,7 @@ struct ReportVectorTests {
             WellbeingEntry(
                 id: "w\(index)", patientId: "p1", recordedAtMs: 0,
                 dayKey: w["day"]?.stringValue ?? "", moodCode: w["mood"]?.stringValue ?? "",
-                intensity: 1)
+                feelings: (w["feelings"]?.arrayValue ?? []).compactMap(\.stringValue))
         }
         let questions = (i["questions"]?.arrayValue ?? []).map { q in
             DoctorQuestion(
@@ -204,6 +204,7 @@ struct ReportVectorTests {
                 "cancelled": .int(n.cancelled), "stillRecording": .int(n.stillRecording),
                 "rescueUses": .int(n.rescueUses), "wellbeingEntries": .int(n.wellbeingEntries),
                 "wellbeingDays": .int(n.wellbeingDays), "moods": .array(pairs(n.moods)),
+                "feelings": .array(pairs(n.feelings)),
                 "openQuestions": .array(n.openQuestions.map { .string($0.id) }),
                 "awareness": .object(n.awareness.mapValues { .int($0) }),
             ]

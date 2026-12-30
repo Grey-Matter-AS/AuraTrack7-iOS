@@ -188,7 +188,11 @@ public struct ReportNumbers: Sendable, Equatable {
     public var rescueUses = 0
     public var wellbeingEntries = 0
     public var wellbeingDays = 0
+    /// The scale's spread: each of the seven steps in order with its count (zeros too), when
+    /// there are check-ins; a step this version does not know comes after them.
     public var moods: [CodeCount] = []
+    /// Feelings by count, the commonest first, then by code.
+    public var feelings: [CodeCount] = []
     public var openQuestions: [DoctorQuestion] = []
 
     public init() {}
@@ -304,8 +308,10 @@ public enum ReportData {
         let checkIns = input.wellbeing.filter { period.contains(day: $0.dayKey) }
         n.wellbeingEntries = checkIns.count
         n.wellbeingDays = Set(checkIns.map(\.dayKey)).count
-        n.moods = CodeCount.ranked(
-            Dictionary(checkIns.map { ($0.moodCode, 1) }, uniquingKeysWith: +))
+        n.moods = scaleSpread(checkIns)
+        n.feelings = CodeCount.ranked(
+            Dictionary(
+                checkIns.flatMap { Set($0.feelings) }.map { ($0, 1) }, uniquingKeysWith: +))
         n.openQuestions = input.questions.filter(\.isOpen)
             .sorted { ($0.createdAtMs, $0.id) < ($1.createdAtMs, $1.id) }
         clinical(&n, counted: counted, days: days, input: input)
@@ -459,6 +465,17 @@ public enum ReportData {
             LocalDates.dateKey(ms: $0.start.atMs, zone: zone)
         }
         return days.map { ($0, byDay[$0] ?? []) }
+    }
+
+    /// The check-in scale's steps, in order, from the shipped catalogue.
+    static let scale: [String] = (try? Catalogue.bundled())?.moods ?? []
+
+    static func scaleSpread(_ checkIns: [WellbeingEntry]) -> [CodeCount] {
+        guard !checkIns.isEmpty else { return [] }
+        let counts = Dictionary(checkIns.map { ($0.moodCode, 1) }, uniquingKeysWith: +)
+        let unknown = counts.filter { !scale.contains($0.key) }
+        return scale.map { CodeCount(code: $0, count: counts[$0] ?? 0) }
+            + CodeCount.ranked(unknown)
     }
 
     /// One EEG session in time order: its activities and the seizures whose Start falls inside it.

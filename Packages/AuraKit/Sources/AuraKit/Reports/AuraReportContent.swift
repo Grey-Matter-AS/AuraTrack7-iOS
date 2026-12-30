@@ -140,8 +140,12 @@
                             "days": "\(numbers.wellbeingDays)",
                         ]))
                 if !numbers.moods.isEmpty {
-                    blocks.subheading(text("rep.wbMoods"))
+                    blocks.subheading(text("rep.wbScale"))
                     blocks.line(counts(numbers.moods))
+                }
+                if !numbers.feelings.isEmpty {
+                    blocks.subheading(text("rep.wbFeelings"))
+                    blocks.line(counts(numbers.feelings))
                 }
             }
 
@@ -595,30 +599,110 @@
                     text("rep.eegEnd"),
                     session.actualEndMs.map { text.dateTime($0, zone: zone) } ?? "–"
                 ))
+            facts.append((text("rep.eegClock"), clock(session.recorderOffsetSec)))
             blocks.add(AuraReportFacts(facts: facts))
             if !session.notes.isEmpty { blocks.line(session.notes) }
+            let entries = source.eegActivities.filter { $0.sessionId == session.id }
+            let doses = EegDiary.doses(
+                in: session, logs: source.input.doseLogs, nowMs: source.nowMs)
+            blocks.subheading(text("rep.eegTimeline"))
+            blocks.add(
+                AuraEegTimelineChart(
+                    input: .init(
+                        session: session, entries: entries, doses: doses, nowMs: source.nowMs,
+                        catalogue: Self.catalogue)
+                )
+                .frame(height: 160))
             let lines = ReportData.eegDiary(
-                session: session, activities: source.eegActivities,
+                session: session, activities: entries,
                 seizures: source.input.seizures, nowMs: source.nowMs)
-            blocks.table(
-                [text("rep.time"), text("rep.eegWhat"), text("rep.eegMood"), text("rep.notes")],
-                widths: [0.18, 0.37, 0.18, 0.27],
-                rows: lines.map { line in
-                    switch line {
-                    case .activity(let activity):
+            // A seizure reference in the diary is printed once, as its seizure.
+            var rows: [(Int64, [String])] = lines.compactMap { line in
+                switch line {
+                case .activity(let entry):
+                    entry.kind == EegActivity.seizureReference
+                        ? nil : (entry.startMs, entryRow(entry, session: session))
+                case .seizure(let seizure):
+                    (
+                        seizure.start.atMs,
                         [
-                            text.time(activity.startMs, zone: zone),
-                            activity.activityCode.map(label) ?? activity.customText,
-                            activity.moodCode.map(label) ?? "", activity.notes,
-                        ]
-                    case .seizure(let seizure):
-                        [
-                            text.time(seizure.start.atMs, zone: zone),
+                            times(seizure.start.atMs, session),
                             "\(text("rep.seizure")): \(text.kind(seizure)) \(text.length(of: seizure))",
                             "", seizure.notes,
                         ]
-                    }
-                })
+                    )
+                }
+            }
+            rows += doses.map { dose in
+                let name = source.input.medications.first { $0.id == dose.medicationId }?.name ?? ""
+                return (
+                    dose.takenAtMs,
+                    [
+                        times(dose.takenAtMs, session), "\(text("rep.eegDose")): \(name)", "",
+                        dose.note,
+                    ]
+                )
+            }
+            blocks.table(
+                [text("rep.time"), text("rep.eegWhat"), text("rep.eegMood"), text("rep.notes")],
+                widths: [0.22, 0.38, 0.17, 0.23],
+                rows: rows.sorted { $0.0 < $1.0 }.map(\.1))
+        }
+
+        /// The catalogue: the diary's groups and moments for the drawn timeline.
+        private static let catalogue = try? Catalogue.bundled()
+
+        /// Phone time, and recorder time when the clock was checked (D10).
+        private func times(_ ms: Int64, _ session: EegSession) -> String {
+            let phone = text.time(ms, zone: zone)
+            guard let offset = session.recorderOffsetSec else { return phone }
+            let recorder = Date(
+                timeIntervalSince1970: Double(EegDiary.recorderMs(ms, offsetSec: offset)) / 1000
+            ).formatted(
+                Date.FormatStyle(
+                    date: .omitted, time: .standard, locale: text.locale, timeZone: zone))
+            return "\(phone)\n\(text("rep.eegRecorderTime")): \(recorder)"
+        }
+
+        private func clock(_ offset: Int?) -> String {
+            guard let offset else { return text("rep.eegClockNone") }
+            if offset == 0 { return text("rep.eegClockSame") }
+            let length = Duration.seconds(abs(offset)).formatted(
+                .units(allowed: [.hours, .minutes, .seconds], width: .abbreviated))
+            return text(offset < 0 ? "rep.eegClockBehind" : "rep.eegClockAhead", ["length": length])
+        }
+
+        private func entryRow(_ entry: EegActivity, session: EegSession) -> [String] {
+            let time = times(entry.startMs, session)
+            if entry.kind == EegActivity.event {
+                var what = text("rep.eegFelt")
+                if !entry.symptomCodes.isEmpty {
+                    what += ": " + entry.symptomCodes.map(label).joined(separator: ", ")
+                }
+                switch entry.eventButton {
+                case true?: what += ". " + text("rep.eegButtonYes")
+                case false?: what += ". " + text("rep.eegButtonNo")
+                case nil: break
+                }
+                return [time, what, "", entry.notes]
+            }
+            var what = entry.activityCode.map(label) ?? entry.customText
+            let moment =
+                Self.catalogue.map(EegDiary.momentCodes)?.contains(
+                    entry.activityCode ?? "") ?? false
+            if !moment {
+                if let end = entry.endMs {
+                    let length = Duration.seconds(
+                        entry.durationSec ?? EegDiary.lengthSec(startMs: entry.startMs, endMs: end)
+                    ).formatted(.units(allowed: [.hours, .minutes, .seconds], width: .abbreviated))
+                    what +=
+                        " (\(times(end, session).replacingOccurrences(of: "\n", with: ", ")), \(text("rep.eegLength")) \(length))"
+                } else {
+                    what += " (\(text("rep.eegUntilNext")))"
+                }
+            }
+            let felt = ([entry.moodCode].compactMap { $0 } + entry.feelings).map(label)
+            return [time, what, felt.joined(separator: ", "), entry.notes]
         }
 
         // MARK: Words

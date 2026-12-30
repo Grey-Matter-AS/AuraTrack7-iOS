@@ -94,32 +94,39 @@ public enum FactorValue: Sendable, Equatable {
     }
 }
 
-/// A wellbeing check-in (F-551).
+/// A wellbeing check-in (F-551, N12d): where on the scale, the feelings, the factors, notes.
 public struct WellbeingEntry: Sendable, Equatable, Identifiable {
     public static let type = "wellbeingEntry"
+    /// What came from Apple Health instead of being chosen by hand (`fromHealth`).
+    public static let healthMood = "moodCode"
     public var id: String
     public var patientId: String
     public var recordedAtMs: Int64
     /// The local day it belongs to, `YYYY-MM-DD`.
     public var dayKey: String
+    /// A step of the scale, `mood.scale.very_unpleasant` to `mood.scale.very_pleasant`.
     public var moodCode: String
-    /// 1 mild, 2 moderate, 3 strong.
-    public var intensity: Int
+    /// Feeling codes, in catalogue order, may be empty.
+    public var feelings: [String]
     public var factors: [String: FactorValue]
     public var notes: String
+    /// What was read from Apple Health: `moodCode` and factor codes (N12d D5).
+    public var fromHealth: [String]
 
     public init(
         id: String = "", patientId: String, recordedAtMs: Int64, dayKey: String, moodCode: String,
-        intensity: Int, factors: [String: FactorValue] = [:], notes: String = ""
+        feelings: [String] = [], factors: [String: FactorValue] = [:], notes: String = "",
+        fromHealth: [String] = []
     ) {
         self.id = id
         self.patientId = patientId
         self.recordedAtMs = recordedAtMs
         self.dayKey = dayKey
         self.moodCode = moodCode
-        self.intensity = intensity
+        self.feelings = feelings
         self.factors = factors
         self.notes = notes
+        self.fromHealth = fromHealth
     }
 
     public init?(id: String, fields: [String: AuraJSON]) {
@@ -129,17 +136,21 @@ public struct WellbeingEntry: Sendable, Equatable, Identifiable {
         else { return nil }
         self.init(
             id: id, patientId: fields["patientId"]?.stringValue ?? "", recordedAtMs: at,
-            dayKey: day, moodCode: mood, intensity: fields["intensity"]?.intValue ?? 1,
+            dayKey: day, moodCode: mood,
+            feelings: (fields["feelings"]?.arrayValue ?? []).compactMap(\.stringValue),
             factors: (fields["factors"]?.objectValue ?? [:]).compactMapValues(
                 FactorValue.init(json:)),
-            notes: fields["notes"]?.stringValue ?? "")
+            notes: fields["notes"]?.stringValue ?? "",
+            fromHealth: (fields["fromHealth"]?.arrayValue ?? []).compactMap(\.stringValue))
     }
 
     public var fields: [String: AuraJSON] {
         [
             "patientId": .string(patientId), "recordedAt": .instant(recordedAtMs),
-            "dayKey": .string(dayKey), "moodCode": .string(moodCode), "intensity": .int(intensity),
+            "dayKey": .string(dayKey), "moodCode": .string(moodCode),
+            "feelings": .array(feelings.map(AuraJSON.string)),
             "factors": .object(factors.mapValues(\.json)), "notes": .string(notes),
+            "fromHealth": .array(fromHealth.map(AuraJSON.string)),
         ]
     }
 }
@@ -159,11 +170,15 @@ public struct EegSession: Sendable, Equatable, Identifiable {
     public var notes: String
     /// `active` or `completed`.
     public var status: String
+    /// The EEG recorder's clock minus the phone's, in seconds, from the clock check at the start
+    /// (N12d D10); `nil` when it was not checked.
+    public var recorderOffsetSec: Int?
 
     public init(
         id: String = "", patientId: String, startMs: Int64, plannedEndMs: Int64? = nil,
         actualEndMs: Int64? = nil, durationPreset: String = "", customHours: Double? = nil,
-        title: String = "", notes: String = "", status: String = "active"
+        title: String = "", notes: String = "", status: String = "active",
+        recorderOffsetSec: Int? = nil
     ) {
         self.id = id
         self.patientId = patientId
@@ -175,6 +190,7 @@ public struct EegSession: Sendable, Equatable, Identifiable {
         self.title = title
         self.notes = notes
         self.status = status
+        self.recorderOffsetSec = recorderOffsetSec
     }
 
     public var isActive: Bool { status == "active" }
@@ -188,7 +204,8 @@ public struct EegSession: Sendable, Equatable, Identifiable {
             durationPreset: fields["durationPreset"]?.stringValue ?? "",
             customHours: fields["customHours"]?.doubleValue,
             title: fields["title"]?.stringValue ?? "", notes: fields["notes"]?.stringValue ?? "",
-            status: fields["status"]?.stringValue ?? "completed")
+            status: fields["status"]?.stringValue ?? "completed",
+            recorderOffsetSec: fields["recorderOffsetSec"]?.intValue)
     }
 
     public var fields: [String: AuraJSON] {
@@ -197,33 +214,46 @@ public struct EegSession: Sendable, Equatable, Identifiable {
             "plannedEndTime": .instant(plannedEndMs), "actualEndTime": .instant(actualEndMs),
             "durationPreset": .string(durationPreset), "customHours": .number(customHours),
             "title": .string(title), "notes": .string(notes), "status": .string(status),
+            "recorderOffsetSec": recorderOffsetSec.map(AuraJSON.int) ?? .null,
         ]
     }
 }
 
-/// An activity in an EEG session, or a seizure that happened during it (F-582, F-583).
+/// An entry in an EEG session's timeline (F-582, F-583, N12d D8 and D11): what was happening (a
+/// start and an end that is optional), something felt (an event), or a seizure that happened then.
 public struct EegActivity: Sendable, Equatable, Identifiable {
     public static let type = "eegActivity"
     public static let activity = "activity"
+    public static let event = "event"
     public static let seizureReference = "seizure_reference"
     public var id: String
     public var patientId: String
     public var sessionId: String
     public var kind: String
     public var activityCode: String?
+    /// The person's own words when no code fits ("Other").
     public var customText: String
+    /// How the person felt: a step of the check-in's scale, or `nil`.
     public var moodCode: String?
+    /// Feeling codes, as in the check-in.
+    public var feelings: [String]
     public var notes: String
     public var startMs: Int64
+    /// When it ended; `nil` for a moment, or for an entry that lasts until the next one.
     public var endMs: Int64?
     public var durationSec: Int?
     public var linkedSeizureId: String?
+    /// For an event: what was felt, from the seizure editor's symptom codes.
+    public var symptomCodes: [String]
+    /// For an event: whether the recorder's event button was pressed; `nil` when not said.
+    public var eventButton: Bool?
 
     public init(
         id: String = "", patientId: String, sessionId: String, kind: String = EegActivity.activity,
         activityCode: String? = nil, customText: String = "", moodCode: String? = nil,
-        notes: String = "", startMs: Int64, endMs: Int64? = nil, durationSec: Int? = nil,
-        linkedSeizureId: String? = nil
+        feelings: [String] = [], notes: String = "", startMs: Int64, endMs: Int64? = nil,
+        durationSec: Int? = nil, linkedSeizureId: String? = nil, symptomCodes: [String] = [],
+        eventButton: Bool? = nil
     ) {
         self.id = id
         self.patientId = patientId
@@ -232,11 +262,14 @@ public struct EegActivity: Sendable, Equatable, Identifiable {
         self.activityCode = activityCode
         self.customText = customText
         self.moodCode = moodCode
+        self.feelings = feelings
         self.notes = notes
         self.startMs = startMs
         self.endMs = endMs
         self.durationSec = durationSec
         self.linkedSeizureId = linkedSeizureId
+        self.symptomCodes = symptomCodes
+        self.eventButton = eventButton
     }
 
     public init?(id: String, fields: [String: AuraJSON]) {
@@ -248,20 +281,25 @@ public struct EegActivity: Sendable, Equatable, Identifiable {
             kind: fields["kind"]?.stringValue ?? EegActivity.activity,
             activityCode: fields["activityCode"]?.stringValue,
             customText: fields["customText"]?.stringValue ?? "",
-            moodCode: fields["moodCode"]?.stringValue, notes: fields["notes"]?.stringValue ?? "",
-            startMs: start, endMs: fields["endTime"]?.instantValue,
-            durationSec: fields["durationSec"]?.intValue,
-            linkedSeizureId: fields["linkedSeizureId"]?.stringValue)
+            moodCode: fields["moodCode"]?.stringValue,
+            feelings: (fields["feelings"]?.arrayValue ?? []).compactMap(\.stringValue),
+            notes: fields["notes"]?.stringValue ?? "", startMs: start,
+            endMs: fields["endTime"]?.instantValue, durationSec: fields["durationSec"]?.intValue,
+            linkedSeizureId: fields["linkedSeizureId"]?.stringValue,
+            symptomCodes: (fields["symptomCodes"]?.arrayValue ?? []).compactMap(\.stringValue),
+            eventButton: fields["eventButton"]?.boolValue)
     }
 
     public var fields: [String: AuraJSON] {
         [
             "patientId": .string(patientId), "sessionId": .string(sessionId), "kind": .string(kind),
             "activityCode": .optional(activityCode), "customText": .string(customText),
-            "moodCode": .optional(moodCode), "notes": .string(notes),
-            "startTime": .instant(startMs),
-            "endTime": .instant(endMs), "durationSec": durationSec.map(AuraJSON.int) ?? .null,
+            "moodCode": .optional(moodCode), "feelings": .array(feelings.map(AuraJSON.string)),
+            "notes": .string(notes), "startTime": .instant(startMs), "endTime": .instant(endMs),
+            "durationSec": durationSec.map(AuraJSON.int) ?? .null,
             "linkedSeizureId": .optional(linkedSeizureId),
+            "symptomCodes": .array(symptomCodes.map(AuraJSON.string)),
+            "eventButton": eventButton.map(AuraJSON.bool) ?? .null,
         ]
     }
 }

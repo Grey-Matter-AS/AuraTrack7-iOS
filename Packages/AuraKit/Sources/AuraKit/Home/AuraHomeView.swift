@@ -13,7 +13,6 @@
         let model: AuraAppModel
         @State private var showLogPast = false
         @State private var showSymptoms = false
-        @State private var showSetUp = false
         /// A seizure waiting for the editor once Log Past Seizure or the recording has closed.
         @State private var pendingEdit: String?
         @State private var detailId: String?
@@ -39,44 +38,48 @@
 
         public var body: some View {
             NavigationStack {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 20) {
-                        AuraWordmark()
+                // A grouped list, as Apple's own apps: the round buttons on the page itself, then
+                // one section per thing to look at.
+                List {
+                    Section {
+                        VStack(alignment: .leading, spacing: 20) {
+                            AuraWordmark()
 
-                        // From two people on: who is being recorded for (F-111).
-                        if model.showsPeople {
-                            AuraPersonSwitcher(model: model)
+                            // From two people on: who is being recorded for (F-111).
+                            if model.showsPeople {
+                                AuraPersonSwitcher(model: model)
+                            }
+
+                            if let problem = model.storeProblem {
+                                AuraEmergencyBanner(
+                                    title: "Something Is Wrong",
+                                    message: LocalizedStringKey(problem))
+                            }
+
+                            // Three on one line at the usual text sizes, one under another from
+                            // extra large up.
+                            if dynamicTypeSize >= .xLarge {
+                                VStack(spacing: 16) { roundButtons }
+                            } else {
+                                HStack(alignment: .top, spacing: 8) { roundButtons }
+                            }
                         }
-
-                        if let problem = model.storeProblem {
-                            AuraEmergencyBanner(
-                                title: "Something Is Wrong", message: LocalizedStringKey(problem))
-                        }
-
-                        watchCard
-
-                        // Three on one line at the usual text sizes, one under another from extra large up
-                        if dynamicTypeSize >= .xLarge {
-                            VStack(spacing: 16) { roundButtons }
-                        } else {
-                            HStack(alignment: .top, spacing: 8) { roundButtons }
-                        }
-
-                        cards
-                        detailsCards
-                        dosesCard
-                        supplyCard
-                        moduleCards
-                        recentList
-                        betweenList
+                        .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))
+                        .listRowBackground(Color.clear)
                     }
-                    .padding()
+
+                    watchSection
+                    setUpSection
+                    detailsSection
+                    dosesSection
+                    supplySection
+                    moduleSections
+                    recentSection
+                    betweenSection
                 }
+                .listStyle(.insetGrouped)
                 // Under the recording screen the page is neither read nor tapped.
                 .accessibilityHidden(model.controller?.session != nil)
-                .navigationDestination(isPresented: $showSetUp) {
-                    AuraPermissionsView(model: model)
-                }
                 .navigationDestination(
                     isPresented: Binding(
                         get: { detailId != nil }, set: { if !$0 { detailId = nil } })
@@ -118,55 +121,56 @@
             }
         }
 
-        @ViewBuilder private var cards: some View {
-            if needsSetUp {
-                Button {
-                    showSetUp = true
-                } label: {
-                    Label(
-                        "Some Alerts Need Your Permission",
-                        systemImage: "exclamationmark.triangle"
-                    )
-                    .frame(maxWidth: .infinity, alignment: .leading)
+        /// Permissions the alerts need, and records this version cannot show yet.
+        @ViewBuilder private var setUpSection: some View {
+            if needsSetUp || model.unknownRecords > 0 {
+                Section {
+                    if needsSetUp {
+                        NavigationLink {
+                            AuraPermissionsView(model: model)
+                        } label: {
+                            AuraRowLabel(
+                                title: "Some Alerts Need Your Permission",
+                                systemImage: "exclamationmark.triangle.fill", iconTint: .orange)
+                        }
+                        .accessibilityIdentifier("aura.home.setup")
+                    }
+                    if model.unknownRecords > 0 {
+                        AuraRowLabel(
+                            title:
+                                "\(model.unknownRecords) records this device cannot show yet. They are kept and backed up.",
+                            systemImage: "tray.full")
+                    }
                 }
-                .buttonStyle(.bordered)
-                .controlSize(.large)
-                .foregroundStyle(.primary)
-                .accessibilityIdentifier("aura.home.setup")
-            }
-            if model.unknownRecords > 0 {
-                Label(
-                    "\(model.unknownRecords) records this device cannot show yet. They are kept and backed up.",
-                    systemImage: "tray.full"
-                )
-                .padding()
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(.quaternary, in: RoundedRectangle(cornerRadius: 12))
             }
         }
 
         /// The current trip, What's New once per version, the backup reminder when due, and the
-        /// wellbeing and EEG cards while they are on (N12).
-        @ViewBuilder private var moduleCards: some View {
+        /// wellbeing and EEG cards while they are on (N12), each in a section of its own.
+        @ViewBuilder private var moduleSections: some View {
             // During a trip, first: the local number (N12.15).
             if let trip = model.currentTrip {
-                AuraTripHomeCard(model: model, trip: trip)
+                Section { AuraTripHomeCard(model: model, trip: trip) }
             }
             if model.settings.string("whatsNewSeen") != AuraVersion.current {
-                AuraWhatsNewCard(model: model)
+                Section { AuraWhatsNewCard(model: model) }
             }
             if model.autoBackupFailed {
-                AuraAutoBackupFailedCard(model: model)
+                Section { AuraAutoBackupFailedCard(model: model) }
             }
             let backup = model.backupReminder
             if backup.due {
-                AuraBackupReminderCard(model: model, state: backup)
+                Section { AuraBackupReminderCard(model: model, state: backup) }
             }
             if model.wellbeingOn {
-                AuraWellbeingCard(model: model)
+                Section {
+                    AuraWellbeingCard(model: model)
+                } header: {
+                    AuraSectionHeader("Wellbeing")
+                }
             }
             if model.eegOn {
-                AuraEegCard(model: model)
+                Section { AuraEegCard(model: model) }
             }
         }
 
@@ -187,28 +191,31 @@
 
         /// "Add details" for each seizure saved but not looked at yet (IOS-H-01), the newest
         /// three, then a count of the rest.
-        @ViewBuilder private var detailsCards: some View {
+        @ViewBuilder private var detailsSection: some View {
             let waiting = model.needDetails
-            ForEach(waiting.prefix(3)) { seizure in
-                Button {
-                    Task { await openEditor(seizure.id) }
-                } label: {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Label("Add Details", systemImage: "square.and.pencil").font(.headline)
-                        Text(
-                            seizure.recordedWhileLocked
-                                ? "Recorded while locked, \(Self.when(seizure.start.atMs))"
-                                : "Seizure of \(Self.when(seizure.start.atMs))")
+            if !waiting.isEmpty {
+                Section {
+                    ForEach(waiting.prefix(3)) { seizure in
+                        Button {
+                            Task { await openEditor(seizure.id) }
+                        } label: {
+                            AuraRowLabel(
+                                title: seizure.recordedWhileLocked
+                                    ? "Recorded while locked, \(Self.when(seizure.start.atMs))"
+                                    : "Seizure of \(Self.when(seizure.start.atMs))",
+                                systemImage: "square.and.pencil")
+                        }
+                        .accessibilityHint(Text("Adds its details."))
+                        .accessibilityIdentifier("aura.home.addDetails.\(seizure.id)")
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                } header: {
+                    AuraSectionHeader("Add Details")
+                } footer: {
+                    if waiting.count > 3 {
+                        Text("\(waiting.count - 3) more seizures are waiting for their details.")
+                            .foregroundStyle(Color.primary)
+                    }
                 }
-                .buttonStyle(.bordered)
-                .controlSize(.large)
-                .foregroundStyle(.primary)
-                .accessibilityIdentifier("aura.home.addDetails.\(seizure.id)")
-            }
-            if waiting.count > 3 {
-                Text("\(waiting.count - 3) more seizures are waiting for their details.")
             }
         }
 
@@ -217,13 +224,12 @@
                 date: .abbreviated, time: .shortened)
         }
 
-        @ViewBuilder private var betweenList: some View {
+        @ViewBuilder private var betweenSection: some View {
             if !model.betweenEntries.isEmpty {
-                Text("Between Seizures").font(.headline).accessibilityAddTraits(.isHeader)
-                VStack(spacing: 8) {
+                Section {
                     ForEach(model.betweenEntries.prefix(5)) { entry in
                         VStack(alignment: .leading, spacing: 4) {
-                            HStack {
+                            HStack(alignment: .firstTextBaseline) {
                                 Text(AuraLabels.text(entry.symptomCode, custom: model.ownSymptoms))
                                 Spacer()
                                 Text(Self.when(entry.occurredAtMs)).font(.callout)
@@ -233,11 +239,11 @@
                             }
                             if !entry.notes.isEmpty { Text(verbatim: entry.notes).font(.callout) }
                         }
-                        .padding()
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(.quaternary, in: RoundedRectangle(cornerRadius: 12))
                         .accessibilityElement(children: .combine)
                     }
+                } header: {
+                    AuraSectionHeader("Between Seizures")
                 }
             }
         }
@@ -248,40 +254,36 @@
                 || p.notificationsAllowed == nil
         }
 
-        /// The last five seizures (F-103): name, when, length and badges. Tap to open; touch and
-        /// hold for View, Edit and Delete.
-        /// Today's doses (F-104), when there are any.
         /// A recording timed on the Apple Watch (N9 part 1): the time since Start, from the Watch's
         /// own Start, so it matches the Watch. The taps stay on the Watch.
-        @ViewBuilder private var watchCard: some View {
+        @ViewBuilder private var watchSection: some View {
             if let session = model.watchRecordingRunning {
                 let start = Date(timeIntervalSince1970: Double(session.startMs) / 1000)
-                VStack(alignment: .leading, spacing: 6) {
-                    Label("Recording on Apple Watch", systemImage: "applewatch")
-                        .font(.headline)
-                        .accessibilityAddTraits(.isHeader)
-                    Text(timerInterval: start...start.addingTimeInterval(720), countsDown: false)
+                Section {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Label("Recording on Apple Watch", systemImage: "applewatch")
+                            .font(.headline)
+                            .accessibilityAddTraits(.isHeader)
+                        Text(
+                            timerInterval: start...start.addingTimeInterval(720), countsDown: false
+                        )
                         .font(.title.monospacedDigit().bold())
-                    Text(
-                        "The phases are tapped on the Watch. The recording comes here when it ends."
-                    )
+                        Text(
+                            "The phases are tapped on the Watch. The recording comes here when it ends."
+                        )
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityElement(children: .combine)
+                    .accessibilityIdentifier("aura.home.watchRecording")
                 }
-                .padding()
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(.quaternary, in: RoundedRectangle(cornerRadius: 12))
-                .accessibilityElement(children: .combine)
-                .accessibilityIdentifier("aura.home.watchRecording")
             }
         }
 
         /// Medications running low or needing a count (N11b), each opening its page.
-        @ViewBuilder private var supplyCard: some View {
+        @ViewBuilder private var supplySection: some View {
             let low = model.lowSupply
             if !low.isEmpty {
-                VStack(alignment: .leading, spacing: 8) {
-                    Label("Running Low", systemImage: "shippingbox")
-                        .font(.headline)
-                        .accessibilityAddTraits(.isHeader)
+                Section {
                     ForEach(low) { medication in
                         NavigationLink {
                             AuraMedicationDetailView(model: model, medicationId: medication.id)
@@ -291,10 +293,9 @@
                         }
                         .accessibilityIdentifier("aura.home.lowSupply.\(medication.id)")
                     }
+                } header: {
+                    AuraSectionHeader("Running Low")
                 }
-                .padding()
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(.quaternary, in: RoundedRectangle(cornerRadius: 12))
             }
         }
 
@@ -309,51 +310,60 @@
                 : String(localized: "\(medication.name): about \(days) days left")
         }
 
-        @ViewBuilder private var dosesCard: some View {
+        /// Today's doses (F-104), when there are any.
+        @ViewBuilder private var dosesSection: some View {
             if !model.todayRows().isEmpty {
-                Text("Today's Doses").font(.headline).accessibilityAddTraits(.isHeader)
-                AuraDosePanel(model: model)
-                    .padding()
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(.quaternary, in: RoundedRectangle(cornerRadius: 12))
+                Section {
+                    AuraDosePanel(model: model)
+                } header: {
+                    AuraSectionHeader("Today's Doses")
+                }
             }
         }
 
-        @ViewBuilder private var recentList: some View {
-            Text("Last Seizures").font(.headline).accessibilityAddTraits(.isHeader)
+        /// The last five seizures (F-103): name, when, length and badges. Tap to open; touch and
+        /// hold, or swipe, for View, Edit and Delete, as in History.
+        @ViewBuilder private var recentSection: some View {
             let recent = model.historyEntries.prefix(5).compactMap { model.seizures[$0.id] }
-            if recent.isEmpty {
-                Text("No seizures recorded yet.")
-            } else {
-                let flags = History.dangerFlags(model.historyEntries, plan: model.plan)
-                VStack(spacing: 8) {
-                    ForEach(recent) { seizure in
-                        Button {
-                            detailId = seizure.id
-                        } label: {
-                            AuraSeizureListRow(
-                                model: model, seizure: seizure, flags: flags[seizure.id]
-                            )
-                            .padding()
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(.quaternary, in: RoundedRectangle(cornerRadius: 12))
+            let flags = History.dangerFlags(model.historyEntries, plan: model.plan)
+            Section {
+                if recent.isEmpty {
+                    Text("No seizures recorded yet.")
+                }
+                ForEach(recent) { seizure in
+                    Button {
+                        detailId = seizure.id
+                    } label: {
+                        AuraSeizureListRow(model: model, seizure: seizure, flags: flags[seizure.id])
+                    }
+                    .tint(.primary)
+                    .accessibilityHint(Text("Opens the seizure."))
+                    .accessibilityIdentifier("aura.home.seizure.\(seizure.id)")
+                    .swipeActions(edge: .trailing) {
+                        if seizure.status != "in_progress" {
+                            Button("Delete", systemImage: "trash", role: .destructive) {
+                                deleting = seizure.id
+                            }
+                            Button("Edit", systemImage: "square.and.pencil") {
+                                Task { await openEditor(seizure.id) }
+                            }
+                            .tint(.blue)
                         }
-                        .buttonStyle(.plain)
-                        .accessibilityHint(Text("Opens the seizure."))
-                        .accessibilityIdentifier("aura.home.seizure.\(seizure.id)")
-                        .contextMenu {
-                            Button("View", systemImage: "doc.text") { detailId = seizure.id }
-                            if seizure.status != "in_progress" {
-                                Button("Edit", systemImage: "square.and.pencil") {
-                                    Task { await openEditor(seizure.id) }
-                                }
-                                Button("Delete", systemImage: "trash", role: .destructive) {
-                                    deleting = seizure.id
-                                }
+                    }
+                    .contextMenu {
+                        Button("View", systemImage: "doc.text") { detailId = seizure.id }
+                        if seizure.status != "in_progress" {
+                            Button("Edit", systemImage: "square.and.pencil") {
+                                Task { await openEditor(seizure.id) }
+                            }
+                            Button("Delete", systemImage: "trash", role: .destructive) {
+                                deleting = seizure.id
                             }
                         }
                     }
                 }
+            } header: {
+                AuraSectionHeader("Last Seizures")
             }
         }
     }

@@ -155,9 +155,7 @@
                 .controlSize(.large)
                 .accessibilityIdentifier("aura.home.whatsNewOK")
             }
-            .padding()
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(.quaternary, in: RoundedRectangle(cornerRadius: 12))
             .accessibilityElement(children: .contain)
         }
     }
@@ -188,9 +186,7 @@
                 .disabled(working)
                 .accessibilityIdentifier("aura.home.autoBackupRetry")
             }
-            .padding()
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(.quaternary, in: RoundedRectangle(cornerRadius: 12))
             .accessibilityIdentifier("aura.home.autoBackupFailed")
         }
     }
@@ -217,9 +213,7 @@
                     VStack(alignment: .leading) { buttons }
                 }
             }
-            .padding()
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(.quaternary, in: RoundedRectangle(cornerRadius: 12))
             .sheet(isPresented: $makingBackup) {
                 NavigationStack { AuraBackupView(model: model) }
             }

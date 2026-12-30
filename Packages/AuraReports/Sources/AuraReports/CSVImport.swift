@@ -353,10 +353,9 @@ public enum CSVImport {
         let time = value(CSVReader.clock(parts[1], column: "recordedAt"), &problems)
         let mood = row["moodCode"]
         if mood.isEmpty { problems.append("moodCode: empty") }
-        let intensity = Int(row["intensity"]) ?? 0
-        if !(1...3).contains(intensity) {
-            problems.append("intensity: \"\(row["intensity"])\" is not 1, 2 or 3")
-        }
+        // A file without the feelings column (written before N12d) has none.
+        let feelings = CSVFormat.list(row["feelingCodes"])
+        let fromHealth = CSVFormat.list(row["fromHealth"])
         var factors: [String: FactorValue] = [:]
         for token in CSVFormat.list(row["factorCodes"]) {
             let pieces = token.split(separator: "=", maxSplits: 1).map(String.init)
@@ -382,7 +381,7 @@ public enum CSVImport {
             derived: [household, "csv", WellbeingEntry.type, patient, "\(day) \(time.prefix(5))"])
         var values = WellbeingEntry(
             id: id, patientId: patient, recordedAtMs: at, dayKey: dayKey, moodCode: mood,
-            intensity: intensity, factors: factors, notes: row["notes"]
+            feelings: feelings, factors: factors, notes: row["notes"], fromHealth: fromHealth
         ).fields
         values["importedFrom"] = importedFrom(row)
         return (

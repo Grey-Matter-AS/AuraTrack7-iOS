@@ -15,9 +15,9 @@ One **block** per kind of record: a title line, a heading line, then rows. A bla
 | `MEDICATIONS` | id, name, activeIngredient, form, formCode, dose, unit, frequency, scheduledTimes, scheduledDays, slotDoses, slotUnits, rescue, showInEmergency, reminder, active, startedAt, stoppedAt |
 | `MEDICATION_LOGS` | id, medicationId, medication, takenAt, scheduledTime, status, dose, unit, note |
 | `MEDICATION_CHANGES` | id, medicationId, medication, type, effectiveAt, changedFields, fromDose, toDose, note, then the medicine after the change: name, activeIngredient, form, formCode, dose, unit, frequency, scheduledTimes, scheduledDays, slotDoses, slotUnits |
-| `WELLBEING_ENTRIES` | id, recordedAt, day, mood, moodCode, intensity, factors, factorCodes, notes |
-| `EEG_SESSIONS` | id, startTime, plannedEndTime, actualEndTime, durationPreset, customHours, title, status, notes |
-| `EEG_ACTIVITIES` | id, sessionId, kind, activity, activityCode, customText, mood, moodCode, startTime, endTime, durationSec, linkedSeizureId, notes |
+| `WELLBEING_ENTRIES` | id, recordedAt, day, mood, moodCode, feelings, feelingCodes, factors, factorCodes, notes, fromHealth (N12d; a file without the feelings columns imports with no feelings) |
+| `EEG_SESSIONS` | id, startTime, plannedEndTime, actualEndTime, durationPreset, customHours, title, status, notes, recorderOffsetSec |
+| `EEG_ACTIVITIES` | id, sessionId, kind, activity, activityCode, customText, mood, moodCode, feelings, feelingCodes, startTime, endTime, durationSec, linkedSeizureId, symptoms, symptomCodes, eventButton (`yes`, `no` or empty), notes |
 
 1. **Columns are found by their heading name**, so their order does not matter and **extra columns are ignored**. A heading
    name is case-sensitive; a block title is not.

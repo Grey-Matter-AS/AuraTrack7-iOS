@@ -178,7 +178,7 @@
       "patientId": "p1",
       "sessionId": "s1",
       "kind": "activity",
-      "activityCode": "activity.resting",
+      "activityCode": "activity.sitting_resting",
       "customText": "",
       "moodCode": null,
       "notes": "",
@@ -250,7 +250,7 @@
       "patientId": "p1",
       "sessionId": "s1",
       "kind": "activity",
-      "activityCode": "activity.resting",
+      "activityCode": "activity.sitting_resting",
       "customText": "",
       "moodCode": null,
       "notes": "",
@@ -609,7 +609,7 @@
       "patientId": "p1",
       "sessionId": "s1",
       "kind": "activity",
-      "activityCode": "activity.resting",
+      "activityCode": "activity.sitting_resting",
       "customText": "",
       "moodCode": null,
       "notes": "",
@@ -696,7 +696,7 @@
       "patientId": "p1",
       "sessionId": "s1",
       "kind": "activity",
-      "activityCode": "activity.resting",
+      "activityCode": "activity.sitting_resting",
       "customText": "",
       "moodCode": null,
       "notes": "",
@@ -772,6 +772,521 @@
     "links": [],
     "stops": [],
     "refreshes": []
+   }
+  },
+  {
+   "id": "eeg-018",
+   "rule": "rules.md#eeg-diary",
+   "title": "A moment is a mark; nothing to stop",
+   "why": "Went to Bed 22:40 and Woke Up 06:55 are moments: marks at their times, no length, never open (story 6).",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "timeline",
+    "now": "2026-06-16T09:00",
+    "sessions": [
+     {
+      "id": "s1",
+      "patientId": "p1",
+      "startTime": "2026-06-15T20:00",
+      "status": "active"
+     }
+    ],
+    "activities": [
+     {
+      "id": "a",
+      "patientId": "p1",
+      "sessionId": "s1",
+      "kind": "activity",
+      "startTime": "2026-06-15T22:40",
+      "activityCode": "activity.went_to_bed"
+     },
+     {
+      "id": "b",
+      "patientId": "p1",
+      "sessionId": "s1",
+      "kind": "activity",
+      "startTime": "2026-06-16T06:55",
+      "activityCode": "activity.woke_up"
+     }
+    ],
+    "timeZone": "Europe/Oslo"
+   },
+   "expected": {
+    "bars": [
+     {
+      "id": "a",
+      "start": "2026-06-15T22:40",
+      "end": "2026-06-15T22:40",
+      "mark": true,
+      "endGiven": false,
+      "lane": 0
+     },
+     {
+      "id": "b",
+      "start": "2026-06-16T06:55",
+      "end": "2026-06-16T06:55",
+      "mark": true,
+      "endGiven": false,
+      "lane": 0
+     }
+    ],
+    "open": []
+   }
+  },
+  {
+   "id": "eeg-019",
+   "rule": "rules.md#eeg-diary",
+   "title": "An entry without an end lasts until the next entry",
+   "why": "Sitting or Resting at 10:00 with no end is drawn to the next entry at 11:30; the last one, Walking, to now while the session runs. Both are still open (no end given).",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "timeline",
+    "now": "2026-06-15T12:00",
+    "sessions": [
+     {
+      "id": "s1",
+      "patientId": "p1",
+      "startTime": "2026-06-15T09:00",
+      "status": "active"
+     }
+    ],
+    "activities": [
+     {
+      "id": "a",
+      "patientId": "p1",
+      "sessionId": "s1",
+      "kind": "activity",
+      "startTime": "2026-06-15T10:00",
+      "activityCode": "activity.sitting_resting"
+     },
+     {
+      "id": "b",
+      "patientId": "p1",
+      "sessionId": "s1",
+      "kind": "activity",
+      "startTime": "2026-06-15T11:30",
+      "activityCode": "activity.walking"
+     }
+    ],
+    "timeZone": "Europe/Oslo"
+   },
+   "expected": {
+    "bars": [
+     {
+      "id": "a",
+      "start": "2026-06-15T10:00",
+      "end": "2026-06-15T11:30",
+      "mark": false,
+      "endGiven": false,
+      "lane": 0
+     },
+     {
+      "id": "b",
+      "start": "2026-06-15T11:30",
+      "end": "2026-06-15T12:00",
+      "mark": false,
+      "endGiven": false,
+      "lane": 0
+     }
+    ],
+    "open": [
+     "a",
+     "b"
+    ]
+   }
+  },
+  {
+   "id": "eeg-020",
+   "rule": "rules.md#eeg-diary",
+   "title": "Overlapping entries sit on separate lanes",
+   "why": "Eating or Drinking 19:00 to 19:45 and Talking 19:10 to 19:30 overlap: Talking goes on lane 1. Walking at 20:00 fits lane 0 again.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "timeline",
+    "now": "2026-06-15T21:00",
+    "sessions": [
+     {
+      "id": "s1",
+      "patientId": "p1",
+      "startTime": "2026-06-15T09:00",
+      "status": "active"
+     }
+    ],
+    "activities": [
+     {
+      "id": "a",
+      "patientId": "p1",
+      "sessionId": "s1",
+      "kind": "activity",
+      "startTime": "2026-06-15T19:00",
+      "activityCode": "activity.eating_drinking",
+      "endTime": "2026-06-15T19:45"
+     },
+     {
+      "id": "b",
+      "patientId": "p1",
+      "sessionId": "s1",
+      "kind": "activity",
+      "startTime": "2026-06-15T19:10",
+      "activityCode": "activity.talking",
+      "endTime": "2026-06-15T19:30"
+     },
+     {
+      "id": "c",
+      "patientId": "p1",
+      "sessionId": "s1",
+      "kind": "activity",
+      "startTime": "2026-06-15T20:00",
+      "activityCode": "activity.walking",
+      "endTime": "2026-06-15T20:30"
+     }
+    ],
+    "timeZone": "Europe/Oslo"
+   },
+   "expected": {
+    "bars": [
+     {
+      "id": "a",
+      "start": "2026-06-15T19:00",
+      "end": "2026-06-15T19:45",
+      "mark": false,
+      "endGiven": true,
+      "lane": 0
+     },
+     {
+      "id": "b",
+      "start": "2026-06-15T19:10",
+      "end": "2026-06-15T19:30",
+      "mark": false,
+      "endGiven": true,
+      "lane": 1
+     },
+     {
+      "id": "c",
+      "start": "2026-06-15T20:00",
+      "end": "2026-06-15T20:30",
+      "mark": false,
+      "endGiven": true,
+      "lane": 0
+     }
+    ],
+    "open": []
+   }
+  },
+  {
+   "id": "eeg-021",
+   "rule": "rules.md#eeg-diary",
+   "title": "An entry added later lands in its place",
+   "why": "Brushing Teeth at 07:10 was added at 09:00, after Got Up 07:00 and Eating 07:30: the timeline is in time order, not the order of adding (story 8).",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "timeline",
+    "now": "2026-06-16T09:00",
+    "sessions": [
+     {
+      "id": "s1",
+      "patientId": "p1",
+      "startTime": "2026-06-15T20:00",
+      "status": "active"
+     }
+    ],
+    "activities": [
+     {
+      "id": "a",
+      "patientId": "p1",
+      "sessionId": "s1",
+      "kind": "activity",
+      "startTime": "2026-06-16T07:00",
+      "activityCode": "activity.got_up"
+     },
+     {
+      "id": "c",
+      "patientId": "p1",
+      "sessionId": "s1",
+      "kind": "activity",
+      "startTime": "2026-06-16T07:30",
+      "activityCode": "activity.eating_drinking",
+      "endTime": "2026-06-16T07:50"
+     },
+     {
+      "id": "b",
+      "patientId": "p1",
+      "sessionId": "s1",
+      "kind": "activity",
+      "startTime": "2026-06-16T07:10",
+      "activityCode": "activity.brushing_teeth",
+      "endTime": "2026-06-16T07:15"
+     }
+    ],
+    "timeZone": "Europe/Oslo"
+   },
+   "expected": {
+    "bars": [
+     {
+      "id": "a",
+      "start": "2026-06-16T07:00",
+      "end": "2026-06-16T07:00",
+      "mark": true,
+      "endGiven": false,
+      "lane": 0
+     },
+     {
+      "id": "b",
+      "start": "2026-06-16T07:10",
+      "end": "2026-06-16T07:15",
+      "mark": false,
+      "endGiven": true,
+      "lane": 0
+     },
+     {
+      "id": "c",
+      "start": "2026-06-16T07:30",
+      "end": "2026-06-16T07:50",
+      "mark": false,
+      "endGiven": true,
+      "lane": 0
+     }
+    ],
+    "open": []
+   }
+  },
+  {
+   "id": "eeg-022",
+   "rule": "rules.md#eeg-diary",
+   "title": "An event and an ended session",
+   "why": "Felt Something Unusual at 14:12 is a mark; Sitting at 14:00 with no end is drawn to the session's end at 15:00, since an event does not end it.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "timeline",
+    "now": "2026-06-16T09:00",
+    "sessions": [
+     {
+      "id": "s1",
+      "patientId": "p1",
+      "startTime": "2026-06-15T09:00",
+      "status": "completed",
+      "actualEndTime": "2026-06-15T15:00"
+     }
+    ],
+    "activities": [
+     {
+      "id": "a",
+      "patientId": "p1",
+      "sessionId": "s1",
+      "kind": "activity",
+      "startTime": "2026-06-15T14:00",
+      "activityCode": "activity.sitting_resting"
+     },
+     {
+      "id": "e",
+      "patientId": "p1",
+      "sessionId": "s1",
+      "kind": "event",
+      "startTime": "2026-06-15T14:12",
+      "symptomCodes": [
+       "symptom.x"
+      ],
+      "eventButton": true
+     }
+    ],
+    "timeZone": "Europe/Oslo"
+   },
+   "expected": {
+    "bars": [
+     {
+      "id": "a",
+      "start": "2026-06-15T14:00",
+      "end": "2026-06-15T15:00",
+      "mark": false,
+      "endGiven": false,
+      "lane": 0
+     },
+     {
+      "id": "e",
+      "start": "2026-06-15T14:12",
+      "end": "2026-06-15T14:12",
+      "mark": true,
+      "endGiven": false,
+      "lane": 0
+     }
+    ],
+    "open": [
+     "a"
+    ]
+   }
+  },
+  {
+   "id": "eeg-023",
+   "rule": "rules.md#eeg-diary",
+   "title": "Changing the end changes the length; changing the length moves the end",
+   "why": "Dinner 19:00 with 45 minutes ends 19:45 (2700 s); corrected next morning to end 19:50: 3000 s. An end before the start is held at the start (story 7).",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "edit",
+    "start": "2026-06-15T19:00",
+    "lengthSec": 2700,
+    "newEnd": "2026-06-15T19:50",
+    "badEnd": "2026-06-15T18:00",
+    "timeZone": "Europe/Oslo"
+   },
+   "expected": {
+    "endAfterLength": "2026-06-15T19:45",
+    "lengthAfterEnd": 3000,
+    "lengthAfterBadEnd": 0
+   }
+  },
+  {
+   "id": "eeg-024",
+   "rule": "rules.md#eeg-diary",
+   "title": "A seizure does not give a moment a length",
+   "why": "A seizure at 23:00 stops Lying Down (open since 22:50) but not Went to Bed (a moment at 22:40).",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "links",
+    "now": "2026-06-15T23:30",
+    "sessions": [
+     {
+      "id": "s1",
+      "patientId": "p1",
+      "startTime": "2026-06-15T20:00",
+      "status": "active"
+     }
+    ],
+    "activities": [
+     {
+      "id": "m",
+      "patientId": "p1",
+      "sessionId": "s1",
+      "kind": "activity",
+      "startTime": "2026-06-15T22:40",
+      "activityCode": "activity.went_to_bed"
+     },
+     {
+      "id": "l",
+      "patientId": "p1",
+      "sessionId": "s1",
+      "kind": "activity",
+      "startTime": "2026-06-15T22:50",
+      "activityCode": "activity.lying_down"
+     }
+    ],
+    "seizures": [
+     {
+      "id": "z",
+      "patientId": "p1",
+      "start": "2026-06-15T23:00",
+      "seizureEnd": "2026-06-15T23:02"
+     }
+    ],
+    "timeZone": "Europe/Oslo"
+   },
+   "expected": {
+    "links": [
+     {
+      "seizureId": "z",
+      "sessionId": "s1",
+      "start": "2026-06-15T23:00",
+      "end": "2026-06-15T23:02",
+      "durationSec": 120
+     }
+    ],
+    "stops": [
+     {
+      "activityId": "l",
+      "end": "2026-06-15T23:00",
+      "durationSec": 600
+     }
+    ],
+    "refreshes": []
+   }
+  },
+  {
+   "id": "eeg-025",
+   "rule": "rules.md#eeg-diary",
+   "title": "The recorder's clock: the nearest difference",
+   "why": "The phone shows 23:58:00; the recorder 23:55:30, so it is 150 s behind. Recorder 00:01:00 when the phone shows 23:58:00 is 180 s ahead, not a day behind (D10).",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "recorderOffset",
+    "phone": "2026-06-15T23:58",
+    "recorderTimes": [
+     "23:55:30",
+     "00:01:00"
+    ],
+    "timeZone": "Europe/Oslo"
+   },
+   "expected": {
+    "offsets": [
+     -150,
+     180
+    ]
+   }
+  },
+  {
+   "id": "eeg-026",
+   "rule": "rules.md#eeg-diary",
+   "title": "Doses taken during a session come from the dose records",
+   "why": "Taken 08:00 and assumed 20:00 are in the session; one missed, one before the start and another person's are not (D9).",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "doses",
+    "now": "2026-06-15T22:00",
+    "sessions": [
+     {
+      "id": "s1",
+      "patientId": "p1",
+      "startTime": "2026-06-15T07:00",
+      "status": "active"
+     }
+    ],
+    "logs": [
+     {
+      "id": "d1",
+      "patientId": "p1",
+      "status": "taken",
+      "takenAt": "2026-06-15T08:00"
+     },
+     {
+      "id": "d2",
+      "patientId": "p1",
+      "status": "missed",
+      "takenAt": "2026-06-15T12:00"
+     },
+     {
+      "id": "d3",
+      "patientId": "p1",
+      "status": "assumed",
+      "takenAt": "2026-06-15T20:00"
+     },
+     {
+      "id": "d4",
+      "patientId": "p1",
+      "status": "taken",
+      "takenAt": "2026-06-15T06:00"
+     },
+     {
+      "id": "d5",
+      "patientId": "p2",
+      "status": "taken",
+      "takenAt": "2026-06-15T09:00"
+     }
+    ],
+    "timeZone": "Europe/Oslo"
+   },
+   "expected": {
+    "doses": [
+     "d1",
+     "d3"
+    ]
    }
   }
  ]

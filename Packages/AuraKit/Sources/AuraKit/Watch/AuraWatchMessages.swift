@@ -64,11 +64,14 @@ public struct AuraWatchContext: Codable, Sendable, Equatable {
     public var phoneRecordingStartMs: Int64?
     /// Watch recordings saved on the phone, newest last (at most 20).
     public var saved: [String]
+    /// The person's running EEG session, for quick diary entries on the Watch (N12d D11); nil
+    /// when none runs.
+    public var eegSessionId: String?
 
     public init(
         patientId: String = "", recordedBy: String = "carer", alertMinutes: Int = 5,
         clusterMinCount: Int = 3, clusterWindowMinutes: Int = 8,
-        phoneRecordingStartMs: Int64? = nil, saved: [String] = []
+        phoneRecordingStartMs: Int64? = nil, saved: [String] = [], eegSessionId: String? = nil
     ) {
         self.patientId = patientId
         self.recordedBy = recordedBy
@@ -77,6 +80,7 @@ public struct AuraWatchContext: Codable, Sendable, Equatable {
         self.clusterWindowMinutes = clusterWindowMinutes
         self.phoneRecordingStartMs = phoneRecordingStartMs
         self.saved = saved
+        self.eegSessionId = eegSessionId
     }
 
     static let key = "aura.watch.context"
@@ -163,5 +167,66 @@ public struct AuraWatchDetectionMessage: Sendable, Equatable {
             "recordingId": .optional(recordingId), "patientId": .string(patientId),
             "detector": .string(detector),
         ]
+    }
+}
+
+/// Watch → iPhone: a quick EEG diary entry (N12d D11): a moment or an activity at the time it was
+/// tapped, or "Felt Something Unusual" with the event button. Its id is made on the Watch, so a
+/// message that comes twice adds one entry.
+public struct AuraWatchEegMessage: Sendable, Equatable {
+    static let kind = "aura.watch.eeg"
+
+    /// The entries offered on the Watch: codes only, the words come from the labels.
+    public static let quickCodes = [
+        "activity.went_to_bed", "activity.woke_up", "activity.eating_drinking",
+        "activity.sitting_resting", "activity.walking",
+    ]
+
+    public var id: String
+    public var sessionId: String
+    public var patientId: String
+    public var atMs: Int64
+    /// An activity code, or nil for "Felt Something Unusual".
+    public var activityCode: String?
+    public var eventButton: Bool?
+
+    public init(
+        id: String = UUID().uuidString.lowercased(), sessionId: String, patientId: String,
+        atMs: Int64, activityCode: String?, eventButton: Bool? = nil
+    ) {
+        self.id = id
+        self.sessionId = sessionId
+        self.patientId = patientId
+        self.atMs = atMs
+        self.activityCode = activityCode
+        self.eventButton = eventButton
+    }
+
+    public var userInfo: [String: Any] {
+        var info: [String: Any] = [
+            "kind": Self.kind, "id": id, "sessionId": sessionId, "patientId": patientId,
+            "at": atMs,
+        ]
+        if let activityCode { info["activityCode"] = activityCode }
+        if let eventButton { info["eventButton"] = eventButton }
+        return info
+    }
+
+    public init?(userInfo: [String: Any]) {
+        guard userInfo["kind"] as? String == Self.kind, let id = userInfo["id"] as? String,
+            let session = userInfo["sessionId"] as? String, let at = userInfo["at"] as? Int64
+        else { return nil }
+        self.init(
+            id: id, sessionId: session, patientId: userInfo["patientId"] as? String ?? "",
+            atMs: at, activityCode: userInfo["activityCode"] as? String,
+            eventButton: userInfo["eventButton"] as? Bool)
+    }
+
+    /// The diary entry it stands for.
+    public var entry: EegActivity {
+        EegActivity(
+            id: id, patientId: patientId, sessionId: sessionId,
+            kind: activityCode == nil ? EegActivity.event : EegActivity.activity,
+            activityCode: activityCode, startMs: atMs, eventButton: eventButton)
     }
 }

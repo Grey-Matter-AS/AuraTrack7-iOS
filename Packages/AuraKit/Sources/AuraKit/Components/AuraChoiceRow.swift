@@ -62,17 +62,22 @@
         let title: LocalizedStringKey
         let systemImage: String
         var iconTint: Color?
+        /// One width for every icon, as in the Settings app, so the titles and the lines between
+        /// rows start at the same place whatever the symbol's own width.
+        @ScaledMetric(relativeTo: .body) private var iconWidth: CGFloat = 28
 
         var body: some View {
             // A stack, not a Label: the audit reports a Label's text in a row as text that may be
             // clipped. Full width and at least 44 points high, as AuraTimeRowLabel.
-            HStack(alignment: .firstTextBaseline, spacing: 16) {
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
                 Image(systemName: systemImage)
                     .foregroundStyle(iconTint ?? Color.accentColor)
+                    .frame(width: iconWidth)
                     .accessibilityHidden(true)
                 Text(title)
                     .foregroundStyle(Color.primary)
                     .fixedSize(horizontal: false, vertical: true)
+                    .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
             }
             .frame(maxWidth: .infinity, minHeight: AuraMetrics.minimumTarget, alignment: .leading)
             .contentShape(Rectangle())

@@ -25,6 +25,8 @@
     "clusterWindowMinutes": 8,
     "wellbeingEnabled": false,
     "eegEnabled": false,
+    "trackMenstrualCycle": false,
+    "healthPersonId": "",
     "quickNoteLabels": [],
     "backupReminderEnabled": true,
     "backupReminderIntervalDays": 30,

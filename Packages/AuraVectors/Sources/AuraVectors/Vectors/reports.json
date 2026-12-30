@@ -1032,7 +1032,7 @@
       "id": "reports-025",
       "rule": "reports.md#wellbeing",
       "title": "Wellbeing check-ins in the period",
-      "why": "Three check-ins on two days in March, one in April; moods by count then code.",
+      "why": "Three check-ins on two days in March, one in April. The scale's spread lists all seven steps in order (zeros too); feelings by count then code.",
       "source": "hand",
       "status": "proposed",
       "input": {
@@ -1044,19 +1044,32 @@
         "wellbeing": [
           {
             "day": "2026-03-02",
-            "mood": "mood.low"
+            "mood": "mood.scale.unpleasant",
+            "feelings": [
+              "feeling.anxious",
+              "feeling.low"
+            ]
           },
           {
             "day": "2026-03-02",
-            "mood": "mood.good"
+            "mood": "mood.scale.pleasant",
+            "feelings": [
+              "feeling.calm"
+            ]
           },
           {
             "day": "2026-03-03",
-            "mood": "mood.good"
+            "mood": "mood.scale.pleasant",
+            "feelings": [
+              "feeling.low"
+            ]
           },
           {
             "day": "2026-04-01",
-            "mood": "mood.low"
+            "mood": "mood.scale.unpleasant",
+            "feelings": [
+              "feeling.anxious"
+            ]
           }
         ]
       },
@@ -1065,11 +1078,45 @@
         "wellbeingDays": 2,
         "moods": [
           [
-            "mood.good",
+            "mood.scale.very_unpleasant",
+            0
+          ],
+          [
+            "mood.scale.unpleasant",
+            1
+          ],
+          [
+            "mood.scale.slightly_unpleasant",
+            0
+          ],
+          [
+            "mood.scale.neutral",
+            0
+          ],
+          [
+            "mood.scale.slightly_pleasant",
+            0
+          ],
+          [
+            "mood.scale.pleasant",
             2
           ],
           [
-            "mood.low",
+            "mood.scale.very_pleasant",
+            0
+          ]
+        ],
+        "feelings": [
+          [
+            "feeling.low",
+            2
+          ],
+          [
+            "feeling.anxious",
+            1
+          ],
+          [
+            "feeling.calm",
             1
           ]
         ]

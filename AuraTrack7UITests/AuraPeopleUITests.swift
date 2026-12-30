@@ -2,8 +2,9 @@
 
 import XCTest
 
-/// People, settings, wellbeing, the EEG diary and Help (N12) on the preview store with fake
-/// people: Sam Example and Kim Example, wellbeing and the EEG diary on for Sam, a running session.
+/// People, settings and Help (N12) on the preview store with fake people: Sam Example and Kim
+/// Example, wellbeing and the EEG diary on for Sam, a running session. Wellbeing and the EEG diary
+/// themselves are in AuraWellbeingUITests.
 final class AuraPeopleUITests: XCTestCase {
     override func setUpWithError() throws {
         continueAfterFailure = false
@@ -79,40 +80,6 @@ final class AuraPeopleUITests: XCTestCase {
         confirm.tap()
         XCTAssertTrue(
             matching(app, "label CONTAINS 'Alert After 5 Minutes'").waitForExistence(timeout: 5))
-    }
-
-    /// A check-in is saved, and the overview counts the days (F-551, F-553).
-    @MainActor
-    func testACheckInAndTheOverview() throws {
-        let app = launch("wellbeing", anchor: "aura.wellbeing.checkIn")
-        element(app, "aura.wellbeing.checkIn").tap()
-        let save = element(app, "aura.checkIn.save")
-        XCTAssertTrue(save.waitForExistence(timeout: 5))
-        save.tap()
-        XCTAssertFalse(save.waitForExistence(timeout: 2))
-        element(app, "aura.wellbeing.overview").tap()
-        XCTAssertTrue(
-            matching(app, "label CONTAINS 'Days with a check-in: 3'").waitForExistence(timeout: 5))
-        // The footer is made only once the list has scrolled to it.
-        let footer = matching(app, "label CONTAINS 'It does not show what caused what'")
-        for _ in 0..<8 where !footer.exists { app.swipeUp() }
-        XCTAssertTrue(footer.exists)
-    }
-
-    /// In a running session: stop the activity, start another; the seizure is in the diary
-    /// (F-582, F-583, F-214).
-    @MainActor
-    func testAnEegSessionWithAnActivity() throws {
-        let app = launch("eeg-session", anchor: "aura.eeg.stopActivity")
-        XCTAssertTrue(matching(app, "label BEGINSWITH 'Seizure'").exists)
-        element(app, "aura.eeg.stopActivity").tap()
-        let start = element(app, "aura.eeg.startActivity")
-        XCTAssertTrue(start.waitForExistence(timeout: 5))
-        start.tap()
-        let save = element(app, "aura.eegActivity.save")
-        XCTAssertTrue(save.waitForExistence(timeout: 5))
-        save.tap()
-        XCTAssertTrue(element(app, "aura.eeg.stopActivity").waitForExistence(timeout: 5))
     }
 
     /// Help opens a section (F-901).

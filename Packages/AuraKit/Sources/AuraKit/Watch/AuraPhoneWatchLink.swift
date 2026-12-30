@@ -62,6 +62,10 @@
         nonisolated func session(
             _ session: WCSession, didReceiveUserInfo userInfo: [String: Any] = [:]
         ) {
+            if let eeg = AuraWatchEegMessage(userInfo: userInfo) {
+                Task { @MainActor in await self.model?.receiveWatchEeg(eeg) }
+                return
+            }
             if let detection = AuraWatchDetectionMessage(userInfo: userInfo) {
                 Task { @MainActor in await self.model?.receiveWatchDetection(detection) }
                 return
@@ -86,6 +90,18 @@
             else { return }
             _ = try? await store.create(
                 type: "detectionEvent", id: message.id, values: message.fields)
+            await refresh()
+        }
+
+        /// A quick diary entry from the Watch: added once, by its id, to the session it names
+        /// (rules.md#eeg-diary 3). A session that has gone keeps nothing.
+        func receiveWatchEeg(_ message: AuraWatchEegMessage) async {
+            guard let store = recordStore,
+                await store.record(type: EegActivity.type, id: message.id) == nil,
+                await store.record(type: EegSession.type, id: message.sessionId)?.isDeleted == false
+            else { return }
+            _ = try? await store.create(
+                type: EegActivity.type, id: message.id, values: message.entry.fields)
             await refresh()
         }
 
@@ -131,7 +147,8 @@
                     alertMinutes: plan.alertMinutes, clusterMinCount: plan.clusterMinCount,
                     clusterWindowMinutes: plan.clusterWindowMinutes,
                     phoneRecordingStartMs: running,
-                    saved: UserDefaults.standard.stringArray(forKey: Self.savedKey) ?? []))
+                    saved: UserDefaults.standard.stringArray(forKey: Self.savedKey) ?? [],
+                    eegSessionId: eegOn ? activeEegSession?.id : nil))
         }
 
         /// The Watch's recording, while it runs and the phone has heard of it.

@@ -25,15 +25,18 @@
             await setSetting("wellbeingEnabled", .bool(true))
             await setSetting("eegEnabled", .bool(true))
             if !showWhatsNew { await setSetting("whatsNewSeen", .string(AuraVersion.current)) }
-            for (daysAgo, mood, stress) in [
-                (0, "mood.calm", 1.0), (1, "mood.tired_sleepy", 3), (2, "mood.happy", 2),
+            await setSetting("trackMenstrualCycle", .bool(true))
+            for (daysAgo, mood, feelings, stress) in [
+                (0, "mood.scale.slightly_pleasant", ["feeling.calm"], 1.0),
+                (1, "mood.scale.unpleasant", ["feeling.anxious", "feeling.low"], 3),
+                (2, "mood.scale.pleasant", ["feeling.happy"], 2),
             ] {
                 let at = now - Int64(daysAgo) * 1440 * minute - 60 * minute
                 _ = try? await store.saveWellbeing(
                     WellbeingEntry(
                         patientId: patientId, recordedAtMs: at,
                         dayKey: LocalDates.dateKey(ms: at, zone: .current), moodCode: mood,
-                        intensity: 2,
+                        feelings: feelings,
                         factors: [
                             "factor.stress": .number(stress), "factor.sleep_hours": .number(7.5),
                         ], notes: daysAgo == 1 ? "Fake note for the audit." : ""))
@@ -43,25 +46,58 @@
                     patientId: patientId, startMs: now - 120 * minute, durationPreset: "24h",
                     title: "Ward EEG"))
             if let sessionId {
-                _ = try? await store.startEegActivity(
+                _ = try? await store.addEegEntry(
                     EegActivity(
                         patientId: patientId, sessionId: sessionId,
-                        activityCode: "activity.reading", startMs: now - 90 * minute))
+                        activityCode: "activity.went_to_bed", startMs: now - 115 * minute))
+                _ = try? await store.addEegEntry(
+                    EegActivity(
+                        patientId: patientId, sessionId: sessionId,
+                        activityCode: "activity.eating_drinking", startMs: now - 100 * minute,
+                        endMs: now - 80 * minute))
+                _ = try? await store.addEegEntry(
+                    EegActivity(
+                        patientId: patientId, sessionId: sessionId,
+                        activityCode: "activity.screen_use", startMs: now - 90 * minute))
+                _ = try? await store.addEegEntry(
+                    EegActivity(
+                        patientId: patientId, sessionId: sessionId, kind: EegActivity.event,
+                        startMs: now - 45 * minute, eventButton: true))
                 let start = now - 30 * minute
                 _ = try? await store.create(
                     type: SeizureRecordMapper.recordType,
                     values: SeizureRecordMapper.manualFields(
                         patientId: patientId, timeZone: "UTC", startMs: start,
                         phases: SeizurePhases(startMs: start, seizureEndMs: start + 75_000)))
-                // As when a recording ends: the sweep ties the seizure and stops Reading.
-                _ = try? await store.sweepEegLinks(nowMs: now - 25 * minute)
-                _ = try? await store.startEegActivity(
+                // As when a recording ends: the sweep ties the seizure and ends Screen Use.
+                _ = try? await store.sweepEegLinks(
+                    nowMs: now - 25 * minute, momentCodes: eegMomentCodes)
+                _ = try? await store.addEegEntry(
                     EegActivity(
                         patientId: patientId, sessionId: sessionId,
-                        activityCode: "activity.resting", startMs: now - 20 * minute))
+                        activityCode: "activity.sitting_resting", startMs: now - 20 * minute))
             }
             await refresh()
             return sessionId
+        }
+
+        /// Keppra with today's 08:00 dose marked missed (the check-in fills in Missed Medication
+        /// from it), or, for the EEG session, an evening dose taken during the session. Fake.
+        func seedDosesPreview(eegSession: Bool) async {
+            guard let store = recordStore, let keppra = await seedMedicinePreview() else { return }
+            let now = currentMs
+            let log =
+                eegSession
+                ? DoseLog(
+                    patientId: patientId, medicationId: keppra, scheduledTime: "20:00",
+                    scheduledDay: todayKey, takenAtMs: now - 60 * 60_000, status: "taken",
+                    doseSnapshot: 750, unitSnapshot: "mg")
+                : DoseLog(
+                    patientId: patientId, medicationId: keppra, scheduledTime: "08:00",
+                    scheduledDay: todayKey, takenAtMs: now, status: "missed",
+                    doseSnapshot: 500, unitSnapshot: "mg")
+            _ = try? await store.logDoses([log])
+            await refresh()
         }
 
         /// Two fake questions for the doctor, one of them ticked off.
@@ -128,6 +164,9 @@
                 }
                 if screen == .trips || screen == .tripForm || screen == .homeTrip {
                     await model.seedTripsPreview()
+                }
+                if screen == .checkIn || screen == .eegSession {
+                    await model.seedDosesPreview(eegSession: screen == .eegSession)
                 }
                 if screen == .reports || screen == .doctorQuestions {
                     await model.seedQuestionsPreview()

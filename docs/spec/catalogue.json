@@ -1,5 +1,5 @@
 {
- "catalogueVersion": 2,
+ "catalogueVersion": 3,
  "symptomCategories": [
   "symptom_category.head_and_face",
   "symptom_category.internal_and_autonomic",
@@ -736,7 +736,7 @@
  "triggers": [
   {
    "code": "trigger.sleep_deprivation",
-   "factor": "factor.sleeplessness"
+   "factor": "factor.late_night"
   },
   {
    "code": "trigger.missed_medication",
@@ -752,15 +752,15 @@
   },
   {
    "code": "trigger.hormonal",
-   "factor": "factor.hormonal_menstruation"
+   "factor": "factor.period_today"
   },
   {
    "code": "trigger.alcohol",
-   "factor": null
+   "factor": "factor.alcohol"
   },
   {
    "code": "trigger.flashing_lights",
-   "factor": null
+   "factor": "factor.flashing_lights"
   },
   {
    "code": "trigger.heat",
@@ -768,11 +768,11 @@
   },
   {
    "code": "trigger.exercise",
-   "factor": null
+   "factor": "factor.hard_exercise"
   },
   {
    "code": "trigger.hunger",
-   "factor": null
+   "factor": "factor.missed_or_late_meal"
   },
   {
    "code": "trigger.unknown",
@@ -947,409 +947,289 @@
  ],
  "moods": [
   {
-   "code": "mood.happy"
+   "code": "mood.scale.very_unpleasant",
+   "value": -3
   },
   {
-   "code": "mood.calm"
+   "code": "mood.scale.unpleasant",
+   "value": -2
   },
   {
-   "code": "mood.content"
+   "code": "mood.scale.slightly_unpleasant",
+   "value": -1
   },
   {
-   "code": "mood.sad_low"
+   "code": "mood.scale.neutral",
+   "value": 0
   },
   {
-   "code": "mood.anxious_worried"
+   "code": "mood.scale.slightly_pleasant",
+   "value": 1
   },
   {
-   "code": "mood.stressed_overloaded"
+   "code": "mood.scale.pleasant",
+   "value": 2
   },
   {
-   "code": "mood.irritable_angry"
+   "code": "mood.scale.very_pleasant",
+   "value": 3
+  }
+ ],
+ "feelings": [
+  {
+   "code": "feeling.calm"
   },
   {
-   "code": "mood.restless_agitated"
+   "code": "feeling.content"
   },
   {
-   "code": "mood.tired_sleepy"
+   "code": "feeling.happy"
   },
   {
-   "code": "mood.confused"
+   "code": "feeling.anxious"
   },
   {
-   "code": "mood.emotionally_flat"
+   "code": "feeling.low"
   },
   {
-   "code": "mood.very_happy_euphoric"
+   "code": "feeling.irritable"
+  },
+  {
+   "code": "feeling.stressed"
+  },
+  {
+   "code": "feeling.restless"
+  },
+  {
+   "code": "feeling.overwhelmed"
+  }
+ ],
+ "wellbeingFactorGroups": [
+  {
+   "code": "factor_group.sleep"
+  },
+  {
+   "code": "factor_group.health"
+  },
+  {
+   "code": "factor_group.daily_life"
+  },
+  {
+   "code": "factor_group.medication"
+  },
+  {
+   "code": "factor_group.menstrual_cycle"
+  },
+  {
+   "code": "factor_group.more"
   }
  ],
  "wellbeingFactors": [
   {
    "code": "factor.sleep_hours",
+   "group": "factor_group.sleep",
    "type": "number",
    "unit": "h"
   },
   {
    "code": "factor.sleep_quality",
+   "group": "factor_group.sleep",
    "type": "scale",
    "unit": ""
   },
   {
-   "code": "factor.sleeplessness",
+   "code": "factor.late_night",
+   "group": "factor_group.sleep",
    "type": "boolean",
    "unit": ""
   },
   {
-   "code": "factor.missed_bowel_movement",
+   "code": "factor.illness_fever",
+   "group": "factor_group.health",
+   "type": "boolean",
+   "unit": ""
+  },
+  {
+   "code": "factor.tiredness",
+   "group": "factor_group.health",
+   "type": "boolean",
+   "unit": ""
+  },
+  {
+   "code": "factor.not_enough_to_drink",
+   "group": "factor_group.health",
    "type": "boolean",
    "unit": ""
   },
   {
    "code": "factor.stress",
+   "group": "factor_group.daily_life",
    "type": "scale",
    "unit": ""
   },
   {
-   "code": "factor.illness_fever",
+   "code": "factor.alcohol",
+   "group": "factor_group.daily_life",
+   "type": "boolean",
+   "unit": ""
+  },
+  {
+   "code": "factor.missed_or_late_meal",
+   "group": "factor_group.daily_life",
+   "type": "boolean",
+   "unit": ""
+  },
+  {
+   "code": "factor.hard_exercise",
+   "group": "factor_group.daily_life",
+   "type": "boolean",
+   "unit": ""
+  },
+  {
+   "code": "factor.flashing_lights",
+   "group": "factor_group.daily_life",
    "type": "boolean",
    "unit": ""
   },
   {
    "code": "factor.missed_medication",
+   "group": "factor_group.medication",
    "type": "boolean",
    "unit": ""
   },
   {
-   "code": "factor.hormonal_menstruation",
+   "code": "factor.period_today",
+   "group": "factor_group.menstrual_cycle",
    "type": "boolean",
    "unit": ""
   },
   {
-   "code": "factor.unusual_activity",
+   "code": "factor.premenstrual_symptoms",
+   "group": "factor_group.menstrual_cycle",
    "type": "boolean",
    "unit": ""
   },
   {
-   "code": "factor.tearful_crying",
+   "code": "factor.constipation",
+   "group": "factor_group.more",
    "type": "boolean",
-   "unit": ""
+   "unit": "",
+   "extra": true
+  },
+  {
+   "code": "factor.recreational_drugs",
+   "group": "factor_group.more",
+   "type": "boolean",
+   "unit": "",
+   "extra": true
+  }
+ ],
+ "eegActivityGroups": [
+  {
+   "code": "eeg_group.sleep"
+  },
+  {
+   "code": "eeg_group.eating_care"
+  },
+  {
+   "code": "eeg_group.activity"
+  },
+  {
+   "code": "eeg_group.screens_light"
+  },
+  {
+   "code": "eeg_group.other"
   }
  ],
  "eegActivities": [
   {
-   "code": "activity.sleeping"
+   "code": "activity.went_to_bed",
+   "group": "eeg_group.sleep",
+   "moment": true
   },
   {
-   "code": "activity.resting"
+   "code": "activity.lights_off",
+   "group": "eeg_group.sleep",
+   "moment": true
   },
   {
-   "code": "activity.lying_down"
+   "code": "activity.fell_asleep",
+   "group": "eeg_group.sleep",
+   "moment": true
   },
   {
-   "code": "activity.napping"
+   "code": "activity.woke_up",
+   "group": "eeg_group.sleep",
+   "moment": true
   },
   {
-   "code": "activity.waking_up"
+   "code": "activity.got_up",
+   "group": "eeg_group.sleep",
+   "moment": true
   },
   {
-   "code": "activity.getting_out_of_bed"
+   "code": "activity.nap",
+   "group": "eeg_group.sleep"
   },
   {
-   "code": "activity.eating_breakfast"
+   "code": "activity.eating_drinking",
+   "group": "eeg_group.eating_care"
   },
   {
-   "code": "activity.eating_lunch"
+   "code": "activity.chewing_gum",
+   "group": "eeg_group.eating_care"
   },
   {
-   "code": "activity.eating_dinner"
+   "code": "activity.brushing_teeth",
+   "group": "eeg_group.eating_care"
   },
   {
-   "code": "activity.snacking"
+   "code": "activity.washing_hair",
+   "group": "eeg_group.eating_care"
   },
   {
-   "code": "activity.drinking_water"
+   "code": "activity.toilet",
+   "group": "eeg_group.eating_care"
   },
   {
-   "code": "activity.drinking_coffee"
+   "code": "activity.sitting_resting",
+   "group": "eeg_group.activity"
   },
   {
-   "code": "activity.drinking_tea"
+   "code": "activity.lying_down",
+   "group": "eeg_group.activity"
   },
   {
-   "code": "activity.cooking"
+   "code": "activity.walking",
+   "group": "eeg_group.activity"
   },
   {
-   "code": "activity.baking"
+   "code": "activity.exercise",
+   "group": "eeg_group.activity"
   },
   {
-   "code": "activity.brushing_teeth"
+   "code": "activity.travelling",
+   "group": "eeg_group.activity"
   },
   {
-   "code": "activity.showering"
+   "code": "activity.screen_use",
+   "group": "eeg_group.screens_light"
   },
   {
-   "code": "activity.bathing"
+   "code": "activity.video_games",
+   "group": "eeg_group.screens_light"
   },
   {
-   "code": "activity.washing_hair"
+   "code": "activity.flashing_lights",
+   "group": "eeg_group.screens_light"
   },
   {
-   "code": "activity.getting_dressed"
+   "code": "activity.talking",
+   "group": "eeg_group.other"
   },
   {
-   "code": "activity.undressing"
-  },
-  {
-   "code": "activity.using_the_bathroom"
-  },
-  {
-   "code": "activity.taking_medication"
-  },
-  {
-   "code": "activity.walking_indoors"
-  },
-  {
-   "code": "activity.walking_outdoors"
-  },
-  {
-   "code": "activity.hiking"
-  },
-  {
-   "code": "activity.jogging"
-  },
-  {
-   "code": "activity.running"
-  },
-  {
-   "code": "activity.cycling"
-  },
-  {
-   "code": "activity.stretching"
-  },
-  {
-   "code": "activity.yoga"
-  },
-  {
-   "code": "activity.exercise"
-  },
-  {
-   "code": "activity.gym_workout"
-  },
-  {
-   "code": "activity.strength_training"
-  },
-  {
-   "code": "activity.cleaning"
-  },
-  {
-   "code": "activity.laundry"
-  },
-  {
-   "code": "activity.dishwashing"
-  },
-  {
-   "code": "activity.vacuuming"
-  },
-  {
-   "code": "activity.gardening"
-  },
-  {
-   "code": "activity.shopping"
-  },
-  {
-   "code": "activity.driving"
-  },
-  {
-   "code": "activity.riding_in_a_car"
-  },
-  {
-   "code": "activity.bus_travel"
-  },
-  {
-   "code": "activity.train_travel"
-  },
-  {
-   "code": "activity.air_travel"
-  },
-  {
-   "code": "activity.commuting"
-  },
-  {
-   "code": "activity.working_at_desk"
-  },
-  {
-   "code": "activity.working_from_home"
-  },
-  {
-   "code": "activity.office_work"
-  },
-  {
-   "code": "activity.manual_labor"
-  },
-  {
-   "code": "activity.studying"
-  },
-  {
-   "code": "activity.attending_class"
-  },
-  {
-   "code": "activity.reading"
-  },
-  {
-   "code": "activity.writing"
-  },
-  {
-   "code": "activity.typing"
-  },
-  {
-   "code": "activity.using_computer"
-  },
-  {
-   "code": "activity.using_phone"
-  },
-  {
-   "code": "activity.video_call"
-  },
-  {
-   "code": "activity.phone_call"
-  },
-  {
-   "code": "activity.texting"
-  },
-  {
-   "code": "activity.watching_tv"
-  },
-  {
-   "code": "activity.watching_movie"
-  },
-  {
-   "code": "activity.watching_video"
-  },
-  {
-   "code": "activity.listening_to_music"
-  },
-  {
-   "code": "activity.listening_to_podcast"
-  },
-  {
-   "code": "activity.gaming"
-  },
-  {
-   "code": "activity.drawing"
-  },
-  {
-   "code": "activity.painting"
-  },
-  {
-   "code": "activity.pottery"
-  },
-  {
-   "code": "activity.crafts"
-  },
-  {
-   "code": "activity.knitting"
-  },
-  {
-   "code": "activity.sewing"
-  },
-  {
-   "code": "activity.photography"
-  },
-  {
-   "code": "activity.playing_instrument"
-  },
-  {
-   "code": "activity.singing"
-  },
-  {
-   "code": "activity.dancing"
-  },
-  {
-   "code": "activity.meditating"
-  },
-  {
-   "code": "activity.praying"
-  },
-  {
-   "code": "activity.socializing"
-  },
-  {
-   "code": "activity.talking_with_family"
-  },
-  {
-   "code": "activity.talking_with_friends"
-  },
-  {
-   "code": "activity.childcare"
-  },
-  {
-   "code": "activity.pet_care"
-  },
-  {
-   "code": "activity.feeding_pet"
-  },
-  {
-   "code": "activity.walking_dog"
-  },
-  {
-   "code": "activity.eating_out"
-  },
-  {
-   "code": "activity.restaurant_visit"
-  },
-  {
-   "code": "activity.appointment"
-  },
-  {
-   "code": "activity.hospital_visit"
-  },
-  {
-   "code": "activity.doctor_visit"
-  },
-  {
-   "code": "activity.therapy_session"
-  },
-  {
-   "code": "activity.waiting"
-  },
-  {
-   "code": "activity.standing"
-  },
-  {
-   "code": "activity.sitting"
-  },
-  {
-   "code": "activity.reclining"
-  },
-  {
-   "code": "activity.sun_exposure"
-  },
-  {
-   "code": "activity.swimming"
-  },
-  {
-   "code": "activity.being_outdoors"
-  },
-  {
-   "code": "activity.being_in_crowds"
-  },
-  {
-   "code": "activity.shopping_online"
-  },
-  {
-   "code": "activity.household_admin"
-  },
-  {
-   "code": "activity.paying_bills"
-  },
-  {
-   "code": "activity.organizing"
-  },
-  {
-   "code": "activity.travel_preparation"
-  },
-  {
-   "code": "activity.packing"
+   "code": "activity.strong_emotion",
+   "group": "eeg_group.other"
   }
  ],
  "medicationForms": [

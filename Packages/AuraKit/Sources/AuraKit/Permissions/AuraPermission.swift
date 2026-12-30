@@ -17,6 +17,7 @@ public enum AuraPermission: String, CaseIterable, Sendable, Identifiable {
     case location
     case camera
     case microphone
+    case health
     case localNetwork
 
     public var id: String { rawValue }
@@ -30,6 +31,7 @@ public enum AuraPermission: String, CaseIterable, Sendable, Identifiable {
         case .location: "NSLocationWhenInUseUsageDescription"
         case .camera: "NSCameraUsageDescription"
         case .microphone: "NSMicrophoneUsageDescription"
+        case .health: "NSHealthShareUsageDescription"
         case .localNetwork: "NSLocalNetworkUsageDescription"
         }
     }
@@ -44,6 +46,7 @@ public enum AuraPermission: String, CaseIterable, Sendable, Identifiable {
         case .location: "Location"
         case .camera: "Camera"
         case .microphone: "Microphone"
+        case .health: "Apple Health"
         case .localNetwork: "Local Network"
         }
     }
@@ -58,6 +61,7 @@ public enum AuraPermission: String, CaseIterable, Sendable, Identifiable {
         case .location: "location"
         case .camera: "camera"
         case .microphone: "mic"
+        case .health: "heart.text.square"
         case .localNetwork: "network"
         }
     }
@@ -81,6 +85,8 @@ public enum AuraPermission: String, CaseIterable, Sendable, Identifiable {
             "Films a seizure when you tap Video during a recording, and reads a medication box or pharmacy label to fill in the form. The video stays on this iPhone; a box scan is not kept."
         case .microphone:
             "Records sound with a seizure video. Only while filming."
+        case .health:
+            "Reads State of Mind and Cycle Tracking to fill in the wellbeing check-in, for the person whose iPhone this is (Settings, Wellbeing). Read only: nothing is written to Health."
         case .localNetwork:
             "Finds your household's other devices on the same Wi-Fi to sync records directly between them. iOS asks the first time the household looks for them; change it in the Settings app, Privacy and Security, Local Network."
         }
@@ -97,6 +103,7 @@ public enum AuraPermission: String, CaseIterable, Sendable, Identifiable {
         case .location: "Without it, pick the country on the travel card yourself."
         case .camera: "Without it there is no video, and medication details are typed in."
         case .microphone: "Without it the video has no sound."
+        case .health: "Without it, the check-in is filled in by hand."
         case .localNetwork: "Without it the household syncs by QR codes and files."
         }
     }

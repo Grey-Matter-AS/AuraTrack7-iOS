@@ -167,7 +167,7 @@
       "id": "codes-011",
       "rule": "codes.md#the-catalogue",
       "title": "Catalogue version and sizes",
-      "why": "The catalogue (docs/spec/catalogue.json) is version 2. The number of entries in each list is fixed by this version: a change is a new version, and codes are never renamed or reused. Counted by a script over the original catalogue, not typed in.",
+      "why": "The catalogue (docs/spec/catalogue.json) is version 3 (N12d, 2026-12-30: the check-in scale, feelings, grouped factors and the EEG diary list; the earlier moods, factors and activities removed, allowed before the public release). The number of entries in each list is fixed by this version: a change is a new version. Counted by a script over the catalogue, not typed in.",
       "source": "crosscheck",
       "status": "approved",
       "approvedOn": "2026-12-26",
@@ -176,7 +176,7 @@
         "op": "catalogueCounts"
       },
       "expected": {
-        "catalogueVersion": 2,
+        "catalogueVersion": 3,
         "counts": {
           "symptomGroups": 15,
           "symptoms": 61,
@@ -184,9 +184,12 @@
           "triggers": 11,
           "findingGroups": 8,
           "findings": 26,
-          "moods": 12,
-          "wellbeingFactors": 10,
-          "eegActivities": 105,
+          "moods": 7,
+          "feelings": 9,
+          "wellbeingFactorGroups": 6,
+          "wellbeingFactors": 16,
+          "eegActivityGroups": 5,
+          "eegActivities": 21,
           "medicationForms": 10,
           "ilae2025Generalized": 15
         }
@@ -196,7 +199,7 @@
       "id": "codes-012",
       "rule": "codes.md#the-catalogue",
       "title": "Every catalogue code has a label in all nine languages",
-      "why": "There are 325 codes (symptom, group, category, body region, sub-region and part, trigger, finding, group, mood, factor, activity, form). Each has a non-empty label in en, nb, nn, da, sv, fi, de, fr and es in Labels.xcstrings. 248 of the 325 labels in each language other than English were drafted by a model and not yet checked by a native speaker (state needs_review).",
+      "why": "There are 262 codes (symptom, group, category, body region, sub-region and part, trigger, finding, group, mood scale step, feeling, factor and its group, activity and its group, form). Each has a non-empty label in en, nb, nn, da, sv, fi, de, fr and es in Labels.xcstrings. 203 of the 262 labels in each language other than English were drafted by a model and not yet checked by a native speaker (state needs_review).",
       "source": "crosscheck",
       "status": "approved",
       "approvedOn": "2026-12-26",
@@ -216,10 +219,10 @@
         ]
       },
       "expected": {
-        "codeCount": 325,
+        "codeCount": 262,
         "missing": 0,
         "empty": 0,
-        "needsReviewPerLanguage": 248
+        "needsReviewPerLanguage": 203
       }
     }
   ]

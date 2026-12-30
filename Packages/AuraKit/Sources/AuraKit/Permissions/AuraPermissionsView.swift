@@ -20,6 +20,7 @@
         @State private var locationState: Bool?
         @State private var cameraState: Bool?
         @State private var microphoneState: Bool?
+        @State private var healthState: Bool?
 
         var body: some View {
             List {
@@ -51,6 +52,7 @@
                     row(.location)
                     row(.camera)
                     row(.microphone)
+                    if AuraHealthReader.isAvailable { row(.health) }
                 } header: {
                     AuraSectionHeader("Other")
                 }
@@ -80,6 +82,7 @@
             locationState = location.state
             cameraState = AuraCamera.state
             microphoneState = AuraMicrophone.state
+            healthState = await AuraHealthReader.state()
         }
 
         private func state(_ permission: AuraPermission) -> Bool? {
@@ -92,6 +95,7 @@
             case .location: locationState
             case .camera: cameraState
             case .microphone: microphoneState
+            case .health: healthState
             // iOS does not tell apps whether Local Network is allowed.
             case .localNetwork: nil
             }
@@ -124,6 +128,11 @@
                     _ = await AuraMicrophone.request()
                     microphoneState = AuraMicrophone.state
                 }
+            case .health:
+                return {
+                    await AuraHealthReader.request()
+                    healthState = await AuraHealthReader.state()
+                }
             case .alarms:
                 return { await model.setAlarms(true) }
             case .timeSensitive, .criticalAlerts, .localNetwork:
@@ -138,9 +147,21 @@
                 // The words as one element; the Allow button is its own.
                 VStack(alignment: .leading, spacing: 6) {
                     Text(permission.title).font(.headline)
-                    if permission != .localNetwork { Self.pill(current) }
+                    if permission == .health && current == true {
+                        // iOS says only that Health was asked, never what was allowed.
+                        AuraStatusPill("Asked", tone: .neutral)
+                    } else if permission != .localNetwork {
+                        Self.pill(current)
+                    }
                     if permission != .alarms { Text(permission.reason) }
-                    if current != true || permission == .localNetwork { Text(permission.without) }
+                    if current != true || permission == .localNetwork || permission == .health {
+                        Text(permission.without)
+                    }
+                    if permission == .health && current == true {
+                        Text(
+                            "iOS does not tell the app what you allowed. To see or change it: the Settings app, Privacy and Security, Health, AuraTrack7."
+                        )
+                    }
                 }
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityElement(children: .combine)

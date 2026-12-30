@@ -247,9 +247,10 @@ final class AuraLayoutAuditTests: XCTestCase {
         let screens = [
             ("home-cards", "aura.home.person"), ("people", "aura.people.person.Sam Example"),
             ("person-form", "aura.person.name"), ("settings", "aura.settings.people"),
-            ("wellbeing", "aura.wellbeing.checkIn"), ("check-in", "aura.checkIn.mood"),
+            ("wellbeing", "aura.wellbeing.checkIn"),
+            ("check-in", "aura.checkIn.scale.mood.scale.very_pleasant"),
             ("wellbeing-overview", "Overview"), ("eeg-diary", "aura.eeg.running"),
-            ("eeg-session", "aura.eeg.stopActivity"), ("help", "aura.help.section.0"),
+            ("eeg-session", "aura.eeg.timeline"), ("help", "aura.help.section.0"),
             ("about", "aura.about.version"), ("set-up", "aura.setUp.start"),
             ("permissions", "Permissions"), ("emergency-plan", "Emergency Plan"),
             ("travel-card", "Travel Card"),

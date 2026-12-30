@@ -103,16 +103,46 @@ struct AuraPeopleModelTests {
         let items = app.eegItems(of: session.id)
         let reference = try #require(items.first { $0.kind == EegActivity.seizureReference })
         #expect(reference.durationSec == 75)
-        // Reading ran until the seizure, then resting began and still runs.
-        let reading = try #require(items.first { $0.activityCode == "activity.reading" })
-        #expect(reading.endMs == reference.startMs)
-        #expect(app.runningEegActivity(in: session.id)?.activityCode == "activity.resting")
+        // Screen Use ran until the seizure; Went to Bed, a moment, has no end.
+        let screen = try #require(items.first { $0.activityCode == "activity.screen_use" })
+        #expect(screen.endMs == reference.startMs)
+        let bed = try #require(items.first { $0.activityCode == "activity.went_to_bed" })
+        #expect(bed.endMs == nil && app.isEegMoment(bed))
+        #expect(items.contains { $0.kind == EegActivity.event && $0.eventButton == true })
+        #expect(
+            app.openEegEntries(in: session.id).map(\.activityCode) == ["activity.sitting_resting"])
         #expect(await app.endEegSession(session.id))
         #expect(app.activeEegSession == nil)
+        #expect(app.openEegEntries(in: session.id).isEmpty)
+        #expect(app.eegItems(of: session.id).first { $0.id == bed.id }?.endMs == nil)
+    }
+
+    @Test func aForgottenEntryIsAddedInItsPlaceAndEndsOnlyWhenTold() async throws {
+        let app = try await model(seeded: true)
+        let session = try #require(app.activeEegSession)
+        let open = app.openEegEntries(in: session.id)
+        // Brushing Teeth, forgotten, added at its own earlier time with 5 minutes.
+        let earlier = session.startMs + 3 * 60_000
         #expect(
-            app.eegItems(of: session.id).allSatisfy {
-                $0.kind != EegActivity.activity || $0.endMs != nil
-            })
+            await app.addEegEntry(
+                EegDiary.withLength(
+                    EegActivity(
+                        patientId: app.patientId, sessionId: session.id,
+                        activityCode: "activity.brushing_teeth", startMs: earlier),
+                    seconds: 300)))
+        #expect(app.openEegEntries(in: session.id) == open)
+        let items = app.eegItems(of: session.id).sorted { $0.startMs < $1.startMs }
+        let teeth = try #require(items.first { $0.activityCode == "activity.brushing_teeth" })
+        #expect(teeth.durationSec == 300 && teeth.endMs == earlier + 300_000)
+        // Walking now, told to end what was going.
+        #expect(
+            await app.addEegEntry(
+                EegActivity(
+                    patientId: app.patientId, sessionId: session.id,
+                    activityCode: "activity.walking", startMs: app.currentMs),
+                ending: open))
+        #expect(
+            app.openEegEntries(in: session.id).map(\.activityCode) == ["activity.walking"])
     }
 
     @Test func aCheckInIsCleaned() async throws {
@@ -120,13 +150,28 @@ struct AuraPeopleModelTests {
         let before = app.wellbeingEntries.count
         let entry = WellbeingEntry(
             patientId: app.patientId, recordedAtMs: app.currentMs, dayKey: "",
-            moodCode: "mood.calm", intensity: 1,
-            factors: ["factor.stress": .number(0), "factor.sleep_hours": .number(6), "nope": .yes])
+            moodCode: "mood.scale.unpleasant",
+            feelings: ["feeling.low", "feeling.anxious", "feeling.low", "nope"],
+            factors: [
+                "factor.stress": .number(0), "factor.sleep_hours": .number(4),
+                "factor.alcohol": .yes, "nope": .yes,
+            ])
         #expect(await app.saveCheckIn(entry))
         #expect(app.wellbeingEntries.count == before + 1)
         let saved = try #require(app.wellbeingEntries.first)
-        #expect(saved.factors == ["factor.sleep_hours": .number(6)])
+        #expect(saved.factors == ["factor.sleep_hours": .number(4), "factor.alcohol": .yes])
+        #expect(saved.feelings == ["feeling.anxious", "feeling.low"])
         #expect(saved.dayKey == app.todayKey)
+    }
+
+    @Test func theMenstrualCycleIsAskedOnlyOfThePersonWhoTracksIt() async throws {
+        let app = try await model(seeded: true)
+        // The audit seed turns it on for Sam.
+        #expect(app.askedFactors.contains { $0.code == WellbeingFactor.periodToday })
+        let kim = try #require(app.patients.first { $0.id != app.patientId })
+        await app.switchPatient(to: kim.id)
+        #expect(!app.tracksMenstrualCycle)
+        #expect(!app.askedFactors.contains { $0.group == WellbeingFactor.menstrualGroup })
     }
 
     @Test func theBackupReminderIsNotDueRightAfterABackup() async throws {

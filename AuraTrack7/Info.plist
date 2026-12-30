@@ -65,6 +65,8 @@
 	<string>AuraTrack7 finds your household’s other iPhones, iPads and Apple Watches on the same Wi-Fi to keep their records the same. Records go directly between your devices, sealed, never to a server.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>AuraTrack7 uses your location when you open the travel card, to show the local emergency number, and, only if your household turned it on, to put where a seizure started in the sealed alert to your other devices. For the travel card, the location is sent to Apple Maps to name the country and is not kept.</string>
+	<key>NSHealthShareUsageDescription</key>
+	<string>AuraTrack7 reads State of Mind and Cycle Tracking from Health to fill in the wellbeing check-in of the person whose iPhone this is. It never writes to Health.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>AuraTrack7 records sound with a seizure video, only while you are filming. The video stays on this iPhone.</string>
 	<key>UIBackgroundModes</key>

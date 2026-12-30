@@ -54,6 +54,7 @@ final class AuraPlanAndSupplyUITests: XCTestCase {
         tap(app, element(app, "aura.settings.permissions"))
         for id in [
             "notifications", "timeSensitive", "criticalAlerts", "location", "camera", "microphone",
+            "health",
         ] {
             let row = element(app, "aura.permissions.\(id)")
             for _ in 0..<6 where !row.exists { app.swipeUp() }

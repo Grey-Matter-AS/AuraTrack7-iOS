@@ -91,7 +91,7 @@ import Testing
                 recordedAtMs: Vectors.instant(json["recordedAt"]?.stringValue ?? "", zone: zone),
                 dayKey: json["dayKey"]?.stringValue ?? "",
                 moodCode: json["moodCode"]?.stringValue ?? "",
-                intensity: json["intensity"]?.intValue ?? 1,
+                feelings: (json["feelings"]?.arrayValue ?? []).compactMap(\.stringValue),
                 factors: Self.answers(json["factors"]))
         }
         let defs = (input["defs"]?.arrayValue ?? []).compactMap(Self.factor)
@@ -117,18 +117,58 @@ import Testing
                 Vectors.instant($0, zone: zone)
             }
             #expect(times == want, "\(id)")
-        case "moodCounts":
-            let counts = Wellbeing.moodCounts(entries).map { "\($0.code)=\($0.count)" }
+        case "scaleCounts", "feelingCounts":
+            let counts =
+                (input["op"]?.stringValue == "scaleCounts"
+                ? Wellbeing.scaleCounts(entries, catalogue: Self.catalogue)
+                : Wellbeing.feelingCounts(entries)).map { "\($0.code)=\($0.count)" }
             let want = (expected["counts"]?.arrayValue ?? []).map {
                 "\($0["code"]?.stringValue ?? "")=\($0["count"]?.intValue ?? 0)"
             }
             #expect(counts == want, "\(id)")
+        case "asked":
+            let own = (input["own"]?.arrayValue ?? []).compactMap(Self.factor)
+            let asked = Wellbeing.asked(
+                own: own, catalogue: Self.catalogue,
+                menstrualCycle: input["menstrualCycle"]?.boolValue ?? false,
+                scheduledMedications: input["scheduledMedications"]?.boolValue ?? false)
+            let want = (expected["codes"]?.arrayValue ?? []).compactMap(\.stringValue)
+            #expect(asked.map(\.code) == want, "\(id)")
+        case "scaleFromValence":
+            let codes = (input["valences"]?.arrayValue ?? []).compactMap(\.doubleValue).map {
+                Wellbeing.scaleCode(valence: $0, catalogue: Self.catalogue) ?? ""
+            }
+            let want = (expected["codes"]?.arrayValue ?? []).compactMap(\.stringValue)
+            #expect(codes == want, "\(id)")
+            for code in want {
+                let value = Wellbeing.scaleValue(code, catalogue: Self.catalogue)
+                #expect(
+                    value.flatMap { Wellbeing.scaleCode(Double($0), catalogue: Self.catalogue) }
+                        == code, "\(id) round trip")
+            }
+        case "cleanFeelings":
+            let raw = (input["raw"]?.arrayValue ?? []).compactMap(\.stringValue)
+            let want = (expected["feelings"]?.arrayValue ?? []).compactMap(\.stringValue)
+            #expect(Wellbeing.cleanFeelings(raw, catalogue: Self.catalogue) == want, "\(id)")
+        case "missedMedicationDays":
+            let logs = (input["logs"]?.arrayValue ?? []).map {
+                DoseLog(
+                    medicationId: "m", scheduledTime: nil,
+                    scheduledDay: $0["scheduledDay"]?.stringValue, takenAtMs: 0,
+                    status: $0["status"]?.stringValue ?? "")
+            }
+            let want = Set((expected["days"]?.arrayValue ?? []).compactMap(\.stringValue))
+            #expect(Wellbeing.missedMedicationDays(logs) == want, "\(id)")
         case "factorStats":
             let starts = (input["seizureStarts"]?.arrayValue ?? []).compactMap(\.stringValue).map {
                 Vectors.instant($0, zone: zone)
             }
+            let missed = input["missedDays"]?.arrayValue.map {
+                Set($0.compactMap(\.stringValue))
+            }
             let stats = Wellbeing.factorStats(
-                defs: defs, entries: entries, seizureStartsMs: starts, zone: zone)
+                defs: defs, entries: entries, seizureStartsMs: starts, zone: zone,
+                missedDays: missed)
             let want = expected["stats"]?.arrayValue ?? []
             #expect(stats.map(\.code) == want.compactMap { $0["code"]?.stringValue }, "\(id)")
             for (stat, w) in zip(stats, want) {
@@ -168,6 +208,7 @@ import Testing
                 durationPreset: json["durationPreset"]?.stringValue ?? "",
                 status: json["status"]?.stringValue ?? "")
         }
+        let moments = EegDiary.momentCodes(Self.catalogue)
         let activities = (input["activities"]?.arrayValue ?? []).map { json in
             EegActivity(
                 id: json["id"]?.stringValue ?? "", patientId: json["patientId"]?.stringValue ?? "",
@@ -176,7 +217,9 @@ import Testing
                 activityCode: json["activityCode"]?.stringValue,
                 startMs: at(json["startTime"]) ?? 0, endMs: at(json["endTime"]),
                 durationSec: json["durationSec"]?.intValue,
-                linkedSeizureId: json["linkedSeizureId"]?.stringValue)
+                linkedSeizureId: json["linkedSeizureId"]?.stringValue,
+                symptomCodes: (json["symptomCodes"]?.arrayValue ?? []).compactMap(\.stringValue),
+                eventButton: json["eventButton"]?.boolValue)
         }
         let seizures = (input["seizures"]?.arrayValue ?? []).map { json in
             EegDiary.SeizureInput(
@@ -198,7 +241,7 @@ import Testing
         case "links":
             let plan = EegDiary.planLinks(
                 sessions: sessions, activities: activities, seizures: seizures,
-                nowMs: at(input["now"]) ?? 0)
+                nowMs: at(input["now"]) ?? 0, momentCodes: moments)
             let links = plan.links.map {
                 "\($0.seizureId)@\($0.sessionId) \($0.reference.startMs) \(String(describing: $0.reference.endMs)) \(String(describing: $0.reference.durationSec))"
             }
@@ -222,12 +265,71 @@ import Testing
                 "\($0["activityId"]?.stringValue ?? "") \(String(describing: at($0["end"]))) \(String(describing: $0["durationSec"]?.intValue))"
             }
             #expect(refreshes == wantRefreshes, "\(id) refreshes")
+        case "timeline":
+            guard let session = sessions.first else {
+                Issue.record("\(id): no session")
+                return
+            }
+            let bars = EegDiary.timeline(
+                entries: activities, session: session, nowMs: at(input["now"]) ?? 0,
+                momentCodes: moments
+            ).map { "\($0.id) \($0.startMs) \($0.endMs) \($0.isMark) \($0.endGiven) \($0.lane)" }
+            let want = (expected["bars"]?.arrayValue ?? []).map {
+                "\($0["id"]?.stringValue ?? "") \(at($0["start"]) ?? 0) \(at($0["end"]) ?? 0) \($0["mark"]?.boolValue ?? false) \($0["endGiven"]?.boolValue ?? false) \($0["lane"]?.intValue ?? -1)"
+            }
+            #expect(bars == want, "\(id) bars")
+            let open = EegDiary.openEntries(
+                activities, sessionId: session.id, momentCodes: moments
+            ).map(\.id)
+            #expect(
+                open == (expected["open"]?.arrayValue ?? []).compactMap(\.stringValue),
+                "\(id) open")
+        case "edit":
+            let start = at(input["start"]) ?? 0
+            let entry = EegActivity(patientId: "p1", sessionId: "s1", startMs: start)
+            let long = EegDiary.withLength(entry, seconds: input["lengthSec"]?.intValue ?? 0)
+            #expect(long.endMs == at(expected["endAfterLength"]), "\(id) length")
+            let ended = EegDiary.withEnd(long, endMs: at(input["newEnd"]))
+            #expect(ended.durationSec == expected["lengthAfterEnd"]?.intValue, "\(id) end")
+            let bad = EegDiary.withEnd(long, endMs: at(input["badEnd"]))
+            #expect(bad.durationSec == expected["lengthAfterBadEnd"]?.intValue, "\(id) bad end")
+            #expect(bad.endMs == start, "\(id) bad end held")
+        case "recorderOffset":
+            let phone = at(input["phone"]) ?? 0
+            let offsets = (input["recorderTimes"]?.arrayValue ?? []).compactMap(\.stringValue).map {
+                text -> Int in
+                let p = text.split(separator: ":").compactMap { Int($0) }
+                return EegDiary.recorderOffset(
+                    phoneMs: phone, recorderSecondsOfDay: p[0] * 3600 + p[1] * 60 + p[2],
+                    zone: zone)
+            }
+            #expect(
+                offsets == (expected["offsets"]?.arrayValue ?? []).compactMap(\.intValue),
+                "\(id)")
+        case "doses":
+            guard let session = sessions.first else {
+                Issue.record("\(id): no session")
+                return
+            }
+            let logs = (input["logs"]?.arrayValue ?? []).map {
+                DoseLog(
+                    id: $0["id"]?.stringValue ?? "", patientId: $0["patientId"]?.stringValue ?? "",
+                    medicationId: "m", scheduledTime: nil, takenAtMs: at($0["takenAt"]) ?? 0,
+                    status: $0["status"]?.stringValue ?? "")
+            }
+            let doses = EegDiary.doses(in: session, logs: logs, nowMs: at(input["now"]) ?? 0)
+            #expect(
+                doses.map(\.id) == (expected["doses"]?.arrayValue ?? []).compactMap(\.stringValue),
+                "\(id)")
         default:
             Issue.record("\(id): unknown op")
         }
     }
 
     // MARK: Helpers
+
+    // The shipped catalogue: the check-in's scale, feelings and factors, and the EEG list.
+    static let catalogue: Catalogue = try! Catalogue.bundled()
 
     static func aura(_ value: JSONValue) -> AuraJSON {
         switch value {

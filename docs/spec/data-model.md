@@ -33,8 +33,8 @@ the Swift types in N3 follow this file. Settled rules: `CLAUDE.md` (D-18, D-24).
 | `doseLog` | `medicationId`, `scheduledTime`, `scheduledDay` (the slot's local day, `YYYY-MM-DD`; null for an extra dose; *proposed 2026-12-28*), `takenAt`, `status` (`taken`, `early`, `assumed`, `late`, `missed`; `early` *proposed 2026-12-28*), `note`, `doseSnapshot`, `unitSnapshot` |
 | `medicationSupply` | `medicationId`, `kind` (`box`, `count`), `at`, `count` (pieces, or ml), `strength` (per piece, or null), `strengthUnit`, `piece` (`tablet`, `capsule`, `sachet`, `ml`, `piece`), `note`; changed or deleted only for a mistake (`rules.md#medication-supply`; *proposed 2026-12-28*) |
 | `patient` | `name`, `dateOfBirth`, `emergencyContact`, `emergencyPhone`, `color` |
-| `wellbeingEntry` | `recordedAt`, `dayKey` (local day), `moodCode`, `intensity`, `factors`, `notes` |
-| `eegSession` / `eegActivity` | The EEG diary: times, `durationPreset`, `status`; activities with `kind`, `activityCode`, `linkedSeizureId` |
+| `wellbeingEntry` | `recordedAt`, `dayKey` (local day), `moodCode` (a step of the seven-step scale), `feelings` (codes), `factors`, `notes`, `fromHealth` (what was read from Apple Health: `moodCode`, factor codes); *N12d, 2026-12-30* |
+| `eegSession` / `eegActivity` | The EEG diary: times, `durationPreset`, `status`, `recorderOffsetSec` (null when the clock was not checked); entries with `kind` (`activity`, `event`, `seizure_reference`), `activityCode`, `customText`, `moodCode` (scale step) and `feelings`, `startTime`, `endTime` (optional), `durationSec`, `linkedSeizureId`, `symptomCodes` and `eventButton` (events); *N12d, 2026-12-30* |
 | `setting` | `scope` (`device`, `patient`, `household`), `key`, `value` |
 | `customCode` | `kind`, `code`, `label`, `parentCode` (`codes.md`) |
 | `doctorQuestion` | A question for the doctor (D-26): `patientId`, `text` (1 to 500 characters), `createdAt`, `answeredAt` (null while open); backed up and merged like any record (*proposed 2026-12-28, N14*) |

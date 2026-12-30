@@ -143,7 +143,7 @@ struct PersonStoreTests {
         try await store.saveWellbeing(
             WellbeingEntry(
                 patientId: sam, recordedAtMs: Self.nine, dayKey: "2026-06-15",
-                moodCode: "mood.calm", intensity: 1))
+                moodCode: "mood.scale.neutral"))
         let owned = await store.recordsOwned(by: sam)
         #expect(owned.total == 3 && owned.seizures == 2)
         #expect(try await store.removePatient(id: sam) == 3)
@@ -161,12 +161,18 @@ struct PersonStoreTests {
         let id = try await store.saveWellbeing(
             WellbeingEntry(
                 patientId: "p1", recordedAtMs: Self.nine, dayKey: "2026-06-15",
-                moodCode: "mood.calm", intensity: 2, factors: ["factor.stress": .number(3)]))
+                moodCode: "mood.scale.unpleasant", feelings: ["feeling.anxious", "feeling.low"],
+                factors: ["factor.stress": .number(3)], fromHealth: ["moodCode"]))
         var entry = try #require(await store.wellbeingEntries(patientId: "p1").first)
         #expect(entry.factors["factor.stress"] == .number(3))
-        entry.moodCode = "mood.tired"
+        #expect(entry.feelings == ["feeling.anxious", "feeling.low"])
+        #expect(entry.fromHealth == ["moodCode"])
+        entry.moodCode = "mood.scale.neutral"
+        entry.feelings = []
         try await store.saveWellbeing(entry)
-        #expect(await store.wellbeingEntries(patientId: "p1").map(\.moodCode) == ["mood.tired"])
+        let saved = await store.wellbeingEntries(patientId: "p1")
+        #expect(saved.map(\.moodCode) == ["mood.scale.neutral"])
+        #expect(saved.first?.feelings == [])
         try await store.deleteWellbeing(id: id)
         #expect(await store.wellbeingEntries(patientId: "p1").isEmpty)
     }
@@ -186,30 +192,71 @@ struct PersonStoreTests {
         try await store.startEegSession(EegSession(patientId: "p2", startMs: Self.nine))
     }
 
-    @Test func aNewActivityStopsTheRunningOneAndEndingStopsTheLast() async throws {
+    @Test func entriesEndOnlyWhenToldAndEndingTheSessionEndsTheOpenOnes() async throws {
         let store = try makeStore()
         let sid = try await store.startEegSession(EegSession(patientId: "p1", startMs: Self.nine))
-        try await store.startEegActivity(
+        let moments: Set<String> = ["activity.went_to_bed"]
+        let eating = try await store.addEegEntry(
             EegActivity(
-                patientId: "p1", sessionId: sid, activityCode: "activity.resting",
+                patientId: "p1", sessionId: sid, activityCode: "activity.eating_drinking",
                 startMs: Self.nine))
-        try await store.startEegActivity(
+        // Talking overlaps eating: nothing ends.
+        try await store.addEegEntry(
             EegActivity(
-                patientId: "p1", sessionId: sid, activityCode: "activity.eating",
-                startMs: Self.nine + 10 * Self.minute))
-        try await store.endEegSession(id: sid, patientId: "p1", atMs: Self.nine + 15 * Self.minute)
-        let items = await store.eegActivities(patientId: "p1", sessionId: sid)
-        #expect(items.map(\.durationSec) == [600, 300])
+                patientId: "p1", sessionId: sid, activityCode: "activity.talking",
+                startMs: Self.nine + 5 * Self.minute))
+        try await store.addEegEntry(
+            EegActivity(
+                patientId: "p1", sessionId: sid, activityCode: "activity.went_to_bed",
+                startMs: Self.nine + 8 * Self.minute))
+        var items = await store.eegActivities(patientId: "p1", sessionId: sid)
+        #expect(items.allSatisfy { $0.endMs == nil })
+        // Walking, asked to end eating.
+        let open = items.filter { $0.id == eating }
+        try await store.addEegEntry(
+            EegActivity(
+                patientId: "p1", sessionId: sid, activityCode: "activity.walking",
+                startMs: Self.nine + 10 * Self.minute),
+            ending: open)
+        // A forgotten entry with a length, added later.
+        try await store.addEegEntry(
+            EegActivity(
+                patientId: "p1", sessionId: sid, activityCode: "activity.brushing_teeth",
+                startMs: Self.nine + 2 * Self.minute, endMs: Self.nine + 4 * Self.minute))
+        try await store.endEegSession(
+            id: sid, patientId: "p1", atMs: Self.nine + 15 * Self.minute, momentCodes: moments)
+        items = await store.eegActivities(patientId: "p1", sessionId: sid)
+        #expect(
+            items.map(\.activityCode) == [
+                "activity.eating_drinking", "activity.brushing_teeth", "activity.talking",
+                "activity.went_to_bed", "activity.walking",
+            ])
+        // Eating ended by Walking; talking and walking by the session's end; the moment has none.
+        #expect(items.map(\.durationSec) == [600, 120, 600, nil, 300])
         let session = try #require(await store.eegSessions(patientId: "p1").first)
         #expect(!session.isActive && session.actualEndMs == Self.nine + 15 * Self.minute)
+    }
+
+    @Test func anEventAndTheRecorderClockAreKept() async throws {
+        let store = try makeStore()
+        let sid = try await store.startEegSession(
+            EegSession(patientId: "p1", startMs: Self.nine, recorderOffsetSec: -150))
+        try await store.addEegEntry(
+            EegActivity(
+                patientId: "p1", sessionId: sid, kind: EegActivity.event,
+                startMs: Self.nine + Self.minute, symptomCodes: ["symptom.a"], eventButton: true))
+        let event = try #require(await store.eegActivities(patientId: "p1", sessionId: sid).first)
+        #expect(event.kind == EegActivity.event && event.eventButton == true)
+        #expect(event.symptomCodes == ["symptom.a"] && event.endMs == nil)
+        #expect(await store.eegSessions(patientId: "p1").first?.recorderOffsetSec == -150)
     }
 
     @Test func theSweepTiesASeizureOnceAndStopsTheActivity() async throws {
         let store = try makeStore()
         let sid = try await store.startEegSession(EegSession(patientId: "p1", startMs: Self.nine))
-        try await store.startEegActivity(
+        try await store.addEegEntry(
             EegActivity(
-                patientId: "p1", sessionId: sid, activityCode: "activity.resting",
+                patientId: "p1", sessionId: sid, activityCode: "activity.sitting_resting",
                 startMs: Self.nine))
         let at = Self.nine + 30 * Self.minute
         try await seizure(store, id: "z1", patientId: "p1", startMs: at, endMs: at + 90_000)

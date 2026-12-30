@@ -138,10 +138,12 @@ public enum CSVWriter {
                         "id": entry.id,
                         "recordedAt": CSVFormat.localDateTime(entry.recordedAtMs, zone: zone),
                         "day": entry.dayKey, "mood": label(entry.moodCode),
-                        "moodCode": entry.moodCode, "intensity": String(entry.intensity),
+                        "moodCode": entry.moodCode,
+                        "feelings": joined(entry.feelings.map(label)),
+                        "feelingCodes": joined(entry.feelings),
                         "factors": joined(factors.map { label($0) + value($0) }),
                         "factorCodes": joined(factors.map { $0 + value($0) }),
-                        "notes": entry.notes,
+                        "notes": entry.notes, "fromHealth": joined(entry.fromHealth),
                     ]
                 }
         case "EEG_SESSIONS":
@@ -155,6 +157,7 @@ public enum CSVWriter {
                     "durationPreset": session.durationPreset,
                     "customHours": CSVFormat.number(session.customHours), "title": session.title,
                     "status": session.status, "notes": session.notes,
+                    "recorderOffsetSec": session.recorderOffsetSec.map(String.init) ?? "",
                 ]
             }
         case "EEG_ACTIVITIES":
@@ -167,10 +170,16 @@ public enum CSVWriter {
                     "customText": activity.customText,
                     "mood": activity.moodCode.map(label) ?? "",
                     "moodCode": activity.moodCode ?? "",
+                    "feelings": joined(activity.feelings.map(label)),
+                    "feelingCodes": joined(activity.feelings),
                     "startTime": CSVFormat.localDateTime(activity.startMs, zone: zone),
                     "endTime": CSVFormat.localDateTime(activity.endMs, zone: zone),
                     "durationSec": activity.durationSec.map(String.init) ?? "",
-                    "linkedSeizureId": activity.linkedSeizureId ?? "", "notes": activity.notes,
+                    "linkedSeizureId": activity.linkedSeizureId ?? "",
+                    "symptoms": joined(activity.symptomCodes.map(label)),
+                    "symptomCodes": joined(activity.symptomCodes),
+                    "eventButton": activity.eventButton.map { $0 ? "yes" : "no" } ?? "",
+                    "notes": activity.notes,
                 ]
             }
         default:

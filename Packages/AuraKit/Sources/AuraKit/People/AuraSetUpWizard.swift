@@ -51,6 +51,8 @@
         @State private var clusterWindow = 8
         // What to use, the backup reminder and the app lock.
         @State private var wellbeing = false
+        /// Asked of each person, never sex or gender (N12d D4).
+        @State private var menstrual = false
         @State private var eeg = false
         @State private var backupReminder = true
         @State private var backupDays = 30
@@ -289,9 +291,20 @@
                     AuraSectionHeader("Also Use")
                 } footer: {
                     Text(
-                        "Wellbeing: a short daily check-in of mood, sleep and other factors. EEG Diary: notes during an EEG recording."
+                        "Wellbeing: a short daily check-in of how they feel, sleep and other factors. EEG Diary: a timeline of what happened during an EEG recording."
                     )
                     .foregroundStyle(Color.primary)
+                }
+                if wellbeing {
+                    Section {
+                        Toggle("Track Menstrual Cycle?", isOn: $menstrual)
+                            .accessibilityIdentifier("aura.setUp.menstrual")
+                    } footer: {
+                        Text(
+                            "For this person only: the check-in then asks Period Today and Premenstrual Symptoms. Anyone who has periods can turn it on. The app never asks for sex or gender. Change it later in Settings, Wellbeing."
+                        )
+                        .foregroundStyle(Color.primary)
+                    }
                 }
             }
             .navigationTitle("What to Use")
@@ -449,6 +462,7 @@
             caregiverPhone = settings.string("carerPhone")
             caregiverIsContact = settings.bool("carerIsContact")
             wellbeing = settings.bool("wellbeingEnabled")
+            menstrual = settings.bool("trackMenstrualCycle")
             eeg = settings.bool("eegEnabled")
         }
 
@@ -472,6 +486,7 @@
             // A new person starts with the usual settings of their own.
             recordedBy = model.settings.string("recordedBy")
             wellbeing = false
+            menstrual = false
             eeg = false
             return model.patientId == id
         }
@@ -502,6 +517,7 @@
 
         private func saveModules() async -> Bool {
             var ok = await set("wellbeingEnabled", .bool(wellbeing))
+            ok = await set("trackMenstrualCycle", .bool(wellbeing && menstrual)) && ok
             ok = await set("eegEnabled", .bool(eeg)) && ok
             return ok
         }

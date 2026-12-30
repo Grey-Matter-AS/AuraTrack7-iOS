@@ -7,7 +7,7 @@
    "id": "wellbeing-001",
    "rule": "rules.md#wellbeing",
    "title": "No own list asks the usual factors",
-   "why": "An empty own list means the usual ten.",
+   "why": "An empty own list means the usual ones.",
    "source": "hand",
    "status": "proposed",
    "input": {
@@ -256,10 +256,10 @@
       "patientId": "p1",
       "recordedAt": "2026-06-14T21:00",
       "dayKey": "2026-06-14",
-      "moodCode": "mood.calm",
-      "intensity": 1,
+      "moodCode": "mood.scale.slightly_pleasant",
       "factors": {},
-      "notes": ""
+      "notes": "",
+      "feelings": []
      }
     ]
    },
@@ -303,10 +303,10 @@
       "patientId": "p1",
       "recordedAt": "2026-06-15T08:00",
       "dayKey": "2026-06-15",
-      "moodCode": "mood.calm",
-      "intensity": 1,
+      "moodCode": "mood.scale.slightly_pleasant",
       "factors": {},
-      "notes": ""
+      "notes": "",
+      "feelings": []
      }
     ]
    },
@@ -333,10 +333,10 @@
       "patientId": "p1",
       "recordedAt": "2026-06-15T08:00",
       "dayKey": "2026-06-15",
-      "moodCode": "mood.calm",
-      "intensity": 1,
+      "moodCode": "mood.scale.slightly_pleasant",
       "factors": {},
-      "notes": ""
+      "notes": "",
+      "feelings": []
      }
     ]
    },
@@ -376,52 +376,52 @@
   {
    "id": "wellbeing-011",
    "rule": "rules.md#wellbeing",
-   "title": "Moods are counted, the commonest first",
-   "why": "calm twice, then happy and sad once each in code order.",
+   "title": "The scale's spread: every step in order, with its count",
+   "why": "Slightly Pleasant twice, Pleasant and Unpleasant once; the other steps are 0. The seven steps always show, in scale order, so the spread reads like a chart.",
    "source": "hand",
    "status": "proposed",
    "input": {
-    "op": "moodCounts",
+    "op": "scaleCounts",
     "entries": [
      {
       "id": "a",
       "patientId": "p1",
       "recordedAt": "2026-06-15T08:00",
       "dayKey": "2026-06-15",
-      "moodCode": "mood.sad_low",
-      "intensity": 1,
+      "moodCode": "mood.scale.unpleasant",
       "factors": {},
-      "notes": ""
+      "notes": "",
+      "feelings": []
      },
      {
       "id": "b",
       "patientId": "p1",
       "recordedAt": "2026-06-16T08:00",
       "dayKey": "2026-06-16",
-      "moodCode": "mood.calm",
-      "intensity": 1,
+      "moodCode": "mood.scale.slightly_pleasant",
       "factors": {},
-      "notes": ""
+      "notes": "",
+      "feelings": []
      },
      {
       "id": "c",
       "patientId": "p1",
       "recordedAt": "2026-06-17T08:00",
       "dayKey": "2026-06-17",
-      "moodCode": "mood.happy",
-      "intensity": 1,
+      "moodCode": "mood.scale.pleasant",
       "factors": {},
-      "notes": ""
+      "notes": "",
+      "feelings": []
      },
      {
       "id": "d",
       "patientId": "p1",
       "recordedAt": "2026-06-18T08:00",
       "dayKey": "2026-06-18",
-      "moodCode": "mood.calm",
-      "intensity": 1,
+      "moodCode": "mood.scale.slightly_pleasant",
       "factors": {},
-      "notes": ""
+      "notes": "",
+      "feelings": []
      }
     ],
     "timeZone": "Europe/Oslo"
@@ -429,16 +429,32 @@
    "expected": {
     "counts": [
      {
-      "code": "mood.calm",
+      "code": "mood.scale.very_unpleasant",
+      "count": 0
+     },
+     {
+      "code": "mood.scale.unpleasant",
+      "count": 1
+     },
+     {
+      "code": "mood.scale.slightly_unpleasant",
+      "count": 0
+     },
+     {
+      "code": "mood.scale.neutral",
+      "count": 0
+     },
+     {
+      "code": "mood.scale.slightly_pleasant",
       "count": 2
      },
      {
-      "code": "mood.happy",
+      "code": "mood.scale.pleasant",
       "count": 1
      },
      {
-      "code": "mood.sad_low",
-      "count": 1
+      "code": "mood.scale.very_pleasant",
+      "count": 0
      }
     ]
    }
@@ -481,27 +497,27 @@
       "patientId": "p1",
       "recordedAt": "2026-06-15T08:00",
       "dayKey": "2026-06-15",
-      "moodCode": "mood.calm",
-      "intensity": 1,
+      "moodCode": "mood.scale.slightly_pleasant",
       "factors": {
        "factor.stress": 3,
        "factor.sleep_hours": 5
       },
-      "notes": ""
+      "notes": "",
+      "feelings": []
      },
      {
       "id": "b",
       "patientId": "p1",
       "recordedAt": "2026-06-16T08:00",
       "dayKey": "2026-06-16",
-      "moodCode": "mood.calm",
-      "intensity": 1,
+      "moodCode": "mood.scale.slightly_pleasant",
       "factors": {
        "factor.stress": 1,
        "factor.sleep_hours": 8,
        "factor.illness_fever": true
       },
-      "notes": ""
+      "notes": "",
+      "feelings": []
      }
     ],
     "seizureStarts": [
@@ -588,24 +604,24 @@
       "patientId": "p1",
       "recordedAt": "2026-06-15T08:00",
       "dayKey": "2026-06-15",
-      "moodCode": "mood.calm",
-      "intensity": 1,
+      "moodCode": "mood.scale.slightly_pleasant",
       "factors": {
        "factor.stress": 3
       },
-      "notes": ""
+      "notes": "",
+      "feelings": []
      },
      {
       "id": "b",
       "patientId": "p1",
       "recordedAt": "2026-06-15T20:00",
       "dayKey": "2026-06-15",
-      "moodCode": "mood.calm",
-      "intensity": 1,
+      "moodCode": "mood.scale.slightly_pleasant",
       "factors": {
        "factor.stress": 1
       },
-      "notes": ""
+      "notes": "",
+      "feelings": []
      }
     ],
     "seizureStarts": []
@@ -651,12 +667,12 @@
       "patientId": "p1",
       "recordedAt": "2026-06-16T08:00",
       "dayKey": "2026-06-16",
-      "moodCode": "mood.calm",
-      "intensity": 1,
+      "moodCode": "mood.scale.slightly_pleasant",
       "factors": {
        "factor.illness_fever": true
       },
-      "notes": ""
+      "notes": "",
+      "feelings": []
      }
     ],
     "seizureStarts": [
@@ -674,6 +690,352 @@
       },
       "otherDays": {
        "days": 0,
+       "present": 0,
+       "average": null
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "wellbeing-015",
+   "rule": "rules.md#wellbeing",
+   "title": "The usual factors leave out the extras and the menstrual cycle",
+   "why": "Constipation and Recreational Drugs are extras the person turns on; the menstrual cycle follows the person's own switch, off by default (N12d D3, D4).",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "asked",
+    "own": [],
+    "menstrualCycle": false,
+    "scheduledMedications": false
+   },
+   "expected": {
+    "codes": [
+     "factor.sleep_hours",
+     "factor.sleep_quality",
+     "factor.late_night",
+     "factor.illness_fever",
+     "factor.tiredness",
+     "factor.not_enough_to_drink",
+     "factor.stress",
+     "factor.alcohol",
+     "factor.missed_or_late_meal",
+     "factor.hard_exercise",
+     "factor.flashing_lights",
+     "factor.missed_medication"
+    ]
+   }
+  },
+  {
+   "id": "wellbeing-016",
+   "rule": "rules.md#wellbeing",
+   "title": "Track Menstrual Cycle adds its two factors, in group order",
+   "why": "Period Today and Premenstrual Symptoms come after Medication, before More Factors. Nobody else is asked (story 3).",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "asked",
+    "own": [],
+    "menstrualCycle": true,
+    "scheduledMedications": false
+   },
+   "expected": {
+    "codes": [
+     "factor.sleep_hours",
+     "factor.sleep_quality",
+     "factor.late_night",
+     "factor.illness_fever",
+     "factor.tiredness",
+     "factor.not_enough_to_drink",
+     "factor.stress",
+     "factor.alcohol",
+     "factor.missed_or_late_meal",
+     "factor.hard_exercise",
+     "factor.flashing_lights",
+     "factor.missed_medication",
+     "factor.period_today",
+     "factor.premenstrual_symptoms"
+    ]
+   }
+  },
+  {
+   "id": "wellbeing-017",
+   "rule": "rules.md#wellbeing",
+   "title": "With scheduled medications, Missed Medication is not asked by hand",
+   "why": "It comes from the dose records instead, so it never contradicts them (N12d D6, story 4).",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "asked",
+    "own": [],
+    "menstrualCycle": false,
+    "scheduledMedications": true
+   },
+   "expected": {
+    "codes": [
+     "factor.sleep_hours",
+     "factor.sleep_quality",
+     "factor.late_night",
+     "factor.illness_fever",
+     "factor.tiredness",
+     "factor.not_enough_to_drink",
+     "factor.stress",
+     "factor.alcohol",
+     "factor.missed_or_late_meal",
+     "factor.hard_exercise",
+     "factor.flashing_lights"
+    ]
+   }
+  },
+  {
+   "id": "wellbeing-018",
+   "rule": "rules.md#wellbeing",
+   "title": "An own list is asked in group order, with own factors last",
+   "why": "The person turned on Constipation and added their own factor; catalogue factors take their catalogue group, so Hours of Sleep comes first.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "asked",
+    "own": [
+     {
+      "code": "factor.constipation",
+      "type": "boolean",
+      "unit": ""
+     },
+     {
+      "code": "factor.custom.ab12",
+      "type": "boolean",
+      "unit": "",
+      "label": "Screen late at night"
+     },
+     {
+      "code": "factor.sleep_hours",
+      "type": "number",
+      "unit": "h"
+     }
+    ],
+    "menstrualCycle": false,
+    "scheduledMedications": false
+   },
+   "expected": {
+    "codes": [
+     "factor.sleep_hours",
+     "factor.constipation",
+     "factor.custom.ab12"
+    ]
+   }
+  },
+  {
+   "id": "wellbeing-019",
+   "rule": "rules.md#wellbeing",
+   "title": "A State of Mind's valence becomes a step of the scale",
+   "why": "Valence × 3, rounded half away from zero, held from −3 to 3: −1 Very Unpleasant, −0.5 Unpleasant (−1.5), 0.1 Neutral, 0.5 Pleasant (1.5), 1 Very Pleasant (N12d D5).",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "scaleFromValence",
+    "valences": [
+     -1,
+     -0.5,
+     0.1,
+     0.5,
+     1
+    ]
+   },
+   "expected": {
+    "codes": [
+     "mood.scale.very_unpleasant",
+     "mood.scale.unpleasant",
+     "mood.scale.neutral",
+     "mood.scale.pleasant",
+     "mood.scale.very_pleasant"
+    ]
+   }
+  },
+  {
+   "id": "wellbeing-020",
+   "rule": "rules.md#wellbeing",
+   "title": "Feelings are kept once each, in catalogue order; unknown ones dropped",
+   "why": "Anxious and Low chosen (Low twice), and a code this version does not know.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "cleanFeelings",
+    "raw": [
+     "feeling.low",
+     "feeling.anxious",
+     "feeling.low",
+     "feeling.unknown"
+    ]
+   },
+   "expected": {
+    "feelings": [
+     "feeling.anxious",
+     "feeling.low"
+    ]
+   }
+  },
+  {
+   "id": "wellbeing-021",
+   "rule": "rules.md#wellbeing",
+   "title": "Feelings are counted, the commonest first, then by code",
+   "why": "Low on two check-ins, Anxious and Calm on one each.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "feelingCounts",
+    "timeZone": "Europe/Oslo",
+    "entries": [
+     {
+      "id": "a",
+      "patientId": "p1",
+      "recordedAt": "2026-06-15T08:00",
+      "dayKey": "2026-06-15",
+      "moodCode": "mood.scale.unpleasant",
+      "feelings": [
+       "feeling.anxious",
+       "feeling.low"
+      ],
+      "factors": {},
+      "notes": ""
+     },
+     {
+      "id": "b",
+      "patientId": "p1",
+      "recordedAt": "2026-06-16T08:00",
+      "dayKey": "2026-06-16",
+      "moodCode": "mood.scale.neutral",
+      "feelings": [
+       "feeling.low"
+      ],
+      "factors": {},
+      "notes": ""
+     },
+     {
+      "id": "c",
+      "patientId": "p1",
+      "recordedAt": "2026-06-17T08:00",
+      "dayKey": "2026-06-17",
+      "moodCode": "mood.scale.pleasant",
+      "feelings": [
+       "feeling.calm"
+      ],
+      "factors": {},
+      "notes": ""
+     }
+    ]
+   },
+   "expected": {
+    "counts": [
+     {
+      "code": "feeling.low",
+      "count": 2
+     },
+     {
+      "code": "feeling.anxious",
+      "count": 1
+     },
+     {
+      "code": "feeling.calm",
+      "count": 1
+     }
+    ]
+   }
+  },
+  {
+   "id": "wellbeing-022",
+   "rule": "rules.md#wellbeing",
+   "title": "Days with a missed dose come from the dose records",
+   "why": "A dose marked missed on the 15th; the 16th taken, the 17th assumed; an extra dose has no day (story 4).",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "missedMedicationDays",
+    "logs": [
+     {
+      "status": "missed",
+      "scheduledDay": "2026-06-15"
+     },
+     {
+      "status": "taken",
+      "scheduledDay": "2026-06-16"
+     },
+     {
+      "status": "assumed",
+      "scheduledDay": "2026-06-17"
+     },
+     {
+      "status": "missed",
+      "scheduledDay": null
+     }
+    ]
+   },
+   "expected": {
+    "days": [
+     "2026-06-15"
+    ]
+   }
+  },
+  {
+   "id": "wellbeing-023",
+   "rule": "rules.md#wellbeing",
+   "title": "Missed Medication on seizure days is read from the doses, not the check-in",
+   "why": "With scheduled medications, the check-in's own answer is ignored: the 15th had a missed dose and a seizure; the 16th's check-in said yes but no dose was missed.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "factorStats",
+    "timeZone": "Europe/Oslo",
+    "defs": [
+     {
+      "code": "factor.missed_medication",
+      "type": "boolean",
+      "unit": ""
+     }
+    ],
+    "entries": [
+     {
+      "id": "a",
+      "patientId": "p1",
+      "recordedAt": "2026-06-15T20:00",
+      "dayKey": "2026-06-15",
+      "moodCode": "mood.scale.neutral",
+      "feelings": [],
+      "factors": {},
+      "notes": ""
+     },
+     {
+      "id": "b",
+      "patientId": "p1",
+      "recordedAt": "2026-06-16T20:00",
+      "dayKey": "2026-06-16",
+      "moodCode": "mood.scale.neutral",
+      "feelings": [],
+      "factors": {
+       "factor.missed_medication": true
+      },
+      "notes": ""
+     }
+    ],
+    "seizureStarts": [
+     "2026-06-15T14:00"
+    ],
+    "missedDays": [
+     "2026-06-15"
+    ]
+   },
+   "expected": {
+    "stats": [
+     {
+      "code": "factor.missed_medication",
+      "seizureDays": {
+       "days": 1,
+       "present": 1,
+       "average": null
+      },
+      "otherDays": {
+       "days": 1,
        "present": 0,
        "average": null
       }

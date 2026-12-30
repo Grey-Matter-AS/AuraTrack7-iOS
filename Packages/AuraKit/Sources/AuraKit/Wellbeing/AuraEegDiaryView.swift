@@ -18,6 +18,18 @@
 
         static func date(_ ms: Int64) -> Date { Date(timeIntervalSince1970: Double(ms) / 1000) }
 
+        static func time(_ ms: Int64) -> String {
+            date(ms).formatted(date: .omitted, time: .shortened)
+        }
+
+        /// The time, and the recorder's time when the clock was checked (D10).
+        static func times(_ ms: Int64, session: EegSession) -> String {
+            guard let offset = session.recorderOffsetSec else { return time(ms) }
+            let recorder = date(EegDiary.recorderMs(ms, offsetSec: offset)).formatted(
+                date: .omitted, time: .standard)
+            return String(localized: "\(time(ms)) (recorder \(recorder))")
+        }
+
         static func presetName(_ preset: String) -> String {
             switch preset {
             case "2h": String(localized: "2 Hours")
@@ -30,8 +42,33 @@
         }
 
         static func activityName(_ activity: EegActivity) -> String {
+            if activity.kind == EegActivity.event {
+                return String(localized: "Felt Something Unusual")
+            }
             if let code = activity.activityCode, !code.isEmpty { return AuraLabels.text(code) }
             return activity.customText.isEmpty ? String(localized: "Activity") : activity.customText
+        }
+
+        /// The quick entries on the session screen and the Watch: the commonest ones.
+        static let quickCodes = [
+            "activity.went_to_bed", "activity.woke_up", "activity.eating_drinking",
+        ]
+    }
+
+    /// What a sheet of the diary shows.
+    enum AuraEegSheet: Identifiable {
+        case add(String?)
+        case edit(EegActivity)
+        case event(EegActivity?)
+        case clock
+
+        var id: String {
+            switch self {
+            case .add(let code): "add.\(code ?? "")"
+            case .edit(let entry): "edit.\(entry.id)"
+            case .event(let entry): "event.\(entry?.id ?? "")"
+            case .clock: "clock"
+            }
         }
     }
 
@@ -39,7 +76,7 @@
     struct AuraEegCard: View {
         let model: AuraAppModel
         @State private var starting = false
-        @State private var addingActivity = false
+        @State private var sheet: AuraEegSheet?
 
         var body: some View {
             VStack(alignment: .leading, spacing: 8) {
@@ -55,11 +92,21 @@
                                     "Planned to end \(AuraEegText.date(end).formatted(date: .abbreviated, time: .shortened))"
                                 )
                             }
-                            if let running = model.runningEegActivity(in: session.id) {
-                                Text(
-                                    "Now: \(AuraEegText.activityName(running)), since \(AuraEegText.date(running.startMs).formatted(date: .omitted, time: .shortened))"
+                        }
+                    }
+                    ForEach(model.openEegEntries(in: session.id)) { open in
+                        HStack(alignment: .firstTextBaseline) {
+                            Text(
+                                "Now: \(AuraEegText.activityName(open)), since \(AuraEegText.time(open.startMs))"
+                            )
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            Button("Finished") { Task { _ = await model.finishEegEntry(open) } }
+                                .buttonStyle(.bordered)
+                                .foregroundStyle(.primary)
+                                .accessibilityLabel(
+                                    Text("Finished: \(AuraEegText.activityName(open))")
                                 )
-                            }
+                                .accessibilityIdentifier("aura.home.eegFinished")
                         }
                     }
                     ViewThatFits {
@@ -68,50 +115,67 @@
                     }
                 } else {
                     Text("EEG Diary").font(.headline)
+                    // Filled in the app's slate, as Check In.
                     Button("Start an EEG Session") { starting = true }
-                        .buttonStyle(.bordered)
-                        .foregroundStyle(.primary)
+                        .buttonStyle(.borderedProminent)
                         .controlSize(.large)
                         .accessibilityIdentifier("aura.home.eegStart")
                 }
             }
-            .padding()
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(.quaternary, in: RoundedRectangle(cornerRadius: 12))
             .sheet(isPresented: $starting) {
                 NavigationStack { AuraEegStartForm(model: model) }
             }
-            .sheet(isPresented: $addingActivity) {
+            .sheet(item: $sheet) { sheet in
                 if let session = model.activeEegSession {
-                    NavigationStack {
-                        AuraEegActivityForm(model: model, sessionId: session.id, activity: nil)
-                    }
+                    AuraEegSheetContent(model: model, session: session, sheet: sheet)
                 }
             }
         }
 
         @ViewBuilder
         private func buttons(_ session: EegSession) -> some View {
-            if let running = model.runningEegActivity(in: session.id) {
-                Button("Stop the Activity") { Task { _ = await model.stopEegActivity(running) } }
-                    .buttonStyle(.bordered)
-                    .foregroundStyle(.primary)
-                    .controlSize(.large)
-                    .accessibilityIdentifier("aura.home.eegStopActivity")
-            } else {
-                Button("Start an Activity") { addingActivity = true }
-                    .buttonStyle(.bordered)
-                    .foregroundStyle(.primary)
-                    .controlSize(.large)
-                    .accessibilityIdentifier("aura.home.eegStartActivity")
-            }
+            // Filled in the app's slate, as Check In.
+            Button("Add an Entry") { sheet = .add(nil) }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
+                .accessibilityIdentifier("aura.home.eegAdd")
+            Button("Felt Something Unusual") { sheet = .event(nil) }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
+                .accessibilityIdentifier("aura.home.eegEvent")
             NavigationLink("Open the Diary") {
                 AuraEegSessionView(model: model, sessionId: session.id)
             }
-            .buttonStyle(.bordered)
-            .foregroundStyle(.primary)
+            .buttonStyle(.borderedProminent)
             .controlSize(.large)
             .accessibilityIdentifier("aura.home.eegOpen")
+        }
+    }
+
+    /// The sheets of the diary, in a navigation stack each.
+    struct AuraEegSheetContent: View {
+        let model: AuraAppModel
+        let session: EegSession
+        let sheet: AuraEegSheet
+
+        var body: some View {
+            NavigationStack {
+                switch sheet {
+                case .add(let code):
+                    AuraEegEntryForm(model: model, session: session, entry: nil, presetCode: code)
+                case .edit(let entry):
+                    if entry.kind == EegActivity.event {
+                        AuraEegEventForm(model: model, session: session, entry: entry)
+                    } else {
+                        AuraEegEntryForm(model: model, session: session, entry: entry)
+                    }
+                case .event(let entry):
+                    AuraEegEventForm(model: model, session: session, entry: entry)
+                case .clock:
+                    AuraEegClockForm(model: model, session: session)
+                }
+            }
         }
     }
 
@@ -174,60 +238,116 @@
         }
     }
 
-    /// One session (F-582, F-583): what happened in time order, End, Delete.
+    /// One session (F-582, F-583, N12d D11): quick entries, what is still going, the drawn
+    /// timeline with a zoom, and the same entries as a list in time order with the doses.
     struct AuraEegSessionView: View {
         let model: AuraAppModel
         let sessionId: String
         @Environment(\.dismiss) private var dismiss
-        @State private var addingActivity = false
-        @State private var editing: EegActivity?
-        @State private var deletingActivity: EegActivity?
+        @State private var sheet: AuraEegSheet?
+        @State private var deletingEntry: EegActivity?
         @State private var deletingSession = false
         @State private var confirmEnd = false
+        @State private var zoom: Double? = 6 * 3600
+        @State private var tapped: Date?
 
         private var session: EegSession? { model.eegSessions.first { $0.id == sessionId } }
+
+        /// One line of the list: an entry or a dose.
+        private enum Line: Identifiable {
+            case entry(EegActivity)
+            case dose(DoseLog)
+
+            var id: String {
+                switch self {
+                case .entry(let entry): "e.\(entry.id)"
+                case .dose(let dose): "d.\(dose.id)"
+                }
+            }
+
+            var atMs: Int64 {
+                switch self {
+                case .entry(let entry): entry.startMs
+                case .dose(let dose): dose.takenAtMs
+                }
+            }
+        }
 
         var body: some View {
             List {
                 if let session {
-                    Section {
-                        LabeledContent("Started") {
-                            Text(
-                                AuraEegText.date(session.startMs).formatted(
-                                    date: .abbreviated, time: .shortened)
-                            )
-                            .foregroundStyle(.primary)
-                        }
-                        if let end = session.actualEndMs ?? session.plannedEndMs {
-                            LabeledContent(session.actualEndMs == nil ? "Planned End" : "Ended") {
-                                Text(
-                                    AuraEegText.date(end).formatted(
-                                        date: .abbreviated, time: .shortened)
-                                )
-                                .foregroundStyle(.primary)
-                            }
-                        }
-                        if !session.notes.isEmpty { Text(verbatim: session.notes) }
-                    }
-                    if session.isActive {
+                    facts(session)
+                    if session.isActive { quick(session) }
+                    let open = model.openEegEntries(in: session.id)
+                    if session.isActive && !open.isEmpty {
                         Section {
-                            if let running = model.runningEegActivity(in: session.id) {
-                                Button {
-                                    Task { _ = await model.stopEegActivity(running) }
-                                } label: {
-                                    AuraRowLabel(
-                                        title: "Stop the Activity", systemImage: "stop.circle")
+                            ForEach(open) { entry in
+                                HStack(alignment: .firstTextBaseline) {
+                                    Text(
+                                        "\(AuraEegText.activityName(entry)), since \(AuraEegText.time(entry.startMs))"
+                                    )
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    Button("Finished") {
+                                        Task { _ = await model.finishEegEntry(entry) }
+                                    }
+                                    .buttonStyle(.bordered)
+                                    .foregroundStyle(.primary)
+                                    .accessibilityLabel(
+                                        Text("Finished: \(AuraEegText.activityName(entry))")
+                                    )
+                                    .accessibilityIdentifier("aura.eeg.finished")
                                 }
-                                .accessibilityIdentifier("aura.eeg.stopActivity")
-                            } else {
-                                Button {
-                                    addingActivity = true
-                                } label: {
-                                    AuraRowLabel(
-                                        title: "Start an Activity", systemImage: "plus.circle")
-                                }
-                                .accessibilityIdentifier("aura.eeg.startActivity")
                             }
+                        } header: {
+                            AuraSectionHeader("Still Going")
+                        }
+                    }
+                    Section {
+                        Picker("Show", selection: $zoom) {
+                            Text("2 h").tag(Double?.some(2 * 3600))
+                            Text("6 h").tag(Double?.some(6 * 3600))
+                            Text("24 h").tag(Double?.some(24 * 3600))
+                            Text("All").tag(Double?.none)
+                        }
+                        .pickerStyle(.segmented)
+                        .accessibilityIdentifier("aura.eeg.zoom")
+                        AuraEegTimelineChart(
+                            input: .init(
+                                session: session, entries: model.eegItems(of: session.id),
+                                doses: model.eegDoses(in: session), nowMs: model.currentMs,
+                                catalogue: model.catalogue),
+                            visibleSeconds: zoom,
+                            onSelect: { id in
+                                if let entry = model.eegItems(of: session.id).first(where: {
+                                    $0.id == id && $0.kind != EegActivity.seizureReference
+                                }) {
+                                    sheet = .edit(entry)
+                                }
+                            },
+                            selected: $tapped
+                        )
+                        .padding(.vertical, 4)
+                        Text(
+                            "Bars are entries, faint while they have no end. Diamonds are moments, red triangles what was felt and seizures, squares doses. Tap one to change it."
+                        )
+                        .font(.callout)
+                    } header: {
+                        AuraSectionHeader("Timeline")
+                    }
+                    Section {
+                        let lines = self.lines(session)
+                        if lines.isEmpty { Text("Nothing added yet.") }
+                        ForEach(lines) { line in
+                            switch line {
+                            case .entry(let entry): row(entry, session: session)
+                            case .dose(let dose): doseRow(dose, session: session)
+                            }
+                        }
+                    } header: {
+                        AuraSectionHeader("What Happened")
+                    }
+                    Section {
+                        if session.isActive {
                             Button {
                                 confirmEnd = true
                             } label: {
@@ -236,17 +356,6 @@
                             }
                             .accessibilityIdentifier("aura.eeg.end")
                         }
-                    }
-                    Section {
-                        let items = model.eegItems(of: session.id)
-                        if items.isEmpty { Text("Nothing added yet.") }
-                        ForEach(items) { item in
-                            itemRow(item)
-                        }
-                    } header: {
-                        AuraSectionHeader("What Happened")
-                    }
-                    Section {
                         Button {
                             deletingSession = true
                         } label: {
@@ -261,14 +370,9 @@
             }
             .navigationTitle(session.map(AuraEegText.title) ?? String(localized: "EEG Session"))
             .navigationBarTitleDisplayMode(.inline)
-            .sheet(isPresented: $addingActivity) {
-                NavigationStack {
-                    AuraEegActivityForm(model: model, sessionId: sessionId, activity: nil)
-                }
-            }
-            .sheet(item: $editing) { activity in
-                NavigationStack {
-                    AuraEegActivityForm(model: model, sessionId: sessionId, activity: activity)
+            .sheet(item: $sheet) { sheet in
+                if let session {
+                    AuraEegSheetContent(model: model, session: session, sheet: sheet)
                 }
             }
             .confirmationDialog(
@@ -278,7 +382,7 @@
                     .accessibilityIdentifier("aura.eeg.endConfirm")
                 Button("Cancel", role: .cancel) {}
             } message: {
-                Text("A running activity stops now too.")
+                Text("What is still going ends now too.")
             }
             .alert("Delete this session?", isPresented: $deletingSession) {
                 Button("Delete", role: .destructive) {
@@ -289,17 +393,17 @@
                 Button("Cancel", role: .cancel) {}
             } message: {
                 Text(
-                    "The session and its activities are removed. The seizures themselves are kept in History."
+                    "The session and its entries are removed. The seizures themselves are kept in History."
                 )
             }
             .alert(
-                "Delete this activity?",
+                "Delete this entry?",
                 isPresented: Binding(
-                    get: { deletingActivity != nil }, set: { if !$0 { deletingActivity = nil } }),
-                presenting: deletingActivity
-            ) { activity in
+                    get: { deletingEntry != nil }, set: { if !$0 { deletingEntry = nil } }),
+                presenting: deletingEntry
+            ) { entry in
                 Button("Delete", role: .destructive) {
-                    Task { _ = await model.deleteEegActivity(activity.id) }
+                    Task { _ = await model.deleteEegActivity(entry.id) }
                 }
                 Button("Cancel", role: .cancel) {}
             } message: { _ in
@@ -307,13 +411,103 @@
             }
         }
 
+        private func lines(_ session: EegSession) -> [Line] {
+            (model.eegItems(of: session.id).map(Line.entry)
+                + model.eegDoses(in: session).map(Line.dose))
+                .sorted { ($0.atMs, $0.id) < ($1.atMs, $1.id) }
+        }
+
         @ViewBuilder
-        private func itemRow(_ item: EegActivity) -> some View {
-            let time = AuraEegText.date(item.startMs).formatted(date: .omitted, time: .shortened)
-            if item.kind == EegActivity.seizureReference {
+        private func facts(_ session: EegSession) -> some View {
+            Section {
+                LabeledContent("Started") {
+                    Text(
+                        AuraEegText.date(session.startMs).formatted(
+                            date: .abbreviated, time: .shortened)
+                    )
+                    .foregroundStyle(.primary)
+                }
+                if let end = session.actualEndMs ?? session.plannedEndMs {
+                    LabeledContent(session.actualEndMs == nil ? "Planned End" : "Ended") {
+                        Text(AuraEegText.date(end).formatted(date: .abbreviated, time: .shortened))
+                            .foregroundStyle(.primary)
+                    }
+                }
+                if let offset = session.recorderOffsetSec {
+                    LabeledContent("Recorder Clock") {
+                        Text(Self.offsetText(offset)).foregroundStyle(.primary)
+                    }
+                    .accessibilityIdentifier("aura.eeg.clock")
+                } else if session.isActive {
+                    Button {
+                        sheet = .clock
+                    } label: {
+                        AuraRowLabel(title: "Check the Recorder's Clock", systemImage: "clock")
+                    }
+                    .accessibilityIdentifier("aura.eeg.checkClock")
+                }
+                if !session.notes.isEmpty { Text(verbatim: session.notes) }
+            }
+        }
+
+        static func offsetText(_ offset: Int) -> String {
+            if offset == 0 { return String(localized: "Same as the phone") }
+            let length = AuraEegText.length(abs(offset))
+            return offset < 0
+                ? String(localized: "\(length) behind the phone")
+                : String(localized: "\(length) ahead of the phone")
+        }
+
+        /// The quick entries: one tap opens the entry filled in, at now.
+        private func quick(_ session: EegSession) -> some View {
+            Section {
+                ForEach(AuraEegText.quickCodes, id: \.self) { code in
+                    Button {
+                        sheet = .add(code)
+                    } label: {
+                        AuraRowLabel(
+                            title: LocalizedStringKey(AuraLabels.text(code)),
+                            systemImage: Self.symbol(code))
+                    }
+                    .accessibilityIdentifier("aura.eeg.quick.\(code)")
+                }
+                Button {
+                    sheet = .event(nil)
+                } label: {
+                    AuraRowLabel(
+                        title: "Felt Something Unusual", systemImage: "exclamationmark.circle",
+                        iconTint: .red)
+                }
+                .accessibilityIdentifier("aura.eeg.event")
+                Button {
+                    sheet = .add(nil)
+                } label: {
+                    AuraRowLabel(title: "Add an Entry", systemImage: "plus.circle")
+                }
+                .accessibilityIdentifier("aura.eeg.add")
+            } header: {
+                AuraSectionHeader("Add")
+            }
+        }
+
+        static func symbol(_ code: String) -> String {
+            switch code {
+            case "activity.went_to_bed": "bed.double"
+            case "activity.woke_up": "sunrise"
+            case "activity.eating_drinking": "fork.knife"
+            default: "plus.circle"
+            }
+        }
+
+        @ViewBuilder
+        private func row(_ item: EegActivity, session: EegSession) -> some View {
+            let time = AuraEegText.times(item.startMs, session: session)
+            switch item.kind {
+            case EegActivity.seizureReference:
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
                         Image(systemName: "bolt.heart").foregroundStyle(.red)
+                            .accessibilityHidden(true)
                         Text("Seizure: \(model.name(of: item.linkedSeizureId ?? ""))")
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -323,35 +517,114 @@
                             ?? "\(time), still running")
                 }
                 .accessibilityElement(children: .combine)
-            } else if item.kind == EegActivity.activity {
+            case EegActivity.event:
                 Button {
-                    editing = item
+                    sheet = .edit(item)
                 } label: {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(verbatim: AuraEegText.activityName(item)).font(.headline)
-                        Text(
-                            item.durationSec.map { "\(time), \(AuraEegText.length($0))" }
-                                ?? "\(time), running")
-                        if let mood = item.moodCode { Text(AuraLabels.text(mood)).font(.callout) }
+                        HStack(alignment: .firstTextBaseline, spacing: 8) {
+                            Image(systemName: "exclamationmark.circle").foregroundStyle(.red)
+                                .accessibilityHidden(true)
+                            Text("Felt Something Unusual")
+                        }
+                        .font(.headline)
+                        Text(verbatim: time)
+                        if !item.symptomCodes.isEmpty {
+                            Text(
+                                verbatim: item.symptomCodes.map {
+                                    AuraLabels.text($0, custom: model.ownSymptoms)
+                                }.formatted(.list(type: .and)))
+                        }
+                        switch item.eventButton {
+                        case true?: Text("Event button pressed").font(.callout)
+                        case false?: Text("Event button not pressed").font(.callout)
+                        case nil: EmptyView()
+                        }
                         if !item.notes.isEmpty { Text(verbatim: item.notes).font(.callout) }
                     }
                     .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .swipeActions {
-                    Button("Delete", systemImage: "trash", role: .destructive) {
-                        deletingActivity = item
+                .swipeActions { deleteButton(item) }
+                .accessibilityIdentifier("aura.eeg.row.\(item.id)")
+            case EegActivity.activity:
+                Button {
+                    sheet = .edit(item)
+                } label: {
+                    VStack(alignment: .leading, spacing: 2) {
+                        HStack(alignment: .firstTextBaseline, spacing: 8) {
+                            Circle()
+                                .fill(color(of: item))
+                                .frame(width: 10, height: 10)
+                                .accessibilityHidden(true)
+                            Text(verbatim: AuraEegText.activityName(item))
+                        }
+                        .font(.headline)
+                        Text(verbatim: when(item, time: time, session: session))
+                        if let mood = item.moodCode {
+                            Text(
+                                verbatim: ([AuraLabels.text(mood)]
+                                    + item.feelings.map { AuraLabels.text($0) })
+                                    .joined(separator: ", ")
+                            )
+                            .font(.callout)
+                        } else if !item.feelings.isEmpty {
+                            Text(verbatim: AuraFeelingText.feelings(item.feelings)).font(.callout)
+                        }
+                        if !item.notes.isEmpty { Text(verbatim: item.notes).font(.callout) }
                     }
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    .contentShape(Rectangle())
                 }
-            } else {
-                // A kind of entry this version does not know: kept and shown as such (D-18).
+                .buttonStyle(.plain)
+                .swipeActions { deleteButton(item) }
+                .accessibilityIdentifier("aura.eeg.row.\(item.id)")
+            default:
+                // A kind of entry this version does not know: kept and shown as such.
                 Text("An entry this version cannot show. It is kept.")
             }
         }
+
+        private func when(_ item: EegActivity, time: String, session: EegSession) -> String {
+            if model.isEegMoment(item) { return time }
+            if let end = item.endMs {
+                let length = AuraEegText.length(
+                    item.durationSec ?? EegDiary.lengthSec(startMs: item.startMs, endMs: end))
+                return String(
+                    localized: "\(time) to \(AuraEegText.times(end, session: session)), \(length)")
+            }
+            return String(localized: "\(time), until the next entry")
+        }
+
+        private func color(of item: EegActivity) -> Color {
+            let group =
+                model.catalogue?.eegActivities.first { $0.code == item.activityCode }?.group
+                ?? "eeg_group.other"
+            return AuraEegTimelineChart.groupColor(group, catalogue: model.catalogue)
+        }
+
+        private func deleteButton(_ item: EegActivity) -> some View {
+            Button("Delete", systemImage: "trash", role: .destructive) {
+                deletingEntry = item
+            }
+        }
+
+        private func doseRow(_ dose: DoseLog, session: EegSession) -> some View {
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Image(systemName: "pills").foregroundStyle(.blue).accessibilityHidden(true)
+                    Text("Dose: \(model.medication(dose.medicationId)?.name ?? "")")
+                }
+                .font(.headline)
+                Text(verbatim: AuraEegText.times(dose.takenAtMs, session: session))
+                Text("From your doses").font(.callout)
+            }
+            .accessibilityElement(children: .combine)
+        }
     }
 
-    /// Start an EEG session: title, planned length, notes.
+    /// Start an EEG session: title, planned length, the recorder's clock (optional), notes.
     struct AuraEegStartForm: View {
         let model: AuraAppModel
         @Environment(\.dismiss) private var dismiss
@@ -359,21 +632,42 @@
         @State private var preset = "24h"
         @State private var hours: Double?
         @State private var notes = ""
+        @State private var checkClock = false
+        @State private var recorderSeconds = AuraStartFields.secondOfDay(Date())
         @State private var failed = false
 
         var body: some View {
             Form {
-                TextField("Title (Optional)", text: $title)
-                    .accessibilityIdentifier("aura.eegStart.title")
-                AuraChoiceRow(
-                    title: "Planned Length", selection: $preset,
-                    options: EegDiary.presets.map { ($0, AuraEegText.presetName($0)) })
-                if preset == "custom" {
-                    LabeledContent("Hours") {
-                        AuraNumberField(title: "Hours", value: $hours)
+                Section {
+                    TextField("Title (Optional)", text: $title)
+                        .accessibilityIdentifier("aura.eegStart.title")
+                    AuraChoiceRow(
+                        title: "Planned Length", selection: $preset,
+                        options: EegDiary.presets.map { ($0, AuraEegText.presetName($0)) })
+                    if preset == "custom" {
+                        LabeledContent("Hours") {
+                            AuraNumberField(title: "Hours", value: $hours)
+                        }
                     }
                 }
-                TextField("Notes", text: $notes, axis: .vertical).lineLimit(2...6)
+                Section {
+                    Toggle("Check the Recorder's Clock", isOn: $checkClock)
+                        .accessibilityIdentifier("aura.eegStart.checkClock")
+                    if checkClock {
+                        AuraDurationField(
+                            title: "Time on the Recorder", seconds: $recorderSeconds,
+                            maxSeconds: 86_399, identifier: "aura.eegStart.recorderTime",
+                            startsOpen: true)
+                    }
+                } footer: {
+                    Text(
+                        "The diary is read beside the EEG trace. If the recorder's clock is a few minutes off, the report prints each time in both clocks. Optional."
+                    )
+                    .foregroundStyle(Color.primary)
+                }
+                Section {
+                    TextField("Notes", text: $notes, axis: .vertical).lineLimit(2...6)
+                }
             }
             .navigationTitle("Start an EEG Session")
             .navigationBarTitleDisplayMode(.inline)
@@ -384,9 +678,14 @@
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Start") {
                         Task {
+                            let offset =
+                                checkClock
+                                ? EegDiary.recorderOffset(
+                                    phoneMs: model.currentMs,
+                                    recorderSecondsOfDay: recorderSeconds, zone: .current) : nil
                             if await model.startEegSession(
                                 title: title.trimmingCharacters(in: .whitespaces), preset: preset,
-                                customHours: hours, notes: notes)
+                                customHours: hours, notes: notes, recorderOffsetSec: offset)
                             {
                                 dismiss()
                             } else {
@@ -404,85 +703,50 @@
         }
     }
 
-    /// Start or change an activity: what was happening, the mood, notes.
-    struct AuraEegActivityForm: View {
+    /// The recorder's clock, checked during a session that skipped it at the start (D10).
+    struct AuraEegClockForm: View {
         let model: AuraAppModel
-        let sessionId: String
-        let activity: EegActivity?
+        let session: EegSession
         @Environment(\.dismiss) private var dismiss
-        @State private var code = "activity.resting"
-        @State private var own = ""
-        @State private var mood = ""
-        @State private var notes = ""
+        @State private var seconds = AuraStartFields.secondOfDay(Date())
         @State private var failed = false
-
-        private static let ownCode = "own"
 
         var body: some View {
             Form {
-                AuraChoiceRow(
-                    title: "Activity", selection: $code,
-                    options: (model.catalogue?.eegActivities ?? []).map {
-                        ($0, AuraLabels.text($0))
-                    }
-                        + [(Self.ownCode, String(localized: "Something Else"))]
-                )
-                .accessibilityIdentifier("aura.eegActivity.code")
-                if code == Self.ownCode {
-                    TextField("What Was Happening", text: $own)
+                Section {
+                    AuraDurationField(
+                        title: "Time on the Recorder", seconds: $seconds, maxSeconds: 86_399,
+                        identifier: "aura.eegClock.time", startsOpen: true)
+                } footer: {
+                    Text("Set the time the EEG recorder shows now, then tap Save.")
+                        .foregroundStyle(Color.primary)
                 }
-                AuraChoiceRow(
-                    title: "Mood (Optional)", selection: $mood,
-                    options: [("", String(localized: "Not Noted"))]
-                        + (model.catalogue?.moods ?? []).map { ($0, AuraLabels.text($0)) })
-                TextField("Notes", text: $notes, axis: .vertical).lineLimit(2...6)
             }
-            .navigationTitle(activity == nil ? "Start an Activity" : "Change the Activity")
+            .navigationTitle("Recorder Clock")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(activity == nil ? "Start" : "Save") { Task { await save() } }
-                        .disabled(
-                            code == Self.ownCode && own.trimmingCharacters(in: .whitespaces).isEmpty
-                        )
-                        .accessibilityIdentifier("aura.eegActivity.save")
+                    Button("Save") {
+                        Task {
+                            var changed = session
+                            changed.recorderOffsetSec = EegDiary.recorderOffset(
+                                phoneMs: model.currentMs, recorderSecondsOfDay: seconds,
+                                zone: .current)
+                            if await model.updateEegSession(changed) {
+                                dismiss()
+                            } else {
+                                failed = true
+                            }
+                        }
+                    }
+                    .accessibilityIdentifier("aura.eegClock.save")
                 }
-            }
-            .onAppear {
-                guard let activity else { return }
-                code = activity.activityCode ?? Self.ownCode
-                own = activity.customText
-                mood = activity.moodCode ?? ""
-                notes = activity.notes
             }
             .alert("It could not be saved. Nothing was changed.", isPresented: $failed) {
                 Button("OK", role: .cancel) {}
-            }
-        }
-
-        private func save() async {
-            let chosen = code == Self.ownCode ? nil : code
-            let text = code == Self.ownCode ? own.trimmingCharacters(in: .whitespaces) : ""
-            let ok: Bool
-            if var changed = activity {
-                changed.activityCode = chosen
-                changed.customText = text
-                changed.moodCode = mood.isEmpty ? nil : mood
-                changed.notes = notes
-                ok = await model.updateEegActivity(changed)
-            } else {
-                ok = await model.startEegActivity(
-                    sessionId: sessionId, code: chosen, customText: text, notes: notes,
-                    moodCode: mood.isEmpty ? nil : mood)
-            }
-            if ok {
-                AccessibilityNotification.Announcement(String(localized: "Saved")).post()
-                dismiss()
-            } else {
-                failed = true
             }
         }
     }

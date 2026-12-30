@@ -73,7 +73,9 @@ At your request the report goes beyond 6.1. The app counts; it never interprets 
 4. **Rescue medication used:** dose logs of rescue medications in the period, with status taken, early or late.
 
 ## Wellbeing
-Check-ins in the period (by `dayKey`), distinct days, and the moods by count (count descending, then code).
+Check-ins in the period (by `dayKey`), distinct days, **the scale's spread** (each of the seven steps in order with its
+count, zeros too, when there are check-ins) and **the feelings by count** (count descending, then code). *N12d,
+2026-12-30.*
 
 ## Questions for the doctor (D-26)
 Open questions (not ticked off) of the person, oldest first, at the top of the neurologist report. A question is
@@ -88,8 +90,12 @@ One month (`YYYY-MM`): for each local day, its counted seizures (time, kind, len
 total for the month; the medicines and the changes that month.
 
 ## EEG diary (R-4)
-One session: title, start, planned and actual end, notes; then its activities and the seizures whose Start falls inside
-the session (start to actual end, or planned end, or now), all in time order.
+One session: title, start, planned and actual end, notes, and whether the recorder's clock was checked; the drawn
+timeline (as on the screen, `rules.md#eeg-diary` 8); then, in time order, its entries (start, end or "until the next
+entry", length), the events ("Felt something unusual", what was felt, event button yes or no), the seizures whose
+Start falls inside the session (start to actual end, or planned end, or now) and the doses taken in it from the dose
+records. **Each time is printed in phone time and, when the clock was checked, in recorder time** (phone time plus
+`recorderOffsetSec`). *N12d, 2026-12-30.*
 
 ## Pages
 A4 in regions that use it, US Letter in the US and Canada (the device's region), drawn as a vector PDF. Every report

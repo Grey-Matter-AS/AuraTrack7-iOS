@@ -316,9 +316,11 @@
                                 }
                         }
                     }
+                    // Grey, so the Call buttons stay the one strong action on the screen.
                     Button("Dismiss") { emergencyDismissed = true }
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(.bordered)
                         .controlSize(.large)
+                        .foregroundStyle(.primary)
                         .accessibilityIdentifier("aura.emergency.dismiss")
                 }
                 .padding()

@@ -8,7 +8,7 @@ public struct Catalogue: Sendable {
     /// Number of entries in each list, keyed by the list's name in the file.
     public let counts: [String: Int]
     /// Every code that has a label: all lists but the ILAE kinds (groups, categories, body regions,
-    /// sub-regions and parts included). 325 in version 2.
+    /// sub-regions and parts included). 262 in version 3.
     public let codes: Set<String>
     /// The kinds of generalized seizure (answers of the ILAE 2025 classification, `rules.md`).
     public let ilaeGeneralizedKinds: Set<String>
@@ -23,12 +23,18 @@ public struct Catalogue: Sendable {
     public let findingGroups: [FindingGroup]
     public let findings: [Finding]
     public let triggers: [Trigger]
-    /// The 12 moods of a check-in, in catalogue order.
+    /// The check-in's scale, Very Unpleasant to Very Pleasant (seven steps, in order).
     public let moods: [String]
-    /// The usual wellbeing factors (the ten asked unless the person made their own list).
+    /// The feelings a check-in may add, in catalogue order.
+    public let feelings: [String]
+    /// The groups the factors are shown in, in order.
+    public let wellbeingFactorGroups: [String]
+    /// Every catalogue factor, with its group; `extra` ones are off until turned on.
     public let wellbeingFactors: [WellbeingFactor]
-    /// The EEG diary's activities, in catalogue order.
-    public let eegActivities: [String]
+    /// The groups of the EEG diary's entries, in order.
+    public let eegActivityGroups: [String]
+    /// The EEG diary's entries, in catalogue order.
+    public let eegActivities: [EegActivityKind]
 
     /// The catalogue shipped with the app.
     public static func bundled() throws -> Catalogue {
@@ -103,14 +109,24 @@ public struct Catalogue: Sendable {
             (o["code"] as? String).map { Trigger(code: $0, factor: o["factor"] as? String) }
         }
         moods = list("moods").compactMap { $0["code"] as? String }
+        feelings = list("feelings").compactMap { $0["code"] as? String }
+        wellbeingFactorGroups = list("wellbeingFactorGroups").compactMap { $0["code"] as? String }
         wellbeingFactors = list("wellbeingFactors").compactMap { o in
             (o["code"] as? String).map {
                 WellbeingFactor(
                     code: $0, type: o["type"] as? String ?? "boolean",
-                    unit: o["unit"] as? String ?? "")
+                    unit: o["unit"] as? String ?? "", group: o["group"] as? String ?? "",
+                    extra: o["extra"] as? Bool ?? false)
             }
         }
-        eegActivities = list("eegActivities").compactMap { $0["code"] as? String }
+        eegActivityGroups = list("eegActivityGroups").compactMap { $0["code"] as? String }
+        eegActivities = list("eegActivities").compactMap { o in
+            (o["code"] as? String).map {
+                EegActivityKind(
+                    code: $0, group: o["group"] as? String ?? "",
+                    moment: o["moment"] as? Bool ?? false)
+            }
+        }
         self.version = version
         self.counts = counts
         self.codes = codes
@@ -182,17 +198,45 @@ public enum CatalogueError: Error, Sendable {
 }
 
 /// A factor asked at a wellbeing check-in: yes or no (`boolean`), a little to a lot (`scale`), or a
-/// number with a unit. One the person added has a label in their own words.
+/// number with a unit. One the person added has a label in their own words and is in the "More
+/// Factors" group.
 public struct WellbeingFactor: Sendable, Equatable, Hashable {
+    public static let ownGroup = "factor_group.more"
+    public static let menstrualGroup = "factor_group.menstrual_cycle"
+    public static let missedMedication = "factor.missed_medication"
+    public static let periodToday = "factor.period_today"
+
     public let code: String
     public let type: String
     public let unit: String
     public let label: String?
+    public let group: String
+    /// Off until the person turns it on (Constipation, Recreational Drugs).
+    public let extra: Bool
 
-    public init(code: String, type: String, unit: String, label: String? = nil) {
+    public init(
+        code: String, type: String, unit: String, label: String? = nil,
+        group: String = WellbeingFactor.ownGroup, extra: Bool = false
+    ) {
         self.code = code
         self.type = type
         self.unit = unit
         self.label = label
+        self.group = group
+        self.extra = extra
+    }
+}
+
+/// An entry of the EEG diary's list: its group, and whether it is a moment (Went to Bed, Woke Up)
+/// that has no length.
+public struct EegActivityKind: Sendable, Equatable, Hashable {
+    public let code: String
+    public let group: String
+    public let moment: Bool
+
+    public init(code: String, group: String, moment: Bool = false) {
+        self.code = code
+        self.group = group
+        self.moment = moment
     }
 }

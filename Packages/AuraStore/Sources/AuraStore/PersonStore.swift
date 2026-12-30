@@ -187,42 +187,47 @@ extension RecordStore {
         try update(type: EegSession.type, id: session.id, changes: session.fields)
     }
 
-    /// Ends a session; a running activity stops at the same moment.
-    public func endEegSession(id: String, patientId: String, atMs: Int64) throws {
-        if let running = EegDiary.runningActivity(
-            eegActivities(patientId: patientId, sessionId: id), sessionId: id)
+    /// Ends a session; its open activities end at the same moment (rules.md#eeg-diary 6).
+    public func endEegSession(
+        id: String, patientId: String, atMs: Int64, momentCodes: Set<String> = []
+    ) throws {
+        for open in EegDiary.openEntries(
+            eegActivities(patientId: patientId, sessionId: id), sessionId: id,
+            momentCodes: momentCodes)
         {
-            try stopEegActivity(running, atMs: atMs)
+            try stopEegActivity(open, atMs: atMs)
         }
         try update(
             type: EegSession.type, id: id,
             changes: ["status": .string("completed"), "actualEndTime": .instant(atMs)])
     }
 
-    /// Starts an activity; one that is running stops first. Returns its id.
+    /// Adds an entry at any time in the session; the entries in `ending` end at its start, only
+    /// when the person said so (rules.md#eeg-diary 3). Returns its id.
     @discardableResult
-    public func startEegActivity(_ activity: EegActivity) throws -> String {
-        if let running = EegDiary.runningActivity(
-            eegActivities(patientId: activity.patientId, sessionId: activity.sessionId),
-            sessionId: activity.sessionId)
-        {
-            try stopEegActivity(running, atMs: activity.startMs)
+    public func addEegEntry(_ entry: EegActivity, ending: [EegActivity] = []) throws -> String {
+        for open in ending where open.endMs == nil {
+            try stopEegActivity(open, atMs: entry.startMs)
         }
-        return try create(type: EegActivity.type, values: activity.fields).id
+        var new = entry
+        if let end = entry.endMs { new = EegDiary.withEnd(entry, endMs: end) }
+        return try create(type: EegActivity.type, values: new.fields).id
     }
 
     public func stopEegActivity(_ activity: EegActivity, atMs: Int64) throws {
-        let end = max(atMs, activity.startMs)
+        let ended = EegDiary.withEnd(activity, endMs: atMs)
         try update(
             type: EegActivity.type, id: activity.id,
             changes: [
-                "endTime": .instant(end),
-                "durationSec": .int(Int((end - activity.startMs + 500) / 1000)),
+                "endTime": .instant(ended.endMs),
+                "durationSec": ended.durationSec.map(AuraJSON.int) ?? .null,
             ])
     }
 
+    /// Saves a changed entry; its length follows its end.
     public func updateEegActivity(_ activity: EegActivity) throws {
-        try update(type: EegActivity.type, id: activity.id, changes: activity.fields)
+        let changed = EegDiary.withEnd(activity, endMs: activity.endMs)
+        try update(type: EegActivity.type, id: activity.id, changes: changed.fields)
     }
 
     public func deleteEegActivity(id: String) throws {
@@ -245,7 +250,7 @@ extension RecordStore {
     /// Ties seizures to the session they began in (docs/spec/rules.md#eeg-diary 4 and 5). Safe to
     /// run again. Returns whether anything was written.
     @discardableResult
-    public func sweepEegLinks(nowMs: Int64) throws -> Bool {
+    public func sweepEegLinks(nowMs: Int64, momentCodes: Set<String> = []) throws -> Bool {
         let sessions = records(ofType: EegSession.type)
             .compactMap { EegSession(id: $0.id, fields: $0.fields.mapValues(\.value)) }
         guard !sessions.isEmpty else { return false }
@@ -258,7 +263,8 @@ extension RecordStore {
                 eegSessionId: $0.stored["eegSessionId"]?.stringValue)
         }
         let plan = EegDiary.planLinks(
-            sessions: sessions, activities: activities, seizures: seizures, nowMs: nowMs)
+            sessions: sessions, activities: activities, seizures: seizures, nowMs: nowMs,
+            momentCodes: momentCodes)
         for link in plan.links {
             try create(type: EegActivity.type, values: link.reference.fields)
             try update(
