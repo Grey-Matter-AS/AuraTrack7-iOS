@@ -132,7 +132,7 @@ final class AuraWellbeingUITests: XCTestCase {
     /// Story 6: Went to Bed is a moment; nothing is left to stop.
     @MainActor
     func testAMomentNeedsNothingStopped() throws {
-        let app = launch("eeg-session", anchor: "aura.eeg.timeline")
+        let app = launch("eeg-session", anchor: "aura.eeg.checkClock")
         let stillGoing = count(app, "identifier == 'aura.eeg.finished'")
         tap(app, element(app, "aura.eeg.quick.activity.went_to_bed"))
         XCTAssertTrue(
@@ -150,7 +150,7 @@ final class AuraWellbeingUITests: XCTestCase {
     /// it later shows It Has Ended with the end.
     @MainActor
     func testAnEntryWithALengthAndChangingIt() throws {
-        let app = launch("eeg-session", anchor: "aura.eeg.timeline")
+        let app = launch("eeg-session", anchor: "aura.eeg.checkClock")
         tap(app, element(app, "aura.eeg.quick.activity.eating_drinking"))
         let length = element(app, "aura.eegEntry.length")
         XCTAssertTrue(length.waitForExistence(timeout: 5))
@@ -174,7 +174,7 @@ final class AuraWellbeingUITests: XCTestCase {
     /// form opens at now and lists what is still going to end.
     @MainActor
     func testAForgottenEntryIsAddedFromTheList() throws {
-        let app = launch("eeg-session", anchor: "aura.eeg.timeline")
+        let app = launch("eeg-session", anchor: "aura.eeg.checkClock")
         tap(app, element(app, "aura.eeg.add"))
         let what = element(app, "aura.eegEntry.what")
         XCTAssertTrue(what.waitForExistence(timeout: 5))
@@ -184,14 +184,14 @@ final class AuraWellbeingUITests: XCTestCase {
         tap(app, teeth)
         XCTAssertTrue(
             app.buttons["aura.eegEntry.save"].wait(for: \.isEnabled, toEqual: true, timeout: 5))
-        XCTAssertTrue(element(app, "aura.eegEntry.start").exists, "the start can be changed")
+        XCTAssertTrue(element(app, "aura.eegEntry.start.date").exists, "the start can be changed")
     }
 
     /// Story 9: Felt Something Unusual with the event button pressed is listed, and red on the
     /// timeline.
     @MainActor
     func testFeltSomethingUnusualWithTheEventButton() throws {
-        let app = launch("eeg-session", anchor: "aura.eeg.timeline")
+        let app = launch("eeg-session", anchor: "aura.eeg.checkClock")
         let before = count(app, "label CONTAINS 'Event button pressed'")
         tap(app, element(app, "aura.eeg.event"))
         let button = element(app, "aura.eegEvent.button")
@@ -216,8 +216,9 @@ final class AuraWellbeingUITests: XCTestCase {
     /// list has each entry, the seizure and the dose as text.
     @MainActor
     func testTheSessionReadsAsAList() throws {
-        let app = launch("eeg-session", anchor: "aura.eeg.timeline")
+        let app = launch("eeg-session", anchor: "aura.eeg.checkClock")
         let timeline = element(app, "aura.eeg.timeline")
+        for _ in 0..<10 where !timeline.exists { app.swipeUp() }
         XCTAssertTrue(timeline.label.contains("The list below reads them"), timeline.label)
         for text in ["Went to Bed", "Eating or Drinking", "Felt Something Unusual", "Seizure"] {
             let row = matching(app, "label BEGINSWITH '\(text)'")

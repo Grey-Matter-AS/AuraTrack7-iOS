@@ -136,7 +136,13 @@
                         .accessibilityIdentifier("aura.eegEntry.save")
                 }
             }
-            .onAppear(perform: fill)
+            .onAppear {
+                // Once: onAppear runs again on coming back from a list the form opened, and
+                // filling again would undo what was just chosen.
+                guard !filled else { return }
+                filled = true
+                fill()
+            }
             .alert("It could not be saved. Nothing was changed.", isPresented: $failed) {
                 Button("OK", role: .cancel) {}
             }
@@ -154,6 +160,8 @@
             case let code?: AuraLabels.text(code)
             }
         }
+
+        @State private var filled = false
 
         private func fill() {
             guard let entry else {

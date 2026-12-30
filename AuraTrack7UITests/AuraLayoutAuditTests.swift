@@ -63,9 +63,9 @@ final class AuraLayoutAuditTests: XCTestCase {
             }
             // Text in SwiftUI Form rows is reported as "partially unsupported" at the usual size
             // although it grows: the same screens pass this check and the layout audit at the
-            // largest accessibility size. Only on the editor's and Log Past Seizure's Form
-            // screens, only this finding;
-            // listed in N8-signoff.md for a check by eye.
+            // largest accessibility size. Only on Form and grouped-List screens (the editor, Log
+            // Past Seizure, the N12 to N16 screens, and Home since the 2026-12-30 design pass),
+            // only this finding; listed in N8-signoff.md for a check by eye.
             if formRows, issue.auditType == .dynamicType,
                 issue.compactDescription.contains("partially")
             {
@@ -115,7 +115,7 @@ final class AuraLayoutAuditTests: XCTestCase {
                     "\(size) dark=\(dark)")
                 XCTAssertEqual(
                     LayoutAudit.issues(in: app), [], "layout at \(size), dark=\(dark)")
-                try audit(app)
+                try audit(app, formRows: true)
                 app.terminate()
             }
         }
@@ -139,7 +139,7 @@ final class AuraLayoutAuditTests: XCTestCase {
                     XCTAssertEqual(
                         LayoutAudit.issues(in: app), [],
                         "layout of \(screen) at \(size), dark=\(dark)")
-                    try audit(app)
+                    try audit(app, formRows: screen == "home")
                     app.terminate()
                 }
             }
@@ -250,7 +250,7 @@ final class AuraLayoutAuditTests: XCTestCase {
             ("wellbeing", "aura.wellbeing.checkIn"),
             ("check-in", "aura.checkIn.scale.mood.scale.very_pleasant"),
             ("wellbeing-overview", "Overview"), ("eeg-diary", "aura.eeg.running"),
-            ("eeg-session", "aura.eeg.timeline"), ("help", "aura.help.section.0"),
+            ("eeg-session", "aura.eeg.checkClock"), ("help", "aura.help.section.0"),
             ("about", "aura.about.version"), ("set-up", "aura.setUp.start"),
             ("permissions", "Permissions"), ("emergency-plan", "Emergency Plan"),
             ("travel-card", "Travel Card"),
@@ -276,7 +276,7 @@ final class AuraLayoutAuditTests: XCTestCase {
         continueAfterFailure = true
         try auditScreens([
             ("trips", "aura.trips.add"), ("trip-form", "aura.tripForm.country"),
-            ("home-trip", "aura.home.trip"),
+            ("home-trip", "aura.title"),
         ])
     }
 
@@ -319,7 +319,7 @@ final class AuraLayoutAuditTests: XCTestCase {
         XCTAssertTrue(
             app.descendants(matching: .any)["aura.title"].firstMatch.waitForExistence(timeout: 8))
         XCTAssertEqual(LayoutAudit.issues(in: app), [], "layout in landscape")
-        try audit(app)
+        try audit(app, formRows: true)
     }
 
     /// The audit must catch deliberately broken screens, or it proves nothing.

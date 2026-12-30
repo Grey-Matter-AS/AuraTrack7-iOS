@@ -59,7 +59,10 @@ final class AuraHouseholdUITests: XCTestCase {
         tap(app, element(app, "aura.update.makeFile"))
         XCTAssertTrue(element(app, "aura.update.share").waitForExistence(timeout: 10))
         tap(app, element(app, "aura.update.showCodes"))
-        XCTAssertTrue(app.staticTexts["1 of 1"].waitForExistence(timeout: 10))
+        // As many codes as the records need; the fake data may need more than one.
+        let first = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH '1 of '"))
+            .firstMatch
+        XCTAssertTrue(first.waitForExistence(timeout: 10))
     }
 
     /// Leave asks first, and every record stays.

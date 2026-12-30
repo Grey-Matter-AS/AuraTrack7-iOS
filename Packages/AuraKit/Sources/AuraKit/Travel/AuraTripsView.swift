@@ -557,6 +557,8 @@
                     .accessibilityIdentifier("aura.home.tripCard")
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            // A container, so the buttons keep their own identifiers.
+            .accessibilityElement(children: .contain)
             .accessibilityIdentifier("aura.home.trip")
             .sheet(isPresented: $showingCard) {
                 NavigationStack {

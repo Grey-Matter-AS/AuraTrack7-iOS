@@ -126,7 +126,12 @@ final class AuraEditorUITests: XCTestCase {
         XCTAssertTrue(symptom.waitForExistence(timeout: 5))
         symptom.tap()
         element(app, "aura.between.save").tap()
-        XCTAssertTrue(app.staticTexts["Between Seizures"].waitForExistence(timeout: 8))
+        // Home is a list: the section is made once it is scrolled to.
+        let section = app.staticTexts["Between Seizures"]
+        XCTAssertTrue(
+            app.buttons["Add Between-Seizure Note"].firstMatch.waitForExistence(timeout: 8))
+        for _ in 0..<10 where !section.exists { app.swipeUp() }
+        XCTAssertTrue(section.exists)
     }
 
     /// A wheel of an HH:MM:SS picker, whether the identifier lands on the picker or the wheel.

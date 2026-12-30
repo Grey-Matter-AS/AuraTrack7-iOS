@@ -291,6 +291,7 @@
                                         Task { _ = await model.finishEegEntry(entry) }
                                     }
                                     .buttonStyle(.bordered)
+                                    .controlSize(.large)
                                     .foregroundStyle(.primary)
                                     .accessibilityLabel(
                                         Text("Finished: \(AuraEegText.activityName(entry))")

@@ -41,45 +41,48 @@
                 // A grouped list, as Apple's own apps: the round buttons on the page itself, then
                 // one section per thing to look at.
                 List {
-                    Section {
-                        VStack(alignment: .leading, spacing: 20) {
-                            AuraWordmark()
+                    // Under the recording screen the rows are not drawn: hidden from accessibility
+                    // they would still be found under it, as the modifier does not reach the
+                    // list's rows. The recording screen covers the whole page meanwhile.
+                    if !showsRecording.wrappedValue {
+                        Section {
+                            VStack(alignment: .leading, spacing: 20) {
+                                AuraWordmark()
 
-                            // From two people on: who is being recorded for (F-111).
-                            if model.showsPeople {
-                                AuraPersonSwitcher(model: model)
-                            }
+                                // From two people on: who is being recorded for (F-111).
+                                if model.showsPeople {
+                                    AuraPersonSwitcher(model: model)
+                                }
 
-                            if let problem = model.storeProblem {
-                                AuraEmergencyBanner(
-                                    title: "Something Is Wrong",
-                                    message: LocalizedStringKey(problem))
-                            }
+                                if let problem = model.storeProblem {
+                                    AuraEmergencyBanner(
+                                        title: "Something Is Wrong",
+                                        message: LocalizedStringKey(problem))
+                                }
 
-                            // Three on one line at the usual text sizes, one under another from
-                            // extra large up.
-                            if dynamicTypeSize >= .xLarge {
-                                VStack(spacing: 16) { roundButtons }
-                            } else {
-                                HStack(alignment: .top, spacing: 8) { roundButtons }
+                                // Three on one line at the usual text sizes, one under another from
+                                // extra large up.
+                                if dynamicTypeSize >= .xLarge {
+                                    VStack(spacing: 16) { roundButtons }
+                                } else {
+                                    HStack(alignment: .top, spacing: 8) { roundButtons }
+                                }
                             }
+                            .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))
+                            .listRowBackground(Color.clear)
                         }
-                        .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))
-                        .listRowBackground(Color.clear)
-                    }
 
-                    watchSection
-                    setUpSection
-                    detailsSection
-                    dosesSection
-                    supplySection
-                    moduleSections
-                    recentSection
-                    betweenSection
+                        watchSection
+                        setUpSection
+                        detailsSection
+                        dosesSection
+                        supplySection
+                        moduleSections
+                        recentSection
+                        betweenSection
+                    }
                 }
                 .listStyle(.insetGrouped)
-                // Under the recording screen the page is neither read nor tapped.
-                .accessibilityHidden(model.controller?.session != nil)
                 .navigationDestination(
                     isPresented: Binding(
                         get: { detailId != nil }, set: { if !$0 { detailId = nil } })
