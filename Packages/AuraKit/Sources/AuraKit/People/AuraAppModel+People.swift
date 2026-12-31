@@ -47,6 +47,14 @@
             set { UserDefaults.standard.set(newValue, forKey: "aura.setUp.done") }
         }
 
+        /// The first person's id, reserved on first use; their record is made only when needed.
+        static var reservedPersonId: String {
+            if let id = UserDefaults.standard.string(forKey: "aura.people.reserved") { return id }
+            let id = UUID().uuidString.lowercased()
+            UserDefaults.standard.set(id, forKey: "aura.people.reserved")
+            return id
+        }
+
         static var migrated: Bool {
             get { UserDefaults.standard.bool(forKey: migratedKey) }
             set { UserDefaults.standard.set(newValue, forKey: migratedKey) }
@@ -93,6 +101,11 @@
         }
     }
 
+    /// The recording screen on this device (care-circle.md rule 21).
+    public enum AuraRecordingMode: String, Sendable, CaseIterable {
+        case automatic, simple, advanced
+    }
+
     /// The quick-note labels shown until the person sets their own.
     let auraDefaultQuickNotes = ["Fell", "Cried Out", "Eyes Open", "Stiffened"]
 
@@ -105,14 +118,46 @@
         /// The switcher and the colour dots show from two people on.
         var showsPeople: Bool { patients.count >= 2 }
 
-        /// Finds the people (making the first one if there is none), picks the one this device
-        /// recorded for last, copies the old preferences once, and reads the settings.
+        /// The first person's id, given out before anything is written for them: no empty person
+        /// is made when the app opens (first-launch review, 2026-12-31).
+        var reservedPersonId: String {
+            if usesDevicePreferences { return AuraDevicePreferences.reservedPersonId }
+            return memoryReservedPersonId
+        }
+
+        /// Set-up was put off: outside a Care Circle there is no person yet, or one without a name.
+        public var unfinishedSetUp: Bool {
+            guard !inCareCircle, setUp == nil else { return false }
+            guard let person = patient else { return true }
+            return AuraPersonForm.oneLine(person.name).isEmpty
+        }
+
+        /// In a Care Circle, this device holds no one yet: nothing to record for.
+        public var holdsNoOne: Bool { inCareCircle && patients.isEmpty }
+
+        /// Whether this device is an active member of a Care Circle.
+        var inCareCircle: Bool { household?.phase == .member }
+
+        /// Finds the people, picks the one this device recorded for last, copies the old
+        /// preferences once, and reads the settings. Outside a Care Circle with no one yet, the
+        /// app records for the reserved first person: their record is made by the wizard, or here
+        /// once something was written for them (a seizure timed before set-up), so nothing is
+        /// lost and Start always works. Inside a circle no one is made: the circle's people come.
         func loadPeopleAndSettings(_ store: RecordStore) async {
             var people = await store.patients()
-            if let ensured = try? await store.ensurePatient() { people = ensured }
+            if people.isEmpty && !inCareCircle {
+                let reserved = reservedPersonId
+                if await store.hasAnything(of: reserved),
+                    (try? await store.addPatient(Patient(name: ""), id: reserved)) != nil
+                {
+                    people = await store.patients()
+                }
+            }
             patients = people
             let saved = usesDevicePreferences ? AuraDevicePreferences.currentPatientId : nil
-            if patientId.isEmpty || !people.contains(where: { $0.id == patientId }) {
+            if people.isEmpty {
+                patientId = inCareCircle ? "" : reservedPersonId
+            } else if patientId.isEmpty || !people.contains(where: { $0.id == patientId }) {
                 patientId = people.first { $0.id == saved }?.id ?? people.first?.id ?? ""
             }
             if usesDevicePreferences && !AuraDevicePreferences.migrated {
@@ -153,8 +198,12 @@
         }
 
         /// Adds a person; their id, or `nil` when it could not be saved.
+        /// Adds a person; the first one outside a Care Circle takes the reserved id, so what was
+        /// recorded before set-up is theirs.
         func addPatient(_ person: Patient) async -> String? {
-            guard let store = recordStore, let id = try? await store.addPatient(person) else {
+            guard let store = recordStore else { return nil }
+            let first = patients.isEmpty && !inCareCircle && patientId == reservedPersonId
+            guard let id = try? await store.addPatient(person, id: first ? patientId : nil) else {
                 return nil
             }
             patients = await store.patients()
@@ -172,6 +221,21 @@
         /// How many records go with a person, and how many of them are seizures.
         func recordsOwned(by id: String) async -> (total: Int, seizures: Int) {
             await recordStore?.recordsOwned(by: id) ?? (0, 0)
+        }
+
+        /// Removes a person, or in a Care Circle asks a second caregiver to agree first
+        /// (care-circle.md rule 12). Returns whether it was done or asked.
+        func removeOrAsk(id: String) async -> Bool {
+            #if os(iOS)
+                if let household {
+                    switch household.removal(of: id) {
+                    case .allowed: break
+                    case .needsAgreement: return await household.requestRemoval(of: id) == nil
+                    case .notAllowed: return false
+                    }
+                }
+            #endif
+            return await removePatient(id: id)
         }
 
         /// Removes a person and all their records: only with two or more people, never during a
@@ -238,9 +302,42 @@
             Task { await setSetting(key, value) }
         }
 
-        /// Carer mode has the phase tiles; self mode has one Stop (F-204).
-        public var recordedBy: RecordedBy {
-            RecordedBy(rawValue: settings.string("recordedBy")) ?? .carer
+        /// The recording screen chosen for this device (care-circle.md rule 21).
+        public var recordingMode: AuraRecordingMode {
+            AuraRecordingMode(rawValue: settings.string("recordingMode")) ?? .automatic
+        }
+
+        /// Whether a patient uses this device: in a Care Circle from its signed person links,
+        /// else from Settings → Recording (rule 15).
+        public func usesThisDevice(_ patient: String) -> Bool {
+            if let household, household.sharesInHousehold {
+                return household.myPeople.contains(patient)
+            }
+            return !patient.isEmpty && settings.string("selfPatient") == patient
+        }
+
+        /// Stored on each seizure: `self` when the recording's patient uses this device, else
+        /// `carer` (rule 22).
+        public var recordedBy: RecordedBy { usesThisDevice(patientId) ? .person : .carer }
+
+        /// Simple (one Stop) or Advanced (the phase buttons) for a recording of `patient` (rule
+        /// 21). Automatic: Simple when the patient uses this device and can consent; Advanced on
+        /// a caregiver's device, an emergency phone, or for a patient who can't consent.
+        public func simpleRecording(for patient: String) -> Bool {
+            switch recordingMode {
+            case .simple: return true
+            case .advanced: return false
+            case .automatic:
+                guard usesThisDevice(patient) else { return false }
+                if let household, household.sharesInHousehold {
+                    if household.sharing?.isEmergencyPhone(household.deviceId, of: patient) == true
+                    {
+                        return false
+                    }
+                    if household.care(of: patient)?.canConsent == false { return false }
+                }
+                return true
+            }
         }
 
         /// The person's own quick-note labels, else the usual four.

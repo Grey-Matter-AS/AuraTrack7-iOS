@@ -16,6 +16,8 @@ public enum SyncError: Error, Sendable, Equatable {
     case updateNeeded
     case channelClosed
     case protocolError(String)
+    /// The Care Circle's rules don't allow this change from this device (D-33, N16c).
+    case notAllowed
 }
 
 /// One sealed box to one device's public key (docs/spec/sync.md rule 9, relay.md rule 7): a

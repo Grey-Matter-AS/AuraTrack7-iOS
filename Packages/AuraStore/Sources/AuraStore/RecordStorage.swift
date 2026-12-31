@@ -27,6 +27,9 @@ public protocol RecordStorage: Sendable {
     /// Removes every item except the store's own `meta` items (device id, clock). Only for Clear
     /// All Data, which the person asks for and confirms by typing (F-805).
     func removeAllButMeta() throws
+    /// Removes one item from this device only (D-32, sharing.md rule 22: a copy a caregiver's
+    /// device may no longer hold, once a home device holds it). Never a deletion elsewhere.
+    func remove(kind: String, type: String, id: String) throws
 }
 
 /// Items in memory, for tests.
@@ -53,6 +56,12 @@ public final class MemoryRecordStorage: RecordStorage, @unchecked Sendable {
         defer { lock.unlock() }
         items = items.filter { $0.value.kind == "meta" }
     }
+
+    public func remove(kind: String, type: String, id: String) throws {
+        lock.lock()
+        defer { lock.unlock() }
+        items["\(kind)/\(type)/\(id)"] = nil
+    }
 }
 
 /// One file per item in a folder: written atomically, protected until the first unlock, and left
@@ -71,9 +80,22 @@ public final class FileRecordStorage: RecordStorage, @unchecked Sendable {
     }
 
     private func fileName(_ item: StoredItem) -> String {
+        fileName(kind: item.kind, type: item.type, id: item.id)
+    }
+
+    private func fileName(kind: String, type: String, id: String) -> String {
         // The id and type are codes and UUIDs; encode anyway so no name can leave the folder.
         let safe = { (text: String) in Base64URL.encode(Data(text.utf8)) }
-        return "\(item.kind)-\(safe(item.type))-\(safe(item.id)).json"
+        return "\(kind)-\(safe(type))-\(safe(id)).json"
+    }
+
+    public func remove(kind: String, type: String, id: String) throws {
+        lock.lock()
+        defer { lock.unlock() }
+        let url = folder.appendingPathComponent(fileName(kind: kind, type: type, id: id))
+        if FileManager.default.fileExists(atPath: url.path) {
+            try FileManager.default.removeItem(at: url)
+        }
     }
 
     public func readAll() throws -> [StoredItem] {

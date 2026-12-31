@@ -2,7 +2,8 @@
 
 **Draft, 2026-12-29; switched on 2026-12-31 (D-30).** N9, the rest. On screen it is **Automatic Recording**,
 opt-in and off by default; "detection" stays an internal word only. Replay bench on synthetic traces in `AuraDetect`'s tests. Synthetic traces show
-that the rules behave as written; they are **not clinical validation**.
+that the rules behave as written; they are **not clinical validation**. **From part 0 (D-32):** offered only on a
+watch whose wearer is the person monitored (`sharing.md` rules 13–14).
 
 ## Monitoring
 1. The wearer starts and stops monitoring. While it runs, the Watch runs a workout session (D-28) and reads

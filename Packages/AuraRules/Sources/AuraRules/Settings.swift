@@ -48,8 +48,8 @@ public enum Settings {
         }
     }
 
-    /// The keys this version reads. The emergency plan's three keys are the household's: one plan
-    /// for every device, as the PWA reads them. Any whole number is kept for them; the plan clamps
+    /// The keys this version reads. The emergency plan's three keys are each person's own, the same
+    /// on every device that holds that person. Any whole number is kept for them; the plan clamps
     /// it to its limits (rules.md#emergency-settings), as the PWA does.
     public static let definitions: [String: Definition] = [
         // Appearance and display (the PWA's font size, language and formats follow the system).
@@ -57,7 +57,12 @@ public enum Settings {
         "historyPageSize": int(.device, 20, 5...100),
         "lastEntryWidget": bool(.device, false),
         // Recording and the emergency plan.
-        "recordedBy": choice(.patient, "carer", ["carer", "self"]),
+        // The recording screen on this device (care-circle.md rule 21): Automatic is Simple when
+        // the recording's patient uses this device and can consent, else Advanced.
+        "recordingMode": choice(.device, "automatic", ["automatic", "simple", "advanced"]),
+        // Outside a Care Circle: the person who uses this device themselves, or "" (a caregiver's
+        // device). In a circle, who uses a device comes from its signed person links instead.
+        "selfPatient": text(.device, max: 64),
         "quickNoteLabels": Definition(scope: .patient, defaultValue: .array([])) {
             guard let items = $0.arrayValue, items.count <= 8 else { return false }
             return items.allSatisfy {
@@ -67,9 +72,11 @@ public enum Settings {
         "recordingHaptics": bool(.device, true),
         // Video during a recording started from the Lock Screen (N13, F-209): off by default.
         "lockedVideo": bool(.device, false),
-        "emergencyAlertMinutes": int(.household, 5, Int.min...Int.max),
-        "clusterMinCount": int(.household, 3, Int.min...Int.max),
-        "clusterWindowMinutes": int(.household, 8, Int.min...Int.max),
+        // The emergency plan is each person's own (2026-12-31): one person's seizures may be focal
+        // and another's tonic-clonic, so their plans differ.
+        "emergencyAlertMinutes": int(.patient, 5, Int.min...Int.max),
+        "clusterMinCount": int(.patient, 3, Int.min...Int.max),
+        "clusterWindowMinutes": int(.patient, 8, Int.min...Int.max),
         // The emergency plan's content, per person (N12.13): the doctor's written instructions
         // in the family's own typing, never the app's advice (rules.md#emergency-plan-content).
         "planFirstAid": text(.patient, max: 1000),
@@ -196,7 +203,7 @@ public enum Settings {
             (values[key]?.arrayValue ?? []).compactMap(\.stringValue)
         }
 
-        /// The emergency plan from the three household keys.
+        /// The person's emergency plan from its three keys.
         public var plan: EmergencyPlan {
             EmergencyPlan(
                 EmergencySettings(

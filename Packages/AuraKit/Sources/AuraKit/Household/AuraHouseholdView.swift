@@ -34,41 +34,41 @@
                 }
                 Section("How Syncing Works") {
                     Text(
-                        "Your household's devices share their records directly when they are on the same Wi-Fi, sealed with keys only your household has. Nothing goes to a server. AuraTrack7 looks for them for about a minute when you open it, and after a recording is saved."
+                        "Your Care Circle's devices share their records directly when they are on the same Wi-Fi, sealed with keys only your Care Circle has. Nothing goes to a server. AuraTrack7 looks for them for about a minute when you open it, and after a recording is saved."
                     )
                     Text(
                         "A closed app cannot be woken to sync. Devices that have been apart catch up when they meet again, or with an update by QR code or file."
                     )
                     Text(
-                        "Your iPhone asks once to find devices on your local network. AuraTrack7 uses it only to reach your household's devices; without it, use QR codes and files."
+                        "Your iPhone asks once to find devices on your local network. AuraTrack7 uses it only to reach your Care Circle's devices; without it, use QR codes and files."
                     )
                 }
                 .font(.callout)
             }
-            .navigationTitle("Household")
+            .navigationTitle("Care Circle")
             .navigationBarTitleDisplayMode(.inline)
             .sheet(item: $sheet) { which in
                 NavigationStack {
                     switch which {
-                    case .create: AuraHouseholdCreateView(household: household)
-                    case .join: AuraHouseholdJoinView(household: household)
-                    case .add: AuraAddDeviceView(household: household)
+                    case .create: AuraHouseholdCreateView(model: model, household: household)
+                    case .join: AuraHouseholdJoinView(model: model, household: household)
+                    case .add: AuraAddDeviceView(model: model, household: household)
                     case .update: AuraHouseholdUpdateView(household: household)
                     }
                 }
             }
             .confirmationDialog(
-                "Leave the Household on This Device?", isPresented: $askLeave,
+                "Leave the Care Circle on This Device?", isPresented: $askLeave,
                 titleVisibility: .visible
             ) {
-                Button("Leave the Household", role: .destructive) {
-                    Task { await household.leave() }
+                Button("Leave the Care Circle", role: .destructive) {
+                    Task { await model.leaveCareCircle() }
                 }
                 .accessibilityIdentifier("aura.household.leaveConfirm")
                 Button("Cancel", role: .cancel) {}
             } message: {
                 Text(
-                    "This device forgets the household's keys and stops syncing. Every record on it stays. The other devices still list it until one of them removes it."
+                    "This device forgets the Care Circle's keys and stops syncing. Every record on it stays. The other devices still list it until one of them removes it."
                 )
             }
         }
@@ -76,11 +76,11 @@
         @ViewBuilder private var notSet: some View {
             Section {
                 Text(
-                    "A household is the iPhones, iPads and Apple Watches that record for the same people. Their records stay the same on every device."
+                    "A Care Circle is the iPhones, iPads and Apple Watches that record for the same people. Their records stay the same on every device."
                 )
-                Button("Make a Household") { sheet = .create }
+                Button("Make a Care Circle") { sheet = .create }
                     .accessibilityIdentifier("aura.household.create")
-                Button("Join a Household") { sheet = .join }
+                Button("Join a Care Circle") { sheet = .join }
                     .accessibilityIdentifier("aura.household.join")
             }
             if let note = household.note { Section { Text(note) } }
@@ -89,9 +89,9 @@
         @ViewBuilder private var removed: some View {
             Section {
                 Label(
-                    "This device was removed from the household. It keeps what it had but gets nothing new.",
+                    "This device was removed from the Care Circle. It keeps what it had but gets nothing new.",
                     systemImage: "person.crop.circle.badge.xmark")
-                Button("Leave the Household", role: .destructive) { askLeave = true }
+                Button("Leave the Care Circle", role: .destructive) { askLeave = true }
                     .accessibilityIdentifier("aura.household.leave")
             }
         }
@@ -115,7 +115,7 @@
                 NavigationLink {
                     AuraHouseholdStatusView(household: household)
                 } label: {
-                    Label("Household Up to Date?", systemImage: "checklist")
+                    Label("Care Circle Up to Date?", systemImage: "checklist")
                 }
                 .accessibilityIdentifier("aura.household.status")
             }
@@ -150,7 +150,7 @@
                 Text("For devices that cannot meet on the same Wi-Fi.")
             }
             Section {
-                Button("Leave the Household", role: .destructive) { askLeave = true }
+                Button("Leave the Care Circle", role: .destructive) { askLeave = true }
                     .accessibilityIdentifier("aura.household.leave")
             }
         }
@@ -189,13 +189,24 @@
 
     /// Making a household: this device's name and the household's choices, asked once.
     struct AuraHouseholdCreateView: View {
+        let model: AuraAppModel
         @Bindable var household: AuraHouseholdModel
         @Environment(\.dismiss) private var dismiss
         @State private var name = AuraHouseholdModel.defaultName
         @State private var choices = HouseholdChoices()
         @State private var problem: String?
+        /// Made: the guided set-up follows on the same sheet.
+        @State private var made = false
 
         var body: some View {
+            if made {
+                AuraCircleSetUpView(model: model, household: household) { dismiss() }
+            } else {
+                form
+            }
+        }
+
+        private var form: some View {
             Form {
                 Section("This Device") {
                     TextField("Name", text: $name)
@@ -206,7 +217,7 @@
                 }
                 if let problem { Section { Text(problem) } }
             }
-            .navigationTitle("Make a Household")
+            .navigationTitle("Make a Care Circle")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
@@ -214,7 +225,7 @@
                     Button("Make") {
                         Task {
                             problem = await household.create(name: name, choices: choices)
-                            if problem == nil { dismiss() }
+                            if problem == nil { made = true }
                         }
                     }
                     .accessibilityIdentifier("aura.household.make")
@@ -244,7 +255,7 @@
             Toggle("Include Where It Happened", isOn: $choices.alertLocation)
                 .accessibilityIdentifier("aura.household.location")
             Text(
-                "Off unless you turn them on. The name and the place are sealed in the alert, so only your household's devices can read them, and they show on their Lock Screens."
+                "Off unless you turn them on. The name and the place are sealed in the alert, so only your Care Circle's devices can read them, and they show on their Lock Screens."
             )
             .font(.footnote)
         }
@@ -320,7 +331,7 @@
                                 .accessibilityIdentifier("aura.householdDevice.remove")
                         } footer: {
                             Text(
-                                "A removed device keeps what it already has, but can read nothing new: the household gets new keys."
+                                "A removed device keeps what it already has, but can read nothing new: the Care Circle gets new keys."
                             )
                         }
                     }
@@ -406,7 +417,7 @@
                     Text("No other devices yet.")
                 }
             }
-            .navigationTitle("Household Up to Date?")
+            .navigationTitle("Care Circle Up to Date?")
             .navigationBarTitleDisplayMode(.inline)
             .refreshable { await household.reload() }
         }
@@ -414,17 +425,98 @@
 
     /// Add a Device (F-1101): the invite's QR code and PIN; without Wi-Fi, scan the new device's code.
     struct AuraAddDeviceView: View {
+        let model: AuraAppModel
         @Bindable var household: AuraHouseholdModel
         @Environment(\.dismiss) private var dismiss
         @State private var noNetwork = false
         @State private var answerCode: String?
         @State private var problem: String?
+        /// Who will use the new device (care-circle.md rule 16); chosen before the code shows.
+        @State private var person: String?
+        @State private var emergency = false
+        @State private var started = false
+
+        /// The people this device may add a device for: its own people; patients it decides for;
+        /// caregivers without a device, when it decides for anyone.
+        private var choices: [(id: String, name: String)] {
+            var result: [(id: String, name: String)] = []
+            for id in household.myPeople.sorted() {
+                result.append((id, household.personName(id, patients: model.patients)))
+            }
+            for patient in model.patients
+            where household.decidesHere(for: patient.id)
+                && !household.myPeople.contains(patient.id) && !household.isUndecided(patient.id)
+            {
+                result.append((patient.id, auraDisplayName(patient)))
+            }
+            if household.decidesForAnyone {
+                for caregiver in household.knownCaregivers
+                where !household.myPeople.contains(caregiver.id)
+                    && (household.sharing?.activeDevices(of: caregiver.id).isEmpty ?? true)
+                {
+                    result.append(caregiver)
+                }
+            }
+            return result
+        }
+
+        private var isPatient: Bool {
+            guard let person else { return false }
+            return model.patients.contains { $0.id == person }
+        }
 
         var body: some View {
             Form {
-                if let joined = household.joinedName {
+                if !started && household.myPeople.isEmpty {
+                    // Who uses this device comes first: it decides whom it may add a device for.
                     Section {
-                        Label("\(joined) joined the household.", systemImage: "checkmark.circle")
+                        NavigationLink {
+                            AuraWhoUsesView(model: model, household: household)
+                        } label: {
+                            AuraRowLabel(title: "Who Uses This Device?", systemImage: "iphone")
+                        }
+                        .accessibilityIdentifier("aura.addDevice.whoUses")
+                    } footer: {
+                        Text(
+                            "First say who uses this device; then choose who will use the new one."
+                        )
+                        .foregroundStyle(Color.primary)
+                    }
+                } else if !started {
+                    Section {
+                        Picker("Who Will Use It?", selection: $person) {
+                            Text("Choose").tag(String?.none)
+                            ForEach(choices, id: \.id) { choice in
+                                Text(choice.name).tag(String?.some(choice.id))
+                            }
+                        }
+                        .accessibilityIdentifier("aura.addDevice.person")
+                        if isPatient {
+                            Toggle("Emergency Phone", isOn: $emergency)
+                                .accessibilityIdentifier("aura.addDevice.emergency")
+                        }
+                    } footer: {
+                        Text(
+                            isPatient && emergency
+                                ? "An emergency phone is kept with the person for others to use, such as a babysitter. It holds all of the person's records and opens on Advanced recording."
+                                : "The new device holds what this person may see. Add a caregiver in People first if they are not listed."
+                        )
+                        .foregroundStyle(Color.primary)
+                    }
+                    Section {
+                        Button("Show the Code") {
+                            started = true
+                            Task {
+                                await household.startInvite(
+                                    for: person, emergency: emergency && isPatient)
+                            }
+                        }
+                        .disabled(person == nil)
+                        .accessibilityIdentifier("aura.addDevice.show")
+                    }
+                } else if let joined = household.joinedName {
+                    Section {
+                        Label("\(joined) joined the Care Circle.", systemImage: "checkmark.circle")
                     }
                 } else if let answerCode {
                     Section("Show This to the New Device") {
@@ -433,7 +525,7 @@
                     }
                 } else if let invite = household.invite {
                     Section {
-                        AuraQRCodeImage(text: invite.text, label: "Household code")
+                        AuraQRCodeImage(text: invite.text, label: "Care Circle code")
                             .frame(maxWidth: .infinity)
                         LabeledContent("PIN") {
                             Text(verbatim: invite.pin)
@@ -442,7 +534,7 @@
                         }
                     } footer: {
                         Text(
-                            "On the new device: Settings, Household, Join a Household. Scan this code and type the PIN. Valid for 10 minutes."
+                            "On the new device: Join a Care Circle on its welcome screen, or Settings, Care Circle, Join a Care Circle. Scan this code and type the PIN. Valid for 10 minutes."
                         )
                     }
                     Section {
@@ -472,14 +564,32 @@
                     }
                 }
             }
-            .task { await household.startInvite() }
+            .onAppear {
+                // Before the Care Circle's rules apply, the code shows at once.
+                if !household.sharesInHousehold {
+                    started = true
+                    Task { await household.startInvite() }
+                }
+            }
         }
     }
 
     /// Join a Household (F-1101): scan the member's code, type its PIN; over Wi-Fi, or by QR codes.
     struct AuraHouseholdJoinView: View {
+        let model: AuraAppModel
         @Bindable var household: AuraHouseholdModel
         @Environment(\.dismiss) private var dismiss
+        /// A person without a name whose records are already here (a seizure timed before set-up):
+        /// named before joining, so the Care Circle knows whose they are.
+        @State private var unnamedName = ""
+
+        private var unnamed: Patient? {
+            model.patients.first { AuraPersonForm.oneLine($0.name).isEmpty }
+        }
+
+        private var needsName: Bool {
+            unnamed != nil && AuraPersonForm.oneLine(unnamedName).isEmpty
+        }
         @State private var inviteText: String?
         @State private var pin = ""
         @State private var name = AuraHouseholdModel.defaultName
@@ -494,7 +604,7 @@
                         AuraQRScanner { text in
                             guard JoinInvite(text: text) != nil else {
                                 problem = String(
-                                    localized: "This is not a household code from AuraTrack7.")
+                                    localized: "This is not a Care Circle code from AuraTrack7.")
                                 return false
                             }
                             inviteText = text
@@ -504,7 +614,7 @@
                     } header: {
                         Text("Scan the Code")
                     } footer: {
-                        Text("On a device of the household: Settings, Household, Add a Device.")
+                        Text("On a device of the Care Circle: Settings, Care Circle, Add a Device.")
                     }
                 } else if let requestCode {
                     Section("Show This to the Other Device") {
@@ -521,6 +631,20 @@
                         }
                     }
                 } else {
+                    if unnamed != nil {
+                        Section {
+                            TextField("Name", text: $unnamedName)
+                                .textContentType(.name)
+                                .accessibilityIdentifier("aura.join.personName")
+                        } header: {
+                            AuraSectionHeader("Whose Records Are These?")
+                        } footer: {
+                            Text(
+                                "Records on this device belong to a person without a name. Name them before joining, so the Care Circle knows whose they are."
+                            )
+                            .foregroundStyle(Color.primary)
+                        }
+                    }
                     Section {
                         TextField("PIN", text: $pin)
                             .keyboardType(.numberPad)
@@ -540,14 +664,16 @@
                                 if working { ProgressView() }
                             }
                         }
-                        .disabled(working)
+                        .disabled(working || needsName)
                         .accessibilityIdentifier("aura.join.go")
                         Button("No Shared Wi-Fi: Use QR Codes") {
                             Task {
+                                guard await nameUnnamed() else { return }
                                 requestCode = await household.joinRequestCode(
                                     invite: inviteText ?? "", pin: pin, name: name)
                             }
                         }
+                        .disabled(needsName)
                         .accessibilityIdentifier("aura.join.qr")
                     }
                 }
@@ -555,11 +681,22 @@
                     Section { Text(problem).accessibilityIdentifier("aura.join.problem") }
                 }
             }
-            .navigationTitle("Join a Household")
+            .navigationTitle("Join a Care Circle")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
             }
+        }
+
+        /// Saves the name typed for the unnamed person, if there is one.
+        private func nameUnnamed() async -> Bool {
+            guard var person = unnamed else { return true }
+            person.name = AuraPersonForm.oneLine(unnamedName)
+            guard await model.updatePatient(person) else {
+                problem = String(localized: "It could not be saved. Nothing was changed.")
+                return false
+            }
+            return true
         }
 
         private func join() async {
@@ -568,6 +705,10 @@
                 return
             }
             working = true
+            guard await nameUnnamed() else {
+                working = false
+                return
+            }
             problem = await household.join(invite: inviteText ?? "", pin: pin, name: name)
             working = false
             if problem == nil { dismiss() }
@@ -606,7 +747,7 @@
                     Text("File")
                 } footer: {
                     Text(
-                        "Everything on this device, sealed with the household's key. Send it by AirDrop, Messages or Files; only your household's devices can open it."
+                        "Everything on this device, sealed with the Care Circle's key. Send it by AirDrop, Messages or Files; only your Care Circle's devices can open it."
                     )
                 }
                 Section {

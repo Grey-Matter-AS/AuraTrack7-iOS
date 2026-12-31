@@ -9,7 +9,6 @@
     import Foundation
     import Observation
     import SwiftUI
-    import WatchConnectivity
     import WatchKit
 
     /// Automatic Recording on the Watch (detection.md): the wearer turns it on and off; movement and heart
@@ -31,7 +30,9 @@
         var available: Bool { motion.isDeviceMotionAvailable }
 
         func start() async {
-            guard !isMonitoring, available else { return }
+            // Only for the wearer's own recordings (D-32, sharing.md rule 14).
+            guard !isMonitoring, available, AuraWatchRecorder.shared.offersAutomaticRecording
+            else { return }
             _ = await AuraWatchWorkout.shared.requestPermission()
             detector = Detector()
             isMonitoring = true
@@ -96,22 +97,26 @@
                 id: UUID().uuidString.lowercased(), atMs: found.atMs, onsetMs: found.onsetMs,
                 outcome: outcome, recordingId: recordingId,
                 patientId: AuraWatchRecorder.shared.context.patientId, detector: found.detector)
-            guard WCSession.isSupported(), WCSession.default.activationState == .activated else {
-                return
-            }
-            WCSession.default.transferUserInfo(message.userInfo)
+            // Follows the send choice, like the recordings (D-32, sharing.md rule 15).
+            AuraWatchRecorder.shared.sendDetection(message)
         }
     }
 
     /// Automatic Recording on or off, under Start. Off by default; the first time it is turned on
     /// the wearer reads and accepts the notice (detection.md rule 11).
+    /// Offered only when the watch's wearer is the person it records for (D-32, rule 14).
     struct AuraWatchMonitorRow: View {
         @Bindable var monitor = AuraWatchMonitor.shared
+        var recorder = AuraWatchRecorder.shared
         @AppStorage("aura.watch.automaticRecording.noticeAccepted") private var accepted = false
         @State private var showNotice = false
 
         var body: some View {
-            if monitor.available {
+            if monitor.available, !recorder.offersAutomaticRecording {
+                Text("Automatic Recording is only for the person who wears this watch.")
+                    .font(.footnote)
+                    .accessibilityIdentifier("aura.watch.monitor.notWearer")
+            } else if monitor.available {
                 VStack(alignment: .leading, spacing: 4) {
                     Toggle(
                         "Automatic Recording",

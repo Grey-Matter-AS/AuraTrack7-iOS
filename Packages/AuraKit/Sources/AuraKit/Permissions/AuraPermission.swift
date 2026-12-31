@@ -88,7 +88,7 @@ public enum AuraPermission: String, CaseIterable, Sendable, Identifiable {
         case .health:
             "Reads State of Mind and Cycle Tracking to fill in the wellbeing check-in, for the person whose iPhone this is (Settings, Wellbeing). Read only: nothing is written to Health."
         case .localNetwork:
-            "Finds your household's other devices on the same Wi-Fi to sync records directly between them. iOS asks the first time the household looks for them; change it in the Settings app, Privacy and Security, Local Network."
+            "Finds your Care Circle's other devices on the same Wi-Fi to sync records directly between them. iOS asks the first time the Care Circle looks for them; change it in the Settings app, Privacy and Security, Local Network."
         }
     }
 
@@ -104,7 +104,7 @@ public enum AuraPermission: String, CaseIterable, Sendable, Identifiable {
         case .camera: "Without it there is no video, and medication details are typed in."
         case .microphone: "Without it the video has no sound."
         case .health: "Without it, the check-in is filled in by hand."
-        case .localNetwork: "Without it the household syncs by QR codes and files."
+        case .localNetwork: "Without it the Care Circle syncs by QR codes and files."
         }
     }
 }

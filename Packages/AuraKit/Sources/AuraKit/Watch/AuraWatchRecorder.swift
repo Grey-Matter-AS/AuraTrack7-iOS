@@ -13,9 +13,13 @@
 
     /// A recording timed on the Apple Watch on its own (N9 part 1): the same engine and rules as
     /// the iPhone (alert at the plan's minutes from Start, the 12-minute stop), with haptics and
-    /// notifications on the Watch. Every tap is saved on the Watch first, then sent to the iPhone
-    /// with the events so far; the system keeps the messages while the iPhone is out of range. The
-    /// Watch's copy is removed once the iPhone says the recording is saved.
+    /// notifications on the Watch. Every tap is saved on the Watch first.
+    ///
+    /// D-32 Part 0 (sharing.md rules 13–15): heart rate is read only when the recording's person
+    /// wears the watch; a recording goes to the iPhone at once only with Send Automatically,
+    /// otherwise it waits on the watch for Send to iPhone. That a recording started or ended always
+    /// goes (`AuraWatchAlertMessage`). A kept recording is removed only once the iPhone says it is
+    /// saved.
     @MainActor @Observable
     public final class AuraWatchRecorder: NSObject, WCSessionDelegate {
         public static let shared = AuraWatchRecorder()
@@ -24,9 +28,13 @@
         public private(set) var session: RecordingSession?
         public private(set) var view: RecordingView?
         public private(set) var context = AuraWatchRecorder.loadContext()
-        /// The iPhone has saved the last recording.
-        public private(set) var savedOnPhone = false
-        /// Heart rate read during this recording (D-28), sent with the events.
+        /// What was chosen on this watch: the wearer and the send choice.
+        public private(set) var settings = AuraWatchRecorder.loadSettings()
+        /// Every recording kept on the watch, the current one included.
+        public private(set) var kept: [AuraWatchKeptRecording] = []
+        /// Automatic Recording outcomes waiting with their recordings (Only When I Choose).
+        public private(set) var heldDetections: [AuraWatchDetectionMessage] = []
+        /// Heart rate read during this recording (D-28), only for the wearer (D-32).
         public private(set) var heartRate: [HeartRateSample] = []
 
         @ObservationIgnored private let scheduler = SystemAlertScheduler()
@@ -45,6 +53,53 @@
         public var plan: EmergencyPlan { EmergencyPlan(context.settings) }
         public var isRecording: Bool { session?.status == .running }
         public var phoneIsRecording: Bool { context.phoneIsRecording(nowMs: nowMs) }
+
+        /// The wearer as it still counts (a person who left the household no longer does).
+        public var wearer: AuraWatchWearer? {
+            AuraWatchSharing.wearer(settings.wearer, in: context.people)
+        }
+
+        /// The name of the person the watch records for, once the iPhone has told it.
+        public var patientName: String? {
+            AuraWatchSharing.name(of: context.patientId, in: context.people)
+        }
+
+        public var offersAutomaticRecording: Bool {
+            AuraWatchSharing.offersAutomaticRecording(wearer: wearer, patientId: context.patientId)
+        }
+
+        /// Recordings waiting for Send to iPhone.
+        public var notSentYet: [AuraWatchKeptRecording] { AuraWatchSharing.notSentYet(kept) }
+
+        /// The current recording may leave the watch.
+        public var currentReleased: Bool {
+            guard let id = session?.seizureId else { return false }
+            return kept.first { $0.id == id }?.released ?? false
+        }
+
+        /// The iPhone has saved the current recording.
+        public var savedOnPhone: Bool {
+            guard let id = session?.seizureId else { return false }
+            return context.saved.contains(id)
+        }
+
+        // MARK: Choices
+
+        public func setWearer(_ wearer: AuraWatchWearer) {
+            settings.wearer = wearer
+            Self.saveSettings(settings)
+            stopMonitoringIfNotOffered()
+        }
+
+        /// Applies to recordings made from now on; the ones waiting stay in Not Sent Yet.
+        public func setSendChoice(_ choice: AuraWatchSendChoice) {
+            settings.sendChoice = choice
+            Self.saveSettings(settings)
+        }
+
+        private func stopMonitoringIfNotOffered() {
+            if !offersAutomaticRecording { AuraWatchMonitor.shared.stop() }
+        }
 
         // MARK: Taps
 
@@ -68,18 +123,26 @@
                     timeZone: TimeZone.current.identifier))
             events = [event]
             session = RecordingEngine.reduce(nil, event)
-            savedOnPhone = false
             lastAlert = nil
             heartRate = []
+            kept.append(
+                AuraWatchKeptRecording(
+                    message: AuraWatchRecordingMessage(recordingId: id, events: events),
+                    released: AuraWatchSharing.sendsAtOnce(settings.sendChoice)))
             refresh()
             saveAndSend()
+            sendAlertMessage()
             publishForComplications()
             WKInterfaceDevice.current().play(.start)
             let startMs = event.atMs
             let plan = self.plan
-            Task {
-                await AuraWatchWorkout.shared.begin("recording") { [weak self] date, bpm in
-                    self?.addHeartRate(date, bpm)
+            // Heart rate, and the workout session that reads it, only for the wearer (rule 14).
+            // On anyone else's recording the scheduled notifications carry the alert.
+            if AuraWatchSharing.keepsHeartRate(wearer: wearer, patientId: context.patientId) {
+                Task { [weak self] in
+                    await AuraWatchWorkout.shared.begin("recording") { date, bpm in
+                        self?.addHeartRate(date, bpm)
+                    }
                 }
             }
             Task {
@@ -103,6 +166,7 @@
             refresh()
             saveAndSend()
             if session?.status != .running {
+                sendAlertMessage()
                 let scheduler = self.scheduler
                 Task { await scheduler.cancelAll() }
                 AuraWatchWorkout.shared.end("recording")
@@ -129,7 +193,7 @@
             heartRate.append(HeartRateSample(second: second, bpm: Int(bpm.rounded())))
             heartRate.sort { $0.second < $1.second }
             // Kept on the Watch at once; sent every 30 seconds so the iPhone is not woken for each.
-            if heartRate.count % 6 == 0 { saveAndSend() } else { Self.write(message) }
+            if heartRate.count % 6 == 0 { saveAndSend() } else { keepCurrent() }
         }
 
         private var message: AuraWatchRecordingMessage {
@@ -167,65 +231,137 @@
             guard !isRecording else { return }
             session = nil
             view = nil
-            if savedOnPhone {
-                events = []
-                Self.removeFile()
+            events = []
+            heartRate = []
+            letGoOfSaved()
+        }
+
+        // MARK: Send to iPhone
+
+        /// Send to iPhone (rule 15): this recording, and the Automatic Recording outcome that
+        /// started it, may leave the watch now.
+        public func sendToPhone(_ id: String) {
+            guard let index = kept.firstIndex(where: { $0.id == id }) else { return }
+            kept[index].released = true
+            Self.write(kept[index])
+            transfer(kept[index].message)
+            let detections = heldDetections.filter { $0.recordingId == id }
+            heldDetections.removeAll { $0.recordingId == id }
+            Self.saveDetections(heldDetections)
+            detections.forEach { transfer($0.userInfo) }
+            WKInterfaceDevice.current().play(.click)
+        }
+
+        /// Send All in Not Sent Yet: every waiting recording and Automatic Recording outcome.
+        public func sendAllToPhone() {
+            for item in notSentYet { sendToPhone(item.id) }
+            let rest = heldDetections
+            heldDetections = []
+            Self.saveDetections([])
+            rest.forEach { transfer($0.userInfo) }
+        }
+
+        /// An Automatic Recording outcome (detection.md rule 9): sent with Send Automatically,
+        /// otherwise kept with its recording until that is sent.
+        func sendDetection(_ message: AuraWatchDetectionMessage) {
+            let released =
+                message.recordingId.flatMap { id in kept.first { $0.id == id }?.released }
+                ?? AuraWatchSharing.sendsAtOnce(settings.sendChoice)
+            if released {
+                transfer(message.userInfo)
+            } else {
+                heldDetections.append(message)
+                Self.saveDetections(heldDetections)
             }
         }
 
         // MARK: Saving and sending
 
+        /// Keeps the current recording on the watch, without sending.
+        private func keepCurrent() {
+            guard let id = session?.seizureId,
+                let index = kept.firstIndex(where: { $0.id == id })
+            else { return }
+            kept[index].message = message
+            Self.write(kept[index])
+        }
+
         private func saveAndSend() {
-            guard session?.seizureId != nil else { return }
-            let message = self.message
-            Self.write(message)
+            keepCurrent()
+            if currentReleased { transfer(message) }
+        }
+
+        /// That the recording started or ended: always sent (rules 15, 25).
+        private func sendAlertMessage() {
+            guard let session else { return }
+            transfer(
+                AuraWatchAlertMessage(
+                    recordingId: session.seizureId, patientId: session.patientId,
+                    startMs: session.startMs,
+                    endedAtMs: session.status == .running ? nil : (session.endedAtMs ?? nowMs)
+                ).userInfo)
+        }
+
+        private func transfer(_ message: AuraWatchRecordingMessage) {
+            guard !message.recordingId.isEmpty else { return }
+            transfer(message.userInfo)
+        }
+
+        private func transfer(_ userInfo: [String: Any]) {
             guard WCSession.isSupported(), WCSession.default.activationState == .activated else {
                 return
             }
-            WCSession.default.transferUserInfo(message.userInfo)
+            WCSession.default.transferUserInfo(userInfo)
         }
 
-        /// On launch: the recording kept on the Watch. One past its 12 minutes ends at once.
+        /// On launch: the recordings kept on the watch. One still running past its 12 minutes
+        /// ends at once and is shown again.
         private func load() {
-            guard let message = Self.read() else { return }
-            events = message.events.sorted { ($0.atMs, $0.id) < ($1.atMs, $1.id) }
-            heartRate = message.heartRate
-            guard let replayed = RecordingEngine.replay(events) else { return }
+            Self.moveOldFile()
+            kept = Self.readAll()
+            heldDetections = Self.readDetections()
+            guard
+                let running = kept.filter(\.isRunning).max(by: { $0.startMs < $1.startMs }),
+                let replayed = running.session
+            else { return }
+            events = running.message.events.sorted { ($0.atMs, $0.id) < ($1.atMs, $1.id) }
+            heartRate = running.message.heartRate
             // The same stop the engine applies, kept as an event so the iPhone replays the same.
             let stop = RecordingEvent(
                 id: UUID().uuidString.lowercased(),
                 atMs: replayed.startMs + Int64(EmergencyPlan.autoStopSec) * 1000, kind: .autoStop)
             let settled = RecordingEngine.settle(replayed, nowMs: nowMs, eventId: stop.id)
             session = settled
-            savedOnPhone = context.saved.contains(message.recordingId)
             if settled != replayed {
                 events.append(stop)
                 saveAndSend()
+                sendAlertMessage()
             }
             refresh()
             publishForComplications()
         }
 
-        /// Sends the kept recording again (after activation, in case it never left).
+        /// Sends the released recordings again (after activation, in case they never left).
         private func resendKept() {
-            guard let id = session?.seizureId ?? Self.read()?.recordingId,
-                !context.saved.contains(id), !events.isEmpty
-            else { return }
-            WCSession.default.transferUserInfo(
-                AuraWatchRecordingMessage(recordingId: id, events: events, heartRate: heartRate)
-                    .userInfo)
+            for item in kept where item.released && !context.saved.contains(item.id) {
+                transfer(item.message)
+            }
+        }
+
+        /// Removes the recordings the iPhone has saved; never the current one on screen.
+        private func letGoOfSaved() {
+            let gone = AuraWatchSharing.releasable(kept, saved: context.saved)
+                .subtracting(session.map { [$0.seizureId] } ?? [])
+            guard !gone.isEmpty else { return }
+            kept.removeAll { gone.contains($0.id) }
+            gone.forEach(Self.remove)
         }
 
         private func receive(_ context: AuraWatchContext) {
             self.context = context
             Self.saveContext(context)
-            if let id = Self.read()?.recordingId, context.saved.contains(id) {
-                savedOnPhone = true
-                if !isRecording, session == nil {
-                    events = []
-                    Self.removeFile()
-                }
-            }
+            letGoOfSaved()
+            stopMonitoringIfNotOffered()
         }
 
         // MARK: WCSessionDelegate
@@ -252,54 +388,123 @@
 
         // MARK: Files
 
-        /// The recording kept on the Watch, protected until the Watch is first unlocked.
-        private static var fileURL: URL? {
+        /// Everything here is protected until the Watch is first unlocked.
+        private static let protection: Data.WritingOptions = [
+            .atomic, .completeFileProtectionUntilFirstUserAuthentication,
+        ]
+
+        private static var folder: URL? {
             guard
-                let folder = FileManager.default.urls(
+                let base = FileManager.default.urls(
                     for: .applicationSupportDirectory, in: .userDomainMask
                 ).first
             else { return nil }
-            try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            return folder.appendingPathComponent("watch-recording.json")
+            try? FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
+            return base
         }
 
-        private static func write(_ message: AuraWatchRecordingMessage) {
-            guard let url = fileURL else { return }
-            let body: AuraJSON = .object([
-                "recordingId": .string(message.recordingId),
-                "events": .array(message.events.map(SeizureRecordMapper.json)),
-                "heartRate": HeartRateSample.json(message.heartRate),
-            ])
-            try? Data(body.stableText.utf8).write(
-                to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
-        }
-
-        private static func read() -> AuraWatchRecordingMessage? {
-            guard let url = fileURL, let data = try? Data(contentsOf: url),
-                let json = try? JSONDecoder().decode(AuraJSON.self, from: data),
-                let object = json.objectValue, let id = object["recordingId"]?.stringValue,
-                let items = object["events"]?.arrayValue
+        /// One file per kept recording.
+        private static var recordingsFolder: URL? {
+            guard let url = folder?.appendingPathComponent("watch-recordings", isDirectory: true)
             else { return nil }
-            return AuraWatchRecordingMessage(
-                recordingId: id, events: items.compactMap(SeizureRecordMapper.event),
-                heartRate: HeartRateSample.samples(in: object["heartRate"]))
+            try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+            return url
         }
 
-        private static func removeFile() {
-            guard let url = fileURL else { return }
+        private static func fileURL(_ id: String) -> URL? {
+            // Ids are made on the watch (UUIDs); anything else is not used as a file name.
+            guard UUID(uuidString: id) != nil else { return nil }
+            return recordingsFolder?.appendingPathComponent("\(id).json")
+        }
+
+        private static func write(_ item: AuraWatchKeptRecording) {
+            guard let url = fileURL(item.id) else { return }
+            try? Data(item.json.stableText.utf8).write(to: url, options: protection)
+        }
+
+        /// Files that can't be read stay where they are (D-18); they are not listed.
+        private static func readAll() -> [AuraWatchKeptRecording] {
+            guard let folder = recordingsFolder,
+                let urls = try? FileManager.default.contentsOfDirectory(
+                    at: folder, includingPropertiesForKeys: nil)
+            else { return [] }
+            return urls.filter { $0.pathExtension == "json" }.compactMap { url in
+                guard let data = try? Data(contentsOf: url),
+                    let json = try? JSONDecoder().decode(AuraJSON.self, from: data)
+                else { return nil }
+                return AuraWatchKeptRecording(json: json)
+            }
+        }
+
+        private static func remove(_ id: String) {
+            guard let url = fileURL(id) else { return }
             try? FileManager.default.removeItem(at: url)
         }
 
+        /// The one recording file from before Part 0: it was already sent, so it is kept as
+        /// released until the iPhone says it is saved.
+        private static func moveOldFile() {
+            guard let old = folder?.appendingPathComponent("watch-recording.json"),
+                let data = try? Data(contentsOf: old),
+                let json = try? JSONDecoder().decode(AuraJSON.self, from: data),
+                var item = AuraWatchKeptRecording(json: json)
+            else { return }
+            item.released = true
+            write(item)
+            try? FileManager.default.removeItem(at: old)
+        }
+
+        private static var detectionsURL: URL? {
+            folder?.appendingPathComponent("watch-detections.json")
+        }
+
+        private static func saveDetections(_ items: [AuraWatchDetectionMessage]) {
+            guard let url = detectionsURL else { return }
+            let list = AuraJSON.array(items.map { AuraJSON.object($0.storedFields) })
+            try? Data(list.stableText.utf8).write(to: url, options: protection)
+        }
+
+        private static func readDetections() -> [AuraWatchDetectionMessage] {
+            guard let url = detectionsURL, let data = try? Data(contentsOf: url),
+                let json = try? JSONDecoder().decode(AuraJSON.self, from: data),
+                let items = json.arrayValue
+            else { return [] }
+            return items.compactMap(AuraWatchDetectionMessage.init(stored:))
+        }
+
+        private static var contextURL: URL? {
+            folder?.appendingPathComponent("watch-context.json")
+        }
+
         private static func loadContext() -> AuraWatchContext {
-            guard let data = UserDefaults.standard.data(forKey: AuraWatchContext.key),
+            guard let url = contextURL, let data = try? Data(contentsOf: url),
                 let context = try? JSONDecoder().decode(AuraWatchContext.self, from: data)
             else { return AuraWatchContext() }
             return context
         }
 
+        /// The context holds the household's names, so it is a protected file, not a preference.
         private static func saveContext(_ context: AuraWatchContext) {
-            if let data = try? JSONEncoder().encode(context) {
-                UserDefaults.standard.set(data, forKey: AuraWatchContext.key)
+            UserDefaults.standard.removeObject(forKey: AuraWatchContext.key)
+            if let url = contextURL, let data = try? JSONEncoder().encode(context) {
+                try? data.write(to: url, options: protection)
+            }
+        }
+
+        private static var settingsURL: URL? {
+            folder?.appendingPathComponent("watch-settings.json")
+        }
+
+        private static func loadSettings() -> AuraWatchSettings {
+            guard let url = settingsURL, let data = try? Data(contentsOf: url),
+                let settings = try? JSONDecoder().decode(AuraWatchSettings.self, from: data)
+            else { return AuraWatchSettings() }
+            return settings
+        }
+
+        private static func saveSettings(_ settings: AuraWatchSettings) {
+            if let url = settingsURL, let data = try? JSONEncoder().encode(settings) {
+                try? data.write(to: url, options: protection)
             }
         }
     }

@@ -76,6 +76,11 @@ public struct VaultState: Sendable, Equatable, Codable {
     public var peers: [String: PeerState]
     /// Set when this device learnt that it was removed.
     public var removedAtMs: Int64?
+    /// The keeper states this device accepted (N16b, on this device only).
+    public var pins: CarePins?
+    /// `<type>/<id>` of records a home device of their person is known to hold (sharing.md rule
+    /// 20; on this device only).
+    public var confirmedHome: Set<String>?
 }
 
 /// Where the vault's sealed bytes live.

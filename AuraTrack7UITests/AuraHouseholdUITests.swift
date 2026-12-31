@@ -37,6 +37,9 @@ final class AuraHouseholdUITests: XCTestCase {
         let app = launch("household", anchor: "aura.household.create")
         tap(app, element(app, "aura.household.create"))
         tap(app, element(app, "aura.household.make"))
+        // The guided set-up follows: who uses this device, who has seizures, who cares for them.
+        XCTAssertTrue(element(app, "aura.circleSetUp.whoUses").waitForExistence(timeout: 10))
+        tap(app, element(app, "aura.circleSetUp.done"))
         XCTAssertTrue(element(app, "aura.household.sync").waitForExistence(timeout: 10))
         XCTAssertTrue(element(app, "aura.household.device").exists)
     }
@@ -46,6 +49,10 @@ final class AuraHouseholdUITests: XCTestCase {
     func testAddADeviceShowsAPin() throws {
         let app = launch("household-member", anchor: "aura.household.sync")
         tap(app, element(app, "aura.household.add"))
+        // Who will use it comes first, then the code.
+        tap(app, element(app, "aura.addDevice.person"))
+        tap(app, app.buttons["Sam Example"].firstMatch)
+        tap(app, element(app, "aura.addDevice.show"))
         let pin = element(app, "aura.addDevice.pin")
         XCTAssertTrue(pin.waitForExistence(timeout: 10))
         XCTAssertEqual(pin.label.filter(\.isNumber).count, 6)

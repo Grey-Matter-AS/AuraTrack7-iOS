@@ -8,6 +8,8 @@ import Foundation
 public struct ChangeLogEntry: Sendable, Hashable, Codable {
     public enum Kind: String, Sendable, Codable {
         case create, update, delete, `import`
+        /// This device let go of its copy; the record lives on its person's own devices (D-32).
+        case removedHere
     }
 
     public var id: String

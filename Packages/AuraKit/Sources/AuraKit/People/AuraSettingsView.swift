@@ -57,7 +57,7 @@
                     .accessibilityIdentifier("aura.settings.language")
                 }
                 Section {
-                    page("Recording", "record.circle", .red, value: recordedByName, id: "recording")
+                    page("Recording", "record.circle", .red, value: recordingName, id: "recording")
                     {
                         AuraRecordingSettings(model: model)
                     }
@@ -97,7 +97,7 @@
                 Section {
                     if let household = model.household {
                         page(
-                            "Household", "house", .green, value: householdValue(household),
+                            "Care Circle", "house", .green, value: householdValue(household),
                             id: "household"
                         ) {
                             AuraHouseholdView(model: model, household: household)
@@ -167,9 +167,9 @@
             }
         }
 
-        private var recordedByName: String {
-            model.recordedBy == .person
-                ? auraRecorderName(model.patient) : String(localized: "A Caregiver")
+        private var recordingName: String {
+            model.simpleRecording(for: model.patientId)
+                ? String(localized: "Simple") : String(localized: "Advanced")
         }
 
         private var planSummary: String {
@@ -285,20 +285,43 @@
         var body: some View {
             AuraSettingsPage(title: "Recording") {
                 Section {
-                    Picker("Who Records", selection: stringSetting(model, "recordedBy")) {
-                        Text("A Caregiver").tag("carer")
-                        Text(verbatim: auraRecorderName(model.patient)).tag("self")
+                    Picker("Recording Screen", selection: stringSetting(model, "recordingMode")) {
+                        Text("Automatic").tag("automatic")
+                        Text("Simple").tag("simple")
+                        Text("Advanced").tag("advanced")
                     }
                     .pickerStyle(.inline)
                     .labelsHidden()
-                    .accessibilityIdentifier("aura.settings.recordedBy")
+                    .accessibilityIdentifier("aura.settings.recordingMode")
                 } header: {
-                    AuraSectionHeader("Who Records")
+                    AuraSectionHeader("Recording Screen")
                 } footer: {
                     Text(
-                        "When \(auraRecorderName(model.patient)) records, the recording screen has one Stop."
+                        "Simple has one Stop. Advanced has a button for each phase, better suited to caregivers. Automatic is Simple when the person recorded for uses this device and can consent. For this device only."
                     )
                     .foregroundStyle(Color.primary)
+                }
+                if !(model.household?.sharesInHousehold ?? false) {
+                    Section {
+                        Picker(
+                            "Who Uses This Device", selection: stringSetting(model, "selfPatient")
+                        ) {
+                            ForEach(model.patients) { person in
+                                Text(verbatim: auraRecorderName(person)).tag(person.id)
+                            }
+                            Text("A Caregiver").tag("")
+                        }
+                        .pickerStyle(.inline)
+                        .labelsHidden()
+                        .accessibilityIdentifier("aura.settings.selfPatient")
+                    } header: {
+                        AuraSectionHeader("Who Uses This Device")
+                    } footer: {
+                        Text(
+                            "A seizure recorded here by the person themselves is marked as recorded by them; otherwise by a caregiver. In a Care Circle, this comes from Who Uses This Device."
+                        )
+                        .foregroundStyle(Color.primary)
+                    }
                 }
                 Section {
                     NavigationLink {
@@ -372,7 +395,7 @@
                     .accessibilityIdentifier("aura.settings.resetPlan")
                 } footer: {
                     Text(
-                        "The same plan for everyone on this device. Ask the person's doctor before changing it."
+                        "This plan is \(auraDisplayName(model.patient))'s own, the same on every device that holds \(auraDisplayName(model.patient))'s records. Ask their doctor before changing it."
                     )
                     .foregroundStyle(Color.primary)
                 }

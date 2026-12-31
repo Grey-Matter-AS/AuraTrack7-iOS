@@ -101,10 +101,16 @@ final class AuraPeopleUITests: XCTestCase {
             start.wait(for: \.isEnabled, toEqual: true, timeout: 5),
             "Get Started waits for the details")
         start.tap()
+        // Who it is for: nothing chosen, so Next waits.
+        let next = app.buttons["aura.setUp.next"]
+        XCTAssertTrue(next.waitForExistence(timeout: 5))
+        XCTAssertFalse(next.isEnabled, "who it is for must be answered")
+        app.buttons["Someone I Care For"].firstMatch.tap()
+        next.tap()
         let name = element(app, "aura.setUp.name")
         XCTAssertTrue(name.waitForExistence(timeout: 5))
         XCTAssertEqual(name.value as? String, "Sam Example", "filled with what is stored")
-        // Person, recorder, plan, modules, what the doctor said, permissions, safety.
+        // Person, contacts, plan, modules, what the doctor said, permissions, safety.
         for _ in 0..<7 {
             let next = app.buttons["aura.setUp.next"]
             XCTAssertTrue(next.waitForExistence(timeout: 5))

@@ -24,6 +24,9 @@
         public internal(set) var settings = Settings.Resolved()
         /// The plan the recording reads; kept in step with `settings`.
         @ObservationIgnored let planBox = AuraPlanBox()
+        /// Previews and tests: the reserved first person's id (on a device it is kept in
+        /// `AuraDevicePreferences`).
+        @ObservationIgnored let memoryReservedPersonId = UUID().uuidString.lowercased()
         /// The person's wellbeing check-ins, newest first (N12).
         public internal(set) var wellbeingEntries: [WellbeingEntry] = []
         /// The person's EEG sessions, newest first, and their diary entries, oldest first (N12).
@@ -120,8 +123,9 @@
         /// lists the recent seizures and reads the permissions.
         public func load() async {
             guard let store else { return }
-            await loadPeopleAndSettings(store)
+            // The Care Circle first: inside one, no first person is reserved.
             await openHousehold(store)
+            await loadPeopleAndSettings(store)
             if usesDevicePreferences { AuraPhoneWatchLink.shared.attach(self) }
             await mergeLockedStart()
             await controller?.recover()
@@ -148,6 +152,10 @@
                 ? await AuraHouseholdModel.live(store: store, keyProvider: KeychainDeviceKey())
                 : await AuraHouseholdModel.memory(store: store)
             made.onChange = { [weak self] in await self?.householdChanged() }
+            // Videos go home beside the session (D-32, sharing.md rule 21).
+            if let files = videoFiles, let videos = try? FileVideoStore(files: files) {
+                await made.household?.useVideos(videos)
+            }
             household = made
             await householdChanged()
         }
@@ -195,6 +203,8 @@
         var currentMs: Int64 { nowMs() }
 
         public func start() {
+            // A device of a Care Circle that holds no one records for no one (rule 20).
+            guard !patientId.isEmpty else { return }
             controller?.start(patientId: patientId, recordedBy: recordedBy)
             if let session = controller?.session {
                 let startedAt = Date(timeIntervalSince1970: Double(session.startMs) / 1000)
@@ -530,7 +540,7 @@
         public static func preview(
             seeded: Bool = true, recordingStartedSecondsAgo: Int? = nil,
             tab: AuraMainView.TabId = .home, historyView: AuraHistoryView.Mode = .list,
-            busy: Bool = false, medicines: Bool = false
+            busy: Bool = false, medicines: Bool = false, firstLaunch: Bool = false
         ) -> AuraAppModel {
             let clock = PreviewClock()
             let now: @Sendable () -> Int64 = { clock.now() }
@@ -547,6 +557,9 @@
             model.remindersEnabled = false
             model.usesDevicePreferences = false
             Task { @MainActor in
+                // A preview shows a device in use, with its first person; `firstLaunch` shows one
+                // just installed, with none (the first person is only reserved).
+                if !firstLaunch { _ = try? await store.addPatient(Patient(name: "")) }
                 await model.load()
                 if seeded {
                     for (start, length) in previewSeizures(now: clock.now(), busy: busy) {

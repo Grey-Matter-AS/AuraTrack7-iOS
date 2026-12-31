@@ -4,6 +4,7 @@
     import AuraModel
     import AuraReports
     import AuraRules
+    import AuraSync
     import PDFKit
     import SwiftUI
 
@@ -25,6 +26,24 @@
         @State private var made: Made?
         @State private var making = false
         @State private var problem: String?
+
+        /// Exports are made by those who decide, or by caregivers the patient allowed
+        /// (care-circle.md rule 10). Outside a Care Circle, always.
+        private var mayExport: Bool {
+            guard let household = model.household, household.sharesInHousehold,
+                let sharing = household.sharing
+            else { return true }
+            return sharing.mayExport(household.deviceId, model.patientId)
+        }
+
+        /// An export made on a device that is not the patient's own goes in the care log, for the
+        /// patient to see (rule 8).
+        private func noteExport() async {
+            guard let household = model.household, household.sharesInHousehold,
+                !household.myPeople.contains(model.patientId)
+            else { return }
+            await household.household?.logCare("export", patient: model.patientId)
+        }
 
         enum Span: String, CaseIterable, Identifiable {
             case days28, days90, days180, days365, own
@@ -108,11 +127,19 @@
                 }
                 Section {
                     Button("Make the Report") { Task { await makePDF() } }
-                        .disabled(making || (kind == .eegDiary && sessionId == nil))
+                        .disabled(
+                            making || !mayExport || (kind == .eegDiary && sessionId == nil)
+                        )
                         .accessibilityIdentifier("aura.reports.make")
                     Button("Export as CSV") { Task { await makeCSV() } }
-                        .disabled(making)
+                        .disabled(making || !mayExport)
                         .accessibilityIdentifier("aura.reports.csv")
+                    if !mayExport {
+                        // A caregiver's device exports a person only with Export (D-32, rule 23).
+                        Text("Exporting needs the Export permission from the person who decides.")
+                            .foregroundStyle(Color.primary)
+                            .accessibilityIdentifier("aura.reports.noExport")
+                    }
                     if making { ProgressView() }
                     if let problem { Text(verbatim: problem).foregroundStyle(Color.primary) }
                 } footer: {
@@ -245,6 +272,7 @@
                 source: source, kind: kind, text: AuraReportText(language: language), month: month,
                 sessionId: sessionId)
             let data = AuraReportRenderer.pdf(content)
+            await noteExport()
             save(data, name: "auratrack-\(kind.fileName)-\(todayKey).pdf", isPDF: true)
         }
 
@@ -256,6 +284,7 @@
                 problem = String(localized: "The export could not be made. Nothing was changed.")
                 return
             }
+            await noteExport()
             save(Data(text.utf8), name: "auratrack-export-\(todayKey).csv", isPDF: false)
         }
 

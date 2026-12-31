@@ -20,7 +20,8 @@ public enum KnownRecordTypes {
         "seizure", "interictalEvent", "symptomSet", "seizureProfile", "medication",
         "medicationChange", "doseLog", "patient", "wellbeingEntry", "eegSession", "eegActivity",
         "setting", "customCode", "medicationSupply", "doctorQuestion", "trip", "household",
-        "householdDevice", "householdKey", "detectionEvent",
+        "householdDevice", "householdKey", "detectionEvent", "careState", "personDevices",
+        "caregiver", "careRequest", "careLog",
     ]
 }
 
@@ -253,6 +254,16 @@ public actor RecordStore {
         record.deletedAt = stamp
         try persist(record)
         try appendLog(kind: .delete, record: record, fields: [], stamp: stamp)
+    }
+
+    /// Removes this device's copy of a record (D-32, sharing.md rule 22), with no tombstone: the
+    /// record stays on its person's own devices. The caller checks that a home device holds this
+    /// version first; the change log keeps a line, without content.
+    public func removeHere(type: String, id: String) throws {
+        guard let record = records["\(type)/\(id)"] else { throw StoreError.notFound }
+        try storage.remove(kind: "record", type: type, id: id)
+        records["\(type)/\(id)"] = nil
+        try appendLog(kind: .removedHere, record: record, fields: [], stamp: try nextStamp())
     }
 
     /// Takes in a record from elsewhere (a backup, a sync): merged field by field with what is

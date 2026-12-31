@@ -19,7 +19,7 @@
    "expected": {
     "theme": "system",
     "historyPageSize": 20,
-    "recordedBy": "carer",
+    "recordingMode": "automatic",
     "emergencyAlertMinutes": 5,
     "clusterMinCount": 3,
     "clusterWindowMinutes": 8,
@@ -193,7 +193,7 @@
    "id": "settings-007",
    "rule": "rules.md#settings",
    "title": "Another person's setting is not used",
-   "why": "recordedBy belongs to one person; p2's choice does not apply to p1.",
+   "why": "wellbeingEnabled belongs to one person; p2's choice does not apply to p1.",
    "source": "hand",
    "status": "proposed",
    "input": {
@@ -202,25 +202,25 @@
     "deviceId": "d1",
     "records": [
      {
-      "id": "s-recordedBy-0001-p2-d1",
+      "id": "s-wellbeingEnabled-0001-p2-d1",
       "patientId": "p2",
       "deviceId": "d1",
       "scope": "patient",
-      "key": "recordedBy",
-      "value": "self",
+      "key": "wellbeingEnabled",
+      "value": true,
       "order": "0001"
      }
     ]
    },
    "expected": {
-    "recordedBy": "carer"
+    "wellbeingEnabled": false
    }
   },
   {
    "id": "settings-008",
    "rule": "rules.md#settings",
    "title": "The person's own setting is used",
-   "why": "p1 records for themselves.",
+   "why": "p1 uses Wellbeing.",
    "source": "hand",
    "status": "proposed",
    "input": {
@@ -229,18 +229,18 @@
     "deviceId": "d1",
     "records": [
      {
-      "id": "s-recordedBy-0001-p1-d1",
+      "id": "s-wellbeingEnabled-0001-p1-d1",
       "patientId": "p1",
       "deviceId": "d1",
       "scope": "patient",
-      "key": "recordedBy",
-      "value": "self",
+      "key": "wellbeingEnabled",
+      "value": true,
       "order": "0001"
      }
     ]
    },
    "expected": {
-    "recordedBy": "self"
+    "wellbeingEnabled": true
    }
   },
   {
@@ -273,8 +273,8 @@
   {
    "id": "settings-010",
    "rule": "rules.md#settings",
-   "title": "The household's plan comes from any device and person",
-   "why": "The emergency plan is one for every device, as the PWA reads it.",
+   "title": "Another person's plan is not used",
+   "why": "The emergency plan is each person's own: p2's 4 minutes do not apply to p1, who keeps the usual 5.",
    "source": "hand",
    "status": "proposed",
    "input": {
@@ -286,7 +286,7 @@
       "id": "s-emergencyAlertMinutes-0001-p2-d2",
       "patientId": "p2",
       "deviceId": "d2",
-      "scope": "household",
+      "scope": "patient",
       "key": "emergencyAlertMinutes",
       "value": 4,
       "order": "0001"
@@ -294,14 +294,14 @@
     ]
    },
    "expected": {
-    "emergencyAlertMinutes": 4
+    "emergencyAlertMinutes": 5
    }
   },
   {
    "id": "settings-011",
    "rule": "rules.md#settings",
    "title": "A plan written as a device setting still counts",
-   "why": "The PWA writes the plan with scope device; the key decides how it is read.",
+   "why": "The PWA writes the plan with scope device; the key decides how it is read: p1's own value counts.",
    "source": "hand",
    "status": "proposed",
    "input": {
@@ -340,7 +340,7 @@
       "id": "s-emergencyAlertMinutes-0001-p1-d1",
       "patientId": "p1",
       "deviceId": "d1",
-      "scope": "household",
+      "scope": "patient",
       "key": "emergencyAlertMinutes",
       "value": 12,
       "order": "0001"
@@ -598,12 +598,12 @@
    "id": "settings-020",
    "rule": "rules.md#settings",
    "title": "The record to change is the newest of this person",
-   "why": "Writing p1's recordedBy changes s-new, not p2's record or the older one.",
+   "why": "Writing p1's wellbeingEnabled changes s-new, not p2's record or the older one.",
    "source": "hand",
    "status": "proposed",
    "input": {
     "op": "holder",
-    "key": "recordedBy",
+    "key": "wellbeingEnabled",
     "patientId": "p1",
     "deviceId": "d1",
     "records": [
@@ -612,8 +612,8 @@
       "patientId": "p1",
       "deviceId": "d1",
       "scope": "patient",
-      "key": "recordedBy",
-      "value": "self",
+      "key": "wellbeingEnabled",
+      "value": true,
       "order": "0001"
      },
      {
@@ -621,8 +621,8 @@
       "patientId": "p1",
       "deviceId": "d1",
       "scope": "patient",
-      "key": "recordedBy",
-      "value": "carer",
+      "key": "wellbeingEnabled",
+      "value": false,
       "order": "0002"
      },
      {
@@ -630,8 +630,8 @@
       "patientId": "p2",
       "deviceId": "d1",
       "scope": "patient",
-      "key": "recordedBy",
-      "value": "self",
+      "key": "wellbeingEnabled",
+      "value": true,
       "order": "0003"
      }
     ]

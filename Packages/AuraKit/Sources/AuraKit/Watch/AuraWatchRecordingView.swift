@@ -77,9 +77,33 @@
                     // Double Tap presses Start (N9).
                     .handGestureShortcut(.primaryAction)
                     .accessibilityIdentifier("aura.watch.start")
-                    Text("Starts the seizure timer.")
+                    Text(forWhom)
                         .font(.footnote)
                         .multilineTextAlignment(.center)
+                        .accessibilityIdentifier("aura.watch.forWhom")
+                    // The wearer, always shown (D-32, rule 13); asked in Settings only.
+                    Text(wornBy)
+                        .font(.footnote)
+                        .multilineTextAlignment(.center)
+                        .accessibilityIdentifier("aura.watch.wornBy")
+                    if recorder.wearer == nil || recorder.settings.sendChoice == nil {
+                        NavigationLink {
+                            AuraWatchSettingsView(recorder: recorder)
+                        } label: {
+                            Label("Set Up This Watch", systemImage: "applewatch")
+                        }
+                        .accessibilityIdentifier("aura.watch.setUp")
+                    }
+                    if !recorder.notSentYet.isEmpty {
+                        NavigationLink {
+                            AuraWatchNotSentView(recorder: recorder)
+                        } label: {
+                            Label(
+                                "Not Sent Yet: \(recorder.notSentYet.count)",
+                                systemImage: "tray.and.arrow.up")
+                        }
+                        .accessibilityIdentifier("aura.watch.notSent")
+                    }
                     if recorder.context.eegSessionId != nil {
                         // Quick diary entries while the iPhone runs an EEG session (N12d D11).
                         NavigationLink {
@@ -91,7 +115,34 @@
                     }
                     // Automatic Recording: opt-in, off by default (detection.md rule 11, D-30).
                     AuraWatchMonitorRow()
+                    NavigationLink {
+                        AuraWatchSettingsView(recorder: recorder)
+                    } label: {
+                        Label("Settings", systemImage: "gearshape")
+                    }
+                    .accessibilityIdentifier("aura.watch.settings")
                 }
+            }
+        }
+
+        /// "Starts the seizure timer for [name]." once the iPhone has said who it is.
+        private var forWhom: String {
+            if let name = recorder.patientName {
+                String(localized: "Starts the seizure timer for \(name).")
+            } else {
+                String(localized: "Starts the seizure timer.")
+            }
+        }
+
+        private var wornBy: String {
+            switch recorder.wearer {
+            case .person(let id):
+                String(
+                    localized:
+                        "Worn by \(AuraWatchSharing.name(of: id, in: recorder.context.people) ?? String(localized: "The Person"))."
+                )
+            case .caregiver: String(localized: "Worn by a caregiver.")
+            case nil: String(localized: "Who wears this watch is not chosen yet.")
             }
         }
 
@@ -120,6 +171,13 @@
                             .accessibilityIdentifier("aura.watch.alert")
                         Text("\(recorder.plan.alertMinutes) minutes since Start.")
                             .font(.footnote)
+                    }
+                    if let name = AuraWatchSharing.name(
+                        of: session.patientId, in: recorder.context.people)
+                    {
+                        Text("Recording for \(name)")
+                            .font(.footnote)
+                            .accessibilityIdentifier("aura.watch.recordingFor")
                     }
                     timer(session, view: view)
                     stage(session, view: view)
@@ -156,16 +214,25 @@
                 )
                 .font(.footnote)
                 .multilineTextAlignment(.center)
-                Text(
-                    recorder.savedOnPhone ? "On the iPhone." : "Goes to the iPhone when it is near."
-                )
-                .font(.footnote)
-                .multilineTextAlignment(.center)
-                .accessibilityIdentifier("aura.watch.sent")
+                Text(sentText)
+                    .font(.footnote)
+                    .multilineTextAlignment(.center)
+                    .accessibilityIdentifier("aura.watch.sent")
+                if !recorder.currentReleased {
+                    // Only When I Choose, or nothing chosen yet (D-32, rule 15).
+                    Button("Send to iPhone") { recorder.sendToPhone(session.seizureId) }
+                        .accessibilityIdentifier("aura.watch.sendToPhone")
+                }
             case .cancelled:
                 Text("Cancelled. The recording is kept.").font(.footnote)
             case nil: EmptyView()
             }
+        }
+
+        private var sentText: LocalizedStringKey {
+            if recorder.savedOnPhone { return "On the iPhone." }
+            if recorder.currentReleased { return "Goes to the iPhone when it is near." }
+            return "Kept on this watch until you send it."
         }
 
         @ViewBuilder

@@ -60,9 +60,20 @@
                                         message: LocalizedStringKey(problem))
                                 }
 
-                                // Three on one line at the usual text sizes, one under another from
-                                // extra large up.
-                                if dynamicTypeSize >= .xLarge {
+                                // In a Care Circle, a device records only for the people it holds
+                                // (care-circle.md rule 20): until someone is linked, it says so.
+                                if model.holdsNoOne {
+                                    Label {
+                                        Text(
+                                            "No one is linked to you yet. When someone who decides links you to a person, their records come here and you can record for them."
+                                        )
+                                    } icon: {
+                                        Image(systemName: "person.2.slash")
+                                    }
+                                    .accessibilityIdentifier("aura.home.noOne")
+                                } else if dynamicTypeSize >= .xLarge {
+                                    // Three on one line at the usual text sizes, one under another
+                                    // from extra large up.
                                     VStack(spacing: 16) { roundButtons }
                                 } else {
                                     HStack(alignment: .top, spacing: 8) { roundButtons }
@@ -73,6 +84,7 @@
                         }
 
                         watchSection
+                        sharingSection
                         setUpSection
                         detailsSection
                         dosesSection
@@ -126,6 +138,19 @@
 
         /// Permissions the alerts need, and records this version cannot show yet.
         @ViewBuilder private var setUpSection: some View {
+            if model.unfinishedSetUp {
+                Section {
+                    Button {
+                        model.setUp = .first
+                    } label: {
+                        AuraRowLabel(title: "Finish Setting Up", systemImage: "person.crop.circle")
+                    }
+                    .accessibilityIdentifier("aura.home.finishSetUp")
+                } footer: {
+                    Text("Who the app is for and their name. Recording works meanwhile.")
+                        .foregroundStyle(Color.primary)
+                }
+            }
             if needsSetUp || model.unknownRecords > 0 {
                 Section {
                     if needsSetUp {
@@ -259,6 +284,16 @@
                 || p.notificationsAllowed == nil
         }
 
+        /// The Care Circle's notices (D-33, N16c): only in a circle, only when there is something
+        /// to say.
+        @ViewBuilder private var sharingSection: some View {
+            if let household = model.household, household.sharesInHousehold {
+                Section {
+                    AuraCareNotices(model: model, household: household)
+                }
+            }
+        }
+
         /// A recording timed on the Apple Watch (N9 part 1): the time since Start, from the Watch's
         /// own Start, so it matches the Watch. The taps stay on the Watch.
         @ViewBuilder private var watchSection: some View {
@@ -274,7 +309,7 @@
                         )
                         .font(.title.monospacedDigit().bold())
                         Text(
-                            "The phases are tapped on the Watch. The recording comes here when it ends."
+                            "The phases are tapped on the Watch. The recording comes here when the Watch sends it."
                         )
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)

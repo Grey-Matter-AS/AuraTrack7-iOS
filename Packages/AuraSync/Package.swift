@@ -13,6 +13,7 @@ let package = Package(
         .package(path: "../AuraModel"),
         .package(path: "../AuraCrypto"),
         .package(path: "../AuraStore"),
+        .package(path: "../AuraRules"),
         .package(path: "../AuraVectors"),
     ],
     targets: [
@@ -22,6 +23,7 @@ let package = Package(
                 .product(name: "AuraModel", package: "AuraModel"),
                 .product(name: "AuraCrypto", package: "AuraCrypto"),
                 .product(name: "AuraStore", package: "AuraStore"),
+                .product(name: "AuraRules", package: "AuraRules"),
             ],
             swiftSettings: [.swiftLanguageMode(.v6)]
         ),

@@ -132,10 +132,11 @@ object (the `derive` result), as the case says.
 1. **A video belongs to one seizure.** The record holds `video`: `null`, or `{fileName, deviceId, startMs, durationSec}`;
    never the file. `fileName` is 1 to 120 of `A-Z a-z 0-9 - _`, one `.` and `mov` or `mp4`; any other name (a path, `..`)
    is refused and the video counts as missing. A new video is named `seizure-<seizureId>-<startMs>.mov`.
-2. **The file stays on the device that filmed it** (or the one a video was added on): in one folder, with complete file
+2. **The file stays on the device that filmed it** (or the one a video was added on; **from N16b, D-32,** it also
+   goes to the person's home devices and to carers with `videos`, `sharing.md` rule 21): in one folder, with complete file
    protection, left out of device backups and iCloud, and never in the `.atbak` backup (which holds records only).
-3. **Where it is, seen from a device:** `none` (no video); `here` (this device's id and the file is there); `missing`
-   (this device's id but no file: said plainly, never hidden); `otherDevice` ("On another device").
+3. **Where it is, seen from a device:** `none` (no video); `here` (the file is on this device, whoever filmed it;
+   N16b); `missing` (this device's id but no file: said plainly, never hidden); `otherDevice` ("On another device").
 4. **Deleting** the seizure deletes its video file on this device (the record becomes a tombstone first). Deleting the
    video deletes the file, then sets `video` to `null`. Clearing all data deletes every video.
 5. **Filming during a recording:** the recording screen's one Video button (D-27) opens the camera; the timer, alerts and

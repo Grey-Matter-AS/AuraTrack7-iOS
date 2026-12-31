@@ -59,7 +59,7 @@ struct PersonStoreTests {
         let resolved = await store.settings(patientId: "p1")
         #expect(resolved.string("theme") == "system")
         #expect(resolved.plan.alertMinutes == 5)
-        #expect(resolved.string("recordedBy") == "carer")
+        #expect(resolved.string("recordingMode") == "automatic")
     }
 
     @Test func changingASettingTwiceKeepsOneRecord() async throws {
@@ -68,16 +68,16 @@ struct PersonStoreTests {
         try await store.setSetting("emergencyAlertMinutes", .int(6), patientId: "p1")
         #expect(await store.settingRecords().count == 1)
         #expect(await store.settings(patientId: "p1").plan.alertMinutes == 6)
-        // The plan is the household's: another person sees it too.
-        #expect(await store.settings(patientId: "p2").plan.alertMinutes == 6)
+        // The plan is each person's own: another person keeps the usual one.
+        #expect(await store.settings(patientId: "p2").plan.alertMinutes == 5)
     }
 
     @Test func aPersonsSettingIsTheirsAlone() async throws {
         let store = try makeStore()
-        try await store.setSetting("recordedBy", .string("self"), patientId: "p1")
-        try await store.setSetting("recordedBy", .string("carer"), patientId: "p2")
-        #expect(await store.settings(patientId: "p1").string("recordedBy") == "self")
-        #expect(await store.settings(patientId: "p2").string("recordedBy") == "carer")
+        try await store.setSetting("wellbeingEnabled", .bool(true), patientId: "p1")
+        try await store.setSetting("wellbeingEnabled", .bool(false), patientId: "p2")
+        #expect(await store.settings(patientId: "p1").bool("wellbeingEnabled"))
+        #expect(await !store.settings(patientId: "p2").bool("wellbeingEnabled"))
         #expect(await store.settingRecords().count == 2)
     }
 

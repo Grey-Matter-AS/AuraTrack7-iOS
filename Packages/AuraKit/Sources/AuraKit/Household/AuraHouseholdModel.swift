@@ -37,6 +37,14 @@
         public var invite: ShownInvite?
         /// Someone joined with the invite on screen.
         public private(set) var joinedName: String?
+        /// The Care Circle as this device sees it (D-33, N16c).
+        public internal(set) var sharing: SharingPolicy?
+        /// Caregivers' names this device may know (care-circle.md rule 5).
+        public internal(set) var caregiverNames: [String: String] = [:]
+        /// Changes waiting for a second caregiver (rules 11, 12).
+        public internal(set) var careRequests: [CareRequest] = []
+        /// Per person: records this device may not hold that wait to reach home (rule 22).
+        public internal(set) var waitingToGoHome: [String: Int] = [:]
 
         @ObservationIgnored public let household: Household?
         @ObservationIgnored private var network: SyncNetwork?
@@ -80,7 +88,7 @@
                 let model = AuraHouseholdModel(household: nil, usesNetwork: false)
                 model.phase = .none
                 model.note = String(
-                    localized: "The household could not be opened. Nothing was changed.")
+                    localized: "The Care Circle could not be opened. Nothing was changed.")
                 return model
             }
         }
@@ -122,9 +130,21 @@
             }
             peers = known
             changesSince = counts
+            if member, !removed {
+                let tidied = try? await household.tidy()
+                waitingToGoHome = tidied?.waiting ?? [:]
+                sharing = await household.sharingPolicy()
+                caregiverNames = await household.caregiverNames()
+                careRequests = await household.requests()
+            } else {
+                sharing = nil
+                waitingToGoHome = [:]
+                caregiverNames = [:]
+                careRequests = []
+            }
         }
 
-        private func changed() async {
+        func changed() async {
             await reload()
             await onChange?()
         }
@@ -139,13 +159,16 @@
                 await changed()
                 return nil
             } catch {
-                return String(localized: "The household could not be made. Nothing was changed.")
+                return String(localized: "The Care Circle could not be made. Nothing was changed.")
             }
         }
 
-        /// Shows a new invite (QR code and PIN) and waits for the new device on the network.
-        public func startInvite() async {
-            guard let household, let made = try? await household.makeInvite() else { return }
+        /// Shows a new invite (QR code and PIN) and waits for the new device on the network. The
+        /// new device will be used by `person` (care-circle.md rule 16).
+        public func startInvite(for person: String? = nil, emergency: Bool = false) async {
+            guard let household,
+                let made = try? await household.makeInvite(for: person, emergency: emergency)
+            else { return }
             joinedName = nil
             invite = ShownInvite(
                 text: made.invite.text, pin: made.pin,
@@ -198,7 +221,7 @@
         public func join(invite text: String, pin: String, name: String) async -> String? {
             guard let household else { return note }
             guard let invite = JoinInvite(text: text) else {
-                return String(localized: "This is not a household code from AuraTrack7.")
+                return String(localized: "This is not a Care Circle code from AuraTrack7.")
             }
             do {
                 let request = try await household.requestJoin(
@@ -300,7 +323,7 @@
             } else if event.problem == "update" {
                 note = String(
                     localized:
-                        "A device of the household needs a newer version of AuraTrack7 to sync.")
+                        "A device of the Care Circle needs a newer version of AuraTrack7 to sync.")
             }
         }
 
@@ -360,7 +383,7 @@
 
         public func openUpdate(file url: URL) async -> String {
             guard let household else {
-                return String(localized: "There is no household on this device.")
+                return String(localized: "There is no Care Circle on this device.")
             }
             let access = url.startAccessingSecurityScopedResource()
             defer { if access { url.stopAccessingSecurityScopedResource() } }
@@ -381,7 +404,7 @@
             guard let opened else {
                 return String(
                     localized:
-                        "The update did not open. It may be from another household, damaged, or made before a device was removed."
+                        "The update did not open. It may be from another Care Circle, damaged, or made before a device was removed."
                 )
             }
             await changed()

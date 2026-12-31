@@ -169,9 +169,13 @@ public struct AlertKit: Sendable, Equatable, Codable {
         public var follows: [String]
         public var alerts: Bool
         public var removed: Bool
+        /// Patients this device is not linked to (D-33, care-circle.md rule 23); nil before
+        /// N16b, when nobody was withheld.
+        public var withheld: [String]?
 
         public func follows(person: String) -> Bool {
             alerts && !removed && (follows.contains("*") || follows.contains(person))
+                && !(withheld ?? []).contains(person)
         }
     }
 
@@ -198,12 +202,16 @@ public struct AlertKit: Sendable, Equatable, Codable {
         guard let membership = await household.membership else { return nil }
         let identity = await household.identity
         let choices = await household.choices()
-        let members = await household.devices().map {
+        let policy = await household.sharingPolicy()
+        let decided = policy.care.keys.sorted()
+        let members = await household.devices().map { device in
             Member(
-                deviceId: $0.id, name: $0.name, platform: $0.platform,
-                agreementKey: $0.agreementKey,
-                signingKey: $0.signingKey, pushAddress: $0.pushAddress, pushSecret: $0.pushSecret,
-                follows: $0.follows, alerts: $0.alerts, removed: $0.removed)
+                deviceId: device.id, name: device.name, platform: device.platform,
+                agreementKey: device.agreementKey,
+                signingKey: device.signingKey, pushAddress: device.pushAddress,
+                pushSecret: device.pushSecret, follows: device.follows, alerts: device.alerts,
+                removed: device.removed,
+                withheld: decided.filter { !policy.receivesAlerts(device.id, about: $0) })
         }
         return AlertKit(
             householdId: membership.householdId, deviceId: household.deviceId,

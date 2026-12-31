@@ -236,6 +236,7 @@
             case .create: return String(localized: "Recorded")
             case .delete: return String(localized: "Deleted")
             case .import: return String(localized: "Taken In From Another Copy")
+            case .removedHere: return String(localized: "Removed From This Device")
             case .update:
                 let names = line.fields.map(fieldTitle)
                 return Array(NSOrderedSet(array: names)).compactMap { $0 as? String }

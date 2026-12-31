@@ -38,6 +38,26 @@ own spelling ("GNU General Public License"). Apple's own names follow Apple's en
 | 12 | Base language | en-GB | mixed spelling | See above. |
 | 13 | The person who helps | **Caregiver** on screen | Carer (on screen) | Your choice: understood everywhere. Stored code `carer` stays. |
 
+## Care Circle terms (D-33, 2026-12-31, approved for build; replace N16b's keeper, grant and categories)
+
+| Meaning | On screen | Stored code | Note |
+|---|---|---|---|
+| The people and devices that share care | **Care Circle** (Join a Care Circle, Make a Care Circle, Leave the Care Circle) | `household` | Never "household" on screen; identifiers keep `aura.household.*` |
+| A person whose seizures are recorded | **Has Seizures** (section and role) | `patient` | "Patient" stays in code and documents only |
+| A person linked to patients | **Caregiver** | `caregiver` | Term 13 |
+| A caregiver given all of a patient's data | **Linked**; **Link a Caregiver**, **Unlink** | `careState.caregivers` | |
+| Who decides about a patient's information | **[name] Can Consent** (Yes or No); sentences say who decides | `canConsent` | Never "keeper" |
+| The undo of a switch to "can't consent" | "[caregiver] now decides about your information.", **Not Right? Undo** | `undoable` | |
+| A change agreed with the patient present | **[name] Agreed in Person**; "Not yet confirmed by [name]." | `inPerson`, `confirmed` | |
+| A change waiting for a second caregiver | "Another caregiver needs to agree before this counts."; **Agree**, **Decline** | `careRequest` | |
+| Who uses a device | **Who Uses This Device?**; Add a Device: **Who Will Use It?** | `personDevices` | |
+| A patient's phone kept for others to use | **Emergency Phone** | `emergency` | For babysitters and schools; they are never in the circle |
+| Caregivers allowed to export | **Caregivers May Share Reports** | `sharesReports` | |
+| The recording screen | **Recording Screen**: **Automatic**, **Simple** (one Stop), **Advanced** (a button for each phase) | `recordingMode` | Replaces Who Records |
+| The watch's wearer | **Who Wears This Watch?**; under Start "Worn by [name]", "Worn by a caregiver"; **Set Up This Watch** | `wearer` | "Still Worn by [name]?" dropped at Part 0: watchOS gives no wrist signal |
+| Watch to iPhone | **Send Automatically**, **Only When I Choose**, **Send to iPhone**, "Not Sent Yet" | | |
+| Family Setup watch export | **Share**, "[n] Recordings Not Exported Yet" | | |
+
 ## Not wording, decided at the same review
 
 | # | Decision | Where |

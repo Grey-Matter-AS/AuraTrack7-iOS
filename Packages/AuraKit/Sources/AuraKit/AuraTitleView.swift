@@ -10,7 +10,7 @@ public struct AuraTitleView: View {
     public var body: some View {
         VStack(spacing: 8) {
             AuraWordmark(font: .headline, markSize: 44)
-            Text("Seizure tracking for the household")
+            Text("Seizure tracking for the Care Circle")
                 .font(.subheadline)
                 .multilineTextAlignment(.center)
         }

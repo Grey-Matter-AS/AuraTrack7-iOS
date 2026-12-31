@@ -97,8 +97,11 @@ final class AuraWellbeingUITests: XCTestCase {
         let start = element(app, "aura.setUp.start")
         XCTAssertTrue(start.wait(for: \.isEnabled, toEqual: true, timeout: 5))
         start.tap()
-        // Person, recorder, plan; then What to Use.
-        for _ in 0..<3 {
+        let who = app.buttons["Someone I Care For"].firstMatch
+        XCTAssertTrue(who.waitForExistence(timeout: 5))
+        who.tap()
+        // Who it is for, person, contacts, plan; then What to Use.
+        for _ in 0..<4 {
             let next = app.buttons["aura.setUp.next"]
             XCTAssertTrue(next.waitForExistence(timeout: 5))
             next.tap()

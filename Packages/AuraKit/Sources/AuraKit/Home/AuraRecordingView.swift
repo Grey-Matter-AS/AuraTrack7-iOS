@@ -32,6 +32,12 @@
         /// The camera over the recording (N13).
         @State private var filming = false
 
+        /// Simple (one Stop) or Advanced (care-circle.md rule 21); without a model, as stored.
+        private var simple: Bool {
+            guard let session = controller.session else { return false }
+            return model?.simpleRecording(for: session.patientId) ?? (session.recordedBy == .person)
+        }
+
         var body: some View {
             NavigationStack {
                 TimelineView(.periodic(from: .now, by: 0.25)) { _ in
@@ -211,7 +217,7 @@
                     .buttonStyle(.borderedProminent)
                     .controlSize(.large)
                     .accessibilityIdentifier("aura.recording.close")
-            } else if controller.session?.recordedBy == .person {
+            } else if simple {
                 Button("Stop") {
                     controller.send(.endSeizure(late: false))
                     controller.send(.backToNormal(late: false))

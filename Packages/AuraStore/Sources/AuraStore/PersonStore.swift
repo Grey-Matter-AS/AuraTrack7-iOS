@@ -71,10 +71,11 @@ extension RecordStore {
         return patients()
     }
 
-    /// Adds a person; returns the new id.
+    /// Adds a person; returns the new id. `id` keeps an id already given out (the first person's,
+    /// reserved before anything was written for them).
     @discardableResult
-    public func addPatient(_ patient: Patient) throws -> String {
-        let id = UUID().uuidString.lowercased()
+    public func addPatient(_ patient: Patient, id given: String? = nil) throws -> String {
+        let id = given ?? UUID().uuidString.lowercased()
         var stored = patient
         stored.id = id
         try create(type: Patient.type, id: id, values: stored.fields)
@@ -93,6 +94,14 @@ extension RecordStore {
         "seizure", "interictalEvent", "symptomSet", "seizureProfile", "medication", "doseLog",
         "wellbeingEntry", "eegActivity", "eegSession", "customCode", "medicationSupply",
     ]
+
+    /// Whether anything was written for a person id: a record of theirs or a setting of theirs.
+    public func hasAnything(of patientId: String) -> Bool {
+        if recordsOwned(by: patientId).total > 0 { return true }
+        return settingRecords().contains {
+            $0.patientId == patientId && Settings.definitions[$0.key]?.scope == .patient
+        }
+    }
 
     /// How many of a person's records go with them, and how many of those are seizures.
     public func recordsOwned(by patientId: String) -> (total: Int, seizures: Int) {

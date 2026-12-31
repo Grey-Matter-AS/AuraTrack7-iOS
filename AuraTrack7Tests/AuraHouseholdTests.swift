@@ -32,6 +32,40 @@ struct AuraHouseholdTests {
         #expect(household.others.isEmpty)
     }
 
+    /// One answer to "Who uses this device?": the wizard's goes into a new Care Circle, and comes
+    /// back when the device leaves it (first-launch review).
+    @Test func whoUsesThisDeviceGoesIntoTheCircleAndBack() async throws {
+        let app = try await model()
+        let household = try #require(app.household)
+        let sam = app.patientId
+        #expect(await app.setSetting("selfPatient", .string(sam)))
+        _ = await household.create(name: "Test iPhone", choices: HouseholdChoices())
+        #expect(await app.carryWhoUsesIntoCircle())
+        #expect(household.myPeople == [sam])
+        #expect(app.simpleRecording(for: sam))
+        await app.setSetting("selfPatient", .string(""))
+        await app.leaveCareCircle()
+        #expect(household.phase == .none)
+        #expect(app.settings.string("selfPatient") == sam)
+    }
+
+    /// In a Care Circle no first person is made: a device holding no one says so and records for
+    /// no one (care-circle.md rule 20).
+    @Test func aCircleDeviceHoldingNoOneRecordsForNoOne() async throws {
+        let app = AuraAppModel.preview(seeded: false, firstLaunch: true)
+        for _ in 0..<500 where app.patientId.isEmpty || app.household == nil {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        let household = try #require(app.household)
+        _ = await household.create(name: "Test iPhone", choices: HouseholdChoices())
+        await app.householdChanged()
+        #expect(app.patients.isEmpty)
+        #expect(app.holdsNoOne)
+        app.start()
+        #expect(app.controller?.session == nil)
+        #expect(!app.unfinishedSetUp)
+    }
+
     @Test func choicesAreOffUntilTurnedOn() async throws {
         let app = try await model()
         let household = try #require(app.household)

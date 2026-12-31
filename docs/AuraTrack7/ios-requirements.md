@@ -13,7 +13,7 @@
 |---|---|
 | **P0 (MVP)** | Feature parity with the web app (the PWA at 7.0.8) plus the safety and security minimums the app cannot ship without. The MVP is done when every P0 row passes. |
 | **P1** | Additions that are already in the roadmap and planned before the first store release (watch app, lock-screen entry points, widgets, real background alerts, household alerts through the relay, and so on). |
-| **P2** | After the first release, or built but hidden (seizure detection), or optional depth (health data, iPad depth, FHIR). |
+| **P2** | After the first release, or opt-in and still to be clinically validated (Automatic Recording, D-30), or optional depth (health data, iPad depth, FHIR). |
 
 **Columns:** ID · requirement · priority · milestone (`N<n>`, from `ROADMAP.md` Part C) · how it is verified. IDs `F-…` and `X-…` are the PWA's and the extras' IDs; `IOS-…` IDs are new in this file. "Vectors" means the shared test vectors from N2 must pass byte for byte.
 
@@ -55,7 +55,7 @@
 | IOS-C-09 | **Doses:** one dose and one unit per scheduled time; "when needed" has a single dose; a daily total per medicine. | P0 | N11 | Vectors |
 | IOS-C-10 | **Classification:** ILAE 2025 only, with the person's seizure profiles (D-17). | P0 | N8 | Vectors |
 | IOS-C-11 | **Safety never depends on an extra** (D-20): the alert, the warning and the 12-minute stop work on the minimum OS with no entitlement and no special permission. When a permission the alert relies on is missing (notifications, Time Sensitive, Critical Alerts, Live Activities), the app says so plainly in Set-up and on the recording settings screen, with a way to fix it. | P0 | N6 | UI tests with each permission denied |
-| IOS-C-12 | **Detected seizure** (watch detection, hidden until approval): a recording starts counted from the **estimated onset**, marked "detected" and "approximate". | P2 | N9, N25 | Replay bench |
+| IOS-C-12 | **Automatic Recording** (opt-in, off by default, D-30; stored start source `detected`): a recording starts counted from the **estimated onset**, marked "detected" and "approximate". | P2 | N9, N25 | Replay bench |
 | IOS-C-13 | **Wording** is careful and neutral. Never "detects", "predicts", "prevents" or "life-saving" in listings or the app. | P0 | all | Wording check in review; i18n lint |
 
 ## 3. Data, storage and security
@@ -66,7 +66,7 @@
 | IOS-D-02 | **One shape per record**: every field present (null or empty when not given). | P0 | N4 | Schema tests |
 | IOS-D-03 | **Codes, not English text** in stored data; labels from the shared i18n (en, nb, nn, da, sv, fi, de, fr, es). Medicine forms are codes. Catalogue version 2 (symptoms by group, body regions with sub-regions and parts, triggers, after-seizure findings by group, moods, wellbeing factors, EEG activities, medicine forms). The person's own items are codes in a per-household custom catalogue. | P0 | N2, N4 | Catalogue vectors |
 | IOS-D-04 | **Forward compatibility** (F-1007, D-18): a record of an unknown type, or with a value this version does not know, is kept, synced, backed up and counted on Home ("Records this device cannot show yet"); never dropped. | P0 | N5 | Vectors; UI test |
-| IOS-D-05 | **No compatibility before 7.0.8:** a record without `dataVersion` is deleted at load, with a notice on Home. Nothing is hidden without a notice. | P0 | N5 | Vectors |
+| IOS-D-05 | **No compatibility before 7.0.8:** data without `dataVersion` (before 7.0.8) is refused with a clear message before anything is written; the native app never deletes records on load (D-24). Nothing is hidden without a notice. | P0 | N5 | Vectors |
 | IOS-D-06 | **Storage:** SwiftData with file protection `.complete`; only non-sensitive fields indexed (timestamps, record type). | P0 | N5 | Storage test; file-protection check |
 | IOS-D-07 | **Encryption at rest (F-1001):** every record sealed with AES-GCM (CryptoKit) with associated data, under a device key held in the Secure Enclave / Keychain (`ThisDeviceOnly`). | P0 | N5 | Crypto vectors |
 | IOS-D-08 | **Field-level merge and audit trail (F-1004):** hybrid logical clock per field; append-only change log (who, when, which fields); tombstones for deletions; merge rule per record type (dose logs: taken beats assumed beats missed; medication changes and audit trail only added; seizure details newest-edit-wins per field). | P0 | N5 | Merge vectors; property tests with the TS seeds |
@@ -316,7 +316,7 @@ Each row states what it needs and what the user gets otherwise (D-20). None adds
 | X-306 | **Heart rate during a recording** (HealthKit read; a high rate needs a workout session). Read only, stays on the device. | P1 | N9 | Otherwise none shown. |
 | IOS-W-01 | **Sync with the phone** (WatchConnectivity): recordings, notes and settings the watch needs; conflict-free with the phone's store; the watch store is encrypted too. | P1 | N9 | Multi-device tests |
 | IOS-W-02 | Watch UI audited at 41, 46 and 49 mm; large targets; works one-handed. | P1 | N9 | Audit |
-| X-307 | **Seizure detection** (generalized tonic-clonic): monitoring sessions the wearer starts and stops; rule-based detector (rhythmic movement + heart-rate rise) on the watch; a 15–30 s countdown to cancel; then a recording starts from the **estimated onset**, marked detected and approximate; carers alerted through every route; cancelled detections kept and counted as false alarms; a replay bench in CI. **Built but hidden** behind a release flag; the flag is proven off in release builds; on only after you confirm regulatory approval and then off by default. | P2 | N9, N25 | Workout session (App Review ⚠); regulatory approval |
+| X-307 | **Automatic Recording** (D-30; never called detection on screen): opt-in, off by default, with a "not a medical device" notice; the wearer turns monitoring on and off; rule-based (strong, rhythmic movement + heart-rate rise) on the watch; a 20 s countdown with I'm OK; then a recording starts from the **estimated onset**, stored as `detected` and approximate; caregivers alerted through every route; cancelled ones kept and counted; a replay bench in CI. Only for the watch's wearer (D-32). Clinical validation before any claim (N25). | P2 | N9, N25 | Workout session (App Review ⚠); regulatory confirmation of the wording (D-8) |
 | IOS-W-03 | Start source `detected` and an approximate onset have a shared code in the spec first (D-20), so every device and the PWA can show or count such a seizure. | P2 | N2 | Spec vectors |
 
 ## 17. Health data (N18)
@@ -390,7 +390,8 @@ The roadmap's milestone order, with what you can try on your iPhone at each step
 | 9 | N9 part 1 | Recording on the Apple Watch; hands-free phases by voice |
 | 10 | N13–N15 | Video, reports with questions for the doctor, restore and automatic backup (**the "use it daily" checkpoint**) |
 | 11 | N16–N17 | Household sync (no hub), alerts through the relay (**MVP reached**) |
-| 11b | N9, the rest | Watch depth (detection built, hidden) |
+| 11b | N9, the rest | Watch depth (Automatic Recording, opt-in, D-30) |
+| 11c | Part 0, N16b | Whose data and who may see it (D-32, `docs/spec/sharing.md`) |
 | 11c | N18–N20 | Health data (with medications from Health), iPad depth, accessibility and languages |
 | 12 | N21–N24 | Security review, regulatory file, beta, store release |
 

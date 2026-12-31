@@ -3,8 +3,107 @@
 **Read this first in every native session.** Then read `ROADMAP.md` (Part A is binding) and the current milestone's `N<n>.md`, and continue with "Next step".
 
 - **Repository:** `AuraTrack7-iOS` (this one), split from the web repository on 2026-12-24 (D-23). This copy of the plan is the live one. `AuraTrack7-Apple/` in these documents means the root here.
-- **Direction: iOS first (D-21, 2026-12-24).** Android deferred to Phase A.
-- **2026-12-31 (Mac), not committed:**
+- **Direction: iOS first (D-21).** Android deferred to Phase A. The PWA is deprecated (D-24), version 7.0.8; its open checks are in `docs/plan/STATUS.md`.
+- **Last updated:** 2026-12-31 (Mac).
+
+## Where things stand (2026-12-31)
+- **Everything up to N17 is built and committed** (last commit `a8d8258`, "N17 Complete"): N1–N12, N12d, N8c, N12.13–N12.15, N11b, N9 part 1, N13–N15, N16, N17 (app side) and the rest of N9. Details and open checks in each `N<n>-signoff.md`.
+- **Automatic Recording (D-30):** the Watch's movement feature in every build, opt-in, off by default, a "not a medical device" notice the first time; never called detection on screen. Not yet tried on a watch.
+- **The relay (D-31):** written in `../AuraTrack7-Relay` (TypeScript on Node, no packages, 16 tests pass); git initialised, nothing committed, not deployed. Until it is, `AuraRelayURL` and `AuraRelayPublicKey` stay empty and household alerts through the relay are off; each device's own alarms work.
+- **Data sharing (D-32), documents only, not committed:** `decisions/D-32-data-ownership-and-sharing.md` and `docs/spec/sharing.md` (32 rules, 19 scenarios). Every record belongs to one person with one keeper; a caregiver's device sees only what the keeper grants, per category, signed, never pre-ticked; alerts through the relay, data only between devices near each other (same Wi-Fi, QR, file), no Bluetooth; a watch sends only to its own iPhone as the keeper chose and measures only its wearer; a Family Setup watch exports by hand; videos go home automatically and to caregivers only with a Videos grant. N16b builds it (below).
+- **Part 0 built (2026-12-31, not committed):** Who Wears This Watch? (in the watch's Settings; never asked again by itself, watchOS gives no wrist signal), heart rate and the workout session only for the wearer, Send Automatically / Only When I Choose with nothing pre-selected, Send to iPhone and Not Sent Yet; started/ended always reach the iPhone for alerts. 16 Watch unit tests pass; Watch and iPhone builds pass. See `Part0-signoff.md`.
+- **N16b built (2026-12-31, not committed):** keepers, signed grants, filtered sync (protocol 2), tidying after sync, videos home, exports limited, alerts by grant, the Keeper and Who Can See What screens. All package and app unit tests pass; iPhone and Watch build. UI tests written, not run. See `N16b-signoff.md`.
+- **N16c built (2026-12-31, not committed):** the Care Circle (D-33): people with roles (Has Seizures, Caregiver), links, "Can [name] consent?" with Undo, requests for a second caregiver, the care log, Who Uses This Device, Emergency Phone, Care Circle on screen, the wizard's Join a Care Circle, Recording Screen (Automatic, Simple, Advanced). Replaces N16b's keepers, grants and categories. AuraSync 77 pass (35 edge cases); iPhone and Watch build. UI test written, not run. See `N16c-signoff.md`.
+- **Docs brought up to date the same day (not committed):** `ROADMAP.md` (order table, built list, A5, A6, Part 0, N16b, Family Setup watch, decisions), `extras.md` states, `parity.md` states, `ios-requirements.md`, threat model 1.2, glossary terms for D-32 (**proposed**), sign-off headers, this file.
+
+## Milestones
+| # | Milestone | State |
+|---|---|---|
+| N0 | Move (A); accounts, machines, decisions (B) | A done; B in progress (Apple's answers, CI on macOS) |
+| N1 | Governance and rules; threat model | built (threat model now 1.2) |
+| N2 | Specification and test vectors | built; many cases still `proposed`, waiting for your approval |
+| N3 | Packages and design system | built |
+| N4, N5 | Model, rules; secure store and app lock | built; app lock needs your device check |
+| N6, N7 | Recording, Home; Lock Screen and system entry points | built; need device checks |
+| N8, N8c | Seizure editor; 3D body map, start and spread, heat map | built; N8c needs your look at the running app and its UI tests and audits (not run) |
+| N10 | History and charts | built |
+| N11, N11b | Medications and doses; supply and scanning a box | built; scanning needs a device check |
+| N12, N12d | People, Settings, set-up wizard, wellbeing check-in, EEG diary, help | built; N12d: 61 of 65 UI tests pass, 4 contrast or clipping findings to look at by eye |
+| N12.13–N12.15 | Emergency plan, first-aid card, travel card, trips | built; the 93 emergency numbers `proposed` until checked |
+| N9 part 1, N9 rest | Watch recording, voice phases; complications, Double Tap, heart rate, Automatic Recording | built; device checks open |
+| N13, N14, N15 | Video; reports and export; restore, automatic backup, CSV import | built; tests pass except open audit findings |
+| N16, N17 | Household sync; sealed alerts (app side) | built; household UI tests not run; relay to deploy |
+| Part 0 | The watch's wearer and the explicit send to iPhone (D-32) | built; Watch UI test (needs a target) and your device check open |
+| **N16b** | Who sees what: keepers, grants, filtered sync, videos (D-32) | **built, not committed** (2026-12-31): `N16b-signoff.md` |
+| **N16c** | The Care Circle: people, roles, links (D-33) | **built 2026-12-31, not committed**: `N16c-signoff.md` |
+| Family Setup watch | A watch with no iPhone of its own (D-32) | not started |
+| N18–N24 | Health data; iPad; accessibility and languages; security review; regulatory file; beta; release | not started |
+| N25+ | After the first release | later |
+
+## Next step
+1. **You:** commit today's documents (on a branch, then merge); commit and publish `../AuraTrack7-Relay`.
+2. **You:** approve (or change) the D-32 screen terms in `glossary.md`.
+3. **You:** look over Part 0 (`Part0-signoff.md`), commit it; say whether to add a watchOS UI test target for its Watch UI test; check it on your watch.
+4. **You:** look over N16b (`N16b-signoff.md`): the (D) choices, the two-step teen handover; your go for `AuraSharingUITests` and the audit; the two-iPhone device check; commit.
+5. **You:** look over N16c (`N16c-signoff.md`): the (D) choices, the three fixes found by the edge-case tests, the open items (signed patient deletions, a removed device backdating); your go for `AuraCareUITests` and the audit; the two-iPhone device check; commit. N16c replaces N16b's keepers and grants, so N16b and N16c are best committed together.
+6. **Then:** signed deletions of patients (rule 12), per-recipient names in alerts, "For which device?" on updates, or the next milestone in the roadmap order.
+
+## Waiting on you
+| Item | Where |
+|---|---|
+| Relay: Google Cloud project with a budget alert, APNs key, `node scripts/make-relay-key.ts`, deploy; then `AuraRelayURL` and `AuraRelayPublicKey` in Info.plist, the Push Notifications capability, the notification filtering request | `../AuraTrack7-Relay/README.md`, `apple-requests.md` §4 |
+| The Watch's Health permission text to mention Automatic Recording (Watch target, Info) | Xcode |
+| Regulatory adviser: Automatic Recording's wording (D-30), the classification (D-8), D-32's ⚖ list (consent ages, representatives, household exemption, privacy label, DPIA) | D-30, D-32 |
+| Clinical adviser: N12d D2, D3, D7 | `N12d.md` |
+| Approve the `proposed` vector cases (N8c body, trips and emergency numbers, N12d, sync, relay) | `Packages/AuraVectors` |
+| Capabilities when signing: HealthKit and the app group on the Watch app; the app group on the Watch widget extension and the Notification Service Extension | `N16-N17-N9b-signoff.md` |
+| Device checks: app lock, Lock Screen start, Watch recording, complications, Double Tap, heart rate, Automatic Recording, two iPhones joining, Local Network, Health reading, scanning, the 3D body map | each sign-off's checklist |
+| Your go for the batched UI tests and audits (N8c screens, `AuraHouseholdUITests`, `testHouseholdScreens`, `AuraCareUITests`) | your rule |
+| Apple: Critical Alerts answer and the workout-session question (both sent 2026-12-26, waiting); App Group and App Store Connect API key to confirm | `apple-requests.md` |
+
+## Known issues
+- `AuraMedicationModelTests/aDoseNotYetLoggedGetsOneLog` depends on the clock and fails late in the evening (from N11).
+- `scripts/report-strings.py` deletes the 15 N12d report keys when run; they were restored by hand. Fix before it is next run.
+- Screen strings are English until the language step (N20); the shared i18n package lacks the newer screens' texts.
+- The place is sealed in an alert but not yet saved on the seizure (X-118).
+
+## Accounts and requests (ROADMAP Part B1)
+| Item | State |
+|---|---|
+| D-U-N-S number | done |
+| Apple Developer Program (organisation) | enrolled; bundle ids and the App Store Connect record done; App Group and API key to confirm |
+| Critical Alerts entitlement; App Review question on workout sessions | sent 2026-12-26, waiting |
+| Local Push Connectivity | not needed (no hub, D-26) |
+| Google Cloud project for the relay, budget alert, `europe-north1` | not started (yours, D-31) |
+| Google Play Console, Firebase | Phase A |
+| Regulatory adviser | yours, in progress |
+
+## Decided
+- Bundle and package ids: `eu.greymatter.auratrack7` (approved 2026-11-06).
+- Security contact: `post@grey-matter.eu` (in `SECURITY.md`); GitHub private vulnerability reporting still to be switched on.
+- Decisions D-1 to D-32 in `decisions/`; the latest: D-30 Automatic Recording, D-31 the relay in Node, D-32 data ownership and sharing.
+
+## Open questions
+- **No route for an Android parent in the first release** (D-24): SMS prepared by the iPhone only; stated in Set-up and the listing.
+- **Testing on iOS 26:** minimum OS is 26 (D-22), but tests run on the 27.3 simulators only; add a 26.0 runtime or an iPhone on 26, or change A9.
+- **Translation review:** drafted labels and the newer screens, by native speakers before beta (N20).
+- **The ⚠ rows in `extras.md`:** to check against Apple's documentation before the milestones that depend on them.
+
+## Session log (from 2026-12-29)
+| Date | Machine | What |
+|---|---|---|
+| 2026-12-31 | Mac | First-launch review (12 findings); the emergency plan made each person's own (your choice: focal and tonic-clonic plans differ), `rules.md` settings scope, `settings.json` 010–012; findings 1–11 built (improved versions approved): no empty person on first launch, the wizard's first question, one "who uses this device", the guided circle page, no consent default, the wizard after joining; see `N16c-signoff.md` |
+| 2026-12-31 | Mac | N16c the Care Circle built (D-33; not committed); three replay and device-list gaps found by the edge-case tests and fixed |
+| 2026-12-31 | Mac | Part 0 and N16b built (not committed) |
+| 2026-12-31 | Mac | Roadmap check (all up to N17 built); D-30 Automatic Recording on; D-31 the relay written; D-32 data ownership and sharing (`sharing.md`); all status documents brought up to date |
+| 2026-12-30 | Mac | N12d built and committed; N8c built and committed; design pass |
+| 2026-12-29 | Mac | N16, N17 (app side) and the rest of N9 built |
+
+---
+
+# History (as written at the time; newest first; kept for reference, not current)
+
+- **2026-12-31 (Mac), committed (`a8d8258`):**
   - **Roadmap check:** everything planned up to N17 is in the code (N8c, N12d and the rest of N9 too); the roadmap's order table and `extras.md` (X-304) are stale, to update with your approval.
   - **Automatic Recording (D-30):** the Watch's movement feature in every build, opt-in, off by default, a "not a medical device" notice the first time; never called detection on screen. `scripts/check-detection-flag.sh` removed. Watch builds Debug and Release; not tried on a watch. **Needs you:** the Health permission text (Watch target, Info) to mention Automatic Recording; your regulatory adviser to confirm the wording and classification (D-8) before the App Store release.
   - **The relay written (D-31):** `../AuraTrack7-Relay`, TypeScript on Node with no packages, 16 tests pass, Swift-sealed address opened by it; git initialised, nothing committed. **Needs you:** publish the repository; Google Cloud project, APNs key, `node scripts/make-relay-key.ts`, deploy (README); then `AuraRelayURL` and `AuraRelayPublicKey` in the app's Info.plist and the Push capability. The app now has the `RELAY_FALLBACK` text (`AuraTrack7/Localizable.xcstrings`, English only until N20).
@@ -57,7 +156,7 @@
 - **PWA:** paused 2026-11-03. Its open checks are listed in `docs/plan/STATUS.md`.
 - **Last updated:** 2026-12-30 (Mac), after N12d. PWA version 7.0.8.
 
-## Next step
+### Next step (as written on 2026-12-24)
 Done on 2026-12-24 (Mac): iOS/watchOS 27.3 simulator runtimes installed; team set in Xcode; Developer Mode on the iPhone (iPhone 17e, iOS 27.2.1, is the run destination); app icons added (draft, see below). Build, tests (iPhone 17, iOS 27.3) and `swift-format lint --strict` pass.
 
 1. **You: review and commit** (GitHub Desktop, new branch from `main`). The change set is the roadmap change, the new documents, the two `AppIcon.appiconset` folders (iPhone app, Watch app), and the edits Xcode made to `project.pbxproj` and the `AuraTrack7` scheme when you set the team (`DEVELOPMENT_TEAM`, `CLANG_ENABLE_OBJC_WEAK`, version-check bump, `ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon`). Look at the diff first: the team id is in it. Never commit `xcuserdata/`, `*.xcuserstate` or `.DS_Store`.
@@ -70,7 +169,7 @@ Done on 2026-12-24 (Mac): iOS/watchOS 27.3 simulator runtimes installed; team se
 
 **Icon is a draft:** `docs/brand/logo-mark.png` (transparent) flattened onto white, bird at about 82%, one 1024 px PNG per target. Your call on the background colour. A layered Icon Composer icon (Liquid Glass) can replace it later.
 
-## N0 A2–A4: the move (2026-11-03, WSL)
+### N0 A2–A4: the move (2026-11-03, WSL)
 - `git mv`: `apps/web` → `AuraTrack7-PWA`, `apps/server` → `AuraTrack7-Server/hub`, `apps/tray` → `AuraTrack7-Server/tray`, `packages/*` → `AuraTrack7-Shared/packages/*`. Package names unchanged.
 - Paths updated in: `pnpm-workspace.yaml`, `tsconfig.json` and every package's `extends`, `vitest.config.ts`, `playwright.config.ts`, `stryker.config.json`, `eslint.config.js`, `lint-rules.test.ts`, the e2e support files and `dev.spec.ts`, `package.json` (`pnpm hub`), `scripts/*.mjs`, the hub's `package.mjs`, `Dockerfile` and `README.md`, `hub-release.yml`, `vercel.json` (`outputDirectory: AuraTrack7-PWA/dist`), `CLAUDE.md` (with a layout note). `ci.yml` and `mutation.yml` needed nothing. History in `docs/plan/` and `docs/decisions/` keeps the old paths; `docs/plan/STATUS.md` says so.
 - Lockfile: only the workspace links changed, no dependency version. `--frozen-lockfile` passes.
@@ -80,7 +179,7 @@ Done on 2026-12-24 (Mac): iOS/watchOS 27.3 simulator runtimes installed; team se
 - 2026-11-04: pushed straight to `main` (no preview branch); Vercel production built fine. CI failed on one test, `session.peer.test.ts` "refuses a list with far too many ids": it gave the session 400 ms while sealing 200,001 ids itself, too short on GitHub's runner. Its limit is now 15 s (test only). The scheduled mutation failure of 2026-11-03 was the old `reports` ignore in Stryker, already fixed in A1.
 - Not checked here: the Docker image (no Docker on WSL); the hub single executable (`sea`, built by `hub-release.yml`).
 
-## N0 A1: checks before the move (2026-11-03, WSL)
+### N0 A1: checks before the move (2026-11-03, WSL)
 First run: branch coverage 88.98%, below the 90% threshold. Fixed before moving anything:
 - new tests: `packages/model/src/rules/csvFormat.test.ts`, more cases in `packages/store/src/importCsv.test.ts`
 - `stryker.config.json`: ignore `/reports` (the root folder) instead of `reports`, which also left the `packages/reports` package out
@@ -97,61 +196,8 @@ Baseline (all green):
 | e2e, Chromium (app, recording, shell, m4, audit-m4, household, date-fields, passkey) | 56 passed |
 | mutation (model, store) | 88.61% (break 80) |
 
-## Milestones
-| # | Milestone | State |
-|---|---|---|
-| 2026-12-30 | Mac | Design pass: Check In and Start an EEG Session filled slate; `N12d.md` drafted (check-in and EEG diary rebuild). Home as a grouped list, status labels with SF Symbols, emergency banner symbol and grey Dismiss, aligned row icons, flat Settings tiles. Body-map redraw abandoned at your request (pushed version kept; 3D to be discussed). Build, lint, previews; UI tests and audit not run. Not committed |
-| N0 | Six-folder move (A); accounts, machines, decisions (B) | A done (your phone check left); B in progress, Apple only |
-| N1 | Governance and rules | not started |
-| N2 | Specification and test vectors | written 2026-12-26, waiting for your approval of the cases (`N2-signoff.md`) |
-| N3 | Project skeletons and design system | built and committed; native glass styles and slate-blue accent added 2026-12-26 (`N3-signoff.md`) |
-| N4 | Model, codes, rules | built 2026-12-26, vectors pass (`N4.md`, `N4-signoff.md`) |
-| N5 | Secure store and app lock | built 2026-12-26, vectors pass; lock needs your device check (`N5.md`, `N5-signoff.md`) |
-| N6 | Recording engine, Home and recording screens | built 2026-12-26; needs device check (`N6.md`, `N6-signoff.md`) |
-| N7 | Lock screen and system entry points | built 2026-12-26; needs device check (`N7.md`, `N7-signoff.md`) |
-| N8 | Seizure editor and logging | built 2026-12-27; needs your vector reading and device check (`N8.md`, `N8-signoff.md`) |
-| N9 | Watch apps and the detection engine (detection hidden) | not started |
-| N10 | History and graphical timelines | built 2026-12-27; committed by you |
-| N11 | Medications and doses | built 2026-12-27, waiting for your review (`N11.md`, `N11-signoff.md`) |
-| N12 | Patients, settings, wellbeing, EEG diary, help | built 2026-12-28, waiting for your review (`N12.md`, `N12-signoff.md`) |
-| N13 | Video | built 2026-12-28; tests pass but for open audit findings; not committed (`N13-N15-signoff.md`) |
-| N14 | Reports and export | built 2026-12-28; tests pass but for open audit findings; not committed (`N13-N15-signoff.md`) |
-| N15 | Import, backup and the move from the PWA | built 2026-12-28; tests pass but for open audit findings; not committed (`N13-N15-signoff.md`) |
-| N12.15 | Trips on the travel card | built 2026-12-28; unit tests pass, UI tests not run; not committed (`N12c-signoff.md`) |
-| N16 | Household sync, native | not started |
-| N17 | Alerts everywhere: relay, push, SMS | not started |
-| N18 | Health data and correlations | not started |
-| N19 | iPad, tablets and foldables | not started |
-| N20 | Accessibility and language pass | not started |
-| N21 | Security hardening and review | not started |
-| N22 | Regulatory track: Class I file (runs alongside, finished here) | not started |
-| N23 | Beta | not started |
-| N24 | First store release | not started |
-| N25+ | After the first release (ROADMAP Phase 5) and the yearly cycle (Phase 6) | later |
 
-## Decided
-- Bundle and package ids: `eu.greymatter.auratrack7` on both platforms (approved 2026-11-06).
-- Security contact (N0 slice 2.6): `post@grey-matter.eu` (decided 2026-12-15, Mac; replaces the proposed `security@grey-matter.eu`). Goes into `SECURITY.md` in N1; GitHub private vulnerability reporting is still to be switched on.
-
-## Your accounts and requests (ROADMAP Part B1)
-| Item | State |
-|---|---|
-| D-U-N-S number | done (needed for the organisation enrolment) |
-| Apple Developer Program (organisation) | enrolled (reported 2026-12-14); bundle ids, app record, API key not yet |
-| Entitlement requests: Critical Alerts, Local Push Connectivity; App Review question on workout sessions | not started |
-| Google Play Console (organisation) | not started |
-| Firebase + Google Cloud project, budget alert, `europe-north1` | not started |
-| Regulatory adviser | yours, in progress per you |
-
-## Open questions
-- **After D-24 (2026-12-26):** PWA deprecated and Android skipped for now, so a family with an Android parent has no route to household alerts in the first release (SMS from the iPhone only). Still to decide: whether the hub is still needed (N16); what N15, N16 and N27 become without the PWA; whether `parity.md`, `extras.md` and `ios-requirements.md` should drop their PWA and Android lines. The roadmap lines about mixed households are marked on hold, not rewritten. The relay's new repository `AuraTrack7-Relay` is not created yet (needed in N17).
-- **Testing on iOS 26 (decided for now, 2026-12-24):** minimum OS stays 26 (D-22), but only the 27.3 simulator runtimes are installed and tests run on 27 only. This departs from ROADMAP A9/N3 (audits on the oldest and newest OS); the roadmap is not changed. Needs your decision before N3: add the 26.0 runtime (or an iPhone on 26), or approve a change to A9. Alerts and lock-screen start (N6, N7) should be run on 26 before any beta.
-- D-17 (ILAE 2025, seizure profiles): built in the PWA as M8 (on `main`) (sign-off `docs/plan/M8-signoff.md`); the native apps take it in N2, N4 and N8.
-- Translation review: the M8 messages (`classify.`, `prof.`, `field.ilae2025`, `field.profile`; 8 languages), `home.hidden`, `help.newText`, `after.backAfter` (all drafted by Claude).
-- The ⚠ rows in `extras.md` (Critical Alerts, Android full-screen alerts and exact alarms, `SEND_SMS` on Play, the Android lock-screen shortcut, Health Connect history): checked in N0 Part B.
-- Which QR decoder the F-Droid build uses: N16.
-
-## Review and fixes of 2026-11-06 (WSL): nothing committed
+### Review and fixes of 2026-11-06 (WSL): nothing committed
 Your instruction: fix every logical error that harms the app or its data; breaking changes are fine, in the PWA too; nothing is sacred unless it is correct. Decisions D-18, D-19, D-20.
 
 **Code (PWA and shared packages):**
@@ -173,7 +219,8 @@ Your instruction: fix every logical error that harms the app or its data; breaki
 
 **Docs:** `ROADMAP.md` (A4, new A9, N0, N2, N3, N5, N6, N8, N10, N11, N12, N14, N15, N16, Part D/E, decisions, change log), `parity.md` (definitions section; F-101, F-102, F-110, F-205, F-301–F-306, F-312, F-314, F-315, F-402, F-403, F-501, F-705, F-1006; new F-1007), `extras.md` (what each extra needs and what happens otherwise; new X-109 AlarmKit, X-110 iOS 64-notification limit, X-408 Android timing), decisions D-18, D-19, D-20, `docs/plan/feature-checklist.md` (7.0.8 notes, F-1007), `docs/plan/STATUS.md`, `CLAUDE.md`.
 
-## Session log
+
+### Session log (to 2026-12-28)
 | Date | Machine | What |
 |---|---|---|
 | 2026-12-28 | Mac | Batched test run for N12b, N11b, N9 part 1 on iPhone 18 Pro: 84/84 unit and UI tests pass. Audits found and we fixed: sheets on Sections not opening, the wizard's stale Next, the wordmark read twice, Permissions and supply-form targets and overlaps, check-in date pickers, tint contrast. Added on request: status pills (`AuraStatusPill`) and the centred wordmark with an amber line. Last audit pass stopped at your request. Not committed |
@@ -211,3 +258,4 @@ Your instruction: fix every logical error that harms the app or its data; breaki
 | 2026-11-06 | WSL | Second round: every superseded legacy item removed (ILAE 2017, plain-language type, 6.1 importer, legacy-optional fields, unused messages); bundle id approved |
 | 2026-11-06 | WSL | Review of code and native plan against the PWA, then the fixes and doc updates (see "Review and fixes of 2026-11-06"); D-18, D-19, D-20 |
 | 2026-11-04 | WSL | PWA M8 (D-17) built on `7.2.0---M8`: ILAE 2025 questions, seizure profiles, reports and CSV; all checks green (see `docs/plan/M8-signoff.md`) |
+

@@ -66,6 +66,10 @@
                 Task { @MainActor in await self.model?.receiveWatchEeg(eeg) }
                 return
             }
+            if let alert = AuraWatchAlertMessage(userInfo: userInfo) {
+                Task { @MainActor in await self.model?.receiveWatchAlert(alert) }
+                return
+            }
             if let detection = AuraWatchDetectionMessage(userInfo: userInfo) {
                 Task { @MainActor in await self.model?.receiveWatchDetection(detection) }
                 return
@@ -105,6 +109,31 @@
             await refresh()
         }
 
+        /// A Watch recording started or ended (D-32, sharing.md rules 15 and 25): the household is
+        /// alerted and Home shows it running, whether or not the recording itself is sent here.
+        /// Nothing is saved from it. A message that comes twice, or after the recording itself,
+        /// alerts nobody twice.
+        func receiveWatchAlert(_ message: AuraWatchAlertMessage) async {
+            let session = message.session
+            let wasRunning = watchSession?.seizureId == message.recordingId
+            let known = UserDefaults.standard.stringArray(forKey: Self.alertedKey) ?? []
+            if session.status == .running {
+                guard !wasRunning, !known.contains(message.recordingId) else { return }
+                UserDefaults.standard.set(
+                    Array((known + [message.recordingId]).suffix(20)), forKey: Self.alertedKey)
+                watchSession = session
+                await sendAlert(.started, session: session)
+            } else {
+                guard wasRunning else { return }
+                watchSession = nil
+                await sendAlert(.ended, session: session)
+                await household?.search(for: 180)
+            }
+        }
+
+        /// Watch recordings whose Start this phone has already alerted, newest last (at most 20).
+        private static let alertedKey = "aura.watch.alerted"
+
         func receiveWatchRecording(_ message: AuraWatchRecordingMessage) async {
             guard let store = recordStore else { return }
             do {
@@ -115,7 +144,9 @@
                 else { return }
                 // The household hears of a Watch recording through this iPhone (N9.9, N17).
                 let wasRunning = watchSession?.seizureId == message.recordingId
-                if result.session.status == .running, !wasRunning {
+                let alerted = (UserDefaults.standard.stringArray(forKey: Self.alertedKey) ?? [])
+                    .contains(message.recordingId)
+                if result.session.status == .running, !wasRunning, !alerted {
                     Task { await sendAlert(.started, session: result.session) }
                 } else if result.session.status != .running, wasRunning {
                     Task {
@@ -136,7 +167,7 @@
             await refresh()
         }
 
-        /// What the Watch needs: no names and no records.
+        /// What the Watch needs: the people by id and name, no records.
         func publishWatchContext() {
             guard usesDevicePreferences else { return }
             let plan = self.plan
@@ -148,7 +179,9 @@
                     clusterWindowMinutes: plan.clusterWindowMinutes,
                     phoneRecordingStartMs: running,
                     saved: UserDefaults.standard.stringArray(forKey: Self.savedKey) ?? [],
-                    eegSessionId: eegOn ? activeEegSession?.id : nil))
+                    eegSessionId: eegOn ? activeEegSession?.id : nil,
+                    people: patients.map { AuraWatchPerson(id: $0.id, name: auraDisplayName($0)) }
+                ))
         }
 
         /// The Watch's recording, while it runs and the phone has heard of it.

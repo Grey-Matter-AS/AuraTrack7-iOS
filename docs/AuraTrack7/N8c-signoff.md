@@ -2,7 +2,7 @@
 
 Plan: `N8c.md`, approved 2026-12-30 ("go"). Built so far: **N8c.1**, the body codes and the data shape, and
 **N8c.2**, the model pipeline and the two figures (waiting for your look at the pictures), both on 2026-12-30.
-Not committed.
+Committed (`a8d8258`).
 
 ## N8c.1: built
 - **Catalogue version 4** (`docs/spec/catalogue.json`, the same file in `AuraModel`):

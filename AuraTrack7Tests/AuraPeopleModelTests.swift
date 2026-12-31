@@ -23,6 +23,39 @@ struct AuraPeopleModelTests {
         return app
     }
 
+    /// Just installed: no empty person is written; the app records for the reserved first person.
+    private func firstLaunch() async throws -> AuraAppModel {
+        let app = AuraAppModel.preview(seeded: false, firstLaunch: true)
+        for _ in 0..<500 where app.patientId.isEmpty || app.revision == 0 {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        return app
+    }
+
+    @Test func aFirstLaunchWritesNoEmptyPerson() async throws {
+        let app = try await firstLaunch()
+        #expect(app.patients.isEmpty)
+        #expect(app.patientId == app.reservedPersonId)
+        #expect(!app.holdsNoOne)
+        // The wizard's person takes the reserved id.
+        let id = await app.addPatient(Patient(name: "Sam Example"))
+        #expect(id == app.reservedPersonId)
+        #expect(app.patients.map(\.id) == [app.reservedPersonId])
+    }
+
+    @Test func aSeizureTimedBeforeSetUpGetsItsPerson() async throws {
+        let app = try await firstLaunch()
+        let store = try #require(app.recordStore)
+        _ = try await store.create(
+            type: SeizureRecordMapper.recordType,
+            values: SeizureRecordMapper.manualFields(
+                patientId: app.patientId, timeZone: "UTC", startMs: app.currentMs,
+                phases: SeizurePhases(startMs: app.currentMs)))
+        await app.householdChanged()
+        #expect(app.patients.map(\.id) == [app.reservedPersonId])
+        #expect(await store.recordsOwned(by: app.patientId).seizures == 1)
+    }
+
     @Test func theFirstPersonIsMadeAndPreviewsLeaveTheDeviceAlone() async throws {
         let app = try await model()
         #expect(app.patients.count == 1)
@@ -60,6 +93,20 @@ struct AuraPeopleModelTests {
         #expect(await app.settings(of: sam).string("carerName") != "Robin Example")
     }
 
+    /// Each person has their own emergency plan; the one shown and used is the chosen person's.
+    @Test func eachPersonHasTheirOwnPlan() async throws {
+        let app = try await model(seeded: true)
+        let sam = app.patientId
+        let kim = try #require(app.patients.first { $0.id != sam })
+        #expect(await app.setSetting("emergencyAlertMinutes", .int(2)))
+        #expect(app.plan.alertMinutes == 2)
+        await app.switchPatient(to: kim.id)
+        #expect(app.plan.alertMinutes == 5)
+        #expect(app.controller?.plan.alertMinutes == 5)
+        await app.switchPatient(to: sam)
+        #expect(app.controller?.plan.alertMinutes == 2)
+    }
+
     @Test func thePlanFollowsTheSettingsAndResets() async throws {
         let app = try await model()
         #expect(await app.setSetting("emergencyAlertMinutes", .int(3)))
@@ -79,8 +126,15 @@ struct AuraPeopleModelTests {
     @Test func ownQuickNotesAndWhoRecords() async throws {
         let app = try await model()
         await app.setSetting("quickNoteLabels", .array([.string("Fell"), .string("Bit tongue")]))
-        await app.setSetting("recordedBy", .string("self"))
         #expect(app.quickNoteLabels == ["Fell", "Bit tongue"])
+        // A caregiver's device: Advanced, recorded by a caregiver (care-circle.md rules 21, 22).
+        #expect(!app.simpleRecording(for: app.patientId))
+        await app.setSetting("selfPatient", .string(app.patientId))
+        #expect(app.recordedBy == .person)
+        #expect(app.simpleRecording(for: app.patientId))
+        // The device's own choice wins over Automatic; what is stored stays `self`.
+        await app.setSetting("recordingMode", .string("advanced"))
+        #expect(!app.simpleRecording(for: app.patientId))
         #expect(app.recordedBy == .person)
     }
 

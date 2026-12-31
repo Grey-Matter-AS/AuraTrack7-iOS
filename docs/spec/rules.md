@@ -316,19 +316,23 @@ through a box).* Records: `medicationSupply` (`data-model.md`).
 1. **A setting is a record** of type `setting`: `patientId`, `deviceId`, `scope`, `key` and `value`. Settings back up
    with everything else and, from N16, sync.
 2. **Each key has a scope**, which decides whose records count:
-   - **patient**: the person's own records (`patientId`): who records, quick-note labels, wellbeing and the EEG diary
+   - **patient**: the person's own records (`patientId`): the emergency plan's three keys (each person's own since
+     2026-12-31: one person's seizures may be focal, another's tonic-clonic), quick-note labels, wellbeing and the EEG diary
      on or off, the wellbeing factors, the carer, the neurologist and the report's options;
    - **device**: this device's records only (`deviceId`): theme, page size, the widget, haptics, reminders, the
-     backup reminder and the app lock. *(A departure: the PWA reads any device's.)*
-   - **household**: any record, whoever and wherever it was written: the emergency plan's three keys. The key decides,
-     not the record's `scope` field, so a plan the PWA wrote as `device` still counts.
+     backup reminder, the app lock, the recording screen (`recordingMode`) and who uses the device outside a Care
+     Circle (`selfPatient`). *(A departure: the PWA reads any device's.)*
+   - **household**: any record, whoever and wherever it was written: no key uses it now.
+
+   The key decides, not the record's `scope` field, so a plan the PWA wrote as `device` still counts for its person.
+   *(A departure: the PWA has one plan for everyone.)* The screens show and use the chosen person's plan.
 3. **The newest record counts**: the one written last (the value's stamp), the id breaking ties. When its value is
    not allowed for the key, the **default** is used, not an older value. A bad stored value never breaks a screen.
 4. **Allowed values**: each key's kind (yes or no, a whole number in its range, a choice, text up to a length).
    Quick-note labels: at most 8, each 1 to 24 characters. Wellbeing factors: each with a code and a type of
    `boolean`, `scale` or `number`. A reminder time is `HH:MM`. The plan's keys take any whole number; the plan clamps it
    (`#emergency-settings`).
-5. **Defaults**: theme System *(the PWA's is Dark)*, page size 20, who records "a carer", alert 5 minutes, cluster 3
+5. **Defaults**: theme System *(the PWA's is Dark)*, page size 20, the recording screen Automatic, alert 5 minutes, cluster 3
    in 8 minutes, wellbeing and the EEG diary off, no quick-note labels, backup reminder on every 30 days, wellbeing
    reminder 20:00, app lock on after 60 seconds, the report includes the date of birth, video while locked off
    (`lockedVideo`, N13), automatic backup off, daily, keeping 7 (`autoBackup*`, device, N15; `backup.md`).
@@ -341,7 +345,7 @@ through a box).* Records: `medicationSupply` (`data-model.md`).
 ## Emergency plan content
 *Proposed 2026-12-28 (N12.13, decision 14 and D-26). Cases: `settings.json` 029 onwards.*
 
-The emergency plan's clinical rules stay `#emergency-settings` (household). Its **content** is per person: the
+The emergency plan's clinical rules stay `#emergency-settings`, per person like its **content**. The content is per person: the
 doctor's written instructions as the family typed them. The app adds no advice of its own and never suggests a
 dose, a time to give medication or when to call.
 

@@ -65,6 +65,8 @@
         /// Settings → Household (N16): not set, and a member with one device.
         case household
         case householdMember = "household-member"
+        /// A person's form in a Care Circle: Care (Set Up Care, Who Uses This Device), N16c.
+        case carePerson = "care-person"
         #if DEBUG
             case brokenOverlap = "broken-overlap"
             case brokenSmallTarget = "broken-small-target"
@@ -152,7 +154,8 @@
             case .people, .personForm, .settings, .wellbeing, .checkIn, .wellbeingOverview,
                 .eegDiary, .eegSession, .help, .about, .homeCards, .setUp, .permissions,
                 .emergencyPlan, .travelCard, .reports, .doctorQuestions, .restore, .importCSV,
-                .autoBackup, .clearAll, .trips, .tripForm, .homeTrip, .household, .householdMember:
+                .autoBackup, .clearAll, .trips, .tripForm, .homeTrip, .household, .householdMember,
+                .carePerson:
                 AuraPeopleAuditScreen(screen: screen)
             case .historyBusy:
                 AuraMainView(model: .preview(tab: .history, historyView: .list, busy: true))

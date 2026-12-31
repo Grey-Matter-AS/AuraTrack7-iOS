@@ -65,9 +65,30 @@ public enum SyncUpdate {
         return (header + Data(box.nonce) + box.ciphertext + box.tag, records.count)
     }
 
-    /// An update file holding every record (tombstones too).
-    public static func makeFile(household: Household) async throws -> Data {
-        let records = await household.store.allRecords()
+    /// What an update may hold (D-32, sharing.md rule 18): the household-wide records, and a
+    /// person's records only where `target` may hold them; without a target, only what every
+    /// other active device may hold (anyone in the household can open it).
+    static func shareable(_ records: [VersionedRecord], household: Household, target: String?)
+        async -> [VersionedRecord]
+    {
+        let policy = await household.sharingPolicy()
+        let me = household.deviceId
+        let targets =
+            target.map { [$0] }
+            ?? policy.devices.values.filter { !$0.removed && $0.id != me }.map(\.id)
+        return records.compactMap { record in
+            if SharingPolicy.isHouseholdWide(record) { return record }
+            guard targets.allSatisfy({ policy.mayHold(record, device: $0) }) else { return nil }
+            return targets.reduce(record) { policy.projected($0, for: $1) }
+        }
+    }
+
+    /// An update file holding every record it may (tombstones too); `target` a device id.
+    public static func makeFile(household: Household, for target: String? = nil) async throws
+        -> Data
+    {
+        let records = await shareable(
+            await household.store.allRecords(), household: household, target: target)
         let (sealed, _) = try await seal(records, household: household)
         let epoch = Int(sealed.prefix(4).reduce(0) { $0 << 8 | UInt32($1) })
         let body = sealed.dropFirst(4)
@@ -80,11 +101,13 @@ public enum SyncUpdate {
     }
 
     /// QR code texts holding the records changed in the last 7 days.
-    public static func makeCodes(household: Household) async throws -> [String] {
+    public static func makeCodes(household: Household, for target: String? = nil) async throws
+        -> [String]
+    {
         let since = await household.nowMilliseconds - Int64(qrDays) * 86_400_000
-        let records = await household.store.allRecords().filter {
-            ($0.latestStamp?.wall ?? 0) >= since
-        }
+        let records = await shareable(
+            await household.store.allRecords().filter { ($0.latestStamp?.wall ?? 0) >= since },
+            household: household, target: target)
         let (sealed, _) = try await seal(records, household: household)
         let id = SyncCrypto.random(4).hex
         let parts = stride(from: 0, to: sealed.count, by: qrPartBytes).map {
@@ -162,9 +185,18 @@ public enum SyncUpdate {
             let content = try? JSONDecoder().decode(Content.self, from: json),
             content.format == format, content.v == 1, content.householdId == membership.householdId
         else { throw SyncError.damaged }
-        let applied = await SyncSession.apply(
-            content.records, refusedByMode: 0, to: household.store, myId: household.deviceId,
-            since: nil)
+        // Household-wide records first, then only what this device may hold (sharing.md 19).
+        let wide = content.records.filter(SharingPolicy.isHouseholdWide)
+        var applied = await SyncSession.apply(
+            wide, refusedByMode: 0, to: household.store, myId: household.deviceId, since: nil)
+        let policy = await household.sharingPolicy()
+        let mine = content.records.filter {
+            !SharingPolicy.isHouseholdWide($0) && policy.mayHold($0, device: household.deviceId)
+        }
+        applied.add(
+            await SyncSession.apply(
+                mine.map { policy.projected($0, for: household.deviceId) }, refusedByMode: 0,
+                to: household.store, myId: household.deviceId, since: nil))
         let keysChanged = try await household.adoptKeys()
         return Opened(
             from: content.from, madeAt: content.madeAt, records: content.records.count,

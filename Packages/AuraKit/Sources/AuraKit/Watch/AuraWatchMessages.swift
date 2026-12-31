@@ -52,7 +52,8 @@ public struct AuraWatchRecordingMessage: Sendable, Equatable {
 
 /// iPhone → Watch: whom the Watch records for, the plan's numbers, the phone's own running
 /// recording (so the Watch shows it instead of a second Start), and the Watch recordings the
-/// phone has saved (so the Watch can let go of its copy). No names and no records.
+/// phone has saved (so the Watch can let go of its copy). The household's people by id and name
+/// only, so the watch can ask who wears it (D-32, sharing.md rule 13); no records.
 public struct AuraWatchContext: Codable, Sendable, Equatable {
     public var patientId: String
     /// `self` or `carer`.
@@ -67,11 +68,14 @@ public struct AuraWatchContext: Codable, Sendable, Equatable {
     /// The person's running EEG session, for quick diary entries on the Watch (N12d D11); nil
     /// when none runs.
     public var eegSessionId: String?
+    /// The household's people, by id and the name shown (D-32 Part 0).
+    public var people: [AuraWatchPerson]
 
     public init(
         patientId: String = "", recordedBy: String = "carer", alertMinutes: Int = 5,
         clusterMinCount: Int = 3, clusterWindowMinutes: Int = 8,
-        phoneRecordingStartMs: Int64? = nil, saved: [String] = [], eegSessionId: String? = nil
+        phoneRecordingStartMs: Int64? = nil, saved: [String] = [], eegSessionId: String? = nil,
+        people: [AuraWatchPerson] = []
     ) {
         self.patientId = patientId
         self.recordedBy = recordedBy
@@ -81,6 +85,7 @@ public struct AuraWatchContext: Codable, Sendable, Equatable {
         self.phoneRecordingStartMs = phoneRecordingStartMs
         self.saved = saved
         self.eegSessionId = eegSessionId
+        self.people = people
     }
 
     static let key = "aura.watch.context"

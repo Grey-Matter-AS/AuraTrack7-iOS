@@ -69,20 +69,27 @@ update passed as QR codes or a file. CryptoKit and Network.framework only.
     nonce>|<peer nonce>|<own deviceId>` with its signing key. The peer checks it against the signing key in its
     own copy of that device's record, or, for a device it does not know yet, the record in the hello. A bad
     signature ends the session; nothing is taken in.
-16. **Versions:** the session runs at the lower `proto` if both are at least the other's `minProto`; otherwise it
+16. **Versions** (`proto` 2 and `minProto` 2 from N16b, D-32: a device before it can't meet one after it):
+    the session runs at the lower `proto` if both are at least the other's `minProto`; otherwise it
     ends with "update needed" on the older side (IOS-HH-01). Records of types a device does not know pass
     through untouched and are counted on Home (D-18).
 17. **Full or limited:** a session is **full** when both are at the same, current epoch and neither is removed.
     Otherwise it is **limited**: only `householdDevice` and `householdKey` records cross, and from the older or
     removed side only its own device record.
-18. **Exchange:** the record set (all records, tombstones included; limited: the types above) is hashed per
+18. **Exchange** (N16b, D-32, `sharing.md` rules 19–22): a full session runs in three parts. First the
+    household-wide records (devices, keys, the household, `keeper` and `grant` records) are exchanged and merged;
+    then each side works out from them what the other may hold and both exchange that **subset**, as it may hold
+    it (a seizure without `heartRate` for a carer without that category); a record received that this device
+    may not hold is not taken in. Third, videos (`sharing.md` rule 21). Each part works as follows: the record set (all records, tombstones included; limited: the types above) is hashed per
     record: SHA-256 of the record's stable text (`merge.md`), first 16 bytes. Records fall into 256 buckets by
     the first byte of SHA-256(`<type>/<id>`); each side sends the 256 bucket hashes (SHA-256 of the sorted
     `<type>/<id>:<hash>` lines, first 8 bytes), then the lines of the buckets that differ, then **its own copy of
     every record whose hash differs or that the other lacks**, then `done` with its count. Each side merges what
     it receives (`merge.md`), so both end with the same records whatever the order. A record without
     `dataVersion` or with a stamp more than 24 hours ahead is refused and reported, never written; the rest still
-    goes in.
+    goes in. After a full session each device notes which of its records the other confirmed holding as a home
+    device (`<type>/<id>:<hash>`, on itself only) and tidies: a copy it may no longer hold is removed here, with
+    no tombstone, once a home device has confirmed it; its own copy waits until then (`sharing.md` rule 22).
 19. **Afterwards** each device notes for that peer (on itself only, not synced): when they met, its own latest
     stamp then, and any **conflict notes**: a field both devices changed since they last met, with which value
     was kept (IOS-HH-02). No record content goes into the note's text beyond the record type and field name.
@@ -107,6 +114,7 @@ update passed as QR codes or a file. CryptoKit and Network.framework only.
 
 ## Not synced
 24. The change log (each device keeps its own trail and logs what it took in) and videos (they stay on their
-    device, `recording.md#video`). Settings of scope `device` (`rules.md`, the app lock, the automatic backup)
+    device, `recording.md#video`; **from N16b** a video goes to its person's home devices and to granted carers
+    as a separate file transfer, `sharing.md` rule 21). Settings of scope `device` (`rules.md`, the app lock, the automatic backup)
     do sync as records but only apply on the device that wrote them; the backup passphrase is in that device's
     Keychain only (D-27).

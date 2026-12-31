@@ -87,7 +87,9 @@
                 case .otherDevice?:
                     Label("On another device", systemImage: "iphone.and.arrow.forward")
                         .accessibilityIdentifier("aura.detail.video.elsewhere")
-                    Text("The video stays on the device that filmed it.")
+                    Text(
+                        "The video is kept on another device of the Care Circle. It comes to the devices of this person and of the caregivers linked to them."
+                    )
                 case .missing?:
                     Label(
                         "The video file is not on this iPhone any more.",

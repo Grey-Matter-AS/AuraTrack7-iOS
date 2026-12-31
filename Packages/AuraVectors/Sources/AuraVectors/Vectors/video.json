@@ -67,8 +67,8 @@
     {
       "id": "video-004",
       "rule": "recording.md#video",
-      "title": "On another device",
-      "why": "Another device's id: 'On another device', whether or not a file of that name is here.",
+      "title": "Filmed on another device, the file is here",
+      "why": "Sent home or to a caregiver with Videos (D-32, sharing.md rule 21, N16b): a file of that name here is played here, whoever filmed it. Before N16b this was 'otherDevice'.",
       "source": "hand",
       "status": "proposed",
       "input": {
@@ -83,7 +83,7 @@
         "fileExists": true
       },
       "expected": {
-        "place": "otherDevice"
+        "place": "here"
       }
     },
     {

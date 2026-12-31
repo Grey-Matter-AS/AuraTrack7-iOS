@@ -1,6 +1,6 @@
 # N12c sign-off: trips on the travel card (N12.15)
 
-**Built 2026-12-28 (Mac)**, as approved the same day (`N12c.md`). Not committed.
+**Built 2026-12-28 (Mac)**, as approved the same day (`N12c.md`). Committed (`315e2b6`).
 
 ## What was built
 - **Trips** in Settings → Emergency Plan → Trips: Add a Trip (country from every country the iPhone knows, first and

@@ -136,6 +136,12 @@
         @State private var filmingStartMs: Int64?
         @State private var audio = false
 
+        /// Simple (one Stop) or Advanced (care-circle.md rule 21); without a model, as stored.
+        private var simple: Bool {
+            guard let session = controller.session else { return false }
+            return model?.simpleRecording(for: session.patientId) ?? (session.recordedBy == .person)
+        }
+
         enum CameraState: Equatable {
             case starting, ready, filming, saving, saved, unavailable, failed
         }
@@ -258,7 +264,7 @@
         /// The recording screen's phase buttons, same actions, smaller.
         @ViewBuilder private var phaseBar: some View {
             HStack(spacing: 10) {
-                if controller.session?.recordedBy == .person {
+                if simple {
                     phase("Stop", id: "stop") {
                         controller.send(.endSeizure(late: false))
                         controller.send(.backToNormal(late: false))

@@ -171,9 +171,13 @@
                 if screen == .reports || screen == .doctorQuestions {
                     await model.seedQuestionsPreview()
                 }
-                if screen == .householdMember {
+                if screen == .householdMember || screen == .carePerson {
                     _ = await model.household?.create(
                         name: "Test iPhone", choices: HouseholdChoices())
+                }
+                // A member that has said who uses it (Sam, on their own device).
+                if screen == .householdMember {
+                    _ = await model.household?.useThisDevice(for: model.patientId)
                 }
                 if screen == .restore {
                     backupFile = try? await model.makeBackup(passphrase: "fake passphrase 123")
@@ -205,6 +209,7 @@
             case .clearAll: AuraClearAllView(model: model)
             case .trips: AuraTripsView(model: model)
             case .tripForm: AuraTripForm(model: model, trip: model.trips.first)
+            case .carePerson: AuraPersonForm(model: model, person: model.patient)
             case .household, .householdMember:
                 if let household = model.household {
                     AuraHouseholdView(model: model, household: household)

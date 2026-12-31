@@ -1,0 +1,1120 @@
+{
+  "area": "care-circle",
+  "specVersion": 1,
+  "dataVersion": 2,
+  "cases": [
+    {
+      "id": "care-circle-001",
+      "rule": "care-circle.md#who-decides",
+      "title": "A first state signed by the patient",
+      "why": "Rule 14: trust on first use; the patient sets up her own care.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "allows",
+        "old": null,
+        "new": {
+          "seq": 1,
+          "canConsent": true,
+          "caregivers": [
+            "mum"
+          ],
+          "undoable": false,
+          "sharesReports": false,
+          "confirmed": false,
+          "inPerson": false
+        },
+        "signer": [
+          "kim"
+        ],
+        "cosigner": [],
+        "patientHasDevice": true
+      },
+      "expected": {
+        "allowed": true
+      }
+    },
+    {
+      "id": "care-circle-002",
+      "rule": "care-circle.md#who-decides",
+      "title": "A first state signed by a listed caregiver",
+      "why": "Rule 14: a caregiver sets up a child.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "allows",
+        "old": null,
+        "new": {
+          "seq": 1,
+          "canConsent": false,
+          "caregivers": [
+            "mum"
+          ],
+          "undoable": false,
+          "sharesReports": false,
+          "confirmed": false,
+          "inPerson": false
+        },
+        "signer": [
+          "mum"
+        ],
+        "cosigner": [],
+        "patientHasDevice": true
+      },
+      "expected": {
+        "allowed": true
+      }
+    },
+    {
+      "id": "care-circle-003",
+      "rule": "care-circle.md#who-decides",
+      "title": "A first state signed by someone not in it",
+      "why": "Rule 3: only a link gives access; nobody links themselves from outside.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "allows",
+        "old": null,
+        "new": {
+          "seq": 1,
+          "canConsent": false,
+          "caregivers": [
+            "mum"
+          ],
+          "undoable": false,
+          "sharesReports": false,
+          "confirmed": false,
+          "inPerson": false
+        },
+        "signer": [
+          "gran"
+        ],
+        "cosigner": [],
+        "patientHasDevice": true
+      },
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "id": "care-circle-004",
+      "rule": "care-circle.md#who-decides",
+      "title": "A first state that does not start at 1",
+      "why": "Changes form a numbered chain.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "allows",
+        "old": null,
+        "new": {
+          "seq": 2,
+          "canConsent": false,
+          "caregivers": [
+            "mum"
+          ],
+          "undoable": false,
+          "sharesReports": false,
+          "confirmed": false,
+          "inPerson": false
+        },
+        "signer": [
+          "mum"
+        ],
+        "cosigner": [],
+        "patientHasDevice": true
+      },
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "id": "care-circle-005",
+      "rule": "care-circle.md#who-decides",
+      "title": "A patient who can't consent with no caregiver",
+      "why": "Rule 11: a patient who can't consent always has a caregiver.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "allows",
+        "old": null,
+        "new": {
+          "seq": 1,
+          "canConsent": false,
+          "caregivers": [],
+          "undoable": false,
+          "sharesReports": false,
+          "confirmed": false,
+          "inPerson": false
+        },
+        "signer": [
+          "kim"
+        ],
+        "cosigner": [],
+        "patientHasDevice": true
+      },
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "id": "care-circle-006",
+      "rule": "care-circle.md#who-decides",
+      "title": "A patient as her own caregiver",
+      "why": "Rule 1: roles are about other people.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "allows",
+        "old": null,
+        "new": {
+          "seq": 1,
+          "canConsent": true,
+          "caregivers": [
+            "kim"
+          ],
+          "undoable": false,
+          "sharesReports": false,
+          "confirmed": false,
+          "inPerson": false
+        },
+        "signer": [
+          "kim"
+        ],
+        "cosigner": [],
+        "patientHasDevice": true
+      },
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "id": "care-circle-007",
+      "rule": "care-circle.md#who-decides",
+      "title": "The consenting patient links a caregiver",
+      "why": "Rule 6: the patient decides alone.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "allows",
+        "old": {
+          "seq": 1,
+          "canConsent": true,
+          "caregivers": [
+            "mum"
+          ],
+          "undoable": false,
+          "sharesReports": false,
+          "confirmed": false,
+          "inPerson": false
+        },
+        "new": {
+          "seq": 2,
+          "canConsent": true,
+          "caregivers": [
+            "mum",
+            "dad"
+          ],
+          "undoable": false,
+          "sharesReports": false,
+          "confirmed": false,
+          "inPerson": false
+        },
+        "signer": [
+          "kim"
+        ],
+        "cosigner": [],
+        "patientHasDevice": true
+      },
+      "expected": {
+        "allowed": true
+      }
+    },
+    {
+      "id": "care-circle-008",
+      "rule": "care-circle.md#who-decides",
+      "title": "A caregiver of a consenting patient links another",
+      "why": "Rule 6: caregivers of a patient who can consent decide nothing.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "allows",
+        "old": {
+          "seq": 1,
+          "canConsent": true,
+          "caregivers": [
+            "mum"
+          ],
+          "undoable": false,
+          "sharesReports": false,
+          "confirmed": false,
+          "inPerson": false
+        },
+        "new": {
+          "seq": 2,
+          "canConsent": true,
+          "caregivers": [
+            "mum",
+            "dad"
+          ],
+          "undoable": false,
+          "sharesReports": false,
+          "confirmed": false,
+          "inPerson": false
+        },
+        "signer": [
+          "mum"
+        ],
+        "cosigner": [],
+        "patientHasDevice": true
+      },
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "id": "care-circle-009",
+      "rule": "care-circle.md#who-decides",
+      "title": "A caregiver switches a consenting patient to can't consent",
+      "why": "Rule 8: counts at once, with Undo.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "allows",
+        "old": {
+          "seq": 1,
+          "canConsent": true,
+          "caregivers": [
+            "mum"
+          ],
+          "undoable": false,
+          "sharesReports": false,
+          "confirmed": false,
+          "inPerson": false
+        },
+        "new": {
+          "seq": 2,
+          "canConsent": false,
+          "caregivers": [
+            "mum"
+          ],
+          "undoable": true,
+          "sharesReports": false,
+          "confirmed": false,
+          "inPerson": false
+        },
+        "signer": [
+          "mum"
+        ],
+        "cosigner": [],
+        "patientHasDevice": true
+      },
+      "expected": {
+        "allowed": true
+      }
+    },
+    {
+      "id": "care-circle-010",
+      "rule": "care-circle.md#who-decides",
+      "title": "A switch without Undo",
+      "why": "Rule 8: the patient must be able to undo it.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "allows",
+        "old": {
+          "seq": 1,
+          "canConsent": true,
+          "caregivers": [
+            "mum"
+          ],
+          "undoable": false,
+          "sharesReports": false,
+          "confirmed": false,
+          "inPerson": false
+        },
+        "new": {
+          "seq": 2,
+          "canConsent": false,
+          "caregivers": [
+            "mum"
+          ],
+          "undoable": false,
+          "sharesReports": false,
+          "confirmed": false,
+          "inPerson": false
+        },
+        "signer": [
+          "mum"
+        ],
+        "cosigner": [],
+        "patientHasDevice": true
+      },
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "id": "care-circle-011",
+      "rule": "care-circle.md#who-decides",
+      "title": "A switch that also adds a caregiver",
+      "why": "Rule 8: the switch changes nothing else.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "allows",
+        "old": {
+          "seq": 1,
+          "canConsent": true,
+          "caregivers": [
+            "mum"
+          ],
+          "undoable": false,
+          "sharesReports": false,
+          "confirmed": false,
+          "inPerson": false
+        },
+        "new": {
+          "seq": 2,
+          "canConsent": false,
+          "caregivers": [
+            "mum",
+            "dad"
+          ],
+          "undoable": true,
+          "sharesReports": false,
+          "confirmed": false,
+          "inPerson": false
+        },
+        "signer": [
+          "mum"
+        ],
+        "cosigner": [],
+        "patientHasDevice": true
+      },
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "id": "care-circle-012",
+      "rule": "care-circle.md#who-decides",
+      "title": "The patient undoes the switch",
+      "why": "Rule 8: Undo on her own device.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "allows",
+        "old": {
+          "seq": 2,
+          "canConsent": false,
+          "caregivers": [
+            "mum"
+          ],
+          "undoable": true,
+          "sharesReports": false,
+          "confirmed": false,
+          "inPerson": false
+        },
+        "new": {
+          "seq": 3,
+          "canConsent": true,
+          "caregivers": [
+            "mum"
+          ],
+          "undoable": false,
+          "sharesReports": false,
+          "confirmed": false,
+          "inPerson": false
+        },
+        "signer": [
+          "kim"
+        ],
+        "cosigner": [],
+        "patientHasDevice": true
+      },
+      "expected": {
+        "allowed": true
+      }
+    },
+    {
+      "id": "care-circle-013",
+      "rule": "care-circle.md#who-decides",
+      "title": "A child tries to take over",
+      "why": "Rule 8: a patient set up as can't consent has no Undo.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "allows",
+        "old": {
+          "seq": 1,
+          "canConsent": false,
+          "caregivers": [
+            "mum"
+          ],
+          "undoable": false,
+          "sharesReports": false,
+          "confirmed": false,
+          "inPerson": false
+        },
+        "new": {
+          "seq": 2,
+          "canConsent": true,
+          "caregivers": [
+            "mum"
+          ],
+          "undoable": false,
+          "sharesReports": false,
+          "confirmed": false,
+          "inPerson": false
+        },
+        "signer": [
+          "kim"
+        ],
+        "cosigner": [],
+        "patientHasDevice": true
+      },
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "id": "care-circle-014",
+      "rule": "care-circle.md#who-decides",
+      "title": "Undo that also unlinks",
+      "why": "Rule 8: Undo changes only who decides; unlinking comes after.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "allows",
+        "old": {
+          "seq": 2,
+          "canConsent": false,
+          "caregivers": [
+            "mum"
+          ],
+          "undoable": true,
+          "sharesReports": false,
+          "confirmed": false,
+          "inPerson": false
+        },
+        "new": {
+          "seq": 3,
+          "canConsent": true,
+          "caregivers": [],
+          "undoable": false,
+          "sharesReports": false,
+          "confirmed": false,
+          "inPerson": false
+        },
+        "signer": [
+          "kim"
+        ],
+        "cosigner": [],
+        "patientHasDevice": true
+      },
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "id": "care-circle-015",
+      "rule": "care-circle.md#who-decides",
+      "title": "A caregiver hands over to a teenager",
+      "why": "Rule 9: a linked caregiver switches it to Yes.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "allows",
+        "old": {
+          "seq": 1,
+          "canConsent": false,
+          "caregivers": [
+            "mum"
+          ],
+          "undoable": false,
+          "sharesReports": false,
+          "confirmed": false,
+          "inPerson": false
+        },
+        "new": {
+          "seq": 2,
+          "canConsent": true,
+          "caregivers": [
+            "mum"
+          ],
+          "undoable": false,
+          "sharesReports": false,
+          "confirmed": false,
+          "inPerson": false
+        },
+        "signer": [
+          "mum"
+        ],
+        "cosigner": [],
+        "patientHasDevice": true
+      },
+      "expected": {
+        "allowed": true
+      }
+    },
+    {
+      "id": "care-circle-016",
+      "rule": "care-circle.md#who-decides",
+      "title": "While switched, a caregiver removes Undo",
+      "why": "Rule 8: Undo stays until the patient decides again.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "allows",
+        "old": {
+          "seq": 2,
+          "canConsent": false,
+          "caregivers": [
+            "mum"
+          ],
+          "undoable": true,
+          "sharesReports": false,
+          "confirmed": false,
+          "inPerson": false
+        },
+        "new": {
+          "seq": 3,
+          "canConsent": false,
+          "caregivers": [
+            "mum"
+          ],
+          "undoable": false,
+          "sharesReports": false,
+          "confirmed": false,
+          "inPerson": false
+        },
+        "signer": [
+          "mum"
+        ],
+        "cosigner": [],
+        "patientHasDevice": true
+      },
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "id": "care-circle-017",
+      "rule": "care-circle.md#who-decides",
+      "title": "A parent links a stepparent",
+      "why": "Rule 6: every linked caregiver decides.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "allows",
+        "old": {
+          "seq": 1,
+          "canConsent": false,
+          "caregivers": [
+            "mum",
+            "dad"
+          ],
+          "undoable": false,
+          "sharesReports": false,
+          "confirmed": false,
+          "inPerson": false
+        },
+        "new": {
+          "seq": 2,
+          "canConsent": false,
+          "caregivers": [
+            "mum",
+            "dad",
+            "step"
+          ],
+          "undoable": false,
+          "sharesReports": false,
+          "confirmed": false,
+          "inPerson": false
+        },
+        "signer": [
+          "dad"
+        ],
+        "cosigner": [],
+        "patientHasDevice": true
+      },
+      "expected": {
+        "allowed": true
+      }
+    },
+    {
+      "id": "care-circle-018",
+      "rule": "care-circle.md#who-decides",
+      "title": "A parent removes the other alone",
+      "why": "Rule 11: removing another needs a third caregiver.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "allows",
+        "old": {
+          "seq": 1,
+          "canConsent": false,
+          "caregivers": [
+            "mum",
+            "dad"
+          ],
+          "undoable": false,
+          "sharesReports": false,
+          "confirmed": false,
+          "inPerson": false
+        },
+        "new": {
+          "seq": 2,
+          "canConsent": false,
+          "caregivers": [
+            "mum"
+          ],
+          "undoable": false,
+          "sharesReports": false,
+          "confirmed": false,
+          "inPerson": false
+        },
+        "signer": [
+          "mum"
+        ],
+        "cosigner": [],
+        "patientHasDevice": true
+      },
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "id": "care-circle-019",
+      "rule": "care-circle.md#who-decides",
+      "title": "A parent removes the other with the removed one cosigning",
+      "why": "Rule 11: the one removed can't be the one agreeing.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "allows",
+        "old": {
+          "seq": 1,
+          "canConsent": false,
+          "caregivers": [
+            "mum",
+            "dad"
+          ],
+          "undoable": false,
+          "sharesReports": false,
+          "confirmed": false,
+          "inPerson": false
+        },
+        "new": {
+          "seq": 2,
+          "canConsent": false,
+          "caregivers": [
+            "mum"
+          ],
+          "undoable": false,
+          "sharesReports": false,
+          "confirmed": false,
+          "inPerson": false
+        },
+        "signer": [
+          "mum"
+        ],
+        "cosigner": [
+          "dad"
+        ],
+        "patientHasDevice": true
+      },
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "id": "care-circle-020",
+      "rule": "care-circle.md#who-decides",
+      "title": "Two parents remove a stepparent",
+      "why": "Rule 11: with three, two can remove one.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "allows",
+        "old": {
+          "seq": 1,
+          "canConsent": false,
+          "caregivers": [
+            "mum",
+            "dad",
+            "step"
+          ],
+          "undoable": false,
+          "sharesReports": false,
+          "confirmed": false,
+          "inPerson": false
+        },
+        "new": {
+          "seq": 2,
+          "canConsent": false,
+          "caregivers": [
+            "mum",
+            "dad"
+          ],
+          "undoable": false,
+          "sharesReports": false,
+          "confirmed": false,
+          "inPerson": false
+        },
+        "signer": [
+          "mum"
+        ],
+        "cosigner": [
+          "dad"
+        ],
+        "patientHasDevice": true
+      },
+      "expected": {
+        "allowed": true
+      }
+    },
+    {
+      "id": "care-circle-021",
+      "rule": "care-circle.md#who-decides",
+      "title": "A caregiver steps down",
+      "why": "Rule 11: anyone may step down.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "allows",
+        "old": {
+          "seq": 1,
+          "canConsent": false,
+          "caregivers": [
+            "mum",
+            "dad"
+          ],
+          "undoable": false,
+          "sharesReports": false,
+          "confirmed": false,
+          "inPerson": false
+        },
+        "new": {
+          "seq": 2,
+          "canConsent": false,
+          "caregivers": [
+            "mum"
+          ],
+          "undoable": false,
+          "sharesReports": false,
+          "confirmed": false,
+          "inPerson": false
+        },
+        "signer": [
+          "dad"
+        ],
+        "cosigner": [],
+        "patientHasDevice": true
+      },
+      "expected": {
+        "allowed": true
+      }
+    },
+    {
+      "id": "care-circle-022",
+      "rule": "care-circle.md#who-decides",
+      "title": "The last caregiver steps down",
+      "why": "Rule 11: not until someone else is linked.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "allows",
+        "old": {
+          "seq": 1,
+          "canConsent": false,
+          "caregivers": [
+            "mum"
+          ],
+          "undoable": false,
+          "sharesReports": false,
+          "confirmed": false,
+          "inPerson": false
+        },
+        "new": {
+          "seq": 2,
+          "canConsent": false,
+          "caregivers": [],
+          "undoable": false,
+          "sharesReports": false,
+          "confirmed": false,
+          "inPerson": false
+        },
+        "signer": [
+          "mum"
+        ],
+        "cosigner": [],
+        "patientHasDevice": true
+      },
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "id": "care-circle-023",
+      "rule": "care-circle.md#who-decides",
+      "title": "A caregiver of a consenting patient steps down",
+      "why": "Rule 11: anyone may step down.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "allows",
+        "old": {
+          "seq": 1,
+          "canConsent": true,
+          "caregivers": [
+            "mum"
+          ],
+          "undoable": false,
+          "sharesReports": false,
+          "confirmed": false,
+          "inPerson": false
+        },
+        "new": {
+          "seq": 2,
+          "canConsent": true,
+          "caregivers": [],
+          "undoable": false,
+          "sharesReports": false,
+          "confirmed": false,
+          "inPerson": false
+        },
+        "signer": [
+          "mum"
+        ],
+        "cosigner": [],
+        "patientHasDevice": true
+      },
+      "expected": {
+        "allowed": true
+      }
+    },
+    {
+      "id": "care-circle-024",
+      "rule": "care-circle.md#who-decides",
+      "title": "A caregiver acts in person for a patient with no device",
+      "why": "Rule 13: agreed in person.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "allows",
+        "old": {
+          "seq": 1,
+          "canConsent": true,
+          "caregivers": [
+            "mum"
+          ],
+          "undoable": false,
+          "sharesReports": false,
+          "confirmed": false,
+          "inPerson": false
+        },
+        "new": {
+          "seq": 2,
+          "canConsent": true,
+          "caregivers": [
+            "mum",
+            "dad"
+          ],
+          "undoable": false,
+          "sharesReports": false,
+          "confirmed": false,
+          "inPerson": true
+        },
+        "signer": [
+          "mum"
+        ],
+        "cosigner": [],
+        "patientHasDevice": false
+      },
+      "expected": {
+        "allowed": true
+      }
+    },
+    {
+      "id": "care-circle-025",
+      "rule": "care-circle.md#who-decides",
+      "title": "In person when the patient has a device",
+      "why": "Rule 13: only when the patient has no device.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "allows",
+        "old": {
+          "seq": 1,
+          "canConsent": true,
+          "caregivers": [
+            "mum"
+          ],
+          "undoable": false,
+          "sharesReports": false,
+          "confirmed": false,
+          "inPerson": false
+        },
+        "new": {
+          "seq": 2,
+          "canConsent": true,
+          "caregivers": [
+            "mum",
+            "dad"
+          ],
+          "undoable": false,
+          "sharesReports": false,
+          "confirmed": false,
+          "inPerson": true
+        },
+        "signer": [
+          "mum"
+        ],
+        "cosigner": [],
+        "patientHasDevice": true
+      },
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "id": "care-circle-026",
+      "rule": "care-circle.md#who-decides",
+      "title": "A change that skips a number",
+      "why": "Changes form a numbered chain.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "allows",
+        "old": {
+          "seq": 1,
+          "canConsent": false,
+          "caregivers": [
+            "mum"
+          ],
+          "undoable": false,
+          "sharesReports": false,
+          "confirmed": false,
+          "inPerson": false
+        },
+        "new": {
+          "seq": 3,
+          "canConsent": false,
+          "caregivers": [
+            "mum",
+            "dad"
+          ],
+          "undoable": false,
+          "sharesReports": false,
+          "confirmed": false,
+          "inPerson": false
+        },
+        "signer": [
+          "mum"
+        ],
+        "cosigner": [],
+        "patientHasDevice": true
+      },
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "id": "care-circle-027",
+      "rule": "care-circle.md#who-decides",
+      "title": "Someone unlinked changes a child's care",
+      "why": "Rule 3: without a link there is nothing.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "allows",
+        "old": {
+          "seq": 1,
+          "canConsent": false,
+          "caregivers": [
+            "mum"
+          ],
+          "undoable": false,
+          "sharesReports": false,
+          "confirmed": false,
+          "inPerson": false
+        },
+        "new": {
+          "seq": 2,
+          "canConsent": false,
+          "caregivers": [
+            "mum",
+            "gran"
+          ],
+          "undoable": false,
+          "sharesReports": false,
+          "confirmed": false,
+          "inPerson": false
+        },
+        "signer": [
+          "gran"
+        ],
+        "cosigner": [],
+        "patientHasDevice": true
+      },
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "id": "care-circle-028",
+      "rule": "care-circle.md#who-decides",
+      "title": "The text a care state is signed over",
+      "why": "Rule 14: everything but the signatures, keys in byte order.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "careMessage",
+        "patientId": "kim",
+        "state": {
+          "seq": 2,
+          "canConsent": false,
+          "caregivers": [
+            "dad",
+            "mum"
+          ],
+          "undoable": true,
+          "sharesReports": false,
+          "confirmed": false,
+          "inPerson": false,
+          "signedBy": "dev1",
+          "signedAt": 1780000000000
+        }
+      },
+      "expected": {
+        "text": "auratrack care v1|kim|{\"canConsent\":false,\"caregivers\":[\"dad\",\"mum\"],\"confirmed\":false,\"inPerson\":false,\"seq\":2,\"sharesReports\":false,\"signedAt\":1780000000000,\"signedBy\":\"dev1\",\"undoable\":true}"
+      }
+    },
+    {
+      "id": "care-circle-029",
+      "rule": "care-circle.md#devices",
+      "title": "The text a device list is signed over",
+      "why": "Rule 14.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "op": "devicesMessage",
+        "personId": "kim",
+        "seq": 1,
+        "devices": [
+          "d2",
+          "d1"
+        ],
+        "emergency": [
+          "d2"
+        ],
+        "signedBy": "d1",
+        "signedAt": 1780000000000
+      },
+      "expected": {
+        "text": "auratrack devices v1|kim|{\"devices\":[\"d1\",\"d2\"],\"emergency\":[\"d2\"],\"seq\":1,\"signedAt\":1780000000000,\"signedBy\":\"d1\"}"
+      }
+    }
+  ]
+}

@@ -1,0 +1,230 @@
+// SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-AuraTrack7-AppStore-Exception
+
+#if os(iOS)
+    import AuraStore
+    import AuraSync
+    import Foundation
+
+    /// The Care Circle as the screens read and change it (D-33, docs/spec/care-circle.md; N16c).
+    /// Every change asks for the app lock first.
+    extension AuraHouseholdModel {
+        /// Whether the Care Circle applies: this device is an active member.
+        public var sharesInHousehold: Bool { phase == .member && sharing != nil }
+
+        public func care(of patient: String) -> CareState? { sharing?.care[patient] }
+
+        /// No one has set up who cares for this patient yet (rule 24).
+        public func isUndecided(_ patient: String) -> Bool {
+            sharesInHousehold && care(of: patient) == nil
+        }
+
+        /// This device decides for the patient (rules 6, 7).
+        public func decidesHere(for patient: String) -> Bool {
+            sharing?.decides(deviceId, for: patient) ?? true
+        }
+
+        /// This device decides for at least one patient (circle admin, rules 9, 16).
+        public var decidesForAnyone: Bool { sharing?.decidesForAny(deviceId) ?? true }
+
+        /// The people who use this device.
+        public var myPeople: Set<String> { sharing?.people(of: deviceId) ?? [] }
+
+        public func peopleUsing(_ device: String) -> [String] {
+            (sharing?.people(of: device) ?? []).sorted()
+        }
+
+        /// A caregiver's name, as far as this device may know it (rule 5).
+        public func caregiverName(_ id: String) -> String {
+            let name = caregiverNames[id] ?? ""
+            return name.isEmpty ? String(localized: "A Caregiver") : name
+        }
+
+        /// Caregivers this device knows, by name.
+        public var knownCaregivers: [(id: String, name: String)] {
+            caregiverNames.map { (id: $0.key, name: $0.value) }
+                .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        }
+
+        /// Patients whose switch to "can't consent" this device's person may undo (rule 8).
+        public var undoable: [String] {
+            myPeople.filter { person in
+                guard let state = care(of: person) else { return false }
+                return !state.canConsent && state.undoable
+            }.sorted()
+        }
+
+        /// Not yet confirmed by the patient (rule 13).
+        public func notConfirmed(_ patient: String) -> Bool {
+            guard let state = care(of: patient) else { return false }
+            return state.canConsent && !state.confirmed
+        }
+
+        public func patientHasDevice(_ patient: String) -> Bool {
+            !(sharing?.activeDevices(of: patient).isEmpty ?? true)
+        }
+
+        /// Requests about a patient that this device's people may agree to (rules 11, 12).
+        public func requestsToAgree(for patient: String? = nil) -> [CareRequest] {
+            careRequests.filter { request in
+                (patient == nil || request.patientId == patient)
+                    && !myPeople.contains(request.by) && !myPeople.contains(request.target)
+                    && !myPeople.isDisjoint(with: care(of: request.patientId)?.caregivers ?? [])
+            }
+        }
+
+        /// What removing a patient takes here (rule 12).
+        public func removal(of patient: String) -> CareRemoval {
+            guard sharesInHousehold, let sharing else { return .allowed }
+            return sharing.removal(of: patient, by: deviceId)
+        }
+
+        // MARK: Changes (app lock first)
+
+        /// The device passcode or Face ID before a change. A device with neither, and the UI
+        /// tests, go on (the app lock itself does the same).
+        func confirmChange(_ reason: String) async -> Bool {
+            if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil {
+                return true
+            }
+            switch await SystemAuthenticator().authenticate(reason: reason) {
+            case .success, .unavailable: return true
+            case .failed: return false
+            }
+        }
+
+        private static var notConfirmedText: String {
+            String(localized: "Not changed: the device could not confirm it is you.")
+        }
+
+        /// Runs a change after the app lock; returns a problem, or nil.
+        private func change(
+            _ reason: String, log: (kind: String, patient: String, detail: String)? = nil,
+            _ work: (Household) async throws -> Void
+        ) async -> String? {
+            guard let household else { return nil }
+            guard await confirmChange(reason) else { return Self.notConfirmedText }
+            do {
+                try await work(household)
+            } catch SyncError.notAllowed {
+                return String(
+                    localized: "The Care Circle's rules don't allow this change from this device.")
+            } catch {
+                return String(localized: "It could not be saved. Nothing was changed.")
+            }
+            if let log {
+                await household.logCare(log.kind, patient: log.patient, detail: log.detail)
+            }
+            await changed()
+            return nil
+        }
+
+        /// Who cares for a patient no one has set up yet (rules 6, 24).
+        public func setUpCare(for patient: String, canConsent: Bool, caregivers: [String]) async
+            -> String?
+        {
+            let confirmed = myPeople.contains(patient)
+            return await change(
+                String(localized: "Set up care"),
+                log: ("link", patient, caregivers.sorted().joined(separator: ","))
+            ) { household in
+                try await household.changeCare(of: patient) { state in
+                    state.canConsent = canConsent
+                    state.caregivers = caregivers
+                    state.confirmed = confirmed
+                }
+            }
+        }
+
+        public func link(_ caregivers: [String], to patient: String) async -> String? {
+            await change(
+                String(localized: "Link a caregiver"),
+                log: ("link", patient, caregivers.sorted().joined(separator: ","))
+            ) { try await $0.link(caregivers, to: patient) }
+        }
+
+        /// Unlinks a caregiver, or asks a second caregiver to agree (rule 11). Returns a problem or
+        /// a note.
+        public func unlink(_ caregiver: String, from patient: String) async -> String? {
+            var asked = false
+            let problem = await change(
+                String(localized: "Unlink a caregiver"), log: ("unlink", patient, caregiver)
+            ) { household in
+                asked = try await household.unlink(caregiver, from: patient) != nil
+            }
+            if problem == nil && asked {
+                return String(localized: "Another caregiver needs to agree before this counts.")
+            }
+            return problem
+        }
+
+        /// Agrees to a request. For a deletion, the app then removes the patient here.
+        public func agree(_ request: CareRequest) async -> (problem: String?, deletes: String?) {
+            var done: CareRequest?
+            let problem = await change(
+                String(localized: "Agree"), log: (request.kind, request.patientId, request.target)
+            ) { household in
+                done = try await household.agree(toRequest: request.id)
+            }
+            return (problem, done?.kind == "deletePatient" ? done?.patientId : nil)
+        }
+
+        public func decline(_ request: CareRequest) async {
+            try? await household?.decline(request: request.id)
+            await changed()
+        }
+
+        public func requestRemoval(of patient: String) async -> String? {
+            await change(String(localized: "Ask to remove")) { household in
+                _ = try await household.requestDelete(patient)
+            }
+        }
+
+        /// "Can [name] consent?" (rules 8, 9).
+        public func setConsent(_ canConsent: Bool, for patient: String) async -> String? {
+            let undo = canConsent && myPeople.contains(patient)
+            return await change(
+                String(localized: "Change who decides"),
+                log: (undo ? "undo" : "consent", patient, canConsent ? "yes" : "no")
+            ) { try await $0.setConsent(canConsent, for: patient) }
+        }
+
+        public func setSharesReports(_ on: Bool, for patient: String) async -> String? {
+            await change(String(localized: "Change who may share reports")) {
+                try await $0.setSharesReports(on, for: patient)
+            }
+        }
+
+        /// The patient confirms on their own device, or agreed in person (rule 13).
+        public func confirmCare(of patient: String) async -> String? {
+            let inPerson = !myPeople.contains(patient)
+            return await change(
+                String(localized: "Confirm care"),
+                log: inPerson ? ("inPerson", patient, "") : nil
+            ) { try await $0.confirmCare(of: patient, inPerson: inPerson) }
+        }
+
+        /// This device is used by a person (rule 15).
+        public func useThisDevice(for person: String) async -> String? {
+            let id = deviceId
+            return await change(String(localized: "Who uses this device")) {
+                try await $0.addDevice(id, to: person)
+            }
+        }
+
+        /// A new caregiver: their name, the patients they are linked to, and whether they use
+        /// this device. Returns a problem, or nil.
+        public func addCaregiver(name: String, caringFor patients: [String], usesThisDevice: Bool)
+            async -> String?
+        {
+            let id = deviceId
+            return await change(String(localized: "Add a caregiver")) { household in
+                let person = try await household.addCaregiver(name: Self.clean(name))
+                if usesThisDevice { try await household.addDevice(id, to: person) }
+                for patient in patients {
+                    try await household.link([person], to: patient)
+                    await household.logCare("link", patient: patient, detail: person)
+                }
+            }
+        }
+    }
+#endif

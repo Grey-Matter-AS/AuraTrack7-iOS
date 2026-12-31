@@ -2,6 +2,7 @@
 
 import AuraCrypto
 import AuraModel
+import AuraRules
 import AuraStore
 import CryptoKit
 import Foundation
@@ -23,13 +24,18 @@ public struct SyncResult: Sendable, Equatable {
     /// This device moved to a newer epoch or learnt that it was removed.
     public var keysChanged: Bool
     public var peerRemoved: Bool
+    /// Copies this device let go of after the session (N16b, sharing.md rule 22).
+    public var removedHere = 0
+    /// Records this device may not hold that have not reached their person's home yet.
+    public var waitingToGoHome = 0
 }
 
 /// The session protocol over any channel. Both sides run the same steps; the initiator speaks
 /// first.
 public enum SyncSession {
-    public static let proto = 1
-    public static let minProto = 1
+    /// 2: N16b, household-wide records first, then each side's allowed subset (sharing.md 19).
+    public static let proto = 2
+    public static let minProto = 2
     static let batch = 100
 
     struct Hello: Codable {
@@ -56,6 +62,8 @@ public enum SyncSession {
         var records: [VersionedRecord]?
         var count: Int?
         var reason: String?
+        /// A video's bytes, base64 (N16b S6).
+        var data: String?
     }
 
     /// Runs one session. Throws when the other side is not a member, fails to prove who it is, or
@@ -207,75 +215,228 @@ public enum SyncSession {
         let behind = selfRemoved || membership.epoch < peer.current
         let householdTypes: Set<String> = [HouseholdTypes.device, HouseholdTypes.key]
 
-        let all = await store.allRecords()
-        let sendSet: [VersionedRecord]
-        if full {
-            sendSet = all
-        } else if behind {
-            sendSet = all.filter { $0.type == HouseholdTypes.device && $0.id == myId }
-        } else if peerRemoved {
-            // A removed device learns only that it was removed (rule 11).
-            sendSet = all.filter { $0.type == HouseholdTypes.device && $0.id == peer.deviceId }
-        } else {
-            sendSet = all.filter { householdTypes.contains($0.type) }
-        }
-        let accepts: @Sendable (VersionedRecord) -> Bool = { record in
-            if full { return true }
-            if behind { return householdTypes.contains(record.type) }
-            return record.type == HouseholdTypes.device && record.id == peer.deviceId
-        }
-
-        // What differs (rule 18).
-        var toSend = sendSet
-        if full {
-            let digest = RecordDigest(records: sendSet)
-            try await send(Message(t: "summary", buckets: digest.buckets))
-            let theirs = try await receive()
-            guard theirs.t == "summary", let buckets = theirs.buckets, buckets.count == 256 else {
-                throw SyncError.protocolError("summary")
-            }
-            let differing = Set((0..<256).filter { digest.buckets[$0] != buckets[$0] })
-            try await send(Message(t: "lines", lines: digest.lines(in: differing)))
-            let lines = try await receive()
-            guard lines.t == "lines" else { throw SyncError.protocolError("lines") }
-            let peerHashes = RecordDigest.parse(lines.lines ?? [])
-            toSend = sendSet.filter { record in
-                let key = RecordDigest.key(record)
-                guard differing.contains(RecordDigest.bucket(of: key)) else { return false }
-                return peerHashes[key] != RecordDigest.hash(record)
-            }
-        }
-
-        // Records both ways at once, so neither side waits on a full buffer.
-        let outgoing = toSend
-        async let sending: Void = {
-            for start in stride(from: 0, to: outgoing.count, by: batch) {
-                let slice = Array(outgoing[start..<min(start + batch, outgoing.count)])
-                try await send(Message(t: "records", records: slice))
-            }
-            try await send(Message(t: "done", count: outgoing.count))
-        }()
-        var received: [VersionedRecord] = []
-        while true {
-            let message = try await receive()
-            if message.t == "records" {
-                received += message.records ?? []
-            } else if message.t == "done" {
-                guard message.count == received.count else {
-                    throw SyncError.protocolError("count")
+        /// Sends `set` (only what differs when `digest`) and takes the other side's records.
+        func exchange(_ set: [VersionedRecord], digest useDigest: Bool) async throws -> (
+            sent: Int, received: [VersionedRecord]
+        ) {
+            var toSend = set
+            if useDigest {
+                let digest = RecordDigest(records: set)
+                try await send(Message(t: "summary", buckets: digest.buckets))
+                let theirs = try await receive()
+                guard theirs.t == "summary", let buckets = theirs.buckets, buckets.count == 256
+                else { throw SyncError.protocolError("summary") }
+                let differing = Set((0..<256).filter { digest.buckets[$0] != buckets[$0] })
+                try await send(Message(t: "lines", lines: digest.lines(in: differing)))
+                let lines = try await receive()
+                guard lines.t == "lines" else { throw SyncError.protocolError("lines") }
+                let peerHashes = RecordDigest.parse(lines.lines ?? [])
+                toSend = set.filter { record in
+                    let key = RecordDigest.key(record)
+                    guard differing.contains(RecordDigest.bucket(of: key)) else { return false }
+                    return peerHashes[key] != RecordDigest.hash(record)
                 }
-                break
-            } else {
-                throw SyncError.protocolError(message.t)
             }
+            // Records both ways at once, so neither side waits on a full buffer.
+            let outgoing = toSend
+            async let sending: Void = {
+                for start in stride(from: 0, to: outgoing.count, by: batch) {
+                    let slice = Array(outgoing[start..<min(start + batch, outgoing.count)])
+                    try await send(Message(t: "records", records: slice))
+                }
+                try await send(Message(t: "done", count: outgoing.count))
+            }()
+            var received: [VersionedRecord] = []
+            while true {
+                let message = try await receive()
+                if message.t == "records" {
+                    received += message.records ?? []
+                } else if message.t == "done" {
+                    guard message.count == received.count else {
+                        throw SyncError.protocolError("count")
+                    }
+                    break
+                } else {
+                    throw SyncError.protocolError(message.t)
+                }
+            }
+            try await sending
+            return (outgoing.count, received)
         }
-        try await sending
 
-        // Take in (rules 18, 19).
+        /// The video part of a full session (sharing.md rule 21): each side offers the complete
+        /// videos the other may hold, asks for what it lacks from where it stopped, and sends the
+        /// bytes in chunks; a finished file is checked against its hash. Returns the videos the peer
+        /// holds as a home device of their person (`video/<name>:<hash>`).
+        func exchangeVideos(
+            policy: SharingPolicy, peerId: String, videos: (any SyncVideoStore)?
+        ) async throws -> Set<String> {
+            let byVideo = SessionVideos.seizuresByVideo(await store.allRecords())
+            var offers: [String: SessionVideos.Offer] = [:]
+            for name in videos?.names() ?? [] {
+                guard let seizure = byVideo[name],
+                    policy.mayHoldVideo(of: seizure, device: peerId),
+                    let print = videos?.fingerprint(name)
+                else { continue }
+                offers[name] = SessionVideos.Offer(name: name, hash: print.hash, size: print.size)
+            }
+            // As a home device, which videos it holds (name and hash only), so a caregiver's
+            // device knows its copy reached home (rule 22); only for seizures the peer made or
+            // may hold.
+            var held: [String] = []
+            for name in videos?.names() ?? [] {
+                guard let seizure = byVideo[name], let person = SharingPolicy.person(of: seizure),
+                    policy.isHome(myId, of: person),
+                    policy.mayHold(seizure, device: peerId)
+                        || SeizureVideo(json: seizure.fields["video"]?.value)?.deviceId == peerId,
+                    let print = videos?.fingerprint(name)
+                else { continue }
+                held.append("\(name):\(print.hash):\(print.size)")
+            }
+            try await send(
+                Message(
+                    t: "videos",
+                    lines: offers.values.map { "\($0.name):\($0.hash):\($0.size)" }.sorted(),
+                    count: nil, data: held.sorted().joined(separator: "\n")))
+            let theirs = try await receive()
+            guard theirs.t == "videos" else { throw SyncError.protocolError("videos") }
+            var confirmed: Set<String> = []
+            for item in (theirs.data ?? "").split(separator: "\n").map(String.init)
+                .compactMap(SessionVideos.parse)
+            {
+                guard let seizure = byVideo[item.name],
+                    let person = SharingPolicy.person(of: seizure),
+                    policy.isHome(peerId, of: person)
+                else { continue }
+                confirmed.insert("video/\(item.name):\(item.hash)")
+            }
+            var wanted: [String: SessionVideos.Offer] = [:]
+            var wants: [String] = []
+            for offer in (theirs.lines ?? []).compactMap(SessionVideos.parse) {
+                guard VideoRules.isSafeFileName(offer.name), let seizure = byVideo[offer.name],
+                    let person = SharingPolicy.person(of: seizure)
+                else { continue }
+                if policy.isHome(peerId, of: person) {
+                    confirmed.insert("video/\(offer.name):\(offer.hash)")
+                }
+                guard let videos, policy.mayHoldVideo(of: seizure, device: myId),
+                    videos.fingerprint(offer.name)?.hash != offer.hash
+                else { continue }
+                wanted[offer.name] = offer
+                wants.append(
+                    "\(offer.name):\(offer.hash):\(videos.received(offer.name, hash: offer.hash))")
+            }
+            try await send(Message(t: "want", lines: wants))
+            let asked = try await receive()
+            guard asked.t == "want" else { throw SyncError.protocolError("want") }
+            // Their wants: name, hash, offset; only what was offered, at the offered hash.
+            let toSend = (asked.lines ?? []).compactMap(SessionVideos.parse).filter {
+                offers[$0.name]?.hash == $0.hash
+            }
+            async let sending: Void = {
+                for item in toSend {
+                    var offset = item.size
+                    let total = offers[item.name]?.size ?? 0
+                    while offset < total {
+                        guard
+                            let bytes = videos?.read(
+                                item.name, offset: offset, count: SessionVideos.chunk),
+                            !bytes.isEmpty
+                        else { break }
+                        try await send(
+                            Message(
+                                t: "chunk", lines: [item.name, item.hash, String(offset)],
+                                data: bytes.base64EncodedString()))
+                        offset += bytes.count
+                    }
+                }
+                try await send(Message(t: "videosDone"))
+            }()
+            while true {
+                let message = try await receive()
+                if message.t == "videosDone" { break }
+                guard message.t == "chunk", let lines = message.lines, lines.count == 3,
+                    let offer = wanted[lines[0]], offer.hash == lines[1],
+                    let offset = Int(lines[2]), let videos,
+                    let bytes = message.data.flatMap({ Data(base64Encoded: $0) })
+                else { throw SyncError.protocolError("chunk") }
+                // Out of step (a resend after a break): ignored; the next meeting resumes.
+                guard offset == videos.received(offer.name, hash: offer.hash) else { continue }
+                try videos.append(offer.name, hash: offer.hash, bytes)
+                if videos.received(offer.name, hash: offer.hash) >= offer.size {
+                    _ = try videos.finish(offer.name, hash: offer.hash)
+                }
+            }
+            try await sending
+            return confirmed
+        }
+
         let previous = await household.peer(peer.deviceId)
-        let applied = await apply(
-            received.filter(accepts), refusedByMode: received.filter { !accepts($0) }.count,
-            to: store, myId: myId, since: previous?.syncedThrough)
+        var applied = Applied()
+        var sentCount = 0
+        if full {
+            // 1. Household-wide records first: devices, keys, keepers, grants (sharing.md rule 19).
+            let wide = await store.allRecords().filter(SharingPolicy.isHouseholdWide)
+            let first = try await exchange(wide, digest: true)
+            sentCount += first.sent
+            let firstApplied = await apply(
+                first.received.filter(SharingPolicy.isHouseholdWide),
+                refusedByMode: first.received.filter { !SharingPolicy.isHouseholdWide($0) }.count,
+                to: store, myId: myId, since: previous?.syncedThrough)
+            applied.add(firstApplied)
+
+            // 2. Each side sends what the other may hold, and takes what it may hold itself.
+            let policy = await household.sharingPolicy()
+            let personal = await store.allRecords().filter { !SharingPolicy.isHouseholdWide($0) }
+            let offered = policy.subset(personal, for: peer.deviceId)
+            let second = try await exchange(offered, digest: true)
+            sentCount += second.sent
+            let mine = second.received.filter {
+                !SharingPolicy.isHouseholdWide($0) && policy.mayHold($0, device: myId)
+            }
+            let secondApplied = await apply(
+                mine.map { policy.projected($0, for: myId) }, refusedByMode: 0, to: store,
+                myId: myId, since: previous?.syncedThrough)
+            applied.add(secondApplied)
+            applied.notForThisDevice = second.received.count - mine.count
+
+            // 3. Videos (rule 21).
+            let videoConfirmed = try await exchangeVideos(
+                policy: policy, peerId: peer.deviceId, videos: await household.videoStore)
+            try await household.noteConfirmedHome(videoConfirmed)
+
+            // What the peer now holds as a home device of its person (rule 20).
+            let held = await store.allRecords().filter { record in
+                guard let person = SharingPolicy.person(of: record) else { return false }
+                return policy.isHome(peer.deviceId, of: person)
+                    && policy.mayHold(record, device: peer.deviceId)
+            }
+            try await household.noteConfirmedHome(Set(held.map(RecordDigest.confirmedKey)))
+        } else {
+            let all = await store.allRecords()
+            let sendSet: [VersionedRecord]
+            if behind {
+                sendSet = all.filter { $0.type == HouseholdTypes.device && $0.id == myId }
+            } else if peerRemoved {
+                // A removed device learns only that it was removed (rule 11).
+                sendSet = all.filter {
+                    $0.type == HouseholdTypes.device && $0.id == peer.deviceId
+                }
+            } else {
+                sendSet = all.filter { householdTypes.contains($0.type) }
+            }
+            let accepts: @Sendable (VersionedRecord) -> Bool = { record in
+                if behind { return householdTypes.contains(record.type) }
+                return record.type == HouseholdTypes.device && record.id == peer.deviceId
+            }
+            let only = try await exchange(sendSet, digest: false)
+            sentCount = only.sent
+            applied = await apply(
+                only.received.filter(accepts),
+                refusedByMode: only.received.filter { !accepts($0) }.count, to: store,
+                myId: myId, since: previous?.syncedThrough)
+        }
+
         let through = await store.allRecords().compactMap(\.latestStamp).max()?.text
         try await household.notePeer(
             PeerState(
@@ -283,18 +444,29 @@ public enum SyncSession {
                 syncedThrough: through, conflicts: applied.conflicts, refused: applied.refused.count
             ))
         let keysChanged = try await household.adoptKeys()
+        // Copies this device may no longer hold go once home has them (sharing.md rule 22).
+        let tidied = full ? try await household.tidy() : SharingTidy()
         return SyncResult(
             peerId: peer.deviceId,
             peerName: (known ?? claimed)?.name ?? "",
-            mode: full ? .full : .limited, sent: toSend.count, changed: applied.changed,
+            mode: full ? .full : .limited, sent: sentCount, changed: applied.changed,
             refused: applied.refused, conflicts: applied.conflicts, keysChanged: keysChanged,
-            peerRemoved: peerRemoved)
+            peerRemoved: peerRemoved, removedHere: tidied.removed,
+            waitingToGoHome: tidied.waiting.values.reduce(0, +))
     }
 
     struct Applied {
         var changed = 0
         var refused: [String] = []
         var conflicts: [ConflictNote] = []
+        /// Records the other device offered that this one may not hold (N16b): not taken in.
+        var notForThisDevice = 0
+
+        mutating func add(_ other: Applied) {
+            changed += other.changed
+            refused += other.refused
+            conflicts += other.conflicts
+        }
     }
 
     /// Merges records from another device; refusals are listed, never written (rule 18).
@@ -361,6 +533,12 @@ struct RecordDigest {
 
     static func hash(_ record: VersionedRecord) -> String {
         Data(SHA256.hash(data: Data(record.stableText.utf8))).prefix(16).hex
+    }
+
+    /// `<type>/<id>:<hash>`: a record as a home device was known to hold it (sharing.md rule 20).
+    /// A later edit has another hash, so it is not confirmed until it has gone home too.
+    static func confirmedKey(_ record: VersionedRecord) -> String {
+        "\(key(record)):\(hash(record))"
     }
 
     static func bucket(of key: String) -> Int {

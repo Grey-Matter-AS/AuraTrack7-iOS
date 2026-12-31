@@ -1,6 +1,6 @@
 # N16, N17 and N9 (the rest): sign-off
 
-**Built 2026-12-29 in one run** (`N16-N17-N9b.md`; D-28, D-29). **Not committed.** Long UI test runs were not part of
+**Built 2026-12-29 in one run** (`N16-N17-N9b.md`; D-28, D-29). Committed (`315e2b6`; finished in `a8d8258`). **Since then:** monitoring became Automatic Recording in every build, opt-in (D-30; `scripts/check-detection-flag.sh` removed); the relay code was written (D-31); D-32 changes the household to per-device grants (N16b). Long UI test runs were not part of
 this run (your rule): the UI tests and audits for the new screens are written and build, not run.
 
 ## What was built

@@ -1,6 +1,6 @@
 # N12d sign-off: the wellbeing check-in and the EEG diary, rebuilt
 
-Built 2026-12-30 (Mac) from `N12d.md` with your answers D1 to D11. Not committed.
+Built 2026-12-30 (Mac) from `N12d.md` with your answers D1 to D11. Committed (`512f40b`, fixes `c1299c4`).
 
 ## What was built
 - **Catalogue 3** (both copies the same):

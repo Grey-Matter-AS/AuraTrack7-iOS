@@ -12,7 +12,7 @@ spec section it tests.
 
 ## Spec files
 Written in N2: `codes.md`, `data-model.md`, `rules.md`, `recording.md`, `crypto.md`,
-`merge.md`, `csv.md`; `editor.md` in N8; `reports.md` in N14; `backup.md` in N15; trips in `rules.md#trips` (N12.15). (`sync.md` and `hub-protocol.md` come in N16.)
+`merge.md`, `csv.md`; `editor.md` in N8; `reports.md` in N14; `backup.md` in N15; trips in `rules.md#trips` (N12.15). `sync.md` and `relay.md` in N16–N17; `sharing.md` (D-32) for N16b.
 
 Each file says: what it covers, the rules (numbered, so a vector can point at one),
 the reasons, and what is left open. Clinical rules are the settled ones in

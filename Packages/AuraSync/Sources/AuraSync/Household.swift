@@ -20,12 +20,21 @@ public actor Household {
         var privateKey: Data
         var pin: String
         var failures: Int
+        /// Who will use the new device, and whether it is their emergency phone (care-circle.md
+        /// rule 16); nil keeps it without a person until someone adds it.
+        var person: String?
+        var emergency: Bool
     }
 
     private struct PendingJoin {
         var joinId: String
         var key: SymmetricKey
     }
+
+    /// The device's videos, for sending them home (N16b S6); nil where there are none (a test).
+    public private(set) var videoStore: (any SyncVideoStore)?
+
+    public func useVideos(_ store: (any SyncVideoStore)?) { videoStore = store }
 
     private var invite: Invite?
     private var pendingJoin: PendingJoin?
@@ -171,8 +180,11 @@ public actor Household {
 
     // MARK: Joining (sync.md rules 5 to 8)
 
-    /// A new invite and its PIN; an earlier invite is void.
-    public func makeInvite() throws -> (invite: JoinInvite, pin: String) {
+    /// A new invite and its PIN; an earlier invite is void. `person` is who will use the new
+    /// device (care-circle.md rule 16): this device signs that link once the device has joined.
+    public func makeInvite(for person: String? = nil, emergency: Bool = false) throws
+        -> (invite: JoinInvite, pin: String)
+    {
         guard isMember else { throw SyncError.notInHousehold }
         let key = P256.KeyAgreement.PrivateKey()
         let made = JoinInvite(
@@ -181,7 +193,9 @@ public actor Household {
             tag: SyncCrypto.random(8).hex, until: nowMs() + JoinInvite.lifetimeMs)
         var generator = SystemRandomNumberGenerator()
         let pin = String(format: "%06d", Int.random(in: 0...999_999, using: &generator))
-        invite = Invite(invite: made, privateKey: key.rawRepresentation, pin: pin, failures: 0)
+        invite = Invite(
+            invite: made, privateKey: key.rawRepresentation, pin: pin, failures: 0,
+            person: person, emergency: emergency)
         return (made, pin)
     }
 
@@ -211,6 +225,8 @@ public actor Household {
             throw SyncError.wrongPIN
         }
         invite = nil
+        let person = open.person
+        let emergency = open.emergency
         if let existing = await device(details.deviceId), existing.removed {
             throw SyncError.removed
         }
@@ -220,6 +236,9 @@ public actor Household {
         if await store.record(type: HouseholdTypes.device, id: device.id) == nil {
             try await store.create(
                 type: HouseholdTypes.device, id: device.id, values: device.fields)
+        }
+        if let person {
+            try await addDevice(device.id, to: person, emergency: emergency)
         }
         let grant = JoinGrant(
             householdId: membership.householdId, epoch: membership.epoch,
@@ -344,6 +363,30 @@ public actor Household {
     }
 
     func peer(_ id: String) -> PeerState? { state.peers[id] }
+
+    // MARK: Sharing state on this device only (N16b)
+
+    var pins: CarePins { state.pins ?? CarePins() }
+
+    func savePins(_ pins: CarePins) throws {
+        state.pins = pins
+        try save()
+    }
+
+    /// `<type>/<id>` of records a home device of their person is known to hold (rule 20).
+    public var confirmedHome: Set<String> { state.confirmedHome ?? [] }
+
+    func pruneConfirmed(keeping keys: Set<String>) throws {
+        guard keys != confirmedHome else { return }
+        state.confirmedHome = keys
+        try save()
+    }
+
+    func noteConfirmedHome(_ keys: Set<String>) throws {
+        guard !keys.isSubset(of: confirmedHome) else { return }
+        state.confirmedHome = confirmedHome.union(keys)
+        try save()
+    }
 
     /// How many records changed here since this device last met that one.
     public func changesSinceMeeting(_ id: String) async -> Int? {

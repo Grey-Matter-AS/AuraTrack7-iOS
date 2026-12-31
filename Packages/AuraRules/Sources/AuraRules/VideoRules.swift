@@ -22,8 +22,9 @@ public enum VideoRules {
     public static func place(_ video: SeizureVideo?, thisDevice: String, fileExists: Bool) -> Place
     {
         guard let video else { return .none }
-        guard video.deviceId == thisDevice else { return .otherDevice }
-        return fileExists && isSafeFileName(video.fileName) ? .here : .missing
+        // A video sent home or to a caregiver with Videos is here too (D-32, sharing.md 21).
+        if fileExists && isSafeFileName(video.fileName) { return .here }
+        return video.deviceId == thisDevice ? .missing : .otherDevice
     }
 
     /// A file name the video folder accepts: 1 to 120 of `A-Z a-z 0-9 - _`, one `.` and an

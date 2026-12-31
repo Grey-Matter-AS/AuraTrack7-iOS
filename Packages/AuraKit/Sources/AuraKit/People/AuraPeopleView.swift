@@ -99,6 +99,36 @@
         @State private var removing: Patient?
         @State private var removingCounts: (total: Int, seizures: Int) = (0, 0)
         @State private var failed = false
+        @State private var addingCaregiver = false
+
+        /// The Care Circle's caregivers this device may know (D-33, care-circle.md rule 5).
+        @ViewBuilder private var caregiversSection: some View {
+            if let household = model.household, household.sharesInHousehold {
+                Section {
+                    ForEach(household.knownCaregivers, id: \.id) { caregiver in
+                        Text(
+                            caregiver.name
+                                + (household.myPeople.contains(caregiver.id)
+                                    ? String(localized: " (You)") : ""))
+                    }
+                    if household.decidesForAnyone || household.myPeople.isEmpty {
+                        Button {
+                            addingCaregiver = true
+                        } label: {
+                            AuraRowLabel(title: "Add a Caregiver", systemImage: "person.badge.plus")
+                        }
+                        .accessibilityIdentifier("aura.people.addCaregiver")
+                    }
+                } header: {
+                    AuraSectionHeader("Caregivers")
+                } footer: {
+                    Text(
+                        "A caregiver sees all the records of the people they are linked to, gets their alerts and can record. Link them on each person's page."
+                    )
+                    .foregroundStyle(Color.primary)
+                }
+            }
+        }
 
         var body: some View {
             List {
@@ -120,11 +150,17 @@
                     }
                     .accessibilityIdentifier("aura.people.add")
                 }
+                caregiversSection
             }
             .navigationTitle("People")
             .navigationBarTitleDisplayMode(.inline)
             .sheet(isPresented: $adding) {
                 NavigationStack { AuraPersonForm(model: model, person: nil) }
+            }
+            .sheet(isPresented: $addingCaregiver) {
+                if let household = model.household {
+                    NavigationStack { AuraAddCaregiverView(model: model, household: household) }
+                }
             }
             .sheet(item: $editing) { person in
                 NavigationStack { AuraPersonForm(model: model, person: person) }
@@ -136,7 +172,7 @@
             ) { person in
                 Button("Remove for Good", role: .destructive) {
                     Task {
-                        if !(await model.removePatient(id: person.id)) { failed = true }
+                        if !(await model.removeOrAsk(id: person.id)) { failed = true }
                         removing = nil
                     }
                 }
@@ -222,8 +258,16 @@
         @State private var removeCounts: (total: Int, seizures: Int) = (0, 0)
         @State private var failed = false
 
+        /// Care in the Care Circle (D-33, N16c): who decides, the linked caregivers.
+        @ViewBuilder private var sharingSection: some View {
+            if let person, let household = model.household, household.sharesInHousehold {
+                AuraCareSection(model: model, household: household, person: person)
+            }
+        }
+
         var body: some View {
             Form {
+                sharingSection
                 Section {
                     TextField("Name", text: $name, axis: .vertical)
                         .textContentType(.name)
@@ -247,7 +291,12 @@
                     Toggle("Also the Emergency Contact", isOn: $caregiverIsContact.animation())
                         .accessibilityIdentifier("aura.person.caregiverIsContact")
                 } header: {
-                    AuraSectionHeader("Caregiver")
+                    AuraSectionHeader("Main Caregiver")
+                } footer: {
+                    Text(
+                        "A name and number shown with the contacts on the emergency screen. In a Care Circle, the caregivers who see the records are added in People."
+                    )
+                    .foregroundStyle(Color.primary)
                 }
                 // The caregiver can be the emergency contact; otherwise someone else is named.
                 if !caregiverIsContact {
@@ -314,7 +363,7 @@
             .alert("Remove \(auraDisplayName(person))?", isPresented: $askRemove) {
                 Button("Remove for Good", role: .destructive) {
                     Task {
-                        if let person, await model.removePatient(id: person.id) {
+                        if let person, await model.removeOrAsk(id: person.id) {
                             dismiss()
                         } else {
                             failed = true
