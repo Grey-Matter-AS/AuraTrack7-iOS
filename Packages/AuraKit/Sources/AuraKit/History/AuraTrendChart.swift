@@ -16,6 +16,8 @@
         @State private var showAverage = true
         @State private var showLimit = false
         @State private var showTable = false
+        /// Pinch zoom: 1 shows every bar of the period.
+        @State private var zoom = 1.0
 
         var body: some View {
             let size = History.barSize(days: period.span)
@@ -25,7 +27,10 @@
             let total = bars.reduce(0) { $0 + $1.count }
             let long = bars.reduce(0) { $0 + $1.long }
             let lines = History.lines(counts: bars.map(\.count))
-            AuraPeriodControls(period: $period, identifier: "aura.trend") { selectedDay = nil }
+            AuraPeriodControls(period: $period, identifier: "aura.trend") {
+                selectedDay = nil
+                zoom = 1
+            }
             Section {
                 Text("\(total) seizures, \(long) long").font(.headline)
                     .accessibilityIdentifier("aura.trend.summary")
@@ -38,6 +43,8 @@
                         AuraTrendDescriptor(bars: bars, size: size, title: title(size))
                     )
                     .accessibilityIdentifier("aura.trend.chart")
+                    .auraChartZoom(
+                        $zoom, maxScale: max(1, Double(bars.count) / 5), identifier: "aura.trend")
                 Text(readout(bars, size: size))
                     .accessibilityIdentifier("aura.trend.readout")
                 legend(size: size, lines: lines)
@@ -74,7 +81,9 @@
             _ bars: [History.Bar], size: History.BarSize,
             lines: (average: Double?, limit: Double?)
         ) -> some View {
-            let every = max(1, Int((Double(bars.count) / 7).rounded(.up)))
+            // Zoomed in, fewer bars show at once and the chart scrolls; at least five show.
+            let visible = min(bars.count, max(5, Int((Double(bars.count) / zoom).rounded(.up))))
+            let every = max(1, Int((Double(visible) / 7).rounded(.up)))
             let labelled = bars.enumerated().filter { $0.offset % every == 0 }.map(\.element.day)
             Chart {
                 ForEach(bars, id: \.day) { bar in
@@ -137,6 +146,10 @@
                 }
             }
             .chartYScale(domain: 0...max(1, Double(bars.map(\.count).max() ?? 0), lines.limit ?? 0))
+            .modifier(
+                AuraBarScrolling(
+                    visible: visible, total: bars.count,
+                    lastStart: bars.count > visible ? bars[bars.count - visible].day : nil))
         }
 
         /// The bars that hold a medicine change (not the baseline of an import).
@@ -259,6 +272,24 @@
                         "Week of \(date(day).formatted(.dateTime.weekday().day().month().year()))")
             case .month:
                 return date(day).formatted(.dateTime.month(.wide).year())
+            }
+        }
+    }
+
+    /// Shows `visible` of the bars and scrolls, starting at the latest; all of them when they fit.
+    struct AuraBarScrolling: ViewModifier {
+        let visible: Int
+        let total: Int
+        let lastStart: String?
+
+        func body(content: Content) -> some View {
+            if visible < total, let lastStart {
+                content
+                    .chartScrollableAxes(.horizontal)
+                    .chartXVisibleDomain(length: visible)
+                    .chartScrollPosition(initialX: lastStart)
+            } else {
+                content
             }
         }
     }

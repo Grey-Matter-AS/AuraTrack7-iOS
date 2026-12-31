@@ -15,6 +15,7 @@
 		271623D130E459BF0000B2BF /* AuraTrack7WatchWidgetsExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 271623C230E459BE0000B2BF /* AuraTrack7WatchWidgetsExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		271623E130E466E20000B2BF /* AuraNotify in Frameworks */ = {isa = PBXBuildFile; productRef = 271623E030E466E20000B2BF /* AuraNotify */; };
 		271623E530E46AE00000B2BF /* AuraWatchControl in Frameworks */ = {isa = PBXBuildFile; productRef = 271623E430E46AE00000B2BF /* AuraWatchControl */; };
+		2716248A30E5B8840000B2BF /* AuraBodyModel in Frameworks */ = {isa = PBXBuildFile; productRef = 2716248930E5B8840000B2BF /* AuraBodyModel */; };
 		2775C98B30E051D00009C67D /* AuraKit in Frameworks */ = {isa = PBXBuildFile; productRef = 2775C98A30E051D00009C67D /* AuraKit */; };
 		27AFCC0030DF581E00A2EE7A /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 27AFCBFF30DF581E00A2EE7A /* WidgetKit.framework */; };
 		27AFCC0230DF581E00A2EE7A /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 27AFCC0130DF581E00A2EE7A /* SwiftUI.framework */; };
@@ -245,6 +246,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				16EE1E3F3C29990A92E61572 /* AuraKit in Frameworks */,
+				2716248A30E5B8840000B2BF /* AuraBodyModel in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -470,6 +472,7 @@
 			name = AuraTrack7;
 			packageProductDependencies = (
 				F627283A59C5A1D62D481276 /* AuraKit */,
+				2716248930E5B8840000B2BF /* AuraBodyModel */,
 			);
 			productName = AuraTrack7;
 			productReference = FFBBCAFF4F8875DFC229BC3C /* AuraTrack7.app */;
@@ -1400,6 +1403,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 00399ED3B3FA2FCA129B1CCE /* XCLocalSwiftPackageReference "Packages/AuraKit" */;
 			productName = AuraWatchControl;
+		};
+		2716248930E5B8840000B2BF /* AuraBodyModel */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 00399ED3B3FA2FCA129B1CCE /* XCLocalSwiftPackageReference "Packages/AuraKit" */;
+			productName = AuraBodyModel;
 		};
 		2775C98A30E051D00009C67D /* AuraKit */ = {
 			isa = XCSwiftPackageProductDependency;

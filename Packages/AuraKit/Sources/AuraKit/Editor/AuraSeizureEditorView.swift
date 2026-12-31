@@ -86,7 +86,7 @@
                         onPick: { code in
                             let item = model.add(code: code, phase: phase)
                             // A symptom with a place on the body asks for it straight away.
-                            if model.asksForArea(code) {
+                            if model.asksForPlace(code) {
                                 Task { @MainActor in
                                     try? await Task.sleep(for: .milliseconds(600))
                                     areaFor = item
@@ -96,10 +96,12 @@
                         onAddOwn: { await model.addOwn(kind: "symptom", label: $0) })
                 }
                 .sheet(item: $areaFor) { item in
-                    AuraBodyAreaPicker(
-                        title: "Where: \(AuraLabels.text(item.code, custom: model.ownSymptoms))",
-                        catalogue: model.catalogue, area: item.area,
-                        onDone: { model.setArea($0, for: item.id) })
+                    AuraPlacePicker(
+                        title: AuraLabels.text(item.code, custom: model.ownSymptoms),
+                        catalogue: model.catalogue, asks: model.placeQuestion(item.code),
+                        places: item.places, direction: item.direction, figure: model.figure,
+                        shortcuts: model.shortcuts(for: item),
+                        onDone: { model.setPlaces($0, direction: $1, for: item.id) })
                 }
                 .sheet(item: $customGapFor) { item in customGapSheet(item) }
                 // The sheet starts from this symptom's own entered time, never an earlier one.

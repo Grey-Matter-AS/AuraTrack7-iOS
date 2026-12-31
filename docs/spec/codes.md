@@ -13,15 +13,20 @@ Labels: `Packages/AuraKit/Sources/AuraKit/Resources/Labels.xcstrings` (9 languag
 4. **Codes are never renamed or reused.** New ones are added and the catalogue version goes up.
 
 ## The catalogue
-`catalogue.json` is version 3 (converted once from the PWA's catalogue as version 2, D-25; edited here since. Version 3, N12d, 2026-12-30: the check-in's scale and feelings, the grouped factors and the EEG diary's list; the earlier 12 moods, 10 factors and 105 activities removed, allowed until the public release).
+`catalogue.json` is version 4 (Version 4, N8c, 2026-12-30: the nine clinical areas and the body parts in them, with their side kind, groups, sides, directions, patterns and figures replace the three-level regions; symptoms and findings say what they ask. Before that, version 3 (converted once from the PWA's catalogue as version 2, D-25; edited here since. Version 3, N12d, 2026-12-30: the check-in's scale and feelings, the grouped factors and the EEG diary's list; the earlier 12 moods, 10 factors and 105 activities removed, allowed until the public release)).
 
 | List | Entries | What it holds |
 |---|---|---|
-| `symptomGroups` | 15 | group code, its `category`, `skipRegion` (no body area asked) |
-| `symptoms` | 61 | code, `group`, `medicalTerm`, forced region / sub-region |
-| `bodyRegions` | 5 | region → sub-regions → parts (three levels, all codes) |
+| `symptomGroups` | 15 | group code and its `category` |
+| `symptoms` | 61 | code, `group`, `medicalTerm`, `asks` (`place`, `direction`, `tongue`, `nothing`; `editor.md#places`) |
+| `bodyAreas` | 9 | the clinical areas, each a place itself: code, `sides`, `onModel`, its `parts` (`editor.md#places`) |
+| `bodyParts` | 49 | code, `area` (none for the whole body), `sides` (`paired`, `split`, `single`), `onModel` (the tongue is not on the 3D model) |
+| `bodyGroups` | 4 | Whole Arm, Whole Leg, Whole Side of the Face, Whole Side of the Body, with their `areas` |
+| `bodySides` / `directions` | 3 / 2 | labels only: `body.side.left`, `.right`, `.both` (with `{part}`), `direction.left`, `.right` |
+| `bodyPatterns` | 2 | Both Sides Equally, Alternating Sides (labels; not yet stored on a record) |
+| `bodyFigures` | 2 | the two body figures' labels (`body_figure.figure_1`, `_2`); never a sex or gender |
 | `triggers` | 11 | code and the wellbeing `factor` it matches |
-| `findingGroups` / `findings` | 8 / 26 | what was seen after a seizure; `location` says if a place is asked |
+| `findingGroups` / `findings` | 8 / 26 | what was seen after a seizure; `asks` as for symptoms |
 | `moods` | 7 | the check-in's scale, Very Unpleasant to Very Pleasant, with `value` −3 to 3 (as Health's State of Mind) |
 | `feelings` | 9 | single feelings, more than one may be chosen |
 | `wellbeingFactorGroups` / `wellbeingFactors` | 6 / 16 | factors with `group`, `type`, `unit`; `extra` ones are off until the person turns them on; the menstrual cycle group is asked only when the person tracks it |
@@ -30,8 +35,9 @@ Labels: `Packages/AuraKit/Sources/AuraKit/Resources/Labels.xcstrings` (9 languag
 | `ilae2025Generalized` | 15 | the kinds of generalized seizure (`rules.md`) |
 
 Symptom phases are the four fixed words `prodrome`, `aura`, `seizure`, `recovery`. They are part of the
-record format, not catalogue entries. There are **262** codes in the lists above (groups, categories, body
-regions, sub-regions and parts included).
+record format, not catalogue entries. There are **271** codes in the lists above (groups, categories, clinical
+areas, parts, groups, sides, directions, patterns and figures included). A stored side is the word `left` or
+`right`, not a code.
 
 ## Labels
 1. Each of the 262 codes has a label in `en`, `nb`, `nn`, `da`, `sv`, `fi`, `de`, `fr`, `es`, in `Labels.xcstrings`

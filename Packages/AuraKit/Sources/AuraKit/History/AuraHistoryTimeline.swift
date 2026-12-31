@@ -15,6 +15,8 @@
         @State private var period = History.Period(
             view: .timeline, today: auraToday(), zone: .current)
         @State private var width: CGFloat = 320
+        /// Pinch zoom: 1 shows the whole period.
+        @State private var scale = 1.0
 
         /// The rows of the chart, top to bottom; a seizure in lane 1 sits under lane 0.
         private enum Row {
@@ -50,7 +52,7 @@
                 items.compactMap(\.entry), zoom: zoom, kinds: model.kinds.map(\.key),
                 plan: model.plan, zone: .current)
             let lanes = History.lanes(x: circles.map { x($0.atMs) }, radii: circles.map(\.radius))
-            AuraPeriodControls(period: $period, identifier: "aura.timeline")
+            AuraPeriodControls(period: $period, identifier: "aura.timeline") { scale = 1 }
             Section {
                 chart(items: items, circles: circles, lanes: lanes, zoom: zoom)
                     .frame(height: 90 + 34 * Double(rows(items).count))
@@ -64,6 +66,7 @@
                         Text("Timeline with \(items.count) entries. The list below reads them.")
                     )
                     .accessibilityIdentifier("aura.timeline.chart")
+                    .auraChartZoom($scale, identifier: "aura.timeline")
                 Text(
                     "Circles are seizures: larger for longer ones, with the number on that day. A ring: the end was not recorded. A second ring: long. Squares: entries between seizures."
                 )
@@ -98,7 +101,7 @@
         /// Where an instant falls across the plot, in points (for the lanes).
         private func x(_ ms: Int64) -> Double {
             let span = Double(max(1, period.toMs - period.fromMs))
-            return Double(ms - period.fromMs) / span * Double(max(1, width - 16))
+            return Double(ms - period.fromMs) / span * Double(max(1, width - 16)) * scale
         }
 
         @ViewBuilder
@@ -135,6 +138,11 @@
                     }
                 }
             }
+            .modifier(
+                AuraTimeScrolling(
+                    seconds: Double(period.toMs - period.fromMs) / 1000 / scale,
+                    zoomed: scale > 1.01, end: auraDate(period.toMs))
+            )
             .chartOverlay { proxy in
                 Rectangle().fill(.clear).contentShape(Rectangle())
                     .onTapGesture { location in
@@ -192,9 +200,11 @@
                     calendar.date(bySettingHour: $0, minute: 0, second: 0, of: first)
                 }
             }
+            // About seven labels across what shows: closer together when zoomed in.
+            let floor = zoom == .week ? 1 : zoom == .month ? 5 : 14
             let every = max(
-                zoom == .week ? 1 : zoom == .month ? 5 : 14,
-                Int((Double(period.days) / 7).rounded(.up)))
+                max(1, Int((Double(floor) / scale).rounded(.down))),
+                Int((Double(period.days) / 7 / scale).rounded(.up)))
             return stride(from: 0, to: period.days, by: every).compactMap {
                 calendar.date(byAdding: .day, value: $0, to: first)
             }
@@ -265,6 +275,25 @@
                     .foregroundStyle(.primary)
             }
             .frame(width: diameter, height: diameter)
+        }
+    }
+
+    /// Shows part of the period and scrolls, starting at its end; the whole period when not
+    /// zoomed in.
+    struct AuraTimeScrolling: ViewModifier {
+        let seconds: Double
+        let zoomed: Bool
+        let end: Date
+
+        func body(content: Content) -> some View {
+            if zoomed {
+                content
+                    .chartScrollableAxes(.horizontal)
+                    .chartXVisibleDomain(length: seconds)
+                    .chartScrollPosition(initialX: end.addingTimeInterval(-seconds))
+            } else {
+                content
+            }
         }
     }
 #endif

@@ -52,6 +52,8 @@
         var eegActivities: [EegActivity]
         var customCodes: [CustomCode]
         var version: String
+        /// The person's figure drawn flat, for R-1's body page (N8c.6); nil leaves the page out.
+        var bodyOutline: AuraBodyOutline?
     }
 
     extension AuraAppModel {

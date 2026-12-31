@@ -13,6 +13,8 @@
         @Binding var areaFor: DraftItem?
         @Binding var customGapFor: DraftItem?
         @State private var namingSet = false
+        @State private var markingSpread = false
+        @State private var spreadNote: String?
 
         private var startDate: Date {
             Date(timeIntervalSince1970: Double(model.draft.startMs) / 1000)
@@ -54,6 +56,7 @@
                     }
                 }
             }
+            spreadSection
             let otherPhases = Set(model.draft.items.map(\.phase))
                 .subtracting(SymptomPhase.allCases.map(\.rawValue)).sorted()
             ForEach(otherPhases, id: \.self) { phase in
@@ -83,6 +86,88 @@
                     Button("Save") { Task { _ = await model.saveAsSet(name: setName) } }
                     Button("Cancel", role: .cancel) {}
                 }
+            }
+        }
+
+        // MARK: Where it started and how it spread (N8c.4)
+
+        @ViewBuilder private var spreadSection: some View {
+            let spread = model.draft.spread
+            Section {
+                ForEach(Array(spread.steps.enumerated()), id: \.offset) { index, step in
+                    spreadRow(index: index, step: step)
+                }
+                if spread.toWholeBody {
+                    Text("Then the Whole Body")
+                        .accessibilityIdentifier("aura.editor.spread.wholeBody")
+                }
+                Button {
+                    markingSpread = true
+                } label: {
+                    Label(
+                        spread.isEmpty ? "Mark Where It Started" : "Change the Path",
+                        systemImage: "figure.stand"
+                    )
+                    .foregroundStyle(.primary)
+                    .frame(minHeight: AuraMetrics.minimumTarget)
+                }
+                .tint(.primary)
+                .accessibilityIdentifier("aura.editor.spread.mark")
+                if !spread.isEmpty, let name = model.chosenProfileName {
+                    Button {
+                        Task {
+                            spreadNote =
+                                await model.saveUsualSpread()
+                                ? String(localized: "Saved as the usual path for \(name).")
+                                : nil
+                        }
+                    } label: {
+                        Text("Save as Usual Path for \(name)")
+                            .foregroundStyle(.primary)
+                            .frame(minHeight: AuraMetrics.minimumTarget)
+                    }
+                    .tint(.primary)
+                    .accessibilityIdentifier("aura.editor.spread.saveUsual")
+                }
+                if let spreadNote { Text(spreadNote).font(.footnote) }
+            } header: {
+                Text("Where It Started and How It Spread")
+            } footer: {
+                Text("Optional. Each step can be linked to the symptom seen there.")
+            }
+            .sheet(isPresented: $markingSpread) {
+                AuraSpreadPicker(
+                    catalogue: model.catalogue, figure: model.figure, spread: spread,
+                    onDone: { model.draft.spread = $0 })
+            }
+        }
+
+        /// One step: its place, and a menu linking it to one of the seizure's symptoms.
+        private func spreadRow(index: Int, step: SpreadStep) -> some View {
+            let linked = step.signId.flatMap { id in model.draft.items.first { $0.id == id } }
+            return HStack {
+                Text(verbatim: "\(index + 1). \(step.place.label({ AuraLabels.text($0) }))")
+                Spacer(minLength: 8)
+                Menu {
+                    Button("No Symptom") {
+                        model.draft.spread = BodyMap.linking(
+                            step: index, to: nil, in: model.draft.spread)
+                    }
+                    ForEach(SeizureEditing.inSeizureOrder(model.draft.items)) { item in
+                        Button(AuraLabels.text(item.code, custom: model.ownSymptoms)) {
+                            model.draft.spread = BodyMap.linking(
+                                step: index, to: item.id, in: model.draft.spread)
+                        }
+                    }
+                } label: {
+                    Text(
+                        linked.map { AuraLabels.text($0.code, custom: model.ownSymptoms) }
+                            ?? String(localized: "Link a Symptom")
+                    )
+                    .lineLimit(2)
+                    .frame(minHeight: AuraMetrics.minimumTarget)
+                }
+                .accessibilityIdentifier("aura.editor.spread.link.\(index)")
             }
         }
 
@@ -231,8 +316,8 @@
             let first = item.id == model.firstSignId
             return HStack(alignment: .center, spacing: 8) {
                 let place =
-                    item.area.map { AuraLabels.text($0.deepestCode) }
-                    ?? (model.asksForArea(item.code)
+                    AuraLabels.places(item.places, direction: item.direction)
+                    ?? (model.asksForPlace(item.code)
                         ? String(localized: "Where on the Body: Not Chosen") : nil)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(first ? "★ \(name)" : name).fixedSize(horizontal: false, vertical: true)
@@ -267,7 +352,7 @@
                 .disabled(!canDown)
                 .accessibilityLabel(Text("Move Down"))
                 Menu {
-                    if model.asksForArea(item.code) || AuraCode.isCustom(item.code) {
+                    if model.asksForPlace(item.code) {
                         Button("Place on the Body") { areaFor = item }
                     }
                     Menu("Move to Phase") {

@@ -15,10 +15,16 @@ public struct Patient: Sendable, Equatable, Identifiable {
     public var emergencyPhone: String
     /// The colour as the PWA writes it: a hex code such as `#1d4ed8`.
     public var color: String
+    /// The body figure shown on the 3D map (N8c), never a sex or gender: `figure_1` or
+    /// `figure_2`. A value this version does not know is kept and shown as `figure_1`.
+    public var bodyFigure: String
+
+    public static let figures = ["figure_1", "figure_2"]
 
     public init(
         id: String = "", name: String, dateOfBirth: String? = nil, emergencyContact: String = "",
-        emergencyPhone: String = "", color: String = PatientColor.all[0].hex
+        emergencyPhone: String = "", color: String = PatientColor.all[0].hex,
+        bodyFigure: String = Patient.figures[0]
     ) {
         self.id = id
         self.name = name
@@ -26,6 +32,7 @@ public struct Patient: Sendable, Equatable, Identifiable {
         self.emergencyContact = emergencyContact
         self.emergencyPhone = emergencyPhone
         self.color = color
+        self.bodyFigure = bodyFigure
     }
 
     public init?(id: String, fields: [String: AuraJSON]) {
@@ -34,7 +41,8 @@ public struct Patient: Sendable, Equatable, Identifiable {
             id: id, name: name, dateOfBirth: fields["dateOfBirth"]?.stringValue,
             emergencyContact: fields["emergencyContact"]?.stringValue ?? "",
             emergencyPhone: fields["emergencyPhone"]?.stringValue ?? "",
-            color: fields["color"]?.stringValue ?? "")
+            color: fields["color"]?.stringValue ?? "",
+            bodyFigure: fields["bodyFigure"]?.stringValue ?? Patient.figures[0])
     }
 
     /// A person's own records carry their id as `patientId`, the person record too.
@@ -43,7 +51,13 @@ public struct Patient: Sendable, Equatable, Identifiable {
             "patientId": .string(id), "name": .string(name), "dateOfBirth": .optional(dateOfBirth),
             "emergencyContact": .string(emergencyContact),
             "emergencyPhone": .string(emergencyPhone), "color": .string(color),
+            "bodyFigure": .string(bodyFigure),
         ]
+    }
+
+    /// The figure to draw: the stored one when this version has it, else the first.
+    public var shownFigure: String {
+        Self.figures.contains(bodyFigure) ? bodyFigure : Self.figures[0]
     }
 
     /// "Sam, 555 0100", or whichever of the two there is.

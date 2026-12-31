@@ -1,7 +1,7 @@
 # Detection: generalised tonic-clonic seizures on the Apple Watch
 
-**Draft, 2026-12-29.** N9, the rest. **Hidden in every released app** (debug builds only) until you confirm
-regulatory approval (A6, N25). Replay bench on synthetic traces in `AuraDetect`'s tests. Synthetic traces show
+**Draft, 2026-12-29; switched on 2026-12-31 (D-30).** N9, the rest. On screen it is **Automatic Recording**,
+opt-in and off by default; "detection" stays an internal word only. Replay bench on synthetic traces in `AuraDetect`'s tests. Synthetic traces show
 that the rules behave as written; they are **not clinical validation**.
 
 ## Monitoring
@@ -31,6 +31,9 @@ that the rules behave as written; they are **not clinical validation**.
     The Start event of such a recording has an id beginning `detected:`, so every replay of its events marks
     Start's source `detected` the same way (`SeizureRecordMapper.detectedStartPrefix`).
 
-## Release flag
-11. Monitoring exists only in debug builds of the Watch app (`#if DEBUG`). `scripts/check-detection-flag.sh`
-    builds the Watch app in Release and fails if the detection marker is in the binary.
+## Opt-in (D-30)
+11. Automatic Recording is in every build and **off by default**. The first time the wearer turns it on,
+    a notice says what it does, that it is not a medical device, that it can miss seizures and can start
+    a recording when there is none, and that it does not replace supervision or the emergency plan;
+    Turn On or Not Now. Screen text never says "detect"; the countdown says "Strong, rhythmic movement
+    noticed."

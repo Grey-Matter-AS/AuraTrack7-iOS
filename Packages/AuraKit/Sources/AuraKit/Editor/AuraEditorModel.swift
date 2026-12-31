@@ -24,6 +24,10 @@
         private(set) var history: [EditHistoryLine] = []
         /// Other seizures' profile and symptoms, for the "Usual" row.
         private var pastSymptoms: [(profileId: String?, symptoms: [SignItem])] = []
+        /// The person's other seizures, for "Same as Last Time" (N8c.3).
+        private var otherSeizures: [SeizureRecord] = []
+        /// The body figure the person chose for the 3D map (N8c.5).
+        private(set) var figure = Patient.figures[0]
         var problem: String?
 
         init(store: RecordStore, catalogue: Catalogue, seizure: SeizureRecord) {
@@ -43,8 +47,13 @@
             ownSymptoms = await store.customCodes(kind: "symptom")
             ownFindings = await store.customCodes(kind: "finding")
             history = await store.editHistory(type: SeizureRecord.type, id: original.id)
-            pastSymptoms = await store.seizures(patientId: original.patientId)
+            otherSeizures = await store.seizures(patientId: original.patientId)
                 .filter { $0.id != original.id }
+            figure =
+                await store.patients().first { $0.id == original.patientId }?.shownFigure
+                ?? Patient.figures[0]
+            pastSymptoms =
+                otherSeizures
                 .map { s in
                     (s.profile?.id, s.symptoms.map { SignItem(code: $0.code, phase: $0.phase) })
                 }
@@ -101,19 +110,77 @@
         @discardableResult
         func add(code: String, phase: AuraPhase) -> DraftItem {
             let item = SeizureEditing.newItem(
-                id: UUID().uuidString.lowercased(), code: code, phase: phase.rawValue,
-                catalogue: catalogue)
+                id: UUID().uuidString.lowercased(),
+                sign: SignItem(code: code, phase: phase.rawValue))
             draft.items.append(item)
             return item
         }
 
-        func asksForArea(_ code: String) -> Bool {
-            SeizureEditing.areaRule(code: code, catalogue: catalogue) == .ask
+        /// What the symptom asks about where it showed; a person's own symptom asks for places.
+        func placeQuestion(_ code: String) -> PlaceQuestion {
+            AuraCode.isCustom(code)
+                ? .place : SeizureEditing.placeQuestion(code: code, catalogue: catalogue)
         }
 
-        func setArea(_ area: BodyArea?, for id: String) {
+        func asksForPlace(_ code: String) -> Bool { placeQuestion(code) != .nothing }
+
+        func setPlaces(_ places: [BodyPlace], direction: String?, for id: String) {
             guard let index = draft.items.firstIndex(where: { $0.id == id }) else { return }
-            draft.items[index].area = area
+            draft.items[index].places = places
+            draft.items[index].direction = direction
+        }
+
+        // MARK: Places and the spread path (N8c.3, N8c.4)
+
+        private var chosenProfile: SeizureProfile? {
+            draft.profile.flatMap { snapshot in profiles.first { $0.id == snapshot.id } }
+        }
+
+        /// Same as Last Time, this type's usual pattern, and saving it, for one symptom.
+        func shortcuts(for item: DraftItem) -> AuraPlaceShortcuts {
+            let profile = chosenProfile
+            return AuraPlaceShortcuts(
+                lastTime: BodyMap.lastTime(
+                    code: item.code, in: otherSeizures, excluding: original.id),
+                usual: BodyMap.usual(code: item.code, phase: item.phase, in: profile),
+                typeName: profile?.name,
+                saveUsual: profile == nil
+                    ? nil
+                    : { [weak self] places, direction in
+                        await self?.saveUsual(
+                            code: item.code, phase: item.phase, places: places,
+                            direction: direction) ?? false
+                    })
+        }
+
+        /// Saves places and direction as the chosen type's usual pattern for the symptom.
+        func saveUsual(code: String, phase: String, places: [BodyPlace], direction: String?)
+            async -> Bool
+        {
+            guard let profile = chosenProfile else { return false }
+            let next = BodyMap.settingUsual(
+                code: code, phase: phase, places: places, direction: direction, in: profile)
+            return await saveProfile(next)
+        }
+
+        /// Saves the path as the chosen type's usual start and spread.
+        func saveUsualSpread() async -> Bool {
+            guard var profile = chosenProfile else { return false }
+            profile.spread = SeizureEditing.spreadForSaving(draft)
+            return await saveProfile(profile)
+        }
+
+        var chosenProfileName: String? { chosenProfile?.name }
+
+        private func saveProfile(_ profile: SeizureProfile) async -> Bool {
+            do {
+                try await store.saveProfile(profile)
+                profiles = await store.profiles(patientId: original.patientId)
+                return true
+            } catch {
+                problem = String(localized: "It could not be saved. Nothing was changed.")
+                return false
+            }
         }
 
         func shift(_ id: String, by step: Int) {

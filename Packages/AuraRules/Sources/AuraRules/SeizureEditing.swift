@@ -26,7 +26,10 @@ public struct DraftItem: Sendable, Equatable, Identifiable {
     public var code: String
     /// The phase code (`prodrome`, `aura`, `seizure`, `recovery`, or one this version does not know).
     public var phase: String
-    public var area: BodyArea?
+    /// Where it showed (N8c); empty when not given.
+    public var places: [BodyPlace]
+    /// Which way, for a symptom that asks a direction (`left`, `right`), or `nil`.
+    public var direction: String?
     public var gap: SymptomGap
     /// The typed time since the previous symptom when `gap` is `custom`.
     public var customMs: Int64?
@@ -34,13 +37,15 @@ public struct DraftItem: Sendable, Equatable, Identifiable {
     public var saved: SymptomOffset?
 
     public init(
-        id: String, code: String, phase: String, area: BodyArea? = nil,
-        gap: SymptomGap = .unknown, customMs: Int64? = nil, saved: SymptomOffset? = nil
+        id: String, code: String, phase: String, places: [BodyPlace] = [],
+        direction: String? = nil, gap: SymptomGap = .unknown, customMs: Int64? = nil,
+        saved: SymptomOffset? = nil
     ) {
         self.id = id
         self.code = code
         self.phase = phase
-        self.area = area
+        self.places = places
+        self.direction = direction
         self.gap = gap
         self.customMs = customMs
         self.saved = saved
@@ -63,6 +68,8 @@ public struct SeizureDraft: Sendable, Equatable {
     public var recoveryEndMs: Int64?
     public var sources: [PhaseKey: String]
     public var items: [DraftItem]
+    /// Where it started and how it spread (N8c).
+    public var spread: SeizureSpread
     public var ilae2025: IlaeAnswers
     public var profile: ProfileSnapshot?
     /// The items the chosen profile added, so choosing another can take them away. Not saved.
@@ -82,7 +89,8 @@ public struct SeizureDraft: Sendable, Equatable {
         seizureId: String = "", isPast: Bool = false, status: String = "recorded",
         startMs: Int64 = 0, auraEndMs: Int64? = nil, seizureEndMs: Int64? = nil,
         recoveryEndMs: Int64? = nil, sources: [PhaseKey: String] = [:], items: [DraftItem] = [],
-        ilae2025: IlaeAnswers = IlaeAnswers(), profile: ProfileSnapshot? = nil,
+        spread: SeizureSpread = .none, ilae2025: IlaeAnswers = IlaeAnswers(),
+        profile: ProfileSnapshot? = nil,
         profileItems: [String] = [], triggers: [String] = [], findings: [String] = [],
         customFindings: [String] = [], notes: String = "", prodromeSec: Double? = nil,
         notBackYet: Bool = false, stoppedByTimer: Bool = false
@@ -96,6 +104,7 @@ public struct SeizureDraft: Sendable, Equatable {
         self.recoveryEndMs = recoveryEndMs
         self.sources = sources
         self.items = items
+        self.spread = spread
         self.ilae2025 = ilae2025
         self.profile = profile
         self.profileItems = profileItems
@@ -124,13 +133,6 @@ public struct SeizureDraft: Sendable, Equatable {
             startMs: startMs, auraEndMs: auraEndMs, seizureEndMs: seizureEndMs,
             recoveryEndMs: recoveryEndMs)
     }
-}
-
-/// How a symptom's place on the body is chosen (docs/spec/editor.md#area).
-public enum AreaRule: Sendable, Equatable {
-    case none
-    case ask
-    case fixed(BodyArea)
 }
 
 /// The rules of the seizure editor (docs/spec/editor.md). Pure functions; the screens call them.
@@ -176,7 +178,8 @@ public enum SeizureEditing {
             }
             if isProdrome || index == first || item.gap != .same { moment += 1 }
             return SymptomEntry(
-                id: item.id, code: item.code, area: item.area, moment: moment, order: index,
+                id: item.id, code: item.code, places: item.places, direction: item.direction,
+                moment: moment, order: index,
                 sincePrevious: offset, isFirst: index == first, phase: item.phase)
         }
     }
@@ -204,7 +207,8 @@ public enum SeizureEditing {
                 of: entry.sincePrevious,
                 first: index == 0 || entry.isFirst || entry.phase == prodrome)
             return DraftItem(
-                id: entry.id, code: entry.code, phase: entry.phase, area: entry.area, gap: gap,
+                id: entry.id, code: entry.code, phase: entry.phase, places: entry.places,
+                direction: entry.direction, gap: gap,
                 customMs: customMs, saved: entry.sincePrevious)
         }
         var sources: [PhaseKey: String] = [.start: record.start.source]
@@ -215,7 +219,8 @@ public enum SeizureEditing {
             seizureId: record.id, isPast: record.isManualEntry, status: record.status,
             startMs: record.start.atMs, auraEndMs: record.auraEnd?.atMs,
             seizureEndMs: record.seizureEnd?.atMs, recoveryEndMs: record.recoveryEnd?.atMs,
-            sources: sources, items: items, ilae2025: record.ilae2025 ?? IlaeAnswers(),
+            sources: sources, items: items, spread: record.spread,
+            ilae2025: record.ilae2025 ?? IlaeAnswers(),
             profile: record.profile, triggers: record.triggerCodes,
             findings: record.afterFindings.filter { $0.code != FindingEntry.customCode }.map(
                 \.code),
@@ -277,7 +282,7 @@ public enum SeizureEditing {
                 uniquingKeysWith: { first, _ in first })
             let unreadable = saved.filter { SymptomEntry(json: $0) == nil }
             // A symptom with a newer version's details may move in the list, but not change
-            // (code, phase, area, gap) or go.
+            // (code, phase, places, direction, gap) or go.
             let written = Dictionary(
                 entries(now.items).map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
             for old in saved {
@@ -285,7 +290,8 @@ public enum SeizureEditing {
                     continue
                 }
                 guard let new = written[read.id], new.code == read.code, new.phase == read.phase,
-                    new.area == read.area, new.sincePrevious == read.sincePrevious
+                    new.places == read.places, new.direction == read.direction,
+                    new.sincePrevious == read.sincePrevious
                 else {
                     newer.insert("symptoms")
                     continue
@@ -294,6 +300,9 @@ public enum SeizureEditing {
             patch["symptoms"] = .array(
                 entries(now.items).map { $0.json.keepingUnknown(over: byId[$0.id]) } + unreadable)
         }
+        // A step linked to a symptom that is no longer there loses only the link.
+        let spread = spreadForSaving(now)
+        if spread != spreadForSaving(before) { patch["spread"] = spread.json }
         if now.triggers != before.triggers {
             let unreadable = (stored["triggerCodes"]?.arrayValue ?? []).filter {
                 $0.stringValue == nil
@@ -322,7 +331,7 @@ public enum SeizureEditing {
                     return (code, json)
                 }, uniquingKeysWith: { first, _ in first })
             let unreadable = saved.filter { FindingEntry(json: $0) == nil }
-            // An own finding that stays (same words) is kept as stored, with its areas and
+            // An own finding that stays (same words) is kept as stored, with its places and
             // anything a newer version added: its words are all this version edits.
             var savedOwn = saved.filter {
                 FindingEntry(json: $0)?.code == FindingEntry.customCode
@@ -411,6 +420,18 @@ public enum SeizureEditing {
         return findings.contains { old in
             FindingEntry(json: old).map { old.hasKeys(beyond: $0.json) } ?? false
         }
+    }
+
+    /// The path as saved: links only to symptoms still in the draft.
+    public static func spreadForSaving(_ draft: SeizureDraft) -> SeizureSpread {
+        let ids = Set(draft.items.map(\.id))
+        var spread = draft.spread
+        spread.steps = spread.steps.map { step in
+            var step = step
+            if let id = step.signId, !ids.contains(id) { step.signId = nil }
+            return step
+        }
+        return spread
     }
 
     // MARK: Recovery
@@ -551,29 +572,16 @@ public enum SeizureEditing {
         }
     }
 
-    public static func areaRule(code: String, catalogue: Catalogue) -> AreaRule {
-        guard let symptom = catalogue.symptoms.first(where: { $0.code == code }) else {
-            return .ask
-        }
-        if catalogue.symptomGroups.first(where: { $0.code == symptom.group })?.skipRegion == true {
-            return .none
-        }
-        if let region = symptom.forceRegion {
-            return .fixed(BodyArea(region: region, subRegion: symptom.forceSubRegion))
-        }
-        return .ask
+    /// What a symptom asks about where it showed (docs/spec/editor.md#places). A code this
+    /// version does not know asks for places, so nothing is lost.
+    public static func placeQuestion(code: String, catalogue: Catalogue) -> PlaceQuestion {
+        catalogue.symptoms.first { $0.code == code }?.asks ?? .place
     }
 
-    public static func startingArea(code: String, catalogue: Catalogue) -> BodyArea? {
-        if case .fixed(let area) = areaRule(code: code, catalogue: catalogue) { return area }
-        return nil
-    }
-
-    public static func newItem(id: String, code: String, phase: String, catalogue: Catalogue)
-        -> DraftItem
-    {
+    public static func newItem(id: String, sign: SignItem) -> DraftItem {
         DraftItem(
-            id: id, code: code, phase: phase, area: startingArea(code: code, catalogue: catalogue))
+            id: id, code: sign.code, phase: sign.phase, places: sign.places,
+            direction: sign.direction)
     }
 
     /// Adds signs after what is there, without a second copy of a sign already there (same code
@@ -585,7 +593,7 @@ public enum SeizureEditing {
         var seen: Set<SignItem> = []
         let added = signs.filter { seen.insert($0).inserted }
             .filter { sign in !items.contains { $0.code == sign.code && $0.phase == sign.phase } }
-            .map { newItem(id: newId(), code: $0.code, phase: $0.phase, catalogue: catalogue) }
+            .map { newItem(id: newId(), sign: $0) }
         return (items + added, added.map(\.id))
     }
 
@@ -596,9 +604,12 @@ public enum SeizureEditing {
         catalogue: Catalogue, newId: () -> String
     ) -> SeizureDraft {
         let from = draft.profile.flatMap { snapshot in profiles.first { $0.id == snapshot.id } }
+        // An item the old profile added and nobody changed goes with it.
         let kept = draft.items.filter { item in
-            !(draft.profileItems.contains(item.id) && item.saved == nil
-                && item.area == startingArea(code: item.code, catalogue: catalogue))
+            let sign = from?.signs.first { $0.code == item.code && $0.phase == item.phase }
+            return
+                !(draft.profileItems.contains(item.id) && item.saved == nil
+                && item.places == (sign?.places ?? []) && item.direction == sign?.direction)
         }
         let (items, added) = adding(
             profile?.signs ?? [], to: kept, catalogue: catalogue, newId: newId)
@@ -608,6 +619,10 @@ public enum SeizureEditing {
         next.profile = profile.map { ProfileSnapshot(id: $0.id, name: $0.name) }
         next.items = items
         next.profileItems = added
+        // The profile's usual path replaces the old profile's, or fills an empty one.
+        if draft.spread.isEmpty || draft.spread == (from?.spread ?? .none) {
+            next.spread = profile?.spread ?? .none
+        }
         return next
     }
 

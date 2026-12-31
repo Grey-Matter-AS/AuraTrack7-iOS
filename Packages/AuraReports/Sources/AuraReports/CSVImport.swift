@@ -235,7 +235,8 @@ public enum CSVImport {
             }
             symptoms.append(
                 SymptomEntry(
-                    id: "csv#\(index)", code: parsed.code, area: parsed.area, moment: index,
+                    id: "csv#\(index)", code: parsed.code, places: parsed.places,
+                    direction: parsed.direction, moment: index,
                     order: index, sincePrevious: .unknown, isFirst: index == 0,
                     phase: parsed.phase ?? SymptomPhase.seizure.rawValue))
         }
@@ -247,7 +248,7 @@ public enum CSVImport {
                 code: parsed.code,
                 customLabel: parsed.code == FindingEntry.customCode && index < customLabels.count
                     ? String(customLabels[index].prefix(FindingEntry.maxLabel)) : nil,
-                areas: parsed.areas)
+                places: parsed.places)
         }
         let status = row["status"].isEmpty ? "recorded" : row["status"]
         if !["recorded", "complete"].contains(status) {
@@ -257,6 +258,16 @@ public enum CSVImport {
         let stopped = flag(row, "autoStopped", empty: false, &problems)
         let later = flag(row, "enteredLater", empty: true, &problems)
         let locked = flag(row, "recordedWhileLocked", empty: false, &problems)
+        var steps: [SpreadStep] = []
+        for token in CSVFormat.list(row["spreadCodes"]) {
+            guard let place = CSVFormat.parsePlace(token) else {
+                problems.append("spreadCodes: \"\(token)\" has no code")
+                continue
+            }
+            steps.append(SpreadStep(place: place))
+        }
+        let spread = SeizureSpread(
+            steps: steps, toWholeBody: flag(row, "spreadToWholeBody", empty: false, &problems))
         let ilaeColumns = [
             "ilae2025Start", "ilae2025Remembered", "ilae2025Responded",
             "ilae2025BilateralTonicClonic", "ilae2025Observable", "ilae2025Kind",
@@ -298,7 +309,7 @@ public enum CSVImport {
             "recoveryOngoing": .bool(false),
             "triggerCodes": .array(CSVFormat.list(row["triggerCodes"]).map(AuraJSON.string)),
             "notes": .string(row["notes"]), "video": .null, "eegSessionId": .null,
-            "place": .null, "heartRate": .null,
+            "place": .null, "heartRate": .null, "spread": spread.json,
             "importedFrom": importedFrom(row),
         ]
         return (
@@ -328,7 +339,8 @@ public enum CSVImport {
             ])
         var values = InterictalEvent(
             id: id, patientId: patient, occurredAtMs: at, timeZone: zone.identifier,
-            symptomCode: code, area: CSVFormat.parseArea(row["areaCode"]), notes: row["notes"],
+            symptomCode: code, places: CSVFormat.parsePlaces(row["placeCodes"]),
+            direction: row["direction"].isEmpty ? nil : row["direction"], notes: row["notes"],
             recordedBy: by
         ).fields
         values["importedFrom"] = importedFrom(row)

@@ -15,32 +15,120 @@ public enum PhaseSource {
     public static let detected = "detected"
 }
 
-/// A place on the body as catalogue codes: the region, its side or sub-area, and a close-up part.
-public struct BodyArea: Sendable, Hashable {
-    public var region: String
-    public var subRegion: String?
-    public var part: String?
+/// A place on the body (N8c, docs/spec/editor.md#places): a catalogue part and, for a part
+/// with sides, which side. The side comes from where the part was tapped; it is `nil` for a part
+/// with no side (the nose) or when the side was not seen. A side this version does not know is
+/// kept as written (D-18).
+public struct BodyPlace: Sendable, Hashable {
+    public static let left = "left"
+    public static let right = "right"
 
-    public init(region: String, subRegion: String? = nil, part: String? = nil) {
-        self.region = region
-        self.subRegion = subRegion
+    public var part: String
+    public var side: String?
+
+    public init(part: String, side: String? = nil) {
         self.part = part
+        self.side = side
     }
 
     public init?(json: AuraJSON?) {
-        guard let o = json?.objectValue, let region = o["region"]?.stringValue else { return nil }
-        self.init(
-            region: region, subRegion: o["subRegion"]?.stringValue, part: o["part"]?.stringValue)
+        guard let o = json?.objectValue, let part = o["part"]?.stringValue else { return nil }
+        self.init(part: part, side: o["side"]?.stringValue)
+    }
+
+    public var json: AuraJSON { .object(["part": .string(part), "side": .optional(side)]) }
+
+    public static func list(_ json: AuraJSON?) -> [BodyPlace] {
+        (json?.arrayValue ?? []).compactMap { BodyPlace(json: $0) }
+    }
+
+    /// The words for this place: the part's label with its side ("Left Wrist"). `text` gives a
+    /// code's label; the side labels hold `{part}`. A side this version does not know is shown
+    /// with its code, so nothing is hidden.
+    public func label(_ text: (String) -> String) -> String {
+        Self.label(part: part, side: side, text)
+    }
+
+    public static func label(part: String, side: String?, _ text: (String) -> String) -> String {
+        let name = text(part)
+        switch side {
+        case nil: return name
+        case left, right, "both":
+            return text("body.side.\(side ?? "")").replacingOccurrences(of: "{part}", with: name)
+        case let other?: return "\(name) (\(other))"
+        }
+    }
+
+    /// The places as read: a part marked on both sides reads once ("Eye, Both Sides"), in the
+    /// order first marked.
+    public static func labels(_ places: [BodyPlace], _ text: (String) -> String) -> [String] {
+        var seen: [String: Set<String>] = [:]
+        var order: [String] = []
+        for place in places {
+            if seen[place.part] == nil { order.append(place.part) }
+            seen[place.part, default: []].insert(place.side ?? "")
+        }
+        return order.flatMap { part -> [String] in
+            let sides = seen[part] ?? []
+            if sides == [left, right] { return [label(part: part, side: "both", text)] }
+            return places.filter { $0.part == part }.reduce(into: [BodyPlace]()) {
+                if !$0.contains($1) { $0.append($1) }
+            }.map { $0.label(text) }
+        }
+    }
+}
+
+/// One step of how a seizure spread (N8c): a place and, if given, the symptom it was.
+public struct SpreadStep: Sendable, Hashable {
+    public var place: BodyPlace
+    /// The id of one of the seizure's symptoms (`SymptomEntry.id`), or `nil`.
+    public var signId: String?
+
+    public init(place: BodyPlace, signId: String? = nil) {
+        self.place = place
+        self.signId = signId
+    }
+
+    public init?(json: AuraJSON) {
+        guard let place = BodyPlace(json: json) else { return nil }
+        self.init(place: place, signId: json.objectValue?["signId"]?.stringValue)
     }
 
     public var json: AuraJSON {
         .object([
-            "region": .string(region), "subRegion": .optional(subRegion), "part": .optional(part),
+            "part": .string(place.part), "side": .optional(place.side),
+            "signId": .optional(signId),
         ])
     }
+}
 
-    /// The most precise code: the part, else the side, else the region.
-    public var deepestCode: String { part ?? subRegion ?? region }
+/// Where a seizure started and how it spread (N8c): the first step is where it started; the
+/// path may end by spreading to the whole body. Empty when not given.
+public struct SeizureSpread: Sendable, Equatable {
+    public static let none = SeizureSpread()
+
+    public var steps: [SpreadStep]
+    public var toWholeBody: Bool
+
+    public init(steps: [SpreadStep] = [], toWholeBody: Bool = false) {
+        self.steps = steps
+        self.toWholeBody = toWholeBody
+    }
+
+    public init(json: AuraJSON?) {
+        let o = json?.objectValue
+        self.init(
+            steps: (o?["steps"]?.arrayValue ?? []).compactMap(SpreadStep.init(json:)),
+            toWholeBody: o?["toWholeBody"]?.boolValue ?? false)
+    }
+
+    public var json: AuraJSON {
+        .object(["steps": .array(steps.map(\.json)), "toWholeBody": .bool(toWholeBody)])
+    }
+
+    /// Where it started, if given.
+    public var start: BodyPlace? { steps.first?.place }
+    public var isEmpty: Bool { steps.isEmpty && !toWholeBody }
 }
 
 /// One phase mark: an instant (epoch ms) and its source.
@@ -97,7 +185,11 @@ public struct SymptomOffset: Sendable, Equatable {
 public struct SymptomEntry: Sendable, Equatable, Identifiable {
     public var id: String
     public var code: String
-    public var area: BodyArea?
+    /// Where it showed (N8c); empty when not given or when the symptom asks no place.
+    public var places: [BodyPlace]
+    /// Which way, for a symptom that asks a direction: `left` or `right` (towards their left or
+    /// right), or `nil` when not seen.
+    public var direction: String?
     /// Symptoms with the same moment share one leader line.
     public var moment: Int
     public var order: Int
@@ -107,12 +199,13 @@ public struct SymptomEntry: Sendable, Equatable, Identifiable {
     public var phase: String
 
     public init(
-        id: String, code: String, area: BodyArea? = nil, moment: Int, order: Int,
-        sincePrevious: SymptomOffset, isFirst: Bool, phase: String
+        id: String, code: String, places: [BodyPlace] = [], direction: String? = nil,
+        moment: Int, order: Int, sincePrevious: SymptomOffset, isFirst: Bool, phase: String
     ) {
         self.id = id
         self.code = code
-        self.area = area
+        self.places = places
+        self.direction = direction
         self.moment = moment
         self.order = order
         self.sincePrevious = sincePrevious
@@ -127,7 +220,7 @@ public struct SymptomEntry: Sendable, Equatable, Identifiable {
         let order = o["order"]?.intValue ?? 0
         self.init(
             id: o["id"]?.stringValue ?? "\(code)#\(order)", code: code,
-            area: BodyArea(json: o["area"]),
+            places: BodyPlace.list(o["places"]), direction: o["direction"]?.stringValue,
             moment: o["moment"]?.intValue ?? order, order: order,
             sincePrevious: SymptomOffset(json: o["sincePrevious"]),
             isFirst: o["isFirst"]?.boolValue ?? false, phase: phase)
@@ -135,7 +228,8 @@ public struct SymptomEntry: Sendable, Equatable, Identifiable {
 
     public var json: AuraJSON {
         .object([
-            "id": .string(id), "code": .string(code), "area": area?.json ?? .null,
+            "id": .string(id), "code": .string(code), "places": .array(places.map(\.json)),
+            "direction": .optional(direction),
             "moment": .int(moment), "order": .int(order), "sincePrevious": sincePrevious.json,
             "isFirst": .bool(isFirst), "phase": .string(phase),
         ])
@@ -149,25 +243,25 @@ public struct FindingEntry: Sendable, Equatable {
 
     public var code: String
     public var customLabel: String?
-    public var areas: [BodyArea]
+    public var places: [BodyPlace]
 
-    public init(code: String, customLabel: String? = nil, areas: [BodyArea] = []) {
+    public init(code: String, customLabel: String? = nil, places: [BodyPlace] = []) {
         self.code = code
         self.customLabel = customLabel
-        self.areas = areas
+        self.places = places
     }
 
     public init?(json: AuraJSON) {
         guard let o = json.objectValue, let code = o["code"]?.stringValue else { return nil }
         self.init(
             code: code, customLabel: o["customLabel"]?.stringValue,
-            areas: (o["areas"]?.arrayValue ?? []).compactMap { BodyArea(json: $0) })
+            places: BodyPlace.list(o["places"]))
     }
 
     public var json: AuraJSON {
         .object([
             "code": .string(code), "customLabel": .optional(customLabel),
-            "areas": .array(areas.map(\.json)),
+            "places": .array(places.map(\.json)),
         ])
     }
 }
@@ -254,6 +348,8 @@ public struct SeizureRecord: Sendable, Equatable, Identifiable {
     public var ilae2025: IlaeAnswers?
     public var profile: ProfileSnapshot?
     public var symptoms: [SymptomEntry]
+    /// Where it started and how it spread (N8c).
+    public var spread: SeizureSpread
     public var afterFindings: [FindingEntry]
     public var prodromeSecondsBefore: Int?
     public var quickNotes: [QuickNote]
@@ -293,6 +389,7 @@ public struct SeizureRecord: Sendable, Equatable, Identifiable {
         ilae2025 = IlaeAnswers(json: fields["ilae2025"])
         profile = ProfileSnapshot(json: fields["profile"])
         symptoms = (fields["symptoms"]?.arrayValue ?? []).compactMap(SymptomEntry.init(json:))
+        spread = SeizureSpread(json: fields["spread"])
         afterFindings = (fields["afterFindings"]?.arrayValue ?? []).compactMap(
             FindingEntry.init(json:))
         prodromeSecondsBefore = fields["prodromeSecondsBefore"]?.intValue
@@ -315,7 +412,7 @@ public struct SeizureRecord: Sendable, Equatable, Identifiable {
         "ilae2025": .null, "profile": .null, "afterFindings": .array([]),
         "prodromeSecondsBefore": .null, "recoveryOngoing": .bool(false),
         "triggerCodes": .array([]), "notes": .string(""), "video": .null, "eegSessionId": .null,
-        "place": .null, "heartRate": .null,
+        "place": .null, "heartRate": .null, "spread": SeizureSpread.none.json,
     ]
 }
 

@@ -1105,8 +1105,8 @@
     {
       "id": "editor-016",
       "rule": "editor.md#patch",
-      "title": "Findings keep their saved body areas",
-      "why": "Saved: weakness in the left arm, and confused. Now: weakness, drowsy, an empty own-words line and 'Felt cold'. Weakness keeps its areas; drowsy is new with none; confused goes; the empty line is dropped.",
+      "title": "Findings keep their saved places on the body",
+      "why": "Saved: weakness in the left arm, and confused. Now: weakness, drowsy, an empty own-words line and 'Felt cold'. Weakness keeps its places; drowsy is new with none; confused goes; the empty line is dropped.",
       "source": "hand",
       "status": "proposed",
       "input": {
@@ -1116,18 +1116,17 @@
             {
               "code": "after.weakness",
               "customLabel": null,
-              "areas": [
+              "places": [
                 {
-                  "region": "body.arms",
-                  "subRegion": "body.arms.left_arm",
-                  "part": null
+                  "part": "body.forearm",
+                  "side": "left"
                 }
               ]
             },
             {
               "code": "after.confused",
               "customLabel": null,
-              "areas": []
+              "places": []
             }
           ]
         },
@@ -1191,23 +1190,22 @@
             {
               "code": "after.weakness",
               "customLabel": null,
-              "areas": [
+              "places": [
                 {
-                  "region": "body.arms",
-                  "subRegion": "body.arms.left_arm",
-                  "part": null
+                  "part": "body.forearm",
+                  "side": "left"
                 }
               ]
             },
             {
               "code": "after.drowsy",
               "customLabel": null,
-              "areas": []
+              "places": []
             },
             {
               "code": "after.custom",
               "customLabel": "Felt cold",
-              "areas": []
+              "places": []
             }
           ]
         }
@@ -1543,7 +1541,7 @@
       "id": "editor-026",
       "rule": "editor.md#profiles",
       "title": "Switching profile takes away the old signs nobody touched",
-      "why": "From 'Usual' to 'Big one'. i1 and i2 came from 'Usual' and were not changed, so they go. i3 was added by hand and stays. 'Big one' adds rhythmic shaking (seizure) and tongue biting (recovery, area set to the mouth). Answers: class set to generalized and kind tonic; recall came from 'Usual', was not changed and 'Big one' leaves it open, so it is cleared.",
+      "why": "From 'Usual' to 'Big one'. i1 and i2 came from 'Usual' and were not changed, so they go. i3 was added by hand and stays. 'Big one' adds rhythmic shaking (seizure) and tongue biting (recovery; nothing is set: tongue biting asks for the tongue when opened). Answers: class set to generalized and kind tonic; recall came from 'Usual', was not changed and 'Big one' leaves it open, so it is cleared.",
       "source": "hand",
       "status": "proposed",
       "input": {
@@ -1566,21 +1564,24 @@
               "id": "i1",
               "code": "symptom.awareness.confused_dream_like",
               "phase": "aura",
-              "area": null,
+              "places": [],
+              "direction": null,
               "saved": null
             },
             {
               "id": "i2",
               "code": "symptom.big_shaking_jerking.rhythmic_shaking",
               "phase": "seizure",
-              "area": null,
+              "places": [],
+              "direction": null,
               "saved": null
             },
             {
               "id": "i3",
               "code": "symptom.small_twitching.single_muscle_jerks",
               "phase": "seizure",
-              "area": null,
+              "places": [],
+              "direction": null,
               "saved": null
             }
           ],
@@ -1668,11 +1669,8 @@
           {
             "code": "symptom.face_and_mouth.tongue_biting",
             "phase": "recovery",
-            "area": {
-              "region": "body.head_and_face",
-              "subRegion": "body.head_and_face.mouth",
-              "part": null
-            }
+            "places": [],
+            "direction": null
           }
         ],
         "keptIds": [
@@ -1707,18 +1705,21 @@
               "id": "i1",
               "code": "symptom.awareness.confused_dream_like",
               "phase": "aura",
-              "area": null,
+              "places": [],
+              "direction": null,
               "saved": null
             },
             {
               "id": "i2",
               "code": "symptom.big_shaking_jerking.rhythmic_shaking",
               "phase": "seizure",
-              "area": {
-                "region": "body.arms",
-                "subRegion": "body.arms.left_arm",
-                "part": null
-              },
+              "places": [
+                {
+                  "part": "body.forearm",
+                  "side": "left"
+                }
+              ],
+              "direction": null,
               "saved": null
             }
           ],
@@ -1795,11 +1796,13 @@
           {
             "code": "symptom.big_shaking_jerking.rhythmic_shaking",
             "phase": "seizure",
-            "area": {
-              "region": "body.arms",
-              "subRegion": "body.arms.left_arm",
-              "part": null
-            }
+            "places": [
+              {
+                "part": "body.forearm",
+                "side": "left"
+              }
+            ],
+            "direction": null
           }
         ],
         "keptIds": [
@@ -1811,7 +1814,7 @@
       "id": "editor-028",
       "rule": "editor.md#profiles",
       "title": "A sign already there is not added twice",
-      "why": "The draft already has rhythmic shaking in the seizure phase (added by hand). Choosing 'Big one' adds only tongue biting.",
+      "why": "The draft already has rhythmic shaking in the seizure phase (added by hand). Choosing 'Big one' adds only tongue biting. Nothing is set on the added sign: tongue biting asks for the tongue when opened (N8c).",
       "source": "hand",
       "status": "proposed",
       "input": {
@@ -1831,7 +1834,8 @@
               "id": "i1",
               "code": "symptom.big_shaking_jerking.rhythmic_shaking",
               "phase": "seizure",
-              "area": null,
+              "places": [],
+              "direction": null,
               "saved": null
             }
           ],
@@ -1912,11 +1916,8 @@
           {
             "code": "symptom.face_and_mouth.tongue_biting",
             "phase": "recovery",
-            "area": {
-              "region": "body.head_and_face",
-              "subRegion": "body.head_and_face.mouth",
-              "part": null
-            }
+            "places": [],
+            "direction": null
           }
         ],
         "keptIds": [
@@ -2050,43 +2051,28 @@
     },
     {
       "id": "editor-032",
-      "rule": "editor.md#area",
-      "title": "Which symptoms ask for a body area",
-      "why": "A feeling (confused, dream-like) has no place on the body. Tongue biting is always the mouth. Rhythmic shaking asks. An own symptom asks. A code this version does not know asks.",
+      "rule": "editor.md#places",
+      "title": "What each symptom asks about where it showed",
+      "why": "A feeling (confused, dream-like) asks nothing. Tongue biting asks for the tongue (tip or one side). Rhythmic shaking asks for places. Eyes pulled to the side asks which way. A code this version does not know asks for places, so nothing is lost.",
       "source": "hand",
       "status": "proposed",
       "input": {
-        "op": "area",
+        "op": "placeQuestion",
         "codes": [
           "symptom.awareness.confused_dream_like",
           "symptom.face_and_mouth.tongue_biting",
           "symptom.big_shaking_jerking.rhythmic_shaking",
-          "custom.6f1c",
+          "symptom.eyes.eyes_pulled_to_side",
           "symptom.newer.unknown"
         ]
       },
       "expected": {
-        "rules": [
-          {
-            "kind": "none"
-          },
-          {
-            "kind": "fixed",
-            "area": {
-              "region": "body.head_and_face",
-              "subRegion": "body.head_and_face.mouth",
-              "part": null
-            }
-          },
-          {
-            "kind": "ask"
-          },
-          {
-            "kind": "ask"
-          },
-          {
-            "kind": "ask"
-          }
+        "asks": [
+          "nothing",
+          "tongue",
+          "place",
+          "direction",
+          "place"
         ]
       }
     },

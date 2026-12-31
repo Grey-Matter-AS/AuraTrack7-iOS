@@ -7033,6 +7033,17 @@
         }
       }
     },
+    "rep.n.back": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back"
+          }
+        }
+      }
+    },
     "rep.n.beforeAfter": {
       "extractionState": "manual",
       "localizations": {
@@ -7051,6 +7062,94 @@
           "stringUnit": {
             "state": "translated",
             "value": "Seizures with bilateral tonic-clonic activity: {count}"
+          }
+        }
+      }
+    },
+    "rep.n.bodyArea": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Area"
+          }
+        }
+      }
+    },
+    "rep.n.bodyKey": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seizures"
+          }
+        }
+      }
+    },
+    "rep.n.bodyMap": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Where signs were noted"
+          }
+        }
+      }
+    },
+    "rep.n.bodyMapNote": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{with} of {total} seizures noted a place on the body. Darker means more seizures."
+          }
+        }
+      }
+    },
+    "rep.n.bodyNoted": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seizures"
+          }
+        }
+      }
+    },
+    "rep.n.bodySides": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Left side only: {left}. Right side only: {right}. Both sides: {both}. To the whole body: {whole}."
+          }
+        }
+      }
+    },
+    "rep.n.bodyStarted": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Started here"
+          }
+        }
+      }
+    },
+    "rep.n.both": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Both sides"
           }
         }
       }
@@ -7172,6 +7271,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "First sign of the seizure"
+          }
+        }
+      }
+    },
+    "rep.n.front": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Front"
           }
         }
       }
@@ -11153,6 +11263,65 @@
           "stringUnit": {
             "state": "needs_review",
             "value": "Sentimientos"
+          }
+        }
+      }
+    },
+    "rep.wbMoods": {
+      "extractionState": "manual",
+      "localizations": {
+        "da": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Hyppigste stemninger"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Häufigste Stimmungen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Most common moods"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Estados de ánimo más frecuentes"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Yleisimmät mielialat"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Humeurs les plus fréquentes"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Vanligste stemninger"
+          }
+        },
+        "nn": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Vanlegaste stemningar"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Vanligaste stämningar"
           }
         }
       }

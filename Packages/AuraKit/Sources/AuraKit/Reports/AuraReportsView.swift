@@ -12,6 +12,7 @@
     /// protected while the phone is locked, and removed when the page closes.
     struct AuraReportsView: View {
         @Bindable var model: AuraAppModel
+        @Environment(\.auraBodyFigures) private var figures
         @State private var kind: AuraReportKind = .neurologist
         @State private var span: Span = .days90
         @State private var from =
@@ -230,10 +231,12 @@
 
         private func makePDF() async {
             problem = nil
-            guard let period, let source = await model.reportSource(period: period) else {
+            guard let period, var source = await model.reportSource(period: period) else {
                 problem = String(localized: "The report could not be made. Nothing was changed.")
                 return
             }
+            // The body page (N8c.6) is drawn from the person's figure, when the app carries it.
+            source.bodyOutline = AuraBodyOutline.load(source.patient.shownFigure, from: figures)
             making = true
             defer { making = false }
             // Let the progress indicator show before the pages are drawn.

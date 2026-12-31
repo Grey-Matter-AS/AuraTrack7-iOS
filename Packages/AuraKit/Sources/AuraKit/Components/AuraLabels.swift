@@ -20,6 +20,18 @@ public enum AuraLabels {
         return value
     }
 
+    /// Where a symptom showed, in words: its places ("Left Wrist, Eye, Both Sides") or its
+    /// direction ("Towards Their Left"); `nil` when neither was given.
+    public static func places(_ places: [BodyPlace], direction: String? = nil) -> String? {
+        var words = BodyPlace.labels(places) { text($0) }
+        if let direction {
+            words.append(
+                [BodyPlace.left, BodyPlace.right].contains(direction)
+                    ? text("direction.\(direction)") : direction)
+        }
+        return words.isEmpty ? nil : words.joined(separator: ", ")
+    }
+
     /// True when the code has a label here (catalogue or own).
     public static func isKnown(_ code: String, custom: [CustomCode] = []) -> Bool {
         if AuraCode.isCustom(code) { return custom.contains { $0.code == code } }

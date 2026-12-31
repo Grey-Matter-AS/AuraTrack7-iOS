@@ -237,8 +237,10 @@
                                 Spacer()
                                 Text(Self.when(entry.occurredAtMs)).font(.callout)
                             }
-                            if let area = entry.area {
-                                Text(AuraLabels.text(area.deepestCode)).font(.callout)
+                            if let place = AuraLabels.places(
+                                entry.places, direction: entry.direction)
+                            {
+                                Text(place).font(.callout)
                             }
                             if !entry.notes.isEmpty { Text(verbatim: entry.notes).font(.callout) }
                         }

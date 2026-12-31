@@ -1,5 +1,5 @@
 {
- "catalogueVersion": 3,
+ "catalogueVersion": 4,
  "symptomCategories": [
   "symptom_category.head_and_face",
   "symptom_category.internal_and_autonomic",
@@ -10,78 +10,63 @@
  "symptomGroups": [
   {
    "code": "symptom_group.physical_movement.small_twitching",
-   "category": "symptom_category.physical_movement",
-   "skipRegion": false
+   "category": "symptom_category.physical_movement"
   },
   {
    "code": "symptom_group.physical_movement.big_shaking_jerking",
-   "category": "symptom_category.physical_movement",
-   "skipRegion": false
+   "category": "symptom_category.physical_movement"
   },
   {
    "code": "symptom_group.physical_movement.stiffening_locking",
-   "category": "symptom_category.physical_movement",
-   "skipRegion": false
+   "category": "symptom_category.physical_movement"
   },
   {
    "code": "symptom_group.physical_movement.losing_control",
-   "category": "symptom_category.physical_movement",
-   "skipRegion": false
+   "category": "symptom_category.physical_movement"
   },
   {
    "code": "symptom_group.physical_movement.automatic_habits",
-   "category": "symptom_category.physical_movement",
-   "skipRegion": true
+   "category": "symptom_category.physical_movement"
   },
   {
    "code": "symptom_group.sensory_and_vision.skin_sensation",
-   "category": "symptom_category.sensory_and_vision",
-   "skipRegion": false
+   "category": "symptom_category.sensory_and_vision"
   },
   {
    "code": "symptom_group.sensory_and_vision.vision_eyes",
-   "category": "symptom_category.sensory_and_vision",
-   "skipRegion": true
+   "category": "symptom_category.sensory_and_vision"
   },
   {
    "code": "symptom_group.sensory_and_vision.hearing_and_smell",
-   "category": "symptom_category.sensory_and_vision",
-   "skipRegion": true
+   "category": "symptom_category.sensory_and_vision"
   },
   {
    "code": "symptom_group.internal_and_autonomic.stomach_and_chest",
-   "category": "symptom_category.internal_and_autonomic",
-   "skipRegion": true
+   "category": "symptom_category.internal_and_autonomic"
   },
   {
    "code": "symptom_group.internal_and_autonomic.skin_and_temperature",
-   "category": "symptom_category.internal_and_autonomic",
-   "skipRegion": true
+   "category": "symptom_category.internal_and_autonomic"
   },
   {
    "code": "symptom_group.head_and_face.face_and_mouth",
-   "category": "symptom_category.head_and_face",
-   "skipRegion": false
+   "category": "symptom_category.head_and_face"
   },
   {
    "code": "symptom_group.head_and_face.eyes",
-   "category": "symptom_category.head_and_face",
-   "skipRegion": false
+   "category": "symptom_category.head_and_face"
   },
   {
    "code": "symptom_group.mental_and_speech.awareness",
-   "category": "symptom_category.mental_and_speech",
-   "skipRegion": true
+   "category": "symptom_category.mental_and_speech"
   },
   {
    "code": "symptom_group.mental_and_speech.talking",
-   "category": "symptom_category.mental_and_speech",
-   "skipRegion": true
+   "category": "symptom_category.mental_and_speech"
   },
   {
    "code": "symptom_group.mental_and_speech.emotions_memory",
-   "category": "symptom_category.mental_and_speech",
-   "skipRegion": true
+   "category": "symptom_category.mental_and_speech"
   }
  ],
  "symptoms": [
@@ -89,649 +74,830 @@
    "code": "symptom.small_twitching.muscle_flickering",
    "group": "symptom_group.physical_movement.small_twitching",
    "medicalTerm": "Fasciculation",
-   "forceRegion": null,
-   "forceSubRegion": null
+   "asks": "place"
   },
   {
    "code": "symptom.small_twitching.single_muscle_jerks",
    "group": "symptom_group.physical_movement.small_twitching",
    "medicalTerm": "Myoclonic jerks",
-   "forceRegion": null,
-   "forceSubRegion": null
+   "asks": "place"
   },
   {
    "code": "symptom.small_twitching.muscle_rippling",
    "group": "symptom_group.physical_movement.small_twitching",
    "medicalTerm": "Myokymia",
-   "forceRegion": null,
-   "forceSubRegion": null
+   "asks": "place"
   },
   {
    "code": "symptom.big_shaking_jerking.rhythmic_shaking",
    "group": "symptom_group.physical_movement.big_shaking_jerking",
    "medicalTerm": "Clonic activity",
-   "forceRegion": null,
-   "forceSubRegion": null
+   "asks": "place"
   },
   {
    "code": "symptom.big_shaking_jerking.violent_jolts",
    "group": "symptom_group.physical_movement.big_shaking_jerking",
    "medicalTerm": "Myoclonus",
-   "forceRegion": null,
-   "forceSubRegion": null
+   "asks": "place"
   },
   {
    "code": "symptom.big_shaking_jerking.large_trembling",
    "group": "symptom_group.physical_movement.big_shaking_jerking",
    "medicalTerm": "Tremor",
-   "forceRegion": null,
-   "forceSubRegion": null
+   "asks": "place"
   },
   {
    "code": "symptom.big_shaking_jerking.bicycling_kicking_legs",
    "group": "symptom_group.physical_movement.big_shaking_jerking",
    "medicalTerm": "Pedaling",
-   "forceRegion": "body.legs",
-   "forceSubRegion": "body.legs.general_legs"
+   "asks": "place"
   },
   {
    "code": "symptom.stiffening_locking.body_gone_rigid",
    "group": "symptom_group.physical_movement.stiffening_locking",
    "medicalTerm": "Tonic posturing",
-   "forceRegion": "body.whole_body",
-   "forceSubRegion": "body.whole_body.general"
+   "asks": "place"
   },
   {
    "code": "symptom.stiffening_locking.specific_limb_locked",
    "group": "symptom_group.physical_movement.stiffening_locking",
    "medicalTerm": "Focal Tonic",
-   "forceRegion": null,
-   "forceSubRegion": null
+   "asks": "place"
   },
   {
    "code": "symptom.stiffening_locking.jaw_clenched_locked",
    "group": "symptom_group.physical_movement.stiffening_locking",
    "medicalTerm": "Trismus",
-   "forceRegion": "body.head_and_face",
-   "forceSubRegion": "body.head_and_face.mouth"
+   "asks": "nothing"
   },
   {
    "code": "symptom.stiffening_locking.arching_back",
    "group": "symptom_group.physical_movement.stiffening_locking",
    "medicalTerm": "Opisthotonus",
-   "forceRegion": "body.torso",
-   "forceSubRegion": "body.torso.front_back"
+   "asks": "nothing"
   },
   {
    "code": "symptom.losing_control.going_limp_dropping",
    "group": "symptom_group.physical_movement.losing_control",
    "medicalTerm": "Atonic event",
-   "forceRegion": null,
-   "forceSubRegion": null
+   "asks": "place"
   },
   {
    "code": "symptom.losing_control.head_dropping_forward",
    "group": "symptom_group.physical_movement.losing_control",
    "medicalTerm": "Head drop",
-   "forceRegion": "body.head_and_face",
-   "forceSubRegion": "body.head_and_face.other"
+   "asks": "nothing"
   },
   {
    "code": "symptom.losing_control.slumping_to_one_side",
    "group": "symptom_group.physical_movement.losing_control",
    "medicalTerm": "Lateral tilt",
-   "forceRegion": null,
-   "forceSubRegion": null
+   "asks": "direction"
   },
   {
    "code": "symptom.losing_control.sudden_fall",
    "group": "symptom_group.physical_movement.losing_control",
    "medicalTerm": "Drop attack",
-   "forceRegion": "body.whole_body",
-   "forceSubRegion": "body.whole_body.general"
+   "asks": "nothing"
   },
   {
    "code": "symptom.automatic_habits.lip_smacking_chewing",
    "group": "symptom_group.physical_movement.automatic_habits",
    "medicalTerm": "Orofacial automatisms",
-   "forceRegion": null,
-   "forceSubRegion": null
+   "asks": "nothing"
   },
   {
    "code": "symptom.automatic_habits.fidgeting_with_clothes",
    "group": "symptom_group.physical_movement.automatic_habits",
    "medicalTerm": "Manual automatisms",
-   "forceRegion": null,
-   "forceSubRegion": null
+   "asks": "nothing"
   },
   {
    "code": "symptom.automatic_habits.wandering_pacing",
    "group": "symptom_group.physical_movement.automatic_habits",
    "medicalTerm": "Ambulatory automatisms",
-   "forceRegion": null,
-   "forceSubRegion": null
+   "asks": "nothing"
   },
   {
    "code": "symptom.automatic_habits.repeating_a_gesture",
    "group": "symptom_group.physical_movement.automatic_habits",
    "medicalTerm": "Gestural automatisms",
-   "forceRegion": null,
-   "forceSubRegion": null
+   "asks": "nothing"
   },
   {
    "code": "symptom.skin_sensation.tingling_pins_and_needles",
    "group": "symptom_group.sensory_and_vision.skin_sensation",
    "medicalTerm": "Paresthesia",
-   "forceRegion": null,
-   "forceSubRegion": null
+   "asks": "place"
   },
   {
    "code": "symptom.skin_sensation.numbness",
    "group": "symptom_group.sensory_and_vision.skin_sensation",
    "medicalTerm": "Sensory deficit",
-   "forceRegion": null,
-   "forceSubRegion": null
+   "asks": "place"
   },
   {
    "code": "symptom.skin_sensation.hot_or_cold_flash",
    "group": "symptom_group.sensory_and_vision.skin_sensation",
    "medicalTerm": "Thermal aura",
-   "forceRegion": null,
-   "forceSubRegion": null
+   "asks": "place"
   },
   {
    "code": "symptom.skin_sensation.electric_shock_feeling",
    "group": "symptom_group.sensory_and_vision.skin_sensation",
    "medicalTerm": "Somatosensory aura",
-   "forceRegion": null,
-   "forceSubRegion": null
+   "asks": "place"
   },
   {
    "code": "symptom.vision_eyes.flashing_lights_colors",
    "group": "symptom_group.sensory_and_vision.vision_eyes",
    "medicalTerm": "Visual hallucinations",
-   "forceRegion": null,
-   "forceSubRegion": null
+   "asks": "nothing"
   },
   {
    "code": "symptom.vision_eyes.blurred_loss_of_vision",
    "group": "symptom_group.sensory_and_vision.vision_eyes",
    "medicalTerm": "Amaurosis",
-   "forceRegion": null,
-   "forceSubRegion": null
+   "asks": "nothing"
   },
   {
    "code": "symptom.vision_eyes.things_look_bigger_smaller",
    "group": "symptom_group.sensory_and_vision.vision_eyes",
    "medicalTerm": "Metamorphopsia",
-   "forceRegion": null,
-   "forceSubRegion": null
+   "asks": "nothing"
   },
   {
    "code": "symptom.vision_eyes.seeing_double",
    "group": "symptom_group.sensory_and_vision.vision_eyes",
    "medicalTerm": "Diplopia",
-   "forceRegion": null,
-   "forceSubRegion": null
+   "asks": "nothing"
   },
   {
    "code": "symptom.hearing_and_smell.strange_smell",
    "group": "symptom_group.sensory_and_vision.hearing_and_smell",
    "medicalTerm": "Olfactory aura",
-   "forceRegion": null,
-   "forceSubRegion": null
+   "asks": "nothing"
   },
   {
    "code": "symptom.hearing_and_smell.strange_taste",
    "group": "symptom_group.sensory_and_vision.hearing_and_smell",
    "medicalTerm": "Gustatory aura",
-   "forceRegion": null,
-   "forceSubRegion": null
+   "asks": "nothing"
   },
   {
    "code": "symptom.hearing_and_smell.muffled_ring_sounds",
    "group": "symptom_group.sensory_and_vision.hearing_and_smell",
    "medicalTerm": "Auditory aura",
-   "forceRegion": null,
-   "forceSubRegion": null
+   "asks": "nothing"
   },
   {
    "code": "symptom.hearing_and_smell.noises_sound_too_loud",
    "group": "symptom_group.sensory_and_vision.hearing_and_smell",
    "medicalTerm": "Hyperacusis",
-   "forceRegion": null,
-   "forceSubRegion": null
+   "asks": "nothing"
   },
   {
    "code": "symptom.stomach_and_chest.rising_butterfly_feeling",
    "group": "symptom_group.internal_and_autonomic.stomach_and_chest",
    "medicalTerm": "Epigastric aura",
-   "forceRegion": null,
-   "forceSubRegion": null
+   "asks": "nothing"
   },
   {
    "code": "symptom.stomach_and_chest.racing_heart",
    "group": "symptom_group.internal_and_autonomic.stomach_and_chest",
    "medicalTerm": "Tachycardia",
-   "forceRegion": null,
-   "forceSubRegion": null
+   "asks": "nothing"
   },
   {
    "code": "symptom.stomach_and_chest.nausea_sick_feeling",
    "group": "symptom_group.internal_and_autonomic.stomach_and_chest",
    "medicalTerm": "Autonomic aura",
-   "forceRegion": null,
-   "forceSubRegion": null
+   "asks": "nothing"
   },
   {
    "code": "symptom.stomach_and_chest.hard_to_breathe",
    "group": "symptom_group.internal_and_autonomic.stomach_and_chest",
    "medicalTerm": "Dyspnea",
-   "forceRegion": null,
-   "forceSubRegion": null
+   "asks": "nothing"
   },
   {
    "code": "symptom.skin_and_temperature.sudden_sweating",
    "group": "symptom_group.internal_and_autonomic.skin_and_temperature",
    "medicalTerm": "Diaphoresis",
-   "forceRegion": null,
-   "forceSubRegion": null
+   "asks": "nothing"
   },
   {
    "code": "symptom.skin_and_temperature.goosebumps",
    "group": "symptom_group.internal_and_autonomic.skin_and_temperature",
    "medicalTerm": "Piloerection",
-   "forceRegion": null,
-   "forceSubRegion": null
+   "asks": "nothing"
   },
   {
    "code": "symptom.skin_and_temperature.turned_pale",
    "group": "symptom_group.internal_and_autonomic.skin_and_temperature",
    "medicalTerm": "Pallor",
-   "forceRegion": null,
-   "forceSubRegion": null
+   "asks": "nothing"
   },
   {
    "code": "symptom.skin_and_temperature.turned_blue_purple",
    "group": "symptom_group.internal_and_autonomic.skin_and_temperature",
    "medicalTerm": "Cyanosis",
-   "forceRegion": null,
-   "forceSubRegion": null
+   "asks": "nothing"
   },
   {
    "code": "symptom.skin_and_temperature.face_flushing_red",
    "group": "symptom_group.internal_and_autonomic.skin_and_temperature",
    "medicalTerm": "Flushing",
-   "forceRegion": null,
-   "forceSubRegion": null
+   "asks": "nothing"
   },
   {
    "code": "symptom.face_and_mouth.drooling",
    "group": "symptom_group.head_and_face.face_and_mouth",
    "medicalTerm": "Sialorrhea",
-   "forceRegion": "body.head_and_face",
-   "forceSubRegion": "body.head_and_face.mouth"
+   "asks": "nothing"
   },
   {
    "code": "symptom.face_and_mouth.face_pulling_to_side",
    "group": "symptom_group.head_and_face.face_and_mouth",
    "medicalTerm": "Versive face",
-   "forceRegion": "body.head_and_face",
-   "forceSubRegion": "body.head_and_face.cheeks"
+   "asks": "direction"
   },
   {
    "code": "symptom.face_and_mouth.unable_to_swallow",
    "group": "symptom_group.head_and_face.face_and_mouth",
    "medicalTerm": "Dysphagia",
-   "forceRegion": "body.head_and_face",
-   "forceSubRegion": "body.head_and_face.mouth"
+   "asks": "nothing"
   },
   {
    "code": "symptom.face_and_mouth.tongue_biting",
    "group": "symptom_group.head_and_face.face_and_mouth",
    "medicalTerm": "Lateral tongue trauma",
-   "forceRegion": "body.head_and_face",
-   "forceSubRegion": "body.head_and_face.mouth"
+   "asks": "tongue"
   },
   {
    "code": "symptom.eyes.staring_blankly",
    "group": "symptom_group.head_and_face.eyes",
    "medicalTerm": "Behavioral arrest",
-   "forceRegion": "body.head_and_face",
-   "forceSubRegion": "body.head_and_face.eyes"
+   "asks": "nothing"
   },
   {
    "code": "symptom.eyes.eyes_rolling_up",
    "group": "symptom_group.head_and_face.eyes",
    "medicalTerm": "Oculogyric crisis",
-   "forceRegion": "body.head_and_face",
-   "forceSubRegion": "body.head_and_face.eyes"
+   "asks": "nothing"
   },
   {
    "code": "symptom.eyes.rapid_blinking",
    "group": "symptom_group.head_and_face.eyes",
    "medicalTerm": "Eyelid myoclonia",
-   "forceRegion": "body.head_and_face",
-   "forceSubRegion": "body.head_and_face.eyes"
+   "asks": "nothing"
   },
   {
    "code": "symptom.eyes.eyes_pulled_to_side",
    "group": "symptom_group.head_and_face.eyes",
    "medicalTerm": "Versive gaze",
-   "forceRegion": "body.head_and_face",
-   "forceSubRegion": "body.head_and_face.eyes"
+   "asks": "direction"
   },
   {
    "code": "symptom.eyes.dilated_pupils",
    "group": "symptom_group.head_and_face.eyes",
    "medicalTerm": "Mydriasis",
-   "forceRegion": "body.head_and_face",
-   "forceSubRegion": "body.head_and_face.eyes"
+   "asks": "nothing"
   },
   {
    "code": "symptom.awareness.fully_awake_aware",
    "group": "symptom_group.mental_and_speech.awareness",
    "medicalTerm": "Focal Aware",
-   "forceRegion": null,
-   "forceSubRegion": null
+   "asks": "nothing"
   },
   {
    "code": "symptom.awareness.confused_dream_like",
    "group": "symptom_group.mental_and_speech.awareness",
    "medicalTerm": "Focal Impaired Awareness",
-   "forceRegion": null,
-   "forceSubRegion": null
+   "asks": "nothing"
   },
   {
    "code": "symptom.awareness.total_blackout",
    "group": "symptom_group.mental_and_speech.awareness",
    "medicalTerm": "Generalized",
-   "forceRegion": null,
-   "forceSubRegion": null
+   "asks": "nothing"
   },
   {
    "code": "symptom.talking.slurred_speech",
    "group": "symptom_group.mental_and_speech.talking",
    "medicalTerm": "Dysarthria",
-   "forceRegion": null,
-   "forceSubRegion": null
+   "asks": "nothing"
   },
   {
    "code": "symptom.talking.mumbled_nonsense",
    "group": "symptom_group.mental_and_speech.talking",
    "medicalTerm": "Dysphasia",
-   "forceRegion": null,
-   "forceSubRegion": null
+   "asks": "nothing"
   },
   {
    "code": "symptom.talking.unable_to_speak",
    "group": "symptom_group.mental_and_speech.talking",
    "medicalTerm": "Aphasia",
-   "forceRegion": null,
-   "forceSubRegion": null
+   "asks": "nothing"
   },
   {
    "code": "symptom.talking.repeating_words",
    "group": "symptom_group.mental_and_speech.talking",
    "medicalTerm": "Palilalia",
-   "forceRegion": null,
-   "forceSubRegion": null
+   "asks": "nothing"
   },
   {
    "code": "symptom.emotions_memory.deja_vu_been_here_before",
    "group": "symptom_group.mental_and_speech.emotions_memory",
    "medicalTerm": "Deja Vu",
-   "forceRegion": null,
-   "forceSubRegion": null
+   "asks": "nothing"
   },
   {
    "code": "symptom.emotions_memory.strange_unfamiliarity",
    "group": "symptom_group.mental_and_speech.emotions_memory",
    "medicalTerm": "Jamais Vu",
-   "forceRegion": null,
-   "forceSubRegion": null
+   "asks": "nothing"
   },
   {
    "code": "symptom.emotions_memory.sudden_fear_panic",
    "group": "symptom_group.mental_and_speech.emotions_memory",
    "medicalTerm": "Ictal fear",
-   "forceRegion": null,
-   "forceSubRegion": null
+   "asks": "nothing"
   },
   {
    "code": "symptom.emotions_memory.sudden_laughter",
    "group": "symptom_group.mental_and_speech.emotions_memory",
    "medicalTerm": "Gelastic",
-   "forceRegion": null,
-   "forceSubRegion": null
+   "asks": "nothing"
   },
   {
    "code": "symptom.emotions_memory.intense_peace_joy",
    "group": "symptom_group.mental_and_speech.emotions_memory",
    "medicalTerm": "Ecstatic",
-   "forceRegion": null,
-   "forceSubRegion": null
+   "asks": "nothing"
   }
  ],
- "bodyRegions": [
+ "bodyAreas": [
   {
-   "code": "body.whole_body",
-   "subRegions": [
-    {
-     "code": "body.whole_body.general",
-     "parts": [
-      {
-       "code": "body.whole_body.general.both_sides_equally"
-      },
-      {
-       "code": "body.whole_body.general.starts_one_side_spreads"
-      },
-      {
-       "code": "body.whole_body.general.alternating_sides"
-      }
-     ]
-    }
+   "code": "body.area.upper_face",
+   "sides": "split",
+   "onModel": true,
+   "parts": [
+    "body.forehead",
+    "body.temple",
+    "body.eyebrow",
+    "body.eyelid",
+    "body.eye"
    ]
   },
   {
-   "code": "body.head_and_face",
-   "subRegions": [
-    {
-     "code": "body.head_and_face.eyes",
-     "parts": [
-      {
-       "code": "body.head_and_face.eyes.left_eye"
-      },
-      {
-       "code": "body.head_and_face.eyes.right_eye"
-      },
-      {
-       "code": "body.head_and_face.eyes.both_eyes"
-      }
-     ]
-    },
-    {
-     "code": "body.head_and_face.mouth",
-     "parts": [
-      {
-       "code": "body.head_and_face.mouth.left_side"
-      },
-      {
-       "code": "body.head_and_face.mouth.right_side"
-      },
-      {
-       "code": "body.head_and_face.mouth.full_mouth"
-      },
-      {
-       "code": "body.head_and_face.mouth.tongue"
-      }
-     ]
-    },
-    {
-     "code": "body.head_and_face.cheeks",
-     "parts": [
-      {
-       "code": "body.head_and_face.cheeks.left_cheek"
-      },
-      {
-       "code": "body.head_and_face.cheeks.right_cheek"
-      },
-      {
-       "code": "body.head_and_face.cheeks.both_cheeks"
-      }
-     ]
-    },
-    {
-     "code": "body.head_and_face.other",
-     "parts": [
-      {
-       "code": "body.head_and_face.other.back_of_head"
-      },
-      {
-       "code": "body.head_and_face.other.top_of_head"
-      },
-      {
-       "code": "body.head_and_face.other.neck"
-      }
-     ]
-    }
+   "code": "body.area.lower_face",
+   "sides": "split",
+   "onModel": true,
+   "parts": [
+    "body.cheek",
+    "body.nose",
+    "body.upper_lip",
+    "body.lower_lip",
+    "body.corner_of_mouth",
+    "body.jaw_chin"
    ]
   },
   {
-   "code": "body.arms",
-   "subRegions": [
-    {
-     "code": "body.arms.left_arm",
-     "parts": [
-      {
-       "code": "body.arms.left_arm.whole_arm"
-      },
-      {
-       "code": "body.arms.left_arm.shoulder"
-      },
-      {
-       "code": "body.arms.left_arm.upper_arm"
-      },
-      {
-       "code": "body.arms.left_arm.elbow"
-      },
-      {
-       "code": "body.arms.left_arm.wrist"
-      },
-      {
-       "code": "body.arms.left_arm.hand_fingers"
-      }
-     ]
-    },
-    {
-     "code": "body.arms.right_arm",
-     "parts": [
-      {
-       "code": "body.arms.right_arm.whole_arm"
-      },
-      {
-       "code": "body.arms.right_arm.shoulder"
-      },
-      {
-       "code": "body.arms.right_arm.upper_arm"
-      },
-      {
-       "code": "body.arms.right_arm.elbow"
-      },
-      {
-       "code": "body.arms.right_arm.wrist"
-      },
-      {
-       "code": "body.arms.right_arm.hand_fingers"
-      }
-     ]
-    }
+   "code": "body.area.tongue",
+   "sides": "split",
+   "onModel": false,
+   "parts": [
+    "body.tongue",
+    "body.tongue_tip"
    ]
   },
   {
-   "code": "body.legs",
-   "subRegions": [
-    {
-     "code": "body.legs.general_legs",
-     "parts": [
-      {
-       "code": "body.legs.general_legs.both_legs"
-      },
-      {
-       "code": "body.legs.general_legs.starts_left_both"
-      },
-      {
-       "code": "body.legs.general_legs.starts_right_both"
-      }
-     ]
-    },
-    {
-     "code": "body.legs.left_leg",
-     "parts": [
-      {
-       "code": "body.legs.left_leg.whole_leg"
-      },
-      {
-       "code": "body.legs.left_leg.hip_thigh"
-      },
-      {
-       "code": "body.legs.left_leg.knee"
-      },
-      {
-       "code": "body.legs.left_leg.ankle"
-      },
-      {
-       "code": "body.legs.left_leg.foot_toes"
-      }
-     ]
-    },
-    {
-     "code": "body.legs.right_leg",
-     "parts": [
-      {
-       "code": "body.legs.right_leg.whole_leg"
-      },
-      {
-       "code": "body.legs.right_leg.hip_thigh"
-      },
-      {
-       "code": "body.legs.right_leg.knee"
-      },
-      {
-       "code": "body.legs.right_leg.ankle"
-      },
-      {
-       "code": "body.legs.right_leg.foot_toes"
-      }
-     ]
-    }
+   "code": "body.area.head_neck",
+   "sides": "split",
+   "onModel": true,
+   "parts": [
+    "body.top_of_head",
+    "body.back_of_head",
+    "body.ear",
+    "body.throat",
+    "body.back_of_neck"
    ]
   },
   {
-   "code": "body.torso",
-   "subRegions": [
-    {
-     "code": "body.torso.front_back",
-     "parts": [
-      {
-       "code": "body.torso.front_back.whole_torso"
-      },
-      {
-       "code": "body.torso.front_back.chest_area"
-      },
-      {
-       "code": "body.torso.front_back.stomach_area"
-      },
-      {
-       "code": "body.torso.front_back.upper_back"
-      },
-      {
-       "code": "body.torso.front_back.lower_back"
-      }
-     ]
-    }
+   "code": "body.area.hand",
+   "sides": "paired",
+   "onModel": true,
+   "parts": [
+    "body.wrist",
+    "body.palm",
+    "body.back_of_hand",
+    "body.thumb",
+    "body.index_finger",
+    "body.middle_finger",
+    "body.ring_finger",
+    "body.little_finger"
+   ]
+  },
+  {
+   "code": "body.area.arm",
+   "sides": "paired",
+   "onModel": true,
+   "parts": [
+    "body.shoulder",
+    "body.upper_arm",
+    "body.elbow",
+    "body.forearm"
+   ]
+  },
+  {
+   "code": "body.area.trunk",
+   "sides": "split",
+   "onModel": true,
+   "parts": [
+    "body.chest",
+    "body.abdomen",
+    "body.side_of_trunk",
+    "body.upper_back",
+    "body.lower_back",
+    "body.pelvis",
+    "body.buttock"
+   ]
+  },
+  {
+   "code": "body.area.leg",
+   "sides": "paired",
+   "onModel": true,
+   "parts": [
+    "body.hip",
+    "body.thigh",
+    "body.knee",
+    "body.shin",
+    "body.calf"
+   ]
+  },
+  {
+   "code": "body.area.foot",
+   "sides": "paired",
+   "onModel": true,
+   "parts": [
+    "body.ankle",
+    "body.heel",
+    "body.sole",
+    "body.top_of_foot",
+    "body.big_toe",
+    "body.other_toes"
    ]
   }
+ ],
+ "bodyParts": [
+  {
+   "code": "body.top_of_head",
+   "area": "body.area.head_neck",
+   "sides": "split",
+   "onModel": true
+  },
+  {
+   "code": "body.back_of_head",
+   "area": "body.area.head_neck",
+   "sides": "split",
+   "onModel": true
+  },
+  {
+   "code": "body.forehead",
+   "area": "body.area.upper_face",
+   "sides": "split",
+   "onModel": true
+  },
+  {
+   "code": "body.temple",
+   "area": "body.area.upper_face",
+   "sides": "paired",
+   "onModel": true
+  },
+  {
+   "code": "body.eyebrow",
+   "area": "body.area.upper_face",
+   "sides": "paired",
+   "onModel": true
+  },
+  {
+   "code": "body.eyelid",
+   "area": "body.area.upper_face",
+   "sides": "paired",
+   "onModel": true
+  },
+  {
+   "code": "body.eye",
+   "area": "body.area.upper_face",
+   "sides": "paired",
+   "onModel": true
+  },
+  {
+   "code": "body.ear",
+   "area": "body.area.head_neck",
+   "sides": "paired",
+   "onModel": true
+  },
+  {
+   "code": "body.nose",
+   "area": "body.area.lower_face",
+   "sides": "single",
+   "onModel": true
+  },
+  {
+   "code": "body.cheek",
+   "area": "body.area.lower_face",
+   "sides": "paired",
+   "onModel": true
+  },
+  {
+   "code": "body.upper_lip",
+   "area": "body.area.lower_face",
+   "sides": "split",
+   "onModel": true
+  },
+  {
+   "code": "body.lower_lip",
+   "area": "body.area.lower_face",
+   "sides": "split",
+   "onModel": true
+  },
+  {
+   "code": "body.corner_of_mouth",
+   "area": "body.area.lower_face",
+   "sides": "paired",
+   "onModel": true
+  },
+  {
+   "code": "body.tongue",
+   "area": "body.area.tongue",
+   "sides": "split",
+   "onModel": false
+  },
+  {
+   "code": "body.tongue_tip",
+   "area": "body.area.tongue",
+   "sides": "single",
+   "onModel": false
+  },
+  {
+   "code": "body.jaw_chin",
+   "area": "body.area.lower_face",
+   "sides": "split",
+   "onModel": true
+  },
+  {
+   "code": "body.throat",
+   "area": "body.area.head_neck",
+   "sides": "split",
+   "onModel": true
+  },
+  {
+   "code": "body.back_of_neck",
+   "area": "body.area.head_neck",
+   "sides": "split",
+   "onModel": true
+  },
+  {
+   "code": "body.shoulder",
+   "area": "body.area.arm",
+   "sides": "paired",
+   "onModel": true
+  },
+  {
+   "code": "body.upper_arm",
+   "area": "body.area.arm",
+   "sides": "paired",
+   "onModel": true
+  },
+  {
+   "code": "body.elbow",
+   "area": "body.area.arm",
+   "sides": "paired",
+   "onModel": true
+  },
+  {
+   "code": "body.forearm",
+   "area": "body.area.arm",
+   "sides": "paired",
+   "onModel": true
+  },
+  {
+   "code": "body.wrist",
+   "area": "body.area.hand",
+   "sides": "paired",
+   "onModel": true
+  },
+  {
+   "code": "body.palm",
+   "area": "body.area.hand",
+   "sides": "paired",
+   "onModel": true
+  },
+  {
+   "code": "body.back_of_hand",
+   "area": "body.area.hand",
+   "sides": "paired",
+   "onModel": true
+  },
+  {
+   "code": "body.thumb",
+   "area": "body.area.hand",
+   "sides": "paired",
+   "onModel": true
+  },
+  {
+   "code": "body.index_finger",
+   "area": "body.area.hand",
+   "sides": "paired",
+   "onModel": true
+  },
+  {
+   "code": "body.middle_finger",
+   "area": "body.area.hand",
+   "sides": "paired",
+   "onModel": true
+  },
+  {
+   "code": "body.ring_finger",
+   "area": "body.area.hand",
+   "sides": "paired",
+   "onModel": true
+  },
+  {
+   "code": "body.little_finger",
+   "area": "body.area.hand",
+   "sides": "paired",
+   "onModel": true
+  },
+  {
+   "code": "body.chest",
+   "area": "body.area.trunk",
+   "sides": "split",
+   "onModel": true
+  },
+  {
+   "code": "body.abdomen",
+   "area": "body.area.trunk",
+   "sides": "split",
+   "onModel": true
+  },
+  {
+   "code": "body.side_of_trunk",
+   "area": "body.area.trunk",
+   "sides": "paired",
+   "onModel": true
+  },
+  {
+   "code": "body.upper_back",
+   "area": "body.area.trunk",
+   "sides": "split",
+   "onModel": true
+  },
+  {
+   "code": "body.lower_back",
+   "area": "body.area.trunk",
+   "sides": "split",
+   "onModel": true
+  },
+  {
+   "code": "body.pelvis",
+   "area": "body.area.trunk",
+   "sides": "split",
+   "onModel": true
+  },
+  {
+   "code": "body.buttock",
+   "area": "body.area.trunk",
+   "sides": "paired",
+   "onModel": true
+  },
+  {
+   "code": "body.hip",
+   "area": "body.area.leg",
+   "sides": "paired",
+   "onModel": true
+  },
+  {
+   "code": "body.thigh",
+   "area": "body.area.leg",
+   "sides": "paired",
+   "onModel": true
+  },
+  {
+   "code": "body.knee",
+   "area": "body.area.leg",
+   "sides": "paired",
+   "onModel": true
+  },
+  {
+   "code": "body.shin",
+   "area": "body.area.leg",
+   "sides": "paired",
+   "onModel": true
+  },
+  {
+   "code": "body.calf",
+   "area": "body.area.leg",
+   "sides": "paired",
+   "onModel": true
+  },
+  {
+   "code": "body.ankle",
+   "area": "body.area.foot",
+   "sides": "paired",
+   "onModel": true
+  },
+  {
+   "code": "body.heel",
+   "area": "body.area.foot",
+   "sides": "paired",
+   "onModel": true
+  },
+  {
+   "code": "body.sole",
+   "area": "body.area.foot",
+   "sides": "paired",
+   "onModel": true
+  },
+  {
+   "code": "body.top_of_foot",
+   "area": "body.area.foot",
+   "sides": "paired",
+   "onModel": true
+  },
+  {
+   "code": "body.big_toe",
+   "area": "body.area.foot",
+   "sides": "paired",
+   "onModel": true
+  },
+  {
+   "code": "body.other_toes",
+   "area": "body.area.foot",
+   "sides": "paired",
+   "onModel": true
+  },
+  {
+   "code": "body.whole_body",
+   "area": null,
+   "sides": "single",
+   "onModel": true
+  }
+ ],
+ "bodyGroups": [
+  {
+   "code": "body_group.whole_arm",
+   "areas": [
+    "body.area.arm",
+    "body.area.hand"
+   ]
+  },
+  {
+   "code": "body_group.whole_leg",
+   "areas": [
+    "body.area.leg",
+    "body.area.foot"
+   ]
+  },
+  {
+   "code": "body_group.whole_face",
+   "areas": [
+    "body.area.upper_face",
+    "body.area.lower_face"
+   ]
+  },
+  {
+   "code": "body_group.whole_side",
+   "areas": [
+    "body.area.upper_face",
+    "body.area.lower_face",
+    "body.area.head_neck",
+    "body.area.hand",
+    "body.area.arm",
+    "body.area.trunk",
+    "body.area.leg",
+    "body.area.foot"
+   ]
+  }
+ ],
+ "bodySides": [
+  "body.side.left",
+  "body.side.right",
+  "body.side.both"
+ ],
+ "directions": [
+  "direction.left",
+  "direction.right"
+ ],
+ "bodyPatterns": [
+  "body.pattern.both_sides_equally",
+  "body.pattern.alternating_sides"
+ ],
+ "bodyFigures": [
+  "body_figure.figure_1",
+  "body_figure.figure_2"
  ],
  "triggers": [
   {
@@ -817,132 +983,132 @@
   {
    "code": "after.not_responding",
    "group": "after_group.responsiveness",
-   "location": false
+   "asks": "nothing"
   },
   {
    "code": "after.confused",
    "group": "after_group.responsiveness",
-   "location": false
+   "asks": "nothing"
   },
   {
    "code": "after.drowsy",
    "group": "after_group.responsiveness",
-   "location": false
+   "asks": "nothing"
   },
   {
    "code": "after.agitated",
    "group": "after_group.responsiveness",
-   "location": false
+   "asks": "nothing"
   },
   {
    "code": "after.no_memory",
    "group": "after_group.responsiveness",
-   "location": false
+   "asks": "nothing"
   },
   {
    "code": "after.paralysis",
    "group": "after_group.movement",
-   "location": true
+   "asks": "place"
   },
   {
    "code": "after.weakness",
    "group": "after_group.movement",
-   "location": true
+   "asks": "place"
   },
   {
    "code": "after.heaviness",
    "group": "after_group.movement",
-   "location": true
+   "asks": "place"
   },
   {
    "code": "after.clumsiness",
    "group": "after_group.movement",
-   "location": true
+   "asks": "place"
   },
   {
    "code": "after.numbness",
    "group": "after_group.sensation",
-   "location": true
+   "asks": "place"
   },
   {
    "code": "after.tingling",
    "group": "after_group.sensation",
-   "location": true
+   "asks": "place"
   },
   {
    "code": "after.pain",
    "group": "after_group.sensation",
-   "location": true
+   "asks": "place"
   },
   {
    "code": "after.unable_to_speak",
    "group": "after_group.speech",
-   "location": false
+   "asks": "nothing"
   },
   {
    "code": "after.slurred_speech",
    "group": "after_group.speech",
-   "location": false
+   "asks": "nothing"
   },
   {
    "code": "after.word_finding",
    "group": "after_group.speech",
-   "location": false
+   "asks": "nothing"
   },
   {
    "code": "after.headache",
    "group": "after_group.head",
-   "location": false
+   "asks": "nothing"
   },
   {
    "code": "after.vision_changes",
    "group": "after_group.head",
-   "location": false
+   "asks": "nothing"
   },
   {
    "code": "after.nausea",
    "group": "after_group.body",
-   "location": false
+   "asks": "nothing"
   },
   {
    "code": "after.incontinence",
    "group": "after_group.body",
-   "location": false
+   "asks": "nothing"
   },
   {
    "code": "after.tongue_bite",
    "group": "after_group.body",
-   "location": false
+   "asks": "tongue"
   },
   {
    "code": "after.injury",
    "group": "after_group.body",
-   "location": true
+   "asks": "place"
   },
   {
    "code": "after.exhaustion",
    "group": "after_group.body",
-   "location": false
+   "asks": "nothing"
   },
   {
    "code": "after.anxious",
    "group": "after_group.mood",
-   "location": false
+   "asks": "nothing"
   },
   {
    "code": "after.low_mood",
    "group": "after_group.mood",
-   "location": false
+   "asks": "nothing"
   },
   {
    "code": "after.unusual_behaviour",
    "group": "after_group.mood",
-   "location": false
+   "asks": "nothing"
   },
   {
    "code": "after.custom",
    "group": "after_group.other",
-   "location": false
+   "asks": "nothing"
   }
  ],
  "moods": [

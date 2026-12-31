@@ -9,7 +9,7 @@
     /// On iPad and in wide windows the chosen seizure opens beside the list (X-201).
     public struct AuraHistoryView: View {
         public enum Mode: String, CaseIterable, Sendable {
-            case list, trend, timeline
+            case list, trend, timeline, bodyMap
         }
 
         @Bindable var model: AuraAppModel
@@ -30,12 +30,11 @@
                                 .accessibilityElement(children: .combine)
                                 .accessibilityIdentifier("aura.history.person")
                         }
-                        Picker("View", selection: $model.historyView) {
-                            Text("List").tag(Mode.list)
-                            Text("Trend").tag(Mode.trend)
-                            Text("Timeline").tag(Mode.timeline)
+                        // Segmented while the four fit; at large text sizes a menu.
+                        ViewThatFits(in: .horizontal) {
+                            viewPicker.pickerStyle(.segmented).fixedSize()
+                            viewPicker.pickerStyle(.menu)
                         }
-                        .pickerStyle(.segmented)
                         .accessibilityIdentifier("aura.history.view")
                     }
                     if model.seizuresNotShown > 0 {
@@ -49,6 +48,7 @@
                     case .list: AuraHistoryList(model: model, open: open, deleting: $deleting)
                     case .trend: AuraTrendChart(model: model)
                     case .timeline: AuraHistoryTimeline(model: model, open: open)
+                    case .bodyMap: AuraHistoryBodyMap(model: model)
                     }
                 }
                 // Not the sidebar style: its vibrant text is too faint to read well.
@@ -81,6 +81,15 @@
                 }
             }
             .navigationSplitViewStyle(.balanced)
+        }
+
+        private var viewPicker: some View {
+            Picker("View", selection: $model.historyView) {
+                Text("List").tag(Mode.list)
+                Text("Trend").tag(Mode.trend)
+                Text("Timeline").tag(Mode.timeline)
+                Text("Body Map").tag(Mode.bodyMap)
+            }
         }
 
         private func open(_ id: String) {

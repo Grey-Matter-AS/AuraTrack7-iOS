@@ -14,6 +14,9 @@ let package = Package(
         .library(name: "AuraNotify", targets: ["AuraNotify"]),
         // The Watch control's intent alone, for the Watch widget extension (N9).
         .library(name: "AuraWatchControl", targets: ["AuraWatchControl"]),
+        // The body figures of the 3D body map (N8c, about 4.5 MB): linked only to the iPhone and
+        // iPad app, so the Watch app and the widgets do not carry them.
+        .library(name: "AuraBodyModel", targets: ["AuraBodyModel"]),
     ],
     dependencies: [
         .package(path: "../AuraStore"),
@@ -50,6 +53,12 @@ let package = Package(
         ),
         .target(
             name: "AuraWatchControl",
+            swiftSettings: [.swiftLanguageMode(.v6)]
+        ),
+        .target(
+            name: "AuraBodyModel",
+            dependencies: ["AuraKit"],
+            resources: [.process("Resources")],
             swiftSettings: [.swiftLanguageMode(.v6)]
         ),
     ]

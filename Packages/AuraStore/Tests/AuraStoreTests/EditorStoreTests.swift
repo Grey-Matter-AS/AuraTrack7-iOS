@@ -324,7 +324,7 @@ struct EditorStoreTests {
         try await recordedSeizure(store)
         let own = FindingEntry(
             code: FindingEntry.customCode, customLabel: "Fake tingling",
-            areas: [BodyArea(region: "body.arm", subRegion: "left")])
+            places: [BodyPlace(part: "body.forearm", side: BodyPlace.left)])
         try await store.update(
             type: SeizureRecord.type, id: "s1", changes: ["afterFindings": .array([own.json])])
         let seizure = try #require(await store.seizure(id: "s1"))
@@ -337,7 +337,7 @@ struct EditorStoreTests {
         try await store.saveSeizure(id: "s1", patch: patch, expecting: seizure.stored)
         let saved = try #require(await store.seizure(id: "s1"))
         #expect(
-            saved.afterFindings.first { $0.code == FindingEntry.customCode }?.areas == own.areas)
+            saved.afterFindings.first { $0.code == FindingEntry.customCode }?.places == own.places)
     }
 
     @Test func renamingAProfileWritesOnlyItsName() async throws {

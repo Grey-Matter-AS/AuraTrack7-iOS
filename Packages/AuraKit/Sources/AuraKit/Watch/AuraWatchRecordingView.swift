@@ -42,15 +42,11 @@
         }
 
         @ViewBuilder private var content: some View {
-            #if DEBUG
-                if AuraWatchMonitor.shared.countdownEnds != nil {
-                    AuraWatchCountdownView(monitor: .shared)
-                } else {
-                    recordingContent
-                }
-            #else
+            if AuraWatchMonitor.shared.countdownEnds != nil {
+                AuraWatchCountdownView(monitor: .shared)
+            } else {
                 recordingContent
-            #endif
+            }
         }
 
         @ViewBuilder private var recordingContent: some View {
@@ -93,10 +89,8 @@
                         }
                         .accessibilityIdentifier("aura.watch.eeg")
                     }
-                    #if DEBUG
-                        // Monitoring: debug builds only until regulatory approval (detection.md 11).
-                        AuraWatchMonitorRow()
-                    #endif
+                    // Automatic Recording: opt-in, off by default (detection.md rule 11, D-30).
+                    AuraWatchMonitorRow()
                 }
             }
         }

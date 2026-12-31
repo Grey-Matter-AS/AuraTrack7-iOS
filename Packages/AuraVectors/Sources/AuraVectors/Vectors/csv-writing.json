@@ -209,7 +209,7 @@
         "op": "template"
       },
       "expected": {
-        "text": "﻿SEIZURES\r\nid,date,time,timeZone,profile,ilae2025Type,ilae2025Start,ilae2025Remembered,ilae2025Responded,ilae2025BilateralTonicClonic,ilae2025Observable,ilae2025Kind,lengthSeconds,recoverySeconds,auraEnd,seizureEnd,recoveryEnd,symptoms,symptomCodes,triggers,triggerCodes,afterFindings,afterFindingCodes,afterFindingAreas,warningSecondsBefore,notes,recordedBy,status,autoStopped,enteredLater,recordedWhileLocked,video\r\n\r\nBETWEEN_SEIZURES\r\nid,date,time,symptom,symptomCode,area,areaCode,notes,recordedBy\r\n\r\nMEDICATIONS\r\nid,name,activeIngredient,form,formCode,dose,unit,frequency,scheduledTimes,scheduledDays,slotDoses,slotUnits,rescue,showInEmergency,reminder,active,startedAt,stoppedAt\r\n\r\nMEDICATION_LOGS\r\nid,medicationId,medication,takenAt,scheduledTime,status,dose,unit,note\r\n\r\nMEDICATION_CHANGES\r\nid,medicationId,medication,type,effectiveAt,changedFields,fromDose,toDose,note,name,activeIngredient,form,formCode,dose,unit,frequency,scheduledTimes,scheduledDays,slotDoses,slotUnits\r\n\r\nWELLBEING_ENTRIES\r\nid,recordedAt,day,mood,moodCode,feelings,feelingCodes,factors,factorCodes,notes,fromHealth\r\n\r\nEEG_SESSIONS\r\nid,startTime,plannedEndTime,actualEndTime,durationPreset,customHours,title,status,notes,recorderOffsetSec\r\n\r\nEEG_ACTIVITIES\r\nid,sessionId,kind,activity,activityCode,customText,mood,moodCode,feelings,feelingCodes,startTime,endTime,durationSec,linkedSeizureId,symptoms,symptomCodes,eventButton,notes\r\n"
+        "text": "﻿SEIZURES\r\nid,date,time,timeZone,profile,ilae2025Type,ilae2025Start,ilae2025Remembered,ilae2025Responded,ilae2025BilateralTonicClonic,ilae2025Observable,ilae2025Kind,lengthSeconds,recoverySeconds,auraEnd,seizureEnd,recoveryEnd,symptoms,symptomCodes,triggers,triggerCodes,afterFindings,afterFindingCodes,afterFindingPlaces,spread,spreadCodes,spreadToWholeBody,warningSecondsBefore,notes,recordedBy,status,autoStopped,enteredLater,recordedWhileLocked,video\r\n\r\nBETWEEN_SEIZURES\r\nid,date,time,symptom,symptomCode,places,placeCodes,direction,notes,recordedBy\r\n\r\nMEDICATIONS\r\nid,name,activeIngredient,form,formCode,dose,unit,frequency,scheduledTimes,scheduledDays,slotDoses,slotUnits,rescue,showInEmergency,reminder,active,startedAt,stoppedAt\r\n\r\nMEDICATION_LOGS\r\nid,medicationId,medication,takenAt,scheduledTime,status,dose,unit,note\r\n\r\nMEDICATION_CHANGES\r\nid,medicationId,medication,type,effectiveAt,changedFields,fromDose,toDose,note,name,activeIngredient,form,formCode,dose,unit,frequency,scheduledTimes,scheduledDays,slotDoses,slotUnits\r\n\r\nWELLBEING_ENTRIES\r\nid,recordedAt,day,mood,moodCode,feelings,feelingCodes,factors,factorCodes,notes,fromHealth\r\n\r\nEEG_SESSIONS\r\nid,startTime,plannedEndTime,actualEndTime,durationPreset,customHours,title,status,notes,recorderOffsetSec\r\n\r\nEEG_ACTIVITIES\r\nid,sessionId,kind,activity,activityCode,customText,mood,moodCode,feelings,feelingCodes,startTime,endTime,durationSec,linkedSeizureId,symptoms,symptomCodes,eventButton,notes\r\n"
       }
     },
     {
@@ -241,16 +241,19 @@
             {
               "code": "symptom.eyes.staring_blankly",
               "phase": "seizure",
-              "area": {
-                "region": "body.head",
-                "subRegion": null,
-                "part": null
-              }
+              "places": [
+                {
+                  "part": "body.forehead",
+                  "side": null
+                }
+              ],
+              "direction": null
             },
             {
               "code": "symptom.x",
               "phase": "aura",
-              "area": null
+              "places": [],
+              "direction": null
             }
           ],
           "triggers": [
@@ -259,11 +262,10 @@
           "findings": [
             {
               "code": "after.weakness",
-              "areas": [
+              "places": [
                 {
-                  "region": "body.arms",
-                  "subRegion": "body.arms.left_arm",
-                  "part": null
+                  "part": "body.forearm",
+                  "side": "left"
                 }
               ]
             }
@@ -286,16 +288,18 @@
           "auraEnd": "20",
           "seizureEnd": "95",
           "recoveryEnd": "400",
-          "symptomCodes": "symptom.eyes.staring_blankly@body.head#seizure|symptom.x#aura",
+          "symptomCodes": "symptom.eyes.staring_blankly@body.forehead#seizure|symptom.x#aura",
           "triggerCodes": "trigger.sleep",
-          "afterFindingCodes": "after.weakness@body.arms/body.arms.left_arm",
+          "afterFindingCodes": "after.weakness@body.forearm:left",
           "warningSecondsBefore": "600",
           "notes": "=fell, then \"cried\"\nlong",
           "recordedBy": "carer",
           "status": "complete",
           "autoStopped": "false",
           "enteredLater": "false",
-          "video": ""
+          "video": "",
+          "spreadCodes": "",
+          "spreadToWholeBody": "false"
         }
       }
     },
@@ -303,7 +307,7 @@
       "id": "csv-writing-016",
       "rule": "csv.md#ids-duplicates-and-the-report",
       "title": "A seizure comes back the same through export and import",
-      "why": "Written, then read by the import into an empty app: the times to the second, symptoms, findings, triggers, notes with a comma, quotes, a line break and a leading = are the same.",
+      "why": "Written, then read by the import into an empty app: the times to the second, symptoms, findings, triggers, notes with a comma, quotes, a line break and a leading = are the same. Where it started and how it spread come back too (N8c).",
       "source": "hand",
       "status": "proposed",
       "input": {
@@ -328,16 +332,19 @@
             {
               "code": "symptom.eyes.staring_blankly",
               "phase": "seizure",
-              "area": {
-                "region": "body.head",
-                "subRegion": null,
-                "part": null
-              }
+              "places": [
+                {
+                  "part": "body.forehead",
+                  "side": null
+                }
+              ],
+              "direction": null
             },
             {
               "code": "symptom.x",
               "phase": "aura",
-              "area": null
+              "places": [],
+              "direction": null
             }
           ],
           "triggers": [
@@ -346,18 +353,32 @@
           "findings": [
             {
               "code": "after.weakness",
-              "areas": [
+              "places": [
                 {
-                  "region": "body.arms",
-                  "subRegion": "body.arms.left_arm",
-                  "part": null
+                  "part": "body.forearm",
+                  "side": "left"
                 }
               ]
             }
           ],
           "notes": "=fell, then \"cried\"\nlong",
           "prodromeSec": 600,
-          "recordedBy": "carer"
+          "recordedBy": "carer",
+          "spread": {
+            "steps": [
+              {
+                "part": "body.thumb",
+                "side": "left",
+                "signId": null
+              },
+              {
+                "part": "body.forearm",
+                "side": "left",
+                "signId": null
+              }
+            ],
+            "toWholeBody": true
+          }
         }
       },
       "expected": {
@@ -393,16 +414,19 @@
             {
               "code": "symptom.eyes.staring_blankly",
               "phase": "seizure",
-              "area": {
-                "region": "body.head",
-                "subRegion": null,
-                "part": null
-              }
+              "places": [
+                {
+                  "part": "body.forehead",
+                  "side": null
+                }
+              ],
+              "direction": null
             },
             {
               "code": "symptom.x",
               "phase": "aura",
-              "area": null
+              "places": [],
+              "direction": null
             }
           ],
           "triggers": [
@@ -411,11 +435,10 @@
           "findings": [
             {
               "code": "after.weakness",
-              "areas": [
+              "places": [
                 {
-                  "region": "body.arms",
-                  "subRegion": "body.arms.left_arm",
-                  "part": null
+                  "part": "body.forearm",
+                  "side": "left"
                 }
               ]
             }

@@ -1,0 +1,18 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "RELAY_FALLBACK" : {
+      "comment" : "Shown only if the notification service extension could not open an alert from the household relay (docs/spec/relay.md rule 10). Neutral; no name, no details.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An alert from your household. Open AuraTrack7 to see it."
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

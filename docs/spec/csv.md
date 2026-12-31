@@ -10,8 +10,8 @@ One **block** per kind of record: a title line, a heading line, then rows. A bla
 
 | Title | Columns |
 |---|---|
-| `SEIZURES` | id, date, time, timeZone, profile, ilae2025Type, ilae2025Start, ilae2025Remembered, ilae2025Responded, ilae2025BilateralTonicClonic, ilae2025Observable, ilae2025Kind, lengthSeconds, recoverySeconds, auraEnd, seizureEnd, recoveryEnd, symptoms, symptomCodes, triggers, triggerCodes, afterFindings, afterFindingCodes, afterFindingAreas, warningSecondsBefore, notes, recordedBy, status, autoStopped, enteredLater, recordedWhileLocked, video |
-| `BETWEEN_SEIZURES` | id, date, time, symptom, symptomCode, area, areaCode, notes, recordedBy |
+| `SEIZURES` | id, date, time, timeZone, profile, ilae2025Type, ilae2025Start, ilae2025Remembered, ilae2025Responded, ilae2025BilateralTonicClonic, ilae2025Observable, ilae2025Kind, lengthSeconds, recoverySeconds, auraEnd, seizureEnd, recoveryEnd, symptoms, symptomCodes, triggers, triggerCodes, afterFindings, afterFindingCodes, afterFindingPlaces, spread, spreadCodes, spreadToWholeBody, warningSecondsBefore, notes, recordedBy, status, autoStopped, enteredLater, recordedWhileLocked, video |
+| `BETWEEN_SEIZURES` | id, date, time, symptom, symptomCode, places, placeCodes, direction, notes, recordedBy |
 | `MEDICATIONS` | id, name, activeIngredient, form, formCode, dose, unit, frequency, scheduledTimes, scheduledDays, slotDoses, slotUnits, rescue, showInEmergency, reminder, active, startedAt, stoppedAt |
 | `MEDICATION_LOGS` | id, medicationId, medication, takenAt, scheduledTime, status, dose, unit, note |
 | `MEDICATION_CHANGES` | id, medicationId, medication, type, effectiveAt, changedFields, fromDose, toDose, note, then the medicine after the change: name, activeIngredient, form, formCode, dose, unit, frequency, scheduledTimes, scheduledDays, slotDoses, slotUnits |
@@ -50,9 +50,11 @@ Vectors: `csv-dates.json`. Nothing is guessed.
 
 ## Tokens
 Vectors: `csv-tokens.json`.
-- **Body area:** `region`, `region/subRegion`, `region/subRegion/part` or `region//part`. Spaces around parts are ignored; an empty token is no area.
-- **Symptom:** `code`, `code@area`, `code#phase`, or `code@area#phase`. A phase that is not `prodrome`, `aura`, `seizure` or `recovery` is **kept as a bad phase and reported**.
-- **Finding:** `code` or `code@area+area`.
+- **Place** (*N8c, 2026-12-30*): `part` or `part:side`; several places joined by `+`. Spaces are ignored; an empty token is no place. A side this version does not know is kept.
+- **Symptom:** `code`, then optionally `@places`, `~direction` and `#phase`, in that order (`symptom.x@body.wrist:left+body.palm:left#seizure`, `symptom.y~left`). A phase that is not `prodrome`, `aura`, `seizure` or `recovery` is **kept as a bad phase and reported**.
+- **Finding:** `code` or `code@place+place`.
+- **Spread:** `spreadCodes` lists the steps as places (`|` between them), the first being where it started;
+  `spreadToWholeBody` is `true` or `false`. A step's link to a symptom is not exported.
 
 ## Ids, duplicates and the report
 Vectors: `csv-ids.json`.

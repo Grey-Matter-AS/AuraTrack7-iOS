@@ -127,6 +127,7 @@
 
             clinical(&blocks, numbers: numbers)
             charts(&blocks, numbers: numbers)
+            bodyMap(&blocks, counted: counted)
             medicines(&blocks, numbers: numbers)
             context(&blocks, numbers: numbers)
 
@@ -255,7 +256,7 @@
             }
             blocks.subheading(text("rep.n.side"))
             blocks.line(
-                ["left", "right", "notGiven"].map {
+                ["left", "right", "both", "notGiven"].map {
                     "\(text("rep.n.\($0)")): \(numbers.firstSignSide[$0] ?? 0)"
                 }.joined(separator: " · "))
 
@@ -296,6 +297,40 @@
                     [text("rep.type"), text("rep.n.count")], widths: [0.8, 0.2],
                     rows: numbers.kinds.map { [kindName($0.code), "\($0.count)"] })
             }
+        }
+
+        /// Where signs were noted (N8c.6): the heat map from the front and the back, the sides,
+        /// and the areas as a table. Left out when no seizure in the period noted a place.
+        private func bodyMap(_ blocks: inout AuraReportBlocks, counted: [SeizureRecord]) {
+            guard let catalogue = try? Catalogue.bundled() else { return }
+            let counts = BodyMap.counts(counted, catalogue: catalogue)
+            guard counts.withPlaces > 0 else { return }
+            blocks.heading(text("rep.n.bodyMap"))
+            blocks.line(
+                text(
+                    "rep.n.bodyMapNote",
+                    ["with": "\(counts.withPlaces)", "total": "\(counts.seizures)"]))
+            if let outline = source.bodyOutline {
+                blocks.add(
+                    AuraBodyHeatFigures(
+                        outline: outline, counts: counts.noted, frontTitle: text("rep.n.front"),
+                        backTitle: text("rep.n.back"), keyTitle: text("rep.n.bodyKey"),
+                        textColour: .black)
+                )
+            }
+            blocks.line(
+                text(
+                    "rep.n.bodySides",
+                    [
+                        "left": "\(counts.leftOnly)", "right": "\(counts.rightOnly)",
+                        "both": "\(counts.bothSides)", "whole": "\(counts.wholeBody)",
+                    ]))
+            blocks.table(
+                [text("rep.n.bodyArea"), text("rep.n.bodyNoted"), text("rep.n.bodyStarted")],
+                widths: [0.6, 0.2, 0.2],
+                rows: counts.ranked.map { row in
+                    [row.place.label({ label($0) }), "\(row.noted)", "\(row.started)"]
+                })
         }
 
         /// Per day up to 2 months, per week up to a year, else per month.
@@ -458,7 +493,9 @@
                             "recovery": lengths.recoverySec.map(text.length) ?? none,
                         ]))
                 let symptoms = seizure.symptoms.sorted { $0.order < $1.order }.map { entry in
-                    let area = entry.area.map { " (\(label($0.deepestCode)))" } ?? ""
+                    var words = BodyPlace.labels(entry.places, label)
+                    if let way = entry.direction { words.append(label("direction.\(way)")) }
+                    let area = words.isEmpty ? "" : " (\(words.joined(separator: ", ")))"
                     let phase = entry.phase == "aura" ? "\(text("rep.aura")): " : ""
                     return "\(phase)\(label(entry.code))\(area)"
                 }

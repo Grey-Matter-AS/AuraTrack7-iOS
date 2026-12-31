@@ -83,17 +83,12 @@ import Testing
                 ? SeizureEditing.removing(items, id: id)
                 : SeizureEditing.shifted(items, id: id, by: input["by"]?.intValue ?? 0)
             #expect(got.map(Self.itemJSON) == expected["items"]?.arrayValue, "\(vector.id)")
-        case "area":
+        case "placeQuestion":
             let got: [JSONValue] = (input["codes"]?.arrayValue ?? []).compactMap(\.stringValue).map
             {
-                switch SeizureEditing.areaRule(code: $0, catalogue: Self.catalogue) {
-                case .none: .object(["kind": .string("none")])
-                case .ask: .object(["kind": .string("ask")])
-                case .fixed(let area):
-                    .object(["kind": .string("fixed"), "area": Self.json(area.json)])
-                }
+                .string(SeizureEditing.placeQuestion(code: $0, catalogue: Self.catalogue).rawValue)
             }
-            #expect(got == expected["rules"]?.arrayValue, "\(vector.id)")
+            #expect(got == expected["asks"]?.arrayValue, "\(vector.id)")
         case "timelinePhases":
             let items = (input["itemPhases"]?.arrayValue ?? []).compactMap(\.stringValue)
                 .enumerated().map { DraftItem(id: "i\($0.offset)", code: "x", phase: $0.element) }
@@ -157,8 +152,8 @@ import Testing
         for (got, want) in zip(next.items, wantItems) {
             #expect(got.code == want["code"]?.stringValue, "\(vector.id)")
             #expect(got.phase == want["phase"]?.stringValue, "\(vector.id)")
-            if let area = want["area"] {
-                #expect(got.area == BodyArea(json: Self.aura(area)), "\(vector.id)")
+            if let places = want["places"] {
+                #expect(got.places == BodyPlace.list(Self.aura(places)), "\(vector.id)")
             }
         }
         let kept = next.items.map(\.id).filter { !$0.hasPrefix("new") }
@@ -182,7 +177,8 @@ import Testing
         DraftItem(
             id: json["id"]?.stringValue ?? "", code: json["code"]?.stringValue ?? "x",
             phase: json["phase"]?.stringValue ?? "",
-            area: json["area"].flatMap { BodyArea(json: aura($0)) },
+            places: BodyPlace.list(json["places"].flatMap { aura($0) }),
+            direction: json["direction"]?.stringValue,
             gap: SymptomGap(rawValue: json["gap"]?.stringValue ?? "") ?? .unknown,
             customMs: json["customMs"]?.intValue.map(Int64.init),
             saved: json["saved"].flatMap { $0.isNull ? nil : offset($0) })

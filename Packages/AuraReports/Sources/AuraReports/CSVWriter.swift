@@ -77,8 +77,9 @@ public enum CSVWriter {
                     return [
                         "id": event.id, "date": local.date, "time": local.time,
                         "symptom": label(event.symptomCode), "symptomCode": event.symptomCode,
-                        "area": event.area.map { label($0.deepestCode) } ?? "",
-                        "areaCode": CSVFormat.areaToken(event.area), "notes": event.notes,
+                        "places": joined(BodyPlace.labels(event.places, label)),
+                        "placeCodes": CSVFormat.placesToken(event.places),
+                        "direction": event.direction ?? "", "notes": event.notes,
                         "recordedBy": event.recordedBy,
                     ]
                 }
@@ -213,15 +214,20 @@ public enum CSVWriter {
             "symptoms": joined(s.symptoms.map { label($0.code) }),
             "symptomCodes": joined(
                 s.symptoms.sorted { $0.order < $1.order }.map {
-                    CSVFormat.symptomToken(code: $0.code, area: $0.area, phase: $0.phase)
+                    CSVFormat.symptomToken(
+                        code: $0.code, places: $0.places, direction: $0.direction,
+                        phase: $0.phase)
                 }),
             "triggers": joined(s.triggerCodes.map(label)),
             "triggerCodes": joined(s.triggerCodes),
             "afterFindings": joined(s.afterFindings.map { $0.customLabel ?? label($0.code) }),
             "afterFindingCodes": joined(
-                s.afterFindings.map { CSVFormat.findingToken(code: $0.code, areas: $0.areas) }),
-            "afterFindingAreas": joined(
-                s.afterFindings.flatMap { $0.areas.map { label($0.deepestCode) } }),
+                s.afterFindings.map { CSVFormat.findingToken(code: $0.code, places: $0.places) }),
+            "afterFindingPlaces": joined(
+                s.afterFindings.flatMap { BodyPlace.labels($0.places, label) }),
+            "spread": joined(s.spread.steps.map { $0.place.label(label) }),
+            "spreadCodes": joined(s.spread.steps.map { CSVFormat.placeToken($0.place) }),
+            "spreadToWholeBody": yes(s.spread.toWholeBody),
             "warningSecondsBefore": s.prodromeSecondsBefore.map(String.init) ?? "",
             "notes": s.notes, "recordedBy": s.recordedBy, "status": s.status,
             "autoStopped": yes(s.isEmergencyStop), "enteredLater": yes(s.isManualEntry),

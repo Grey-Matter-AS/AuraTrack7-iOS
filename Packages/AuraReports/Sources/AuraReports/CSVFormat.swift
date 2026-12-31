@@ -26,13 +26,14 @@ public enum CSVFormat {
             "ilae2025Remembered", "ilae2025Responded", "ilae2025BilateralTonicClonic",
             "ilae2025Observable", "ilae2025Kind", "lengthSeconds", "recoverySeconds", "auraEnd",
             "seizureEnd", "recoveryEnd", "symptoms", "symptomCodes", "triggers", "triggerCodes",
-            "afterFindings", "afterFindingCodes", "afterFindingAreas", "warningSecondsBefore",
+            "afterFindings", "afterFindingCodes", "afterFindingPlaces", "spread", "spreadCodes",
+            "spreadToWholeBody", "warningSecondsBefore",
             "notes", "recordedBy", "status", "autoStopped", "enteredLater", "recordedWhileLocked",
             "video",
         ],
         "BETWEEN_SEIZURES": [
-            "id", "date", "time", "symptom", "symptomCode", "area", "areaCode", "notes",
-            "recordedBy",
+            "id", "date", "time", "symptom", "symptomCode", "places", "placeCodes", "direction",
+            "notes", "recordedBy",
         ],
         "MEDICATIONS": [
             "id", "name", "activeIngredient", "form", "formCode", "dose", "unit", "frequency",
@@ -99,36 +100,44 @@ public enum CSVFormat {
 
     // MARK: Tokens (docs/spec/csv.md#tokens)
 
-    public static func areaToken(_ area: BodyArea?) -> String {
-        guard let area else { return "" }
-        switch (area.subRegion, area.part) {
-        case (nil, nil): return area.region
-        case (let sub?, nil): return "\(area.region)/\(sub)"
-        case (let sub, let part?): return "\(area.region)/\(sub ?? "")/\(part)"
-        }
+    /// A place: `part` or `part:side` (N8c).
+    public static func placeToken(_ place: BodyPlace) -> String {
+        place.side.map { "\(place.part):\($0)" } ?? place.part
     }
 
-    public static func parseArea(_ token: String) -> BodyArea? {
-        let parts = token.split(separator: "/", omittingEmptySubsequences: false).map {
+    public static func parsePlace(_ token: String) -> BodyPlace? {
+        let pieces = token.split(separator: ":", maxSplits: 1).map {
             $0.trimmingCharacters(in: .whitespaces)
         }
-        guard let region = parts.first, !region.isEmpty else { return nil }
-        func part(_ index: Int) -> String? {
-            index < parts.count && !parts[index].isEmpty ? parts[index] : nil
-        }
-        return BodyArea(region: region, subRegion: part(1), part: part(2))
+        guard let part = pieces.first, !part.isEmpty else { return nil }
+        let side = pieces.count > 1 && !pieces[1].isEmpty ? pieces[1] : nil
+        return BodyPlace(part: part, side: side)
     }
 
-    public static func symptomToken(code: String, area: BodyArea?, phase: String?) -> String {
+    /// Several places, joined by `+`.
+    public static func placesToken(_ places: [BodyPlace]) -> String {
+        places.map(placeToken).joined(separator: "+")
+    }
+
+    public static func parsePlaces(_ token: String) -> [BodyPlace] {
+        token.split(separator: "+").compactMap { parsePlace(String($0)) }
+    }
+
+    /// `code@places~direction#phase`; each part only when there is one.
+    public static func symptomToken(
+        code: String, places: [BodyPlace], direction: String? = nil, phase: String?
+    ) -> String {
         var token = code
-        if let area { token += "@" + areaToken(area) }
+        if !places.isEmpty { token += "@" + placesToken(places) }
+        if let direction { token += "~" + direction }
         if let phase, !phase.isEmpty { token += "#" + phase }
         return token
     }
 
     public struct ParsedSymptom: Sendable, Equatable {
         public var code: String
-        public var area: BodyArea?
+        public var places: [BodyPlace]
+        public var direction: String?
         public var phase: String?
         /// A phase that is not one of the four: kept and reported.
         public var badPhase: String?
@@ -143,27 +152,34 @@ public enum CSVFormat {
             rest = String(rest[..<hash])
             if SymptomPhase(rawValue: text) != nil { phase = text } else { bad = text }
         }
-        var area: BodyArea?
+        var direction: String?
+        if let tilde = rest.lastIndex(of: "~") {
+            let text = String(rest[rest.index(after: tilde)...]).trimmingCharacters(
+                in: .whitespaces)
+            direction = text.isEmpty ? nil : text
+            rest = String(rest[..<tilde])
+        }
+        var places: [BodyPlace] = []
         if let at = rest.firstIndex(of: "@") {
-            area = parseArea(String(rest[rest.index(after: at)...]))
+            places = parsePlaces(String(rest[rest.index(after: at)...]))
             rest = String(rest[..<at])
         }
         return ParsedSymptom(
-            code: rest.trimmingCharacters(in: .whitespaces), area: area, phase: phase,
-            badPhase: bad)
+            code: rest.trimmingCharacters(in: .whitespaces), places: places, direction: direction,
+            phase: phase, badPhase: bad)
     }
 
-    public static func findingToken(code: String, areas: [BodyArea]) -> String {
-        areas.isEmpty ? code : code + "@" + areas.map(areaToken).joined(separator: "+")
+    public static func findingToken(code: String, places: [BodyPlace]) -> String {
+        places.isEmpty ? code : code + "@" + placesToken(places)
     }
 
-    public static func parseFinding(_ token: String) -> (code: String, areas: [BodyArea]) {
+    public static func parseFinding(_ token: String) -> (code: String, places: [BodyPlace]) {
         let trimmed = token.trimmingCharacters(in: .whitespaces)
         guard let at = trimmed.firstIndex(of: "@") else { return (trimmed, []) }
-        let areas = trimmed[trimmed.index(after: at)...].split(separator: "+").compactMap {
-            parseArea(String($0))
-        }
-        return (String(trimmed[..<at]).trimmingCharacters(in: .whitespaces), areas)
+        return (
+            String(trimmed[..<at]).trimmingCharacters(in: .whitespaces),
+            parsePlaces(String(trimmed[trimmed.index(after: at)...]))
+        )
     }
 
     /// Several values in one cell are separated by `|`.

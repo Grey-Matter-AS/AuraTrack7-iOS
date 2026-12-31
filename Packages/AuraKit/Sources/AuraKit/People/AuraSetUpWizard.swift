@@ -36,6 +36,7 @@
         // The person.
         @State private var name = ""
         @State private var color = PatientColor.all[0].hex
+        @State private var bodyFigure = Patient.figures[0]
         @State private var hasBirthDate = false
         @State private var birthDate = Date()
         // Who records, the caregiver and the emergency contact.
@@ -150,6 +151,7 @@
                     Text("The person whose seizures are recorded. More people can be added later.")
                         .foregroundStyle(Color.primary)
                 }
+                AuraFigureChoice(selection: $bodyFigure, identifier: "aura.setUp.figure")
             }
             .navigationTitle(mode == .add ? "Add a Person" : "The Person")
             .navigationBarTitleDisplayMode(.inline)
@@ -449,6 +451,7 @@
             personId = person.id
             name = person.name
             color = PatientColor.of(hex: person.color).hex
+            bodyFigure = person.bodyFigure
             if let day = person.dateOfBirth,
                 let ms = LocalDates.parseDate(day, zone: .current)
             {
@@ -476,10 +479,12 @@
                 person.name = AuraPersonForm.oneLine(name)
                 person.dateOfBirth = birthDay
                 if PatientColor.of(hex: person.color).hex != color { person.color = color }
+                person.bodyFigure = bodyFigure
                 return await model.updatePatient(person)
             }
             let new = Patient(
-                name: AuraPersonForm.oneLine(name), dateOfBirth: birthDay, color: color)
+                name: AuraPersonForm.oneLine(name), dateOfBirth: birthDay, color: color,
+                bodyFigure: bodyFigure)
             guard let id = await model.addPatient(new) else { return false }
             personId = id
             await model.switchPatient(to: id)

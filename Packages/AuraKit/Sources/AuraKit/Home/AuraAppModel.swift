@@ -314,13 +314,14 @@
 
         /// A between-seizures entry (F-313). Refused in the future.
         func saveBetween(
-            occurredAtMs: Int64, symptomCode: String, area: BodyArea?, notes: String
+            occurredAtMs: Int64, symptomCode: String, places: [BodyPlace], direction: String?,
+            notes: String
         ) async -> Bool {
             guard let store else { return false }
             let event = InterictalEvent(
                 id: UUID().uuidString.lowercased(), patientId: patientId,
                 occurredAtMs: occurredAtMs, timeZone: TimeZone.current.identifier,
-                symptomCode: symptomCode, area: area, notes: notes,
+                symptomCode: symptomCode, places: places, direction: direction, notes: notes,
                 recordedBy: recordedBy.rawValue)
             do {
                 try await store.addInterictalEvent(event, nowMs: nowMs())
@@ -342,7 +343,7 @@
         /// A seizure with symptoms, findings and two profiles, all fake, for the editor's audit
         /// screens. Returns its id.
         func seedEditorPreview() async -> String? {
-            guard let store, let catalogue else { return nil }
+            guard let store, catalogue != nil else { return nil }
             let start = nowMs() - 3_600_000
             _ = try? await store.addProfile(
                 patientId: patientId, name: "Usual Seizure",
@@ -363,15 +364,14 @@
                     id: "p1", code: "symptom.awareness.confused_dream_like", phase: "prodrome"),
                 DraftItem(id: "a1", code: "symptom.hearing_and_smell.strange_smell", phase: "aura"),
                 DraftItem(
-                    id: "s1", code: "symptom.eyes.staring_blankly", phase: "seizure",
-                    area: SeizureEditing.startingArea(
-                        code: "symptom.eyes.staring_blankly", catalogue: catalogue),
-                    gap: .s10),
+                    id: "s1", code: "symptom.eyes.staring_blankly", phase: "seizure", gap: .s10),
                 DraftItem(
                     id: "s2", code: "symptom.big_shaking_jerking.rhythmic_shaking",
                     phase: "seizure",
-                    area: BodyArea(region: "body.arms", subRegion: "body.arms.left_arm"), gap: .same
-                ),
+                    places: [
+                        BodyPlace(part: "body.forearm", side: BodyPlace.left),
+                        BodyPlace(part: "body.wrist", side: BodyPlace.left),
+                    ], gap: .same),
                 DraftItem(
                     id: "r1", code: "symptom.awareness.total_blackout", phase: "recovery", gap: .m1),
             ]

@@ -50,12 +50,27 @@ At your request the report goes beyond 6.1. The app counts; it never interprets 
 | `bilateralTonicClonic` | counted seizures whose ILAE 2025 type is focal to bilateral tonic-clonic, unknown onset bilateral tonic-clonic, or generalised tonic-clonic |
 | `timeOfDay` | counted seizures by the local hour of Start: `night` 22:00–05:59, `morning` 06:00–11:59, `afternoon` 12:00–17:59, `evening` 18:00–21:59 |
 | `firstSigns` | the first symptom of each counted seizure (order 0) by code, ranked like `triggers`, at most 5 |
-| `firstSignSide` | the side of that first symptom's body area: `left` or `right` when a code of the area has the segment `left` or `right` (for example `body.arms.left_arm`), else `notGiven` |
+| `firstSignSide` | the side of that first symptom from its places and direction (N8c): `left` or `right` when only that side was marked, `both` when both were, else `notGiven` (never a guess) |
 | `withAura` | counted seizures with an aura end mark or an aura-phase symptom |
 | `recovery` | recovery times (seizure end to back to usual self) of counted seizures that have one: `median` (the middle one, or the mean of the two middle ones rounded halves up), `shortest`, `longest`, `count` |
 | `withVideo` | counted seizures with a video linked (on any device) |
 | `inEegSession` | counted seizures linked to an EEG session (`eegSessionId`) |
 | `changeEffects` | for each medication change in the period: counted seizures (any period) in the 28 days before its `effectiveAt` and in the 28 days from it, each also per 28 days |
+
+## Where signs were noted (N8c.6)
+*Proposed 2026-12-30.* `BodyMap.counts` over counted seizures (History: the seizures its List filters show), not
+cancelled:
+| Number | Definition |
+|---|---|
+| `withPlaces` | seizures with any place on a symptom or a spread step |
+| `noted` | per area and side (`BodyMarking.areas`): seizures with a place there, each seizure once per area and side; the whole body and unknown codes kept as they are |
+| `started` | per area and side: seizures whose first spread step is there |
+| `leftOnly`, `rightOnly`, `bothSides` | seizures by the sides of their noted areas |
+| `wholeBody` | seizures that spread to, or noted, the whole body |
+R-1 adds a section after the charts when `withPlaces > 0`: the figure from the front and the back with each area on
+each side on one sequential scale (count ÷ highest; none is the plain figure), drawn as vectors, the sides line, and a
+table of areas (most first; equal counts by code) with seizures and "started here". Words say "where signs were
+noted", never more.
 
 ## Data quality
 - **Fully recorded:** status `complete` and a kind (profile or type). **Partly recorded:** status `complete` without a

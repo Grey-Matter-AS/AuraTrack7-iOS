@@ -67,7 +67,9 @@ enum Vectors {
             index, item in
             .object([
                 "id": .string("s\(index)"), "code": aura(item["code"]) ?? .null,
-                "area": aura(item["area"]) ?? .null, "moment": .int(index), "order": .int(index),
+                "places": aura(item["places"]) ?? .array([]),
+                "direction": aura(item["direction"]) ?? .null, "moment": .int(index),
+                "order": .int(index),
                 "sincePrevious": .object(["kind": .string("unknown"), "ms": .null]),
                 "isFirst": .bool(index == 0), "phase": aura(item["phase"]) ?? .null,
             ])
@@ -75,7 +77,7 @@ enum Vectors {
         let findings: [AuraJSON] = (s["findings"]?.arrayValue ?? []).map {
             .object([
                 "code": aura($0["code"]) ?? .null, "customLabel": .null,
-                "areas": aura($0["areas"]) ?? .array([]),
+                "places": aura($0["places"]) ?? .array([]),
             ])
         }
         let fields: [String: AuraJSON] = [
@@ -89,7 +91,7 @@ enum Vectors {
             "cancelled": .bool(s["cancelled"]?.boolValue ?? false),
             "isEmergencyStop": .bool(s["emergencyStop"]?.boolValue ?? false),
             "ilae2025": ilae, "profile": profile, "symptoms": .array(symptoms),
-            "afterFindings": .array(findings),
+            "afterFindings": .array(findings), "spread": aura(s["spread"]) ?? .null,
             "triggerCodes": aura(s["triggers"]) ?? .array([]),
             "notes": .string(s["notes"]?.stringValue ?? ""),
             "prodromeSecondsBefore": s["prodromeSec"]?.intValue.map { .int($0) } ?? .null,

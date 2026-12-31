@@ -2,7 +2,7 @@
 
 **Draft, 2026-12-29.** N17. Vectors: `relay.json` (`proposed`). The relay (`AuraTrack7-Relay`, Google Cloud Run
 `europe-north1`, D-5, A5) passes sealed alerts to Apple's push service. **It cannot read them and keeps
-nothing.** The app side is built first; the relay is written and deployed after the TestFlight test (D-29). Until
+nothing.** The app side is built first; the relay's code is written (D-31, `AuraTrack7-Relay`, Node with no packages); it is deployed when you set up Google Cloud and the APNs key. Until
 the app has a relay address, everything here is off and the household works without it (D-20).
 
 ## What passes through whom
@@ -50,8 +50,9 @@ the app has a relay address, everything here is off and the household works with
 10. **The relay**, per item: opens `a` (a failure: `bad-address`), checks `m` with the secret inside (`bad-proof`),
     checks that `sent` is within 5 minutes of its clock (`expired`), then sends one push: `apns-push-type: alert`,
     priority 10, expiry `sent` + 10 minutes, topic `b`, body `{ aps: { alert: { loc-key: RELAY_FALLBACK },
-    mutable-content: 1, interruption-level: critical if c else time-sensitive, sound }, p }`. It answers one
-    result per item. It writes nothing to disk, keeps no log of requests, and holds per-address counts in memory
+    mutable-content: 1, interruption-level: critical if c else time-sensitive, sound }, p }`. It pushes only to the app's own bundle ids and only a payload of exactly one sealed alert (733 bytes). It
+    answers one result per item: `ok`, `bad-address`, `bad-proof`, `expired`, `bad-payload`, `not-allowed`,
+    `too-many`, `gone` (Apple no longer knows the token) or `failed`. It writes nothing to disk, keeps no log of requests, and holds per-address counts in memory
     for 10 minutes only (at most 30 pushes per address per 10 minutes).
 
 ## Receiving (the Notification Service Extension)

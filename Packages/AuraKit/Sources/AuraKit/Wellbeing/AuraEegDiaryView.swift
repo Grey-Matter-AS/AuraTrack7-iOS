@@ -327,6 +327,9 @@
                             },
                             selected: $tapped
                         )
+                        .auraChartZoom(
+                            zoomScale(session), maxScale: 48, identifier: "aura.eeg.timeline"
+                        )
                         .padding(.vertical, 4)
                         Text(
                             "Bars are entries, faint while they have no end. Diamonds are moments, red triangles what was felt and seizures, squares doses. Tap one to change it."
@@ -460,6 +463,16 @@
         }
 
         /// The quick entries: one tap opens the entry filled in, at now.
+        /// Pinch zoom over the session: the scale is the whole session over the time shown; back
+        /// to 1 shows it all (the same as All).
+        private func zoomScale(_ session: EegSession) -> Binding<Double> {
+            let end = session.isActive ? model.currentMs : (session.actualEndMs ?? model.currentMs)
+            let whole = max(600, Double(end - session.startMs) / 1000)
+            return Binding(
+                get: { zoom.map { max(1, whole / $0) } ?? 1 },
+                set: { scale in zoom = scale <= 1.01 ? nil : max(600, whole / scale) })
+        }
+
         private func quick(_ session: EegSession) -> some View {
             Section {
                 ForEach(AuraEegText.quickCodes, id: \.self) { code in

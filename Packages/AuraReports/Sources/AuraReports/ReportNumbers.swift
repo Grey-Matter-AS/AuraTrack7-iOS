@@ -169,7 +169,9 @@ public struct ReportNumbers: Sendable, Equatable {
     public var bilateralTonicClonic = 0
     public var timeOfDay: [String: Int] = ["night": 0, "morning": 0, "afternoon": 0, "evening": 0]
     public var firstSigns: [CodeCount] = []
-    public var firstSignSide: [String: Int] = ["left": 0, "right": 0, "notGiven": 0]
+    public var firstSignSide: [String: Int] = [
+        "left": 0, "right": 0, "both": 0, "notGiven": 0,
+    ]
     public var withAura = 0
     public var recovery: RecoveryNumbers?
     public var withVideo = 0
@@ -322,14 +324,16 @@ public enum ReportData {
         "focal_to_bilateral_tonic_clonic", "unknown_bilateral_tonic_clonic", "g.tonic_clonic",
     ]
 
-    /// `left`, `right` or `notGiven` from a body area's codes.
-    public static func side(_ area: BodyArea?) -> String {
-        guard let area else { return "notGiven" }
-        let segments = [area.region, area.subRegion, area.part].compactMap { $0 }
-            .flatMap { $0.split(whereSeparator: { $0 == "." || $0 == "_" }) }
-        if segments.contains("left") { return "left" }
-        if segments.contains("right") { return "right" }
-        return "notGiven"
+    /// `left`, `right`, `both` or `notGiven` from a symptom's places and direction (N8c): only
+    /// sides that were marked count, never a guess.
+    public static func side(_ entry: SymptomEntry) -> String {
+        let sides = Set(entry.places.compactMap(\.side) + [entry.direction].compactMap { $0 })
+            .intersection([BodyPlace.left, BodyPlace.right])
+        switch sides.count {
+        case 2: return "both"
+        case 1: return sides.first ?? "notGiven"
+        default: return "notGiven"
+        }
     }
 
     /// The native additions (docs/spec/reports.md#for-the-neurologist-and-the-surgical-team).
@@ -376,7 +380,7 @@ public enum ReportData {
             n.timeOfDay[part, default: 0] += 1
             if let first = seizure.symptoms.min(by: { ($0.order, $0.id) < ($1.order, $1.id) }) {
                 firstSigns[first.code, default: 0] += 1
-                n.firstSignSide[side(first.area), default: 0] += 1
+                n.firstSignSide[side(first), default: 0] += 1
             }
             if seizure.auraEnd != nil
                 || seizure.symptoms.contains(where: { $0.phase == SymptomPhase.aura.rawValue })

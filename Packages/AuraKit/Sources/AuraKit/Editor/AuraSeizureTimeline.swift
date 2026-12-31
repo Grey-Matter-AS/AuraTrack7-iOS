@@ -84,7 +84,7 @@
                 for entry in inPhase {
                     let symptom = Symptom(
                         id: entry.id, text: AuraLabels.text(entry.code, custom: custom),
-                        area: entry.area.map { AuraLabels.text($0.deepestCode) },
+                        area: AuraLabels.places(entry.places, direction: entry.direction),
                         isFirst: entry.isFirst)
                     if let last = out.last, last.id == "m\(entry.moment)" {
                         out[out.count - 1] = Moment(

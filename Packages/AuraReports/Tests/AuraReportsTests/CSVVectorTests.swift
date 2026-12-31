@@ -8,19 +8,20 @@ import Testing
 
 @testable import AuraReports
 
-private func areaJSON(_ area: BodyArea?) -> JSONValue {
-    guard let area else { return .null }
-    func optional(_ text: String?) -> JSONValue { text.map(JSONValue.string) ?? .null }
+private func placeJSON(_ place: BodyPlace?) -> JSONValue {
+    guard let place else { return .null }
     return .object([
-        "region": .string(area.region), "subRegion": optional(area.subRegion),
-        "part": optional(area.part),
+        "part": .string(place.part), "side": place.side.map(JSONValue.string) ?? .null,
     ])
 }
 
-private func area(_ json: JSONValue?) -> BodyArea? {
-    guard let json, let region = json["region"]?.stringValue else { return nil }
-    return BodyArea(
-        region: region, subRegion: json["subRegion"]?.stringValue, part: json["part"]?.stringValue)
+private func place(_ json: JSONValue?) -> BodyPlace? {
+    guard let json, let part = json["part"]?.stringValue else { return nil }
+    return BodyPlace(part: part, side: json["side"]?.stringValue)
+}
+
+private func places(_ json: JSONValue?) -> [BodyPlace] {
+    (json?.arrayValue ?? []).compactMap { place($0) }
 }
 
 private func problemsJSON(_ problems: [CSVProblem]) -> JSONValue {
@@ -128,32 +129,40 @@ struct CSVReadingVectorTests {
         let i = item.input
         let e = item.expected
         switch i["op"]?.stringValue {
-        case "areaToken":
-            #expect(CSVFormat.areaToken(area(i["area"])) == e["token"]?.stringValue, "\(item.id)")
-        case "parseArea":
+        case "placeToken":
+            let token = place(i["place"]).map(CSVFormat.placeToken) ?? ""
+            #expect(token == e["token"]?.stringValue, "\(item.id)")
+        case "placesToken":
             #expect(
-                areaJSON(CSVFormat.parseArea(i["token"]?.stringValue ?? "")) == e["area"],
+                CSVFormat.placesToken(places(i["places"])) == e["token"]?.stringValue,
+                "\(item.id)")
+        case "parsePlace":
+            #expect(
+                placeJSON(CSVFormat.parsePlace(i["token"]?.stringValue ?? "")) == e["place"],
                 "\(item.id)")
         case "symptomToken":
             #expect(
                 CSVFormat.symptomToken(
-                    code: i["code"]?.stringValue ?? "", area: area(i["area"]),
-                    phase: i["phase"]?.stringValue) == e["token"]?.stringValue, "\(item.id)")
+                    code: i["code"]?.stringValue ?? "", places: places(i["places"]),
+                    direction: i["direction"]?.stringValue, phase: i["phase"]?.stringValue)
+                    == e["token"]?.stringValue, "\(item.id)")
         case "parseSymptom":
             let parsed = CSVFormat.parseSymptom(i["token"]?.stringValue ?? "")
             #expect(parsed.code == e["code"]?.stringValue, "\(item.id)")
-            #expect(areaJSON(parsed.area) == e["area"], "\(item.id)")
+            #expect(JSONValue.array(parsed.places.map(placeJSON)) == e["places"], "\(item.id)")
+            #expect(
+                (parsed.direction.map(JSONValue.string) ?? .null) == e["direction"], "\(item.id)")
             #expect((parsed.phase.map(JSONValue.string) ?? .null) == e["phase"], "\(item.id)")
             #expect(parsed.badPhase == e["badPhase"]?.stringValue, "\(item.id)")
         case "findingToken":
-            let areas = (i["areas"]?.arrayValue ?? []).compactMap { area($0) }
             #expect(
-                CSVFormat.findingToken(code: i["code"]?.stringValue ?? "", areas: areas)
+                CSVFormat.findingToken(
+                    code: i["code"]?.stringValue ?? "", places: places(i["places"]))
                     == e["token"]?.stringValue, "\(item.id)")
         case "parseFinding":
             let parsed = CSVFormat.parseFinding(i["token"]?.stringValue ?? "")
             #expect(parsed.code == e["code"]?.stringValue, "\(item.id)")
-            #expect(JSONValue.array(parsed.areas.map(areaJSON)) == e["areas"], "\(item.id)")
+            #expect(JSONValue.array(parsed.places.map(placeJSON)) == e["places"], "\(item.id)")
         default:
             Issue.record("\(item.id): unknown op")
         }
@@ -214,7 +223,10 @@ struct CSVWritingVectorTests {
                 back.id == seizure.id && back.phases == seizure.phases
                 && back.symptoms.map(\.code) == seizure.symptoms.map(\.code)
                 && back.symptoms.map(\.phase) == seizure.symptoms.map(\.phase)
-                && back.symptoms.map(\.area) == seizure.symptoms.map(\.area)
+                && back.symptoms.map(\.places) == seizure.symptoms.map(\.places)
+                && back.symptoms.map(\.direction) == seizure.symptoms.map(\.direction)
+                && back.spread.steps.map(\.place) == seizure.spread.steps.map(\.place)
+                && back.spread.toWholeBody == seizure.spread.toWholeBody
                 && back.afterFindings == seizure.afterFindings
                 && back.triggerCodes == seizure.triggerCodes && back.notes == seizure.notes
                 && back.ilae2025 == seizure.ilae2025 && back.status == seizure.status

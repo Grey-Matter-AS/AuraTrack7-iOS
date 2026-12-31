@@ -53,7 +53,7 @@ does better than a web app. For clinical rules and what the data means, read `Au
   - emergency plan: alert 5 min (counted from Start, aura included), cluster 3 inside one 8-minute window (D-19), both settings
   - 12-minute auto-stop
   - no extra buttons on the recording screen, except Video (D-27, 2026-12-28)
-  - a detected seizure (watch detection, hidden until regulatory approval) starts a recording counted from the estimated onset
+  - Automatic Recording on the Watch (opt-in, off by default, never called detection on screen, D-30) starts a recording counted from the estimated onset
 - **UI:** only SwiftUI's own components plus the small `AuraKit` package for what the platform lacks. The PWA's features are a starting point, not a ceiling; its look is not copied. Follow Apple's design guidelines and the system's own controls as far as possible: a button that is not a plain rectangle is still a system `Button` with a system style and border shape (for example `.borderedProminent` with `.buttonBorderShape(.circle)`), not a hand-drawn shape.
   - Nothing may overlap, clip or leave the screen on any device in the matrix; the layout audits enforce this.
 - **Tests:** a feature isn't done until its unit, UI, audit and end-to-end tests pass, with the shared test vectors passing once they exist.

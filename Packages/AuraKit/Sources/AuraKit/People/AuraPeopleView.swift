@@ -212,6 +212,7 @@
         @State private var contact = ""
         @State private var phone = ""
         @State private var color = PatientColor.all[0].hex
+        @State private var bodyFigure = Patient.figures[0]
         @State private var caregiverName = ""
         @State private var caregiverPhone = ""
         @State private var caregiverIsContact = false
@@ -268,6 +269,7 @@
                     )
                     .accessibilityIdentifier("aura.person.color")
                 }
+                AuraFigureChoice(selection: $bodyFigure)
                 if let person, model.patients.count >= 2, !model.isRecording {
                     Section {
                         if person.id != model.patientId {
@@ -336,6 +338,7 @@
             contact = person.emergencyContact
             phone = person.emergencyPhone
             color = PatientColor.of(hex: person.color).hex
+            bodyFigure = person.bodyFigure
             if let day = person.dateOfBirth, let date = Self.dayFormatter.date(from: day) {
                 hasBirthDate = true
                 birthDate = date
@@ -383,6 +386,7 @@
                 changed.color = color
             }
             changed.dateOfBirth = hasBirthDate ? Self.dayFormatter.string(from: birthDate) : nil
+            changed.bodyFigure = bodyFigure
             let savedId: String? =
                 person == nil
                 ? await model.addPatient(changed)

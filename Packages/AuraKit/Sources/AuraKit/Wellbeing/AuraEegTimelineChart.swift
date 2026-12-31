@@ -60,6 +60,35 @@
         var body: some View {
             let bars = self.bars
             let lanes = (bars.map(\.lane).max() ?? 0) + 1
+            VStack(alignment: .leading, spacing: 8) {
+                chart(bars, lanes: lanes)
+                legend
+            }
+        }
+
+        /// The key under the chart: it wraps onto more lines rather than clip any words.
+        private var legend: some View {
+            AuraFlowLayout(spacing: 12, lineSpacing: 4) {
+                ForEach(Array(zip(styleDomain, styleRange).enumerated()), id: \.offset) { _, item in
+                    HStack(spacing: 4) {
+                        Image(
+                            systemName: item.0 == String(localized: "Dose")
+                                ? "square.fill" : "circle.fill"
+                        )
+                        .font(.caption2)
+                        .foregroundStyle(item.1)
+                        .accessibilityHidden(true)
+                        Text(verbatim: item.0)
+                            .font(.caption)
+                            .foregroundStyle(Color.primary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+            }
+            .accessibilityHidden(true)
+        }
+
+        private func chart(_ bars: [EegDiary.Bar], lanes: Int) -> some View {
             Chart {
                 ForEach(bars, id: \.id) { bar in
                     if bar.isMark {
@@ -102,7 +131,7 @@
                     AxisValueLabel(format: .dateTime.hour().minute())
                 }
             }
-            .chartLegend(position: .bottom, alignment: .leading)
+            .chartLegend(.hidden)
             .modifier(Scrolling(visibleSeconds: visibleSeconds, end: endDate))
             .chartXSelection(value: selection)
             .onChange(of: selection.wrappedValue) { _, date in

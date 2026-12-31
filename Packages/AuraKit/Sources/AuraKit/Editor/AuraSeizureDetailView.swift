@@ -94,6 +94,12 @@
                     prodromeSec: s.prodromeSecondsBefore,
                     stoppedByTimer: s.isEmergencyStop && s.seizureEnd == nil,
                     notBackYet: s.recoveryOngoing, custom: model.ownSymptoms))
+            if !s.spread.isEmpty {
+                AuraSpreadSummary(
+                    spread: s.spread, symptoms: s.symptoms,
+                    figure: model.patient?.shownFigure ?? Patient.figures[0],
+                    own: model.ownSymptoms)
+            }
             AuraDetailsSummary(
                 findings: s.afterFindings.filter { $0.code != FindingEntry.customCode }.map(\.code),
                 customFindings: s.afterFindings.filter { $0.code == FindingEntry.customCode }
@@ -310,7 +316,8 @@
         @Environment(\.dismiss) private var dismiss
         @State private var code: String?
         @State private var when = Date()
-        @State private var area: BodyArea?
+        @State private var places: [BodyPlace] = []
+        @State private var direction: String?
         @State private var notes = ""
         @State private var picking = false
         @State private var pickingArea = false
@@ -338,7 +345,7 @@
                         DatePicker("When", selection: $when, in: ...Date.now)
                     }
                     if let code, let catalogue = model.catalogue,
-                        SeizureEditing.areaRule(code: code, catalogue: catalogue) != .none
+                        SeizureEditing.placeQuestion(code: code, catalogue: catalogue) != .nothing
                     {
                         Section("Where on the Body") {
                             Button {
@@ -346,7 +353,7 @@
                             } label: {
                                 LabeledContent("Where") {
                                     Text(
-                                        area.map { AuraLabels.text($0.deepestCode) }
+                                        AuraLabels.places(places, direction: direction)
                                             ?? String(localized: "Not Chosen"))
                                 }
                                 .frame(minHeight: AuraMetrics.minimumTarget)
@@ -378,18 +385,26 @@
                             own: model.ownSymptoms,
                             onPick: { picked in
                                 code = picked
-                                area = SeizureEditing.startingArea(
-                                    code: picked, catalogue: catalogue)
+                                places = []
+                                direction = nil
                             },
                             onAddOwn: { await model.addOwnSymptom($0) },
                             title: "Choose a Symptom")
                     }
                 }
                 .sheet(isPresented: $pickingArea) {
-                    if let catalogue = model.catalogue {
-                        AuraBodyAreaPicker(
-                            title: "Where on the Body", catalogue: catalogue, area: area,
-                            onDone: { area = $0 })
+                    if let catalogue = model.catalogue, let code {
+                        AuraPlacePicker(
+                            title: String(localized: "Where on the Body"), catalogue: catalogue,
+                            asks: AuraCode.isCustom(code)
+                                ? .place
+                                : SeizureEditing.placeQuestion(code: code, catalogue: catalogue),
+                            places: places, direction: direction,
+                            figure: model.patient?.shownFigure ?? Patient.figures[0],
+                            onDone: {
+                                places = $0
+                                direction = $1
+                            })
                     }
                 }
             }
@@ -404,7 +419,8 @@
             }
             saving = true
             let saved = await model.saveBetween(
-                occurredAtMs: ms, symptomCode: code, area: area, notes: notes)
+                occurredAtMs: ms, symptomCode: code, places: places, direction: direction,
+                notes: notes)
             saving = false
             if saved { dismiss() } else { problem = "It could not be saved. Nothing was changed." }
         }

@@ -2,13 +2,13 @@
 
 import Foundation
 
-/// The code catalogue (docs/spec/catalogue.json, version 2), read from the package resource.
+/// The code catalogue (docs/spec/catalogue.json, version 4), read from the package resource.
 public struct Catalogue: Sendable {
     public let version: Int
     /// Number of entries in each list, keyed by the list's name in the file.
     public let counts: [String: Int]
     /// Every code that has a label: all lists but the ILAE kinds (groups, categories, body regions,
-    /// sub-regions and parts included). 262 in version 3.
+    /// parts, groups, sides, directions, patterns and figures included).
     public let codes: Set<String>
     /// The kinds of generalized seizure (answers of the ILAE 2025 classification, `rules.md`).
     public let ilaeGeneralizedKinds: Set<String>
@@ -18,8 +18,13 @@ public struct Catalogue: Sendable {
     public let symptomGroups: [SymptomGroup]
     /// Every symptom, in catalogue order.
     public let symptoms: [Symptom]
-    /// The body map: regions, their sides or sub-areas, and parts.
-    public let bodyRegions: [BodyRegion]
+    /// The nine clinical areas, in order (N8c): the first level of the map and the list, what
+    /// reports count, and places in their own right ("Left Hand").
+    public let bodyAreas: [ClinicalArea]
+    /// Every finer place on the body, with its area and side kind (docs/spec/editor.md#places).
+    public let bodyParts: [BodyPart]
+    /// Areas marked together by one tap (Whole Arm, Whole Side of the Body, …).
+    public let bodyGroups: [BodyGroup]
     public let findingGroups: [FindingGroup]
     public let findings: [Finding]
     public let triggers: [Trigger]
@@ -67,7 +72,7 @@ public struct Catalogue: Sendable {
             (o["code"] as? String).map {
                 SymptomGroup(
                     code: $0, category: o["category"] as? String ?? "",
-                    skipRegion: o["skipRegion"] as? Bool ?? false)
+                )
             }
         }
         symptoms = list("symptoms").compactMap { o in
@@ -75,24 +80,28 @@ public struct Catalogue: Sendable {
                 Symptom(
                     code: $0, group: o["group"] as? String ?? "",
                     medicalTerm: o["medicalTerm"] as? String,
-                    forceRegion: o["forceRegion"] as? String,
-                    forceSubRegion: o["forceSubRegion"] as? String)
+                    asks: PlaceQuestion(rawValue: o["asks"] as? String ?? "") ?? .place)
             }
         }
-        bodyRegions = list("bodyRegions").compactMap { region in
-            (region["code"] as? String).map { code in
-                BodyRegion(
-                    code: code,
-                    subRegions: ((region["subRegions"] as? [[String: Any]]) ?? []).compactMap {
-                        sub in
-                        (sub["code"] as? String).map {
-                            BodySubRegion(
-                                code: $0,
-                                parts: ((sub["parts"] as? [[String: Any]]) ?? []).compactMap {
-                                    $0["code"] as? String
-                                })
-                        }
-                    })
+        bodyAreas = list("bodyAreas").compactMap { o in
+            (o["code"] as? String).map {
+                ClinicalArea(
+                    code: $0,
+                    sides: BodySideKind(rawValue: o["sides"] as? String ?? "") ?? .single,
+                    onModel: o["onModel"] as? Bool ?? true, parts: o["parts"] as? [String] ?? [])
+            }
+        }
+        bodyParts = list("bodyParts").compactMap { o in
+            (o["code"] as? String).map {
+                BodyPart(
+                    code: $0, area: o["area"] as? String,
+                    sides: BodySideKind(rawValue: o["sides"] as? String ?? "") ?? .single,
+                    onModel: o["onModel"] as? Bool ?? true)
+            }
+        }
+        bodyGroups = list("bodyGroups").compactMap { o in
+            (o["code"] as? String).map {
+                BodyGroup(code: $0, areas: o["areas"] as? [String] ?? [])
             }
         }
         findingGroups = list("findingGroups").compactMap { o in
@@ -102,7 +111,7 @@ public struct Catalogue: Sendable {
             (o["code"] as? String).map {
                 Finding(
                     code: $0, group: o["group"] as? String ?? "",
-                    location: o["location"] as? Bool ?? false)
+                    asks: PlaceQuestion(rawValue: o["asks"] as? String ?? "") ?? .nothing)
             }
         }
         triggers = list("triggers").compactMap { o in
@@ -139,7 +148,7 @@ public struct Catalogue: Sendable {
                 codes.insert(code)
             } else if let object = item as? [String: Any] {
                 if let code = object["code"] as? String { codes.insert(code) }
-                for key in ["subRegions", "parts"] {
+                for key in ["parts", "areas"] {
                     if let nested = object[key] as? [Any] { collect(nested, into: &codes) }
                 }
             }
@@ -150,27 +159,77 @@ public struct Catalogue: Sendable {
 public struct SymptomGroup: Sendable, Equatable {
     public let code: String
     public let category: String
-    /// Symptoms of this group have no place on the body (feelings, states, speech).
-    public let skipRegion: Bool
 }
 
 public struct Symptom: Sendable, Equatable {
     public let code: String
     public let group: String
     public let medicalTerm: String?
-    /// Always in this place (tongue biting is the mouth): nothing is asked.
-    public let forceRegion: String?
-    public let forceSubRegion: String?
+    /// What is asked about where it showed (N8c).
+    public let asks: PlaceQuestion
 }
 
-public struct BodyRegion: Sendable, Equatable {
-    public let code: String
-    public let subRegions: [BodySubRegion]
+/// What a symptom or finding asks about where it showed (docs/spec/editor.md#places).
+public enum PlaceQuestion: String, Sendable, Equatable, CaseIterable {
+    /// Places on the body, on the 3D map or the labelled list.
+    case place
+    /// Which way (eyes or head turned): towards their left or right.
+    case direction
+    /// The tongue, which is not on the model: its tip or one side.
+    case tongue
+    /// No place (feelings, speech, staring, a fall).
+    case nothing
 }
 
-public struct BodySubRegion: Sendable, Equatable {
+/// How a part takes a side: a left and a right one (`paired`), one part split down the middle
+/// (`split`), or one part with no side (`single`).
+public enum BodySideKind: String, Sendable, Equatable, CaseIterable {
+    case paired, split, single
+
+    public var hasSide: Bool { self != .single }
+}
+
+/// One of the nine clinical areas (N8c), following the brain's map of the body: upper face,
+/// lower face and mouth, tongue, head and neck, hand, arm, trunk, leg, foot. A place in its own
+/// right, and the level reports count at.
+public struct ClinicalArea: Sendable, Equatable {
     public let code: String
+    public let sides: BodySideKind
+    /// On the 3D model; the tongue is not (it is chosen from a list).
+    public let onModel: Bool
+    /// The finer parts in it, in order.
     public let parts: [String]
+}
+
+/// A finer place on the body in the catalogue.
+public struct BodyPart: Sendable, Equatable {
+    public let code: String
+    /// The clinical area it belongs to; `nil` only for the whole body.
+    public let area: String?
+    public let sides: BodySideKind
+    /// On the 3D model; the tongue is not (it is chosen from a list).
+    public let onModel: Bool
+}
+
+/// Areas marked together by one tap.
+public struct BodyGroup: Sendable, Equatable {
+    public let code: String
+    public let areas: [String]
+}
+
+extension Catalogue {
+    /// The clinical area a place counts in: the area itself, or the area of a finer part; `nil`
+    /// for the whole body and for a code this version does not know.
+    public func clinicalArea(of code: String) -> String? {
+        if bodyAreas.contains(where: { $0.code == code }) { return code }
+        return bodyParts.first { $0.code == code }?.area
+    }
+
+    /// The side kind of an area or part; `single` for a code this version does not know.
+    public func sideKind(of code: String) -> BodySideKind {
+        bodyAreas.first { $0.code == code }?.sides
+            ?? bodyParts.first { $0.code == code }?.sides ?? .single
+    }
 }
 
 public struct FindingGroup: Sendable, Equatable {
@@ -182,8 +241,8 @@ public struct FindingGroup: Sendable, Equatable {
 public struct Finding: Sendable, Equatable {
     public let code: String
     public let group: String
-    /// Asks where on the body (weakness, numbness, injury).
-    public let location: Bool
+    /// What is asked about where it showed (weakness, numbness and injury ask for places).
+    public let asks: PlaceQuestion
 }
 
 public struct Trigger: Sendable, Equatable {
