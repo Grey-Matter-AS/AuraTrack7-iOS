@@ -332,7 +332,7 @@
                         )
                         .padding(.vertical, 4)
                         Text(
-                            "Bars are entries, faint while they have no end. Diamonds are moments, red triangles what was felt and seizures, squares doses. Tap one to change it."
+                            "Bars are entries, faint until they end. Diamonds are moments, red triangles are seizures and things felt, and squares are doses. Tap one to change it."
                         )
                         .font(.callout)
                     } header: {
@@ -386,7 +386,7 @@
                     .accessibilityIdentifier("aura.eeg.endConfirm")
                 Button("Cancel", role: .cancel) {}
             } message: {
-                Text("What is still going ends now too.")
+                Text("Anything still going also ends now.")
             }
             .alert("Delete this session?", isPresented: $deletingSession) {
                 Button("Delete", role: .destructive) {
@@ -397,7 +397,7 @@
                 Button("Cancel", role: .cancel) {}
             } message: {
                 Text(
-                    "The session and its entries are removed. The seizures themselves are kept in History."
+                    "The session and its entries will be removed. The seizures stay in History."
                 )
             }
             .alert(
@@ -411,7 +411,7 @@
                 }
                 Button("Cancel", role: .cancel) {}
             } message: { _ in
-                Text("It is removed from the diary and cannot be brought back.")
+                Text("It will be removed from the diary. This cannot be undone.")
             }
         }
 
@@ -459,7 +459,7 @@
             let length = AuraEegText.length(abs(offset))
             return offset < 0
                 ? String(localized: "\(length) behind the phone")
-                : String(localized: "\(length) ahead of the phone")
+                : String(localized: "\(length) ahead of this device")
         }
 
         /// The quick entries: one tap opens the entry filled in, at now.
@@ -675,7 +675,7 @@
                     }
                 } footer: {
                     Text(
-                        "The diary is read beside the EEG trace. If the recorder's clock is a few minutes off, the report prints each time in both clocks. Optional."
+                        "Optional. The diary is read alongside the EEG trace. If the recorder's clock is a few minutes off, the report shows each time by both clocks."
                     )
                     .foregroundStyle(Color.primary)
                 }
@@ -711,7 +711,9 @@
                     .accessibilityIdentifier("aura.eegStart.start")
                 }
             }
-            .alert("It could not be started. Nothing was changed.", isPresented: $failed) {
+            .alert(
+                "This could not be started. Nothing was changed. Try again.", isPresented: $failed
+            ) {
                 Button("OK", role: .cancel) {}
             }
         }
@@ -759,7 +761,8 @@
                     .accessibilityIdentifier("aura.eegClock.save")
                 }
             }
-            .alert("It could not be saved. Nothing was changed.", isPresented: $failed) {
+            .alert("This could not be saved. Nothing was changed. Try again.", isPresented: $failed)
+            {
                 Button("OK", role: .cancel) {}
             }
         }

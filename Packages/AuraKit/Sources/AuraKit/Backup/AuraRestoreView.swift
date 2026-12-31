@@ -51,7 +51,7 @@
                 Button("Cancel", role: .cancel) {}
             } message: {
                 Text(
-                    "Records in the backup are added to what is on this iPhone. Where a record was changed on both, the newer change is kept. Nothing on this iPhone is deleted."
+                    "Records in the backup are added to what is on this device. Where a record was changed in both, the newer change is kept. Nothing on this device is deleted."
                 )
             }
         }
@@ -76,7 +76,7 @@
                 Text(
                     problem
                         ?? String(
-                            localized: "The passphrase that was typed when the backup was made.")
+                            localized: "The passphrase chosen when the backup was made.")
                 )
                 .foregroundStyle(Color.primary)
             }
@@ -148,15 +148,15 @@
                 VStack(alignment: .leading, spacing: 4) {
                     if !summary.report.differsFromBackup.isEmpty {
                         Text(
-                            "\(summary.report.differsFromBackup.count) records were newer on this iPhone, so they now differ from the backup's copy."
+                            "\(summary.report.differsFromBackup.count) records were newer on this device, so they now differ from the backup's copy."
                         )
                     }
                     if summary.report.unknownTypeRecords > 0 {
                         Text(
-                            "\(summary.report.unknownTypeRecords) records from a newer version were kept as they are."
+                            "\(summary.report.unknownTypeRecords) records from a newer version of the app were kept as they are."
                         )
                     }
-                    Text("Videos are not in a backup: they stay on the iPhone that filmed them.")
+                    Text("Videos are not included in backups, so they are not restored.")
                 }
                 .foregroundStyle(Color.primary)
             }
@@ -206,7 +206,7 @@
                 // Merging is safe to repeat: what was restored stays, nothing was deleted.
                 problem = String(
                     localized:
-                        "The restore stopped part way. What was restored is kept and nothing was deleted. Try again."
+                        "The restore stopped partway. What was restored is kept and nothing was deleted. Try again."
                 )
             }
         }
@@ -252,7 +252,7 @@
             case .recordsFromBefore708:
                 String(
                     localized:
-                        "This backup holds data from before version 7.0.8, which this app does not take in. Nothing was changed."
+                        "This backup holds data from before version 7.0.8, which this app does not accept. Nothing was changed."
                 )
             case .countsMismatch:
                 String(

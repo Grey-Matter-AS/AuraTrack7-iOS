@@ -29,11 +29,11 @@
             let counts = counts
             Section {
                 Text(
-                    "\(counts.withPlaces) of \(counts.seizures) seizures noted a place on the body."
+                    "A place on the body was noted for \(counts.withPlaces) of \(counts.seizures) seizures."
                 )
                 .accessibilityIdentifier("aura.history.body.count")
                 if model.historyFilters.isActive {
-                    Text("The filters chosen in the List apply here too.")
+                    Text("The filters chosen in the list apply here too.")
                         .font(.footnote)
                     Button("Clear Filters") {
                         model.historyFilters = History.Filters()

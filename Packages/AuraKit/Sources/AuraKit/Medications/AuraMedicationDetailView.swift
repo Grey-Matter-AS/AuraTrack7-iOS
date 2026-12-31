@@ -28,7 +28,7 @@
                 ContentUnavailableView {
                     Label("This Medication Is Gone", systemImage: "pills")
                 } description: {
-                    Text("It was deleted, here or on another device.")
+                    Text("This medication was deleted, on this device or on another one.")
                         .foregroundStyle(Color.primary)
                 }
             }
@@ -150,7 +150,7 @@
                 Button("Keep It", role: .cancel) {}
             } message: {
                 Text(
-                    "Only for a medication entered by mistake. To end a medication, stop it instead: its history stays. This cannot be undone."
+                    "Only for a medication entered by mistake. To end a medication, stop it instead, so its history is kept. This cannot be undone."
                 )
             }
         }

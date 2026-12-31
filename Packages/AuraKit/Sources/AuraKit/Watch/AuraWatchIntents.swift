@@ -9,7 +9,7 @@
     /// Watch's own recording. The same taps as the buttons; nothing donated, no screen added.
     public struct WatchStartRecordingIntent: AppIntent {
         public static let title: LocalizedStringResource = "Start Seizure Recording"
-        public static let description = IntentDescription("Starts the seizure timer on the Watch.")
+        public static let description = IntentDescription("Starts the seizure timer on the watch.")
         public init() {}
         @MainActor public func perform() async throws -> some IntentResult {
             let recorder = AuraWatchRecorder.shared
@@ -52,7 +52,7 @@
 
         public var localizedStringResource: LocalizedStringResource {
             switch self {
-            case .noRecording: "No recording is running on the Watch."
+            case .noRecording: "No recording is running on the watch."
             case .onPhone: "The recording is running on the iPhone."
             }
         }

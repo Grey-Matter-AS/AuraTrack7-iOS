@@ -13,10 +13,7 @@ import Testing
 @MainActor
 struct AuraEditorModelTests {
     private func editor() async throws -> (AuraAppModel, AuraEditorModel) {
-        let app = AuraAppModel.preview(seeded: false)
-        for _ in 0..<200 where app.patientId.isEmpty {
-            try await Task.sleep(for: .milliseconds(10))
-        }
+        let app = await AuraAppModel.ready(seeded: false)
         let id = try #require(await app.seedEditorPreview())
         let editor = try #require(await app.editor(for: id))
         await editor.load()

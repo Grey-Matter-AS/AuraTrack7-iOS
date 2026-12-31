@@ -27,7 +27,7 @@
                         Label("The Camera Cannot Read the Box", systemImage: "camera")
                     } description: {
                         Text(
-                            "The camera is off for AuraTrack7, or this iPhone cannot read text with it. Type the details in instead; the camera can be allowed in Settings → Permissions."
+                            "AuraTrack7 is not allowed to use the camera, or this device cannot read text with it. Type the details in instead. You can allow the camera in Settings > Permissions."
                         )
                         .foregroundStyle(Color.primary)
                     }

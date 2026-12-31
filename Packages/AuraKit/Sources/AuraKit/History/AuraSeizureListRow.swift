@@ -126,7 +126,7 @@
                 Button("Keep It", role: .cancel) {}
             } message: {
                 Text(
-                    "It is removed from History and the charts. This cannot be undone."
+                    "It will be removed from History and the charts. This cannot be undone."
                 )
             }
         }

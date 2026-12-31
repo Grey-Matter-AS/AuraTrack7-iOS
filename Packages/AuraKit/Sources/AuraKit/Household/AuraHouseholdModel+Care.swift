@@ -93,7 +93,7 @@
         }
 
         private static var notConfirmedText: String {
-            String(localized: "Not changed: the device could not confirm it is you.")
+            String(localized: "Nothing was changed. This device could not confirm it is you.")
         }
 
         /// Runs a change after the app lock; returns a problem, or nil.
@@ -107,9 +107,9 @@
                 try await work(household)
             } catch SyncError.notAllowed {
                 return String(
-                    localized: "The Care Circle's rules don't allow this change from this device.")
+                    localized: "The Care Circle does not allow this change from this device.")
             } catch {
-                return String(localized: "It could not be saved. Nothing was changed.")
+                return String(localized: "This could not be saved. Nothing was changed. Try again.")
             }
             if let log {
                 await household.logCare(log.kind, patient: log.patient, detail: log.detail)

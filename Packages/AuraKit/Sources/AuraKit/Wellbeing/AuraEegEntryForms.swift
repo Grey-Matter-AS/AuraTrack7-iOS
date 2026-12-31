@@ -143,7 +143,8 @@
                 filled = true
                 fill()
             }
-            .alert("It could not be saved. Nothing was changed.", isPresented: $failed) {
+            .alert("This could not be saved. Nothing was changed. Try again.", isPresented: $failed)
+            {
                 Button("OK", role: .cancel) {}
             }
         }
@@ -360,7 +361,8 @@
                 button = entry.eventButton
                 notes = entry.notes
             }
-            .alert("It could not be saved. Nothing was changed.", isPresented: $failed) {
+            .alert("This could not be saved. Nothing was changed. Try again.", isPresented: $failed)
+            {
                 Button("OK", role: .cancel) {}
             }
         }

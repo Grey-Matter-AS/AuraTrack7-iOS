@@ -42,7 +42,7 @@
                 .accessibilityIdentifier("aura.autoBackup.last")
                 if model.autoBackupFailed {
                     Label(
-                        "The last automatic backup did not work. Check that the folder is still there.",
+                        "The last automatic backup could not be made. Check that the folder is still there.",
                         systemImage: "exclamationmark.triangle")
                 }
                 Button("Back Up Now") {
@@ -74,7 +74,7 @@
                     in: 1...60)
             } footer: {
                 Text(
-                    "Runs at night when the iPhone is not in use, and when you open the app if one is due. Older automatic backups in the folder are removed; other files never are."
+                    "Runs at night while this device is not in use, and when you open the app if a backup is due. Older automatic backups in the folder are removed. Other files are never touched."
                 )
                 .foregroundStyle(Color.primary)
             }
@@ -85,7 +85,7 @@
                 .accessibilityIdentifier("aura.autoBackup.off")
             } footer: {
                 Text(
-                    "Turning it off deletes the passphrase kept on this iPhone. Backups already made stay in the folder."
+                    "Turning it off deletes the passphrase kept on this device. Backups already made stay in the folder."
                 )
                 .foregroundStyle(Color.primary)
             }
@@ -104,7 +104,7 @@
                 .accessibilityIdentifier("aura.autoBackup.folder")
             } footer: {
                 Text(
-                    "A folder in Files: on iCloud Drive, another provider or a drive. Not this iPhone alone, or a lost iPhone takes the backups with it."
+                    "A folder in Files, on iCloud Drive, another provider or an external drive. Avoid a folder only on this device: if the device is lost, the backups are lost with it."
                 )
                 .foregroundStyle(Color.primary)
             }
@@ -120,7 +120,7 @@
                     problem ?? passphraseProblem
                         ?? String(
                             localized:
-                                "Kept in this iPhone's Keychain only, never synced. Write it down too: without it nobody can open the backups, not even us."
+                                "Kept only in this device's Keychain, never synced. Write it down too: without it no one can open the backups, not even us."
                         )
                 )
                 .foregroundStyle(Color.primary)
@@ -193,7 +193,7 @@
                 if cleared {
                     Section {
                         Label(
-                            "All data on this iPhone was deleted.", systemImage: "checkmark.circle"
+                            "All data on this device was deleted.", systemImage: "checkmark.circle"
                         )
                         .accessibilityIdentifier("aura.clearAll.done")
                     }
@@ -203,7 +203,7 @@
                             .accessibilityIdentifier("aura.clearAll.backup")
                     } footer: {
                         Text(
-                            "This deletes every person, seizure, medication, dose, check-in, EEG diary entry, question, trip and video on this iPhone, and turns the automatic backup off. It cannot be undone."
+                            "This deletes every person, seizure, medication, dose, check-in, EEG diary entry, question, trip and video on this device, and turns off automatic backup. This cannot be undone."
                         )
                         .foregroundStyle(Color.primary)
                     }

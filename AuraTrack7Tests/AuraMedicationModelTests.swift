@@ -13,10 +13,7 @@ import Testing
 @MainActor
 struct AuraMedicationModelTests {
     private func model() async throws -> (AuraAppModel, String) {
-        let app = AuraAppModel.preview(seeded: false)
-        for _ in 0..<300 where app.patientId.isEmpty {
-            try await Task.sleep(for: .milliseconds(10))
-        }
+        let app = await AuraAppModel.ready(seeded: false, at: .today(at: 12))
         let keppra = try #require(await app.seedMedicinePreview())
         return (app, keppra)
     }

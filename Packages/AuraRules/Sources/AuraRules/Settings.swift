@@ -57,9 +57,9 @@ public enum Settings {
         "historyPageSize": int(.device, 20, 5...100),
         "lastEntryWidget": bool(.device, false),
         // Recording and the emergency plan.
-        // The recording screen on this device (care-circle.md rule 21): Automatic is Simple when
-        // the recording's patient uses this device and can consent, else Advanced.
-        "recordingMode": choice(.device, "automatic", ["automatic", "simple", "advanced"]),
+        // The Recording Mode on this device (care-circle.md rule 21): Simple (one Stop) unless
+        // Advanced (a button for each phase) is chosen.
+        "recordingMode": choice(.device, "simple", ["simple", "advanced"]),
         // Outside a Care Circle: the person who uses this device themselves, or "" (a caregiver's
         // device). In a circle, who uses a device comes from its signed person links instead.
         "selfPatient": text(.device, max: 64),

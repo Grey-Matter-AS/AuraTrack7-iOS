@@ -123,7 +123,7 @@
                 Button("A Different Medication") { renamed(.different) }
             } message: {
                 Text(
-                    "A different medication is not a new name: the old one is stopped and the new one started, each with its own history."
+                    "A different medication is not just a new name. The old one is stopped and the new one is started, each with its own history."
                 )
             }
             // Back to the medicine once the sheet has closed after a save.
@@ -621,8 +621,8 @@
                         } footer: {
                             Text(
                                 type == "correction"
-                                    ? "A correction fixes something entered wrongly; the medication was always taken like this."
-                                    : "A change: the medication is taken differently from the day and time below."
+                                    ? "A correction fixes something entered wrongly. The medication was always taken this way."
+                                    : "A change means the medication is taken differently from the day and time below."
                             )
                             .foregroundStyle(Color.primary)
                         }

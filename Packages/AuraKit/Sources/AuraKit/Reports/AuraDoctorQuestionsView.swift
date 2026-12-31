@@ -134,7 +134,7 @@
                 try? await Task.sleep(for: .milliseconds(100))
             }
             guard let model = AuraAppModel.current, await model.addDoctorQuestion(question) else {
-                return .result(dialog: "The question could not be saved.")
+                return .result(dialog: "The question could not be saved. Try again.")
             }
             return .result(dialog: "Saved for the next visit.")
         }

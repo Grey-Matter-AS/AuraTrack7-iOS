@@ -13,10 +13,7 @@ import Testing
 @MainActor
 struct AuraHouseholdTests {
     private func model() async throws -> AuraAppModel {
-        let app = AuraAppModel.preview(seeded: false)
-        for _ in 0..<500 where app.patientId.isEmpty || app.household == nil {
-            try await Task.sleep(for: .milliseconds(10))
-        }
+        let app = await AuraAppModel.ready(seeded: false)
         return app
     }
 
@@ -52,10 +49,7 @@ struct AuraHouseholdTests {
     /// In a Care Circle no first person is made: a device holding no one says so and records for
     /// no one (care-circle.md rule 20).
     @Test func aCircleDeviceHoldingNoOneRecordsForNoOne() async throws {
-        let app = AuraAppModel.preview(seeded: false, firstLaunch: true)
-        for _ in 0..<500 where app.patientId.isEmpty || app.household == nil {
-            try await Task.sleep(for: .milliseconds(10))
-        }
+        let app = await AuraAppModel.ready(seeded: false, firstLaunch: true)
         let household = try #require(app.household)
         _ = await household.create(name: "Test iPhone", choices: HouseholdChoices())
         await app.householdChanged()

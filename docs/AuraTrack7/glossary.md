@@ -53,7 +53,7 @@ own spelling ("GNU General Public License"). Apple's own names follow Apple's en
 | Who uses a device | **Who Uses This Device?**; Add a Device: **Who Will Use It?** | `personDevices` | |
 | A patient's phone kept for others to use | **Emergency Phone** | `emergency` | For babysitters and schools; they are never in the circle |
 | Caregivers allowed to export | **Caregivers May Share Reports** | `sharesReports` | |
-| The recording screen | **Recording Screen**: **Automatic**, **Simple** (one Stop), **Advanced** (a button for each phase) | `recordingMode` | Replaces Who Records |
+| The recording screen | **Recording Mode**: **Simple** (one Stop, the default), **Advanced** (a button for each phase) | `recordingMode` | Replaces Who Records; device setting |
 | The watch's wearer | **Who Wears This Watch?**; under Start "Worn by [name]", "Worn by a caregiver"; **Set Up This Watch** | `wearer` | "Still Worn by [name]?" dropped at Part 0: watchOS gives no wrist signal |
 | Watch to iPhone | **Send Automatically**, **Only When I Choose**, **Send to iPhone**, "Not Sent Yet" | | |
 | Family Setup watch export | **Share**, "[n] Recordings Not Exported Yet" | | |

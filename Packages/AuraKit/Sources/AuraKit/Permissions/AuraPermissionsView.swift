@@ -159,7 +159,7 @@
                     }
                     if permission == .health && current == true {
                         Text(
-                            "iOS does not tell the app what you allowed. To see or change it: the Settings app, Privacy and Security, Health, AuraTrack7."
+                            "The app is not told what you allowed. To see or change it, go to Settings > Privacy & Security > Health > AuraTrack7."
                         )
                     }
                 }

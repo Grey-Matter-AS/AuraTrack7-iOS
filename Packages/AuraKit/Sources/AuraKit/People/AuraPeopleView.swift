@@ -123,7 +123,7 @@
                     AuraSectionHeader("Caregivers")
                 } footer: {
                     Text(
-                        "A caregiver sees all the records of the people they are linked to, gets their alerts and can record. Link them on each person's page."
+                        "A caregiver sees all the records of the people they are linked to, receives their alerts and can record for them. Link caregivers on each person's page."
                     )
                     .foregroundStyle(Color.primary)
                 }
@@ -138,7 +138,7 @@
                     }
                 } footer: {
                     Text(
-                        "Each person's seizures, medications and notes are kept apart. The colour tells them apart on Home, in History and while recording."
+                        "Each person's seizures, medications and notes are kept separate. Their colour tells them apart on Home, in History and while recording."
                     )
                     .foregroundStyle(Color.primary)
                 }
@@ -180,10 +180,11 @@
                 Button("Cancel", role: .cancel) { removing = nil }
             } message: { _ in
                 Text(
-                    "\(removingCounts.seizures) seizures and \(removingCounts.total - removingCounts.seizures) other records of this person are deleted on this device and in the next backup. This cannot be undone."
+                    "\(removingCounts.seizures) seizures and \(removingCounts.total - removingCounts.seizures) other records of this person will be deleted from this device and will not be in the next backup. This cannot be undone."
                 )
             }
-            .alert("It could not be done. Nothing was changed.", isPresented: $failed) {
+            .alert("This could not be done. Nothing was changed. Try again.", isPresented: $failed)
+            {
                 Button("OK", role: .cancel) {}
             }
         }
@@ -276,7 +277,7 @@
                         .accessibilityIdentifier("aura.person.hasBirthDate")
                     if hasBirthDate {
                         DatePicker(
-                            "Born", selection: $birthDate, in: ...Date(),
+                            "Date", selection: $birthDate, in: ...Date(),
                             displayedComponents: .date)
                     }
                 }
@@ -294,7 +295,7 @@
                     AuraSectionHeader("Main Caregiver")
                 } footer: {
                     Text(
-                        "A name and number shown with the contacts on the emergency screen. In a Care Circle, the caregivers who see the records are added in People."
+                        "Shown with the contacts on the emergency screen. Caregivers who share the records in a Care Circle are added in People."
                     )
                     .foregroundStyle(Color.primary)
                 }
@@ -373,10 +374,11 @@
                 Button("Cancel", role: .cancel) {}
             } message: {
                 Text(
-                    "\(removeCounts.seizures) seizures and \(removeCounts.total - removeCounts.seizures) other records of this person are deleted on this device and in the next backup. This cannot be undone."
+                    "\(removeCounts.seizures) seizures and \(removeCounts.total - removeCounts.seizures) other records of this person will be deleted from this device and will not be in the next backup. This cannot be undone."
                 )
             }
-            .alert("It could not be saved. Nothing was changed.", isPresented: $failed) {
+            .alert("This could not be saved. Nothing was changed. Try again.", isPresented: $failed)
+            {
                 Button("OK", role: .cancel) {}
             }
         }

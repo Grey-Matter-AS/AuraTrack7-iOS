@@ -34,7 +34,7 @@
                 part("When to Call an Ambulance", content.callWhen, id: "callWhen")
                 calls
                 if let day = reviewedDay(content.reviewedOn) {
-                    Text("Agreed with the doctor on \(day).")
+                    Text("Checked with the doctor on \(day).")
                         .font(.footnote)
                         .accessibilityIdentifier("aura.plan.reviewedOn")
                 }
@@ -68,7 +68,7 @@
                     Group {
                         if !abroad.listed {
                             Text(
-                                "This country is not in the app's list. 112 reaches emergency services from most mobile phones; check the local number."
+                                "This country is not in the app's list. 112 reaches emergency services from most mobile phones, but check the local number."
                             )
                         } else if abroad.also112 {
                             Text("112 also works.")
@@ -173,67 +173,66 @@
     struct AuraEmergencyPlanSections: View {
         let model: AuraAppModel
         @State private var picking = false
-        @State private var confirmGeneral = false
+
+        private var name: String { auraDisplayName(model.patient) }
 
         var body: some View {
             Section {
-                AuraSettingTextField(
-                    model: model, key: "planFirstAid", title: "What to Do", long: true)
-                // The dialog and the contact picker are on their rows: on a Section in a List
-                // they would go to every row.
-                // Row labels in the text colour: the tint on a row fails contrast in dark.
-                Button {
-                    confirmGeneral = true
-                } label: {
-                    AuraRowLabel(title: "Use General First Aid", systemImage: "cross.case")
-                }
-                .accessibilityIdentifier("aura.plan.useGeneral")
-                .confirmationDialog(
-                    "Use general first aid?", isPresented: $confirmGeneral,
-                    titleVisibility: .visible
-                ) {
-                    Button("Use General First Aid") {
-                        model.set("planFirstAid", .string(AuraGeneralFirstAid.text))
-                    }
-                    .accessibilityIdentifier("aura.plan.useGeneralConfirm")
-                    Button("Cancel", role: .cancel) {}
-                } message: {
+                Label {
                     Text(
-                        "This replaces what is written now with general first aid. Change it to what the doctor said."
+                        "This is what anyone helping \(name) sees on the emergency screen during a recording. Write it with \(name)'s doctor or epilepsy nurse, using their advice. Any part can be left empty and added later."
                     )
+                } icon: {
+                    Image(systemName: "info.circle").foregroundStyle(Color.accentColor)
                 }
-            } header: {
-                AuraSectionHeader("What to Do During a Seizure")
-            } footer: {
-                Text(
-                    "In the words of the person's doctor or epilepsy nurse. The general first aid is a draft until it is checked."
-                )
-                .foregroundStyle(Color.primary)
+                .accessibilityIdentifier("aura.plan.help")
             }
             Section {
-                AuraSettingTextField(
+                AuraPlanTextRow(
+                    model: model, key: "planFirstAid", title: "What to Do During a Seizure",
+                    max: 1000,
+                    help:
+                        "Write the steps the doctor or epilepsy nurse gave you, in order. Keep it short: it is read during a seizure.",
+                    offersGeneralFirstAid: true)
+            } header: {
+                AuraSectionHeader("During a Seizure")
+            }
+            Section {
+                AuraPlanTextRow(
                     model: model, key: "planRescueInstructions", title: "When and How to Give It",
-                    long: true)
+                    max: 500,
+                    help:
+                        "Copy this exactly from the written plan the doctor gave you: which medication, how much, and when."
+                )
             } header: {
                 AuraSectionHeader("Rescue Medication")
             } footer: {
                 Text(
-                    "Medications marked Rescue Medication and Show on the Emergency Screen are shown with this."
+                    "Rescue medications on the Medications list that are set to show on the emergency screen appear with this text."
                 )
                 .foregroundStyle(Color.primary)
             }
             Section {
-                AuraSettingTextField(
-                    model: model, key: "planCallWhen", title: "When to Call", long: true)
-                AuraSettingTextField(
-                    model: model, key: "planEmergencyNumber", title: "Emergency Number",
-                    phone: true)
+                AuraPlanTextRow(
+                    model: model, key: "planCallWhen", title: "When to Call for Help", max: 500,
+                    help: "When to call the emergency number or the doctor, as the doctor advised.")
+                LabeledContent {
+                    AuraSettingTextField(
+                        model: model, key: "planEmergencyNumber",
+                        title: "\(model.emergencyNumber.number)", phone: true
+                    )
+                    .multilineTextAlignment(.trailing)
+                } label: {
+                    Text("Emergency Number")
+                }
             } header: {
                 AuraSectionHeader("Calling for Help")
             } footer: {
                 if model.emergencyNumber.fromRegion {
-                    Text("From Your Region: \(model.emergencyNumber.number).")
-                        .foregroundStyle(Color.primary)
+                    Text(
+                        "Leave the number empty to use your region's emergency number, \(model.emergencyNumber.number)."
+                    )
+                    .foregroundStyle(Color.primary)
                 }
             }
             Section {
@@ -265,13 +264,15 @@
             }
             Section {
                 AuraReviewedOnRow(model: model)
+            } header: {
+                AuraSectionHeader("Checked With the Doctor")
             } footer: {
-                Text("When the doctor last went through this plan.")
+                Text("When the doctor or epilepsy nurse last went through this plan with you.")
                     .foregroundStyle(Color.primary)
             }
             Section {
                 Toggle(
-                    "First Aid on the Lock Screen",
+                    "Show on the Lock Screen",
                     isOn: Binding(
                         get: { model.settings.bool("planOnLockScreen") },
                         set: { model.set("planOnLockScreen", .bool($0)) })
@@ -279,7 +280,7 @@
                 .accessibilityIdentifier("aura.plan.lockScreen")
                 if model.settings.bool("planOnLockScreen"), let text = model.lockScreenText {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("Anyone holding this iPhone sees:").bold()
+                        Text("Anyone holding this device will see:").bold()
                         Text(verbatim: text).font(.callout)
                     }
                     .accessibilityElement(children: .combine)
@@ -287,7 +288,7 @@
                 }
             } footer: {
                 Text(
-                    "While recording, the Lock Screen and the alert show this plan, so someone can help without unlocking. Off unless you turn it on, on this iPhone only."
+                    "During a recording, the plan appears on the Lock Screen and in the alert, so someone can help without unlocking the device. Off by default, and applies to this device only."
                 )
                 .foregroundStyle(Color.primary)
             }
@@ -298,7 +299,7 @@
                             AuraEmergencyBanner(
                                 title: "Long Seizure",
                                 message:
-                                    "\(model.plan.alertMinutes) minutes have passed since Start. Think about calling for help."
+                                    "\(model.plan.alertMinutes) minutes have passed since Start. Follow the emergency plan and consider calling for help."
                             )
                             AuraEmergencyPlanCard(model: model)
                         }
@@ -324,7 +325,7 @@
                 .accessibilityIdentifier("aura.plan.trips")
             } footer: {
                 Text(
-                    "The travel card shows the plan translated on this iPhone into the language of the country you are in, with the local emergency number."
+                    "The travel card shows this plan in the language of the country you are visiting, with the local emergency number. It is translated on this device."
                 )
                 .foregroundStyle(Color.primary)
             }
@@ -332,9 +333,10 @@
 
         private var contactsFooter: LocalizedStringKey {
             if model.planContent.contacts.isEmpty, let old = model.planContacts.first {
-                return "Until a contact is chosen, \(old.name) is shown. Up to 3 contacts."
+                return "Until you choose contacts, \(old.name) is shown. Up to 3 people."
             }
-            return "Up to 3 contacts, chosen from iPhone Contacts. The name and number are copied."
+            return
+                "Up to 3 people to call. Choose them from Contacts. Their name and number are copied into the plan."
         }
 
         private func addContact(_ contact: EmergencyPlanContent.Contact) {
@@ -352,14 +354,14 @@
         }
     }
 
-    /// "Agreed with the Doctor On": a switch, then a date.
+    /// "Checked With the Doctor": a switch, then the date.
     private struct AuraReviewedOnRow: View {
         let model: AuraAppModel
 
         var body: some View {
             let stored = model.settings.string("planReviewedOn")
             Toggle(
-                "Agreed with the Doctor",
+                "Checked With the Doctor",
                 isOn: Binding(
                     get: { !stored.isEmpty },
                     set: { on in
@@ -371,7 +373,7 @@
             .accessibilityIdentifier("aura.plan.reviewed")
             if !stored.isEmpty {
                 DatePicker(
-                    "On", selection: binding(stored), in: ...Date(), displayedComponents: .date
+                    "Date", selection: binding(stored), in: ...Date(), displayedComponents: .date
                 )
                 .accessibilityIdentifier("aura.plan.reviewedOn")
             }
@@ -387,6 +389,126 @@
                     let ms = Int64(date.timeIntervalSince1970 * 1000)
                     model.set("planReviewedOn", .string(LocalDates.dateKey(ms: ms, zone: .current)))
                 })
+        }
+    }
+
+    /// One written part of the plan: its title and what is written, or "Not written yet", opening
+    /// its own page to write it (so it is plainly something to fill in, not text to read).
+    struct AuraPlanTextRow: View {
+        let model: AuraAppModel
+        let key: String
+        let title: LocalizedStringKey
+        let max: Int
+        let help: LocalizedStringKey
+        var offersGeneralFirstAid = false
+
+        var body: some View {
+            let text = model.settings.string(key)
+            NavigationLink {
+                AuraPlanTextEditor(
+                    model: model, key: key, title: title, max: max, help: help,
+                    offersGeneralFirstAid: offersGeneralFirstAid)
+            } label: {
+                VStack(alignment: .leading, spacing: 4) {
+                    Label(title, systemImage: "square.and.pencil").font(.headline)
+                    if text.isEmpty {
+                        Text("Not written yet. Tap to write it.").italic()
+                    } else {
+                        Text(verbatim: text).lineLimit(4)
+                    }
+                }
+                .padding(.vertical, 4)
+            }
+            .accessibilityIdentifier("aura.settings.\(key)")
+        }
+    }
+
+    /// Writing one part of the plan: a framed box to type in, what to write, and how much is left.
+    /// Saved when leaving the page.
+    struct AuraPlanTextEditor: View {
+        let model: AuraAppModel
+        let key: String
+        let title: LocalizedStringKey
+        let max: Int
+        let help: LocalizedStringKey
+        var offersGeneralFirstAid = false
+        @State private var text = ""
+        @State private var loaded = false
+        @State private var confirmGeneral = false
+        @FocusState private var focused: Bool
+
+        var body: some View {
+            Form {
+                Section {
+                    TextEditor(text: $text)
+                        .frame(minHeight: 180)
+                        .focused($focused)
+                        .accessibilityLabel(Text(title))
+                        .accessibilityIdentifier("aura.plan.editor")
+                        .onChange(of: text) { _, now in
+                            if now.count > max { text = String(now.prefix(max)) }
+                        }
+                } footer: {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(help)
+                        Text("\(text.count) of \(max) characters")
+                    }
+                    .foregroundStyle(Color.primary)
+                }
+                if offersGeneralFirstAid {
+                    Section {
+                        Button {
+                            confirmGeneral = true
+                        } label: {
+                            AuraRowLabel(
+                                title: "Start From General First Aid", systemImage: "cross.case")
+                        }
+                        .accessibilityIdentifier("aura.plan.useGeneral")
+                        .confirmationDialog(
+                            "Start from general first aid?", isPresented: $confirmGeneral,
+                            titleVisibility: .visible
+                        ) {
+                            Button("Replace With General First Aid") {
+                                text = AuraGeneralFirstAid.text
+                            }
+                            .accessibilityIdentifier("aura.plan.useGeneralConfirm")
+                            Button("Cancel", role: .cancel) {}
+                        } message: {
+                            Text(
+                                "This replaces what is written now. Check it with the doctor and change it to match their advice."
+                            )
+                        }
+                    } footer: {
+                        Text(
+                            "General first aid is only a starting point until the doctor has checked it."
+                        )
+                        .foregroundStyle(Color.primary)
+                    }
+                }
+            }
+            .navigationTitle(title)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { focused = false }
+                        .accessibilityIdentifier("aura.plan.editorDone")
+                }
+            }
+            .onAppear {
+                if !loaded {
+                    text = model.settings.string(key)
+                    loaded = true
+                    focused = text.isEmpty
+                }
+            }
+            .onChange(of: focused) { _, now in if !now { save() } }
+            .onDisappear(perform: save)
+        }
+
+        private func save() {
+            let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard trimmed != model.settings.string(key) else { return }
+            model.set(key, .string(trimmed))
         }
     }
 

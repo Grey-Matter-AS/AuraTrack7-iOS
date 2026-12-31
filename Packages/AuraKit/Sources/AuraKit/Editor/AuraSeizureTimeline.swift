@@ -64,11 +64,11 @@
                         return [
                             String(
                                 localized:
-                                    "The Timer Stopped Itself at 12 Minutes; the End Is Unknown")
+                                    "Stopped Automatically at 12 Minutes, End Unknown")
                         ]
                     }
                     return hms(lengths.seizureLengthSec).map {
-                        [String(localized: "Seizure Length \($0), Aura Included")]
+                        [String(localized: "Seizure Length \($0), Including Aura")]
                     } ?? []
                 case .recovery:
                     if notBackYet { return [String(localized: "Not Back to Usual Self Yet")] }

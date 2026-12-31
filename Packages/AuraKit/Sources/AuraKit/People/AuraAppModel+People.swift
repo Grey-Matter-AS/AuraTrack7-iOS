@@ -101,9 +101,9 @@
         }
     }
 
-    /// The recording screen on this device (care-circle.md rule 21).
+    /// The Recording Mode on this device (care-circle.md rule 21): Simple unless Advanced is chosen.
     public enum AuraRecordingMode: String, Sendable, CaseIterable {
-        case automatic, simple, advanced
+        case simple, advanced
     }
 
     /// The quick-note labels shown until the person sets their own.
@@ -302,9 +302,9 @@
             Task { await setSetting(key, value) }
         }
 
-        /// The recording screen chosen for this device (care-circle.md rule 21).
+        /// The Recording Mode chosen for this device (care-circle.md rule 21).
         public var recordingMode: AuraRecordingMode {
-            AuraRecordingMode(rawValue: settings.string("recordingMode")) ?? .automatic
+            AuraRecordingMode(rawValue: settings.string("recordingMode")) ?? .simple
         }
 
         /// Whether a patient uses this device: in a Care Circle from its signed person links,
@@ -320,24 +320,10 @@
         /// `carer` (rule 22).
         public var recordedBy: RecordedBy { usesThisDevice(patientId) ? .person : .carer }
 
-        /// Simple (one Stop) or Advanced (the phase buttons) for a recording of `patient` (rule
-        /// 21). Automatic: Simple when the patient uses this device and can consent; Advanced on
-        /// a caregiver's device, an emergency phone, or for a patient who can't consent.
+        /// Simple (one Stop) or Advanced (a button for each phase) on this device's recording
+        /// screen (rule 21): Simple unless Advanced was chosen, for whoever is recorded for.
         public func simpleRecording(for patient: String) -> Bool {
-            switch recordingMode {
-            case .simple: return true
-            case .advanced: return false
-            case .automatic:
-                guard usesThisDevice(patient) else { return false }
-                if let household, household.sharesInHousehold {
-                    if household.sharing?.isEmergencyPhone(household.deviceId, of: patient) == true
-                    {
-                        return false
-                    }
-                    if household.care(of: patient)?.canConsent == false { return false }
-                }
-                return true
-            }
+            recordingMode == .simple
         }
 
         /// The person's own quick-note labels, else the usual four.

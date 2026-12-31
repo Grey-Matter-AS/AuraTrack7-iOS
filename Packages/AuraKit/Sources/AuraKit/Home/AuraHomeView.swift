@@ -65,7 +65,7 @@
                                 if model.holdsNoOne {
                                     Label {
                                         Text(
-                                            "No one is linked to you yet. When someone who decides links you to a person, their records come here and you can record for them."
+                                            "No one is linked to you yet. When you are linked to a person in the Care Circle, their records appear here and you can record for them."
                                         )
                                     } icon: {
                                         Image(systemName: "person.2.slash")
@@ -147,8 +147,10 @@
                     }
                     .accessibilityIdentifier("aura.home.finishSetUp")
                 } footer: {
-                    Text("Who the app is for and their name. Recording works meanwhile.")
-                        .foregroundStyle(Color.primary)
+                    Text(
+                        "Add who the app is for and their name. You can record seizures in the meantime."
+                    )
+                    .foregroundStyle(Color.primary)
                 }
             }
             if needsSetUp || model.unknownRecords > 0 {
@@ -166,7 +168,7 @@
                     if model.unknownRecords > 0 {
                         AuraRowLabel(
                             title:
-                                "\(model.unknownRecords) records this device cannot show yet. They are kept and backed up.",
+                                "\(model.unknownRecords) records cannot be shown in this version of the app. They are kept and included in backups.",
                             systemImage: "tray.full")
                     }
                 }
@@ -240,8 +242,10 @@
                     AuraSectionHeader("Add Details")
                 } footer: {
                     if waiting.count > 3 {
-                        Text("\(waiting.count - 3) more seizures are waiting for their details.")
-                            .foregroundStyle(Color.primary)
+                        Text(
+                            "Details still to add for ^[\(waiting.count - 3) more seizure](inflect: true)."
+                        )
+                        .foregroundStyle(Color.primary)
                     }
                 }
             }
@@ -309,7 +313,7 @@
                         )
                         .font(.title.monospacedDigit().bold())
                         Text(
-                            "The phases are tapped on the Watch. The recording comes here when the Watch sends it."
+                            "Tap the phases on the watch. The recording appears here when the watch sends it."
                         )
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -342,7 +346,7 @@
         private func lowText(_ medication: Medication) -> String {
             guard let state = model.supplyState(medication) else { return medication.name }
             if state.needsCount {
-                return String(localized: "\(medication.name): count again")
+                return String(localized: "\(medication.name): count what is left")
             }
             let days = state.daysLeft ?? 0
             return days == 1

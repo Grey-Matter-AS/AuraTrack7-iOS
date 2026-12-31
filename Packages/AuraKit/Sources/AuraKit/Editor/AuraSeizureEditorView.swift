@@ -129,7 +129,7 @@
                     Button("Keep Editing", role: .cancel) {}
                 } message: {
                     Text(
-                        "Your other changes (symptoms, classification, notes) are not saved. To keep them, use Save."
+                        "Your other changes, such as symptoms, classification and notes, are not saved yet. To keep them, tap Save."
                     )
                 }
                 .confirmationDialog(
@@ -147,7 +147,7 @@
                     Button("Keep Editing", role: .cancel) {}
                 } message: {
                     Text(
-                        "Nothing is deleted: it is kept, marked as cancelled, and shown as cancelled in the list of seizures."
+                        "Nothing is deleted. The seizure is kept and shown as cancelled in the list of seizures."
                     )
                 }
             }

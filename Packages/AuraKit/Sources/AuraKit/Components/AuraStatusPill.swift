@@ -2,7 +2,7 @@
 
 import SwiftUI
 
-/// A status beside its words: "Missed", "Taken", "To Come", "On", "Not Asked Yet". The words
+/// A status beside its words: "Missed", "Taken", "Due Later", "On", "Not Asked Yet". The words
 /// carry the meaning and stay in the normal text colour (4.5:1 in both themes); a symbol in the
 /// system's meaning colour only helps, the way Apple's own apps show a state. System colours follow
 /// dark mode and Increase Contrast by themselves. (Once a capsule, hence the name.)
@@ -95,7 +95,7 @@ extension UIColor {
     VStack(alignment: .leading, spacing: 12) {
         AuraStatusPill("Missed", tone: .error)
         AuraStatusPill("Taken", tone: .ok)
-        AuraStatusPill("To Come", tone: .neutral)
+        AuraStatusPill("Due Later", tone: .neutral)
         AuraStatusPill("Not Asked Yet", tone: .indeterminate)
     }
     .padding()

@@ -48,7 +48,7 @@
                 AuraSectionHeader("Supply")
             } footer: {
                 Text(
-                    "Counted down by the doses marked taken; assumed doses are not counted. Count again whenever the number is off."
+                    "Goes down with each dose marked as taken. Doses assumed taken are not counted. Count again whenever the number looks wrong."
                 )
                 .foregroundStyle(Color.primary)
             }
@@ -81,8 +81,8 @@
                 if state.notCounted > 0 {
                     Text(
                         state.notCounted == 1
-                            ? "1 entry could not be counted: it is kept in the supply history."
-                            : "\(state.notCounted) entries could not be counted: they are kept in the supply history."
+                            ? "1 entry could not be counted. It is kept in the supply history."
+                            : "\(state.notCounted) entries could not be counted. They are kept in the supply history."
                     )
                 }
             }
@@ -152,7 +152,7 @@
                         Text(
                             scanned
                                 ? "Filled in from the box. Check every number before saving."
-                                : "The camera reads the strength and the count on this iPhone; you check them before saving."
+                                : "The camera reads the strength and the count on this device. You check them before saving."
                         )
                         .foregroundStyle(Color.primary)
                     }
@@ -457,7 +457,7 @@
                     if let id = deleting?.id { Task { _ = await model.deleteSupply(id) } }
                 }
             } message: {
-                Text("Only for an entry made by mistake. The supply is worked out again.")
+                Text("Only for an entry made by mistake. The supply is then recalculated.")
             }
         }
 

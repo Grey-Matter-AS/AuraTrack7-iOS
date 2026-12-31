@@ -168,7 +168,9 @@
                     .containerBackground(.fill.tertiary, for: .widget)
             }
             .configurationDisplayName("Last Entry")
-            .description("How long ago the last entry was. Turn it on in AuraTrack7, Set-Up.")
+            .description(
+                "How long ago the last entry was. Turn it on in AuraTrack7, in Settings > History and Widgets."
+            )
             .supportedFamilies([.systemSmall, .systemMedium])
         }
     }

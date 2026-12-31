@@ -57,8 +57,10 @@
                     .accessibilityIdentifier("aura.settings.language")
                 }
                 Section {
-                    page("Recording", "record.circle", .red, value: recordingName, id: "recording")
-                    {
+                    page(
+                        "Recording Mode", "record.circle", .red, value: recordingName,
+                        id: "recording"
+                    ) {
                         AuraRecordingSettings(model: model)
                     }
                     page("Emergency Plan", "cross.case", .red, value: planSummary, id: "plan") {
@@ -168,7 +170,7 @@
         }
 
         private var recordingName: String {
-            model.simpleRecording(for: model.patientId)
+            model.recordingMode == .simple
                 ? String(localized: "Simple") : String(localized: "Advanced")
         }
 
@@ -271,7 +273,7 @@
                     .accessibilityIdentifier("aura.settings.theme")
                 } footer: {
                     Text(
-                        "Automatic follows the iPhone. Text size follows Display & Brightness → Text Size."
+                        "Automatic follows this device's appearance. Text size is set in the Settings app, under Display & Brightness > Text Size."
                     )
                     .foregroundStyle(Color.primary)
                 }
@@ -279,28 +281,52 @@
         }
     }
 
+    /// Recording Mode (care-circle.md rule 21): Simple, the default, or Advanced. Settings and
+    /// the set-up wizard show the same choice.
+    struct AuraRecordingModeSection: View {
+        @Binding var selection: String
+        let identifier: String
+
+        var body: some View {
+            Section {
+                Picker("Recording Mode", selection: $selection) {
+                    choice(
+                        "Simple", "One large Stop button. Best for most people.", tag: "simple")
+                    choice(
+                        "Advanced",
+                        "A button for each phase: aura, seizure and recovery. Suited to caregivers, and to people who notice the phases of their own seizures.",
+                        tag: "advanced")
+                }
+                .pickerStyle(.inline)
+                .labelsHidden()
+                .accessibilityIdentifier(identifier)
+            } header: {
+                AuraSectionHeader("Recording Mode")
+            } footer: {
+                Text("Applies to this device only. You can change it at any time.")
+                    .foregroundStyle(Color.primary)
+            }
+        }
+
+        private func choice(_ title: LocalizedStringKey, _ detail: LocalizedStringKey, tag: String)
+            -> some View
+        {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                Text(detail).font(.footnote)
+            }
+            .tag(tag)
+        }
+    }
+
     struct AuraRecordingSettings: View {
         let model: AuraAppModel
 
         var body: some View {
-            AuraSettingsPage(title: "Recording") {
-                Section {
-                    Picker("Recording Screen", selection: stringSetting(model, "recordingMode")) {
-                        Text("Automatic").tag("automatic")
-                        Text("Simple").tag("simple")
-                        Text("Advanced").tag("advanced")
-                    }
-                    .pickerStyle(.inline)
-                    .labelsHidden()
-                    .accessibilityIdentifier("aura.settings.recordingMode")
-                } header: {
-                    AuraSectionHeader("Recording Screen")
-                } footer: {
-                    Text(
-                        "Simple has one Stop. Advanced has a button for each phase, better suited to caregivers. Automatic is Simple when the person recorded for uses this device and can consent. For this device only."
-                    )
-                    .foregroundStyle(Color.primary)
-                }
+            AuraSettingsPage(title: "Recording Mode") {
+                AuraRecordingModeSection(
+                    selection: stringSetting(model, "recordingMode"),
+                    identifier: "aura.settings.recordingMode")
                 if !(model.household?.sharesInHousehold ?? false) {
                     Section {
                         Picker(
@@ -318,7 +344,7 @@
                         AuraSectionHeader("Who Uses This Device")
                     } footer: {
                         Text(
-                            "A seizure recorded here by the person themselves is marked as recorded by them; otherwise by a caregiver. In a Care Circle, this comes from Who Uses This Device."
+                            "Each seizure recorded on this device is marked as recorded by the person themselves or by a caregiver."
                         )
                         .foregroundStyle(Color.primary)
                     }
@@ -343,7 +369,7 @@
                     AuraSectionHeader("Video")
                 } footer: {
                     Text(
-                        "Shows Video on a recording started from the Lock Screen. Videos stay on this iPhone and are never in a backup."
+                        "Shows the Video button when a recording is started from the Lock Screen. Videos are never included in a backup."
                     )
                     .foregroundStyle(Color.primary)
                 }
@@ -366,7 +392,7 @@
                 } header: {
                     AuraSectionHeader("Alert")
                 } footer: {
-                    Text("Counted from Start, aura included.")
+                    Text("Counted from Start, including any aura.")
                         .foregroundStyle(Color.primary)
                 }
                 Section {
@@ -390,25 +416,25 @@
                         confirmReset = true
                     } label: {
                         AuraRowLabel(
-                            title: "Use the Usual Plan", systemImage: "arrow.counterclockwise")
+                            title: "Use the Standard Plan", systemImage: "arrow.counterclockwise")
                     }
                     .accessibilityIdentifier("aura.settings.resetPlan")
                 } footer: {
                     Text(
-                        "This plan is \(auraDisplayName(model.patient))'s own, the same on every device that holds \(auraDisplayName(model.patient))'s records. Ask their doctor before changing it."
+                        "This plan applies to \(auraDisplayName(model.patient)) only, on every device that holds their records. Change it only on their doctor's advice."
                     )
                     .foregroundStyle(Color.primary)
                 }
                 AuraEmergencyPlanSections(model: model)
             }
             .confirmationDialog(
-                "Use the usual plan?", isPresented: $confirmReset, titleVisibility: .visible
+                "Use the standard plan?", isPresented: $confirmReset, titleVisibility: .visible
             ) {
-                Button("Use the Usual Plan") { Task { await model.resetPlan() } }
+                Button("Use the Standard Plan") { Task { await model.resetPlan() } }
                     .accessibilityIdentifier("aura.settings.resetPlanConfirm")
                 Button("Cancel", role: .cancel) {}
             } message: {
-                Text("Alert after 5 minutes; a cluster is 3 seizures within 8 minutes.")
+                Text("Alert after 5 minutes. A cluster is 3 seizures within 8 minutes.")
             }
         }
 
@@ -423,7 +449,7 @@
         var body: some View {
             AuraSettingsPage(title: "Medications") {
                 Section {
-                    Toggle("Dose Reminders on This iPhone", isOn: $model.doseReminders)
+                    Toggle("Dose Reminders on This Device", isOn: $model.doseReminders)
                         .accessibilityIdentifier("aura.settings.doseReminders")
                     if model.doseReminders {
                         Picker("Remind With", selection: $model.reminderStyle) {
@@ -451,7 +477,7 @@
                     AuraSectionHeader("Reminders")
                 } footer: {
                     Text(
-                        "For the medications set to Remind at Dose Times. No medication is named. An alarm rings even when the iPhone is silent or in a Focus."
+                        "For medications with Remind at Dose Times turned on. Reminders never name the medication. An alarm sounds even when this device is silenced or in a Focus."
                     )
                     .foregroundStyle(Color.primary)
                 }
@@ -474,7 +500,7 @@
                     AuraSectionHeader("Supply")
                 } footer: {
                     Text(
-                        "For \(auraDisplayName(model.patient)). Home and the medication say when it is running low, and a notification comes that morning. No medication is named in the notification."
+                        "For \(auraDisplayName(model.patient)). Home and the medication show when a supply is running low, and a notification comes that morning without naming the medication."
                     )
                     .foregroundStyle(Color.primary)
                 }
@@ -483,7 +509,7 @@
                         .accessibilityIdentifier("aura.settings.assume")
                 } footer: {
                     Text(
-                        "A dose not marked within 90 minutes counts as taken, not missed, from today on."
+                        "From today, a dose not marked within 90 minutes counts as taken instead of missed."
                     )
                     .foregroundStyle(Color.primary)
                 }
@@ -501,7 +527,7 @@
                         .accessibilityIdentifier("aura.settings.wellbeingOn")
                 } footer: {
                     Text(
-                        "For \(auraDisplayName(model.patient)). A card on Home and a place in More."
+                        "For \(auraDisplayName(model.patient)). Adds a card on Home and a page in More."
                     )
                     .foregroundStyle(Color.primary)
                 }
@@ -525,7 +551,7 @@
                             )
                         }
                     } footer: {
-                        Text("Only on days without a check-in.")
+                        Text("Only on days without a check-in yet.")
                             .foregroundStyle(Color.primary)
                     }
                     Section {
@@ -536,7 +562,7 @@
                         .accessibilityIdentifier("aura.settings.menstrual")
                     } footer: {
                         Text(
-                            "Asks Period Today and Premenstrual Symptoms in \(auraDisplayName(model.patient))'s check-ins. Nobody else is asked. The app never asks for sex or gender."
+                            "Adds questions about periods and premenstrual symptoms to \(auraDisplayName(model.patient))'s check-ins. No one else is asked. The app never asks for sex or gender."
                         )
                         .foregroundStyle(Color.primary)
                     }
@@ -558,7 +584,7 @@
                         .accessibilityIdentifier("aura.settings.health")
                     } footer: {
                         Text(
-                            "Only when this iPhone's Health data is \(auraDisplayName(model.patient))'s own. Fills in the check-in from State of Mind and, when tracked, Cycle Tracking. Read only: nothing is written to Health. Change it at any time before saving."
+                            "Use only when the Health data on this device is \(auraDisplayName(model.patient))'s own. Fills in the check-in from State of Mind and, if used, Cycle Tracking. The app only reads from Health and never writes to it. You can change the answers before saving."
                         )
                         .foregroundStyle(Color.primary)
                     }
@@ -599,7 +625,7 @@
                         .accessibilityIdentifier("aura.settings.eegOn")
                 } footer: {
                     Text(
-                        "For \(auraDisplayName(model.patient)). A card on Home and a place in More."
+                        "For \(auraDisplayName(model.patient)). Adds a card on Home and a page in More."
                     )
                     .foregroundStyle(Color.primary)
                 }
@@ -624,7 +650,7 @@
                         .accessibilityIdentifier("aura.settings.widgets")
                 } footer: {
                     Text(
-                        "Only how long ago, when, and how long it lasted. Hidden while the iPhone is locked."
+                        "Shows only when the last seizure was and how long it lasted. Hidden while this device is locked."
                     )
                     .foregroundStyle(Color.primary)
                 }
@@ -671,7 +697,7 @@
                         Text(lastBackup).foregroundStyle(Color.primary)
                     }
                 } footer: {
-                    Text("One encrypted file with every person and record on this iPhone.")
+                    Text("A single encrypted file with every person and record on this device.")
                         .foregroundStyle(Color.primary)
                 }
                 Section {
@@ -710,7 +736,7 @@
                         .accessibilityIdentifier("aura.settings.import")
                 } footer: {
                     Text(
-                        "A restore adds the backup's records to this iPhone; to move to a new iPhone, restore there. Nothing here is deleted."
+                        "Restoring adds the backup's records to this device and deletes nothing. To move to a new device, restore the backup there."
                     )
                     .foregroundStyle(Color.primary)
                 }
@@ -756,8 +782,10 @@
                     )
                     .accessibilityIdentifier("aura.settings.lock")
                 } footer: {
-                    Text("Never during a recording. Starting a recording never needs it.")
-                        .foregroundStyle(Color.primary)
+                    Text(
+                        "Starting a recording never needs it, and the app never locks during a recording."
+                    )
+                    .foregroundStyle(Color.primary)
                 }
                 if model.settings.bool("appLockEnabled") {
                     Section {
@@ -861,8 +889,8 @@
                 } footer: {
                     Text(
                         labels.isEmpty
-                            ? "None of your own yet: the recording screen shows Fell, Cried Out, Eyes Open and Stiffened."
-                            : "Shown on the recording screen in this order. At most 8."
+                            ? "None of your own yet. The recording screen shows Fell, Cried Out, Eyes Open and Stiffened."
+                            : "Shown on the recording screen in this order. Up to 8."
                     )
                     .foregroundStyle(Color.primary)
                 }
@@ -928,7 +956,7 @@
                         .accessibilityIdentifier("aura.backup.share")
                     } footer: {
                         Text(
-                            "Keep it somewhere other than this phone. Without the passphrase nobody can open it, not even us."
+                            "Keep it somewhere other than this device. Without the passphrase no one can open it, not even us."
                         )
                         .foregroundStyle(Color.primary)
                     }
@@ -943,7 +971,7 @@
                     } footer: {
                         Text(
                             problem
-                                ?? "At least \(minimum) characters. Keep it safe: without it nobody can open the file, not even us."
+                                ?? "At least \(minimum) characters. Keep it safe: without it no one can open the file, not even us."
                         )
                         .foregroundStyle(Color.primary)
                     }
@@ -961,7 +989,10 @@
                     Button("Done") { dismiss() }
                 }
             }
-            .alert("The backup could not be made. Nothing was changed.", isPresented: $failed) {
+            .alert(
+                "The backup could not be made. Nothing was changed. Try again.",
+                isPresented: $failed
+            ) {
                 Button("OK", role: .cancel) {}
             }
         }

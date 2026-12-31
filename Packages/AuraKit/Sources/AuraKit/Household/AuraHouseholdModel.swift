@@ -210,7 +210,7 @@
                     nil,
                     String(
                         localized:
-                            "The code did not open. Check the PIN on this screen was typed on the new device. After 3 tries, show a new code."
+                            "The code could not be opened. Check that the PIN on this screen was typed on the new device. After 3 tries, show a new code."
                     )
                 )
             }
@@ -238,7 +238,7 @@
             } catch SyncError.channelClosed {
                 return String(
                     localized:
-                        "The other device was not found or did not accept the PIN. Check both are on the same Wi-Fi and the PIN, or use QR codes instead."
+                        "The other device was not found or did not accept the PIN. Check that both are on the same Wi-Fi and that the PIN is right, or use QR codes instead."
                 )
             } catch {
                 return String(localized: "Joining did not work. Check the PIN and try again.")
@@ -265,7 +265,9 @@
                 await changed()
                 return nil
             } catch {
-                return String(localized: "The answer did not open. Check the PIN and start again.")
+                return String(
+                    localized: "The answer code could not be opened. Check the PIN and start again."
+                )
             }
         }
 
@@ -323,7 +325,7 @@
             } else if event.problem == "update" {
                 note = String(
                     localized:
-                        "A device of the Care Circle needs a newer version of AuraTrack7 to sync.")
+                        "A device in the Care Circle needs a newer version of AuraTrack7 to sync.")
             }
         }
 
@@ -339,20 +341,22 @@
                 parts.append(
                     String(
                         localized:
-                            "\(result.conflicts.count) details were changed on both devices; the later change was kept."
+                            "\(result.conflicts.count) details were changed on both devices. The later change was kept."
                     ))
             }
             if !result.refused.isEmpty {
                 parts.append(
                     String(
                         localized:
-                            "\(result.refused.count) records could not be taken in and were left out."
+                            "\(result.refused.count) records could not be read and were left out."
                     ))
             }
             if result.peerRemoved {
                 parts.append(
                     String(
-                        localized: "That device was removed: it was told so and got nothing new."))
+                        localized:
+                            "That device was removed from the Care Circle. It was told so and received nothing new."
+                    ))
             }
             return parts.joined(separator: " ")
         }
@@ -404,7 +408,7 @@
             guard let opened else {
                 return String(
                     localized:
-                        "The update did not open. It may be from another Care Circle, damaged, or made before a device was removed."
+                        "The update could not be opened. It may be from another Care Circle, damaged, or made before a device was removed."
                 )
             }
             await changed()
@@ -412,7 +416,7 @@
             if !opened.refused.isEmpty {
                 text +=
                     " "
-                    + String(localized: "\(opened.refused.count) records could not be taken in.")
+                    + String(localized: "\(opened.refused.count) records could not be read.")
             }
             return text
         }

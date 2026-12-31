@@ -26,7 +26,7 @@
                     AuraSectionHeader("Figure on the Body Map")
                 } footer: {
                     Text(
-                        "Used to mark where on the body signs were seen. Either figure can be chosen."
+                        "Used to mark where on the body signs were seen. Choose either figure."
                     )
                     .foregroundStyle(Color.primary)
                 }

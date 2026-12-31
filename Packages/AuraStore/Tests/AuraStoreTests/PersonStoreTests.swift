@@ -59,7 +59,7 @@ struct PersonStoreTests {
         let resolved = await store.settings(patientId: "p1")
         #expect(resolved.string("theme") == "system")
         #expect(resolved.plan.alertMinutes == 5)
-        #expect(resolved.string("recordingMode") == "automatic")
+        #expect(resolved.string("recordingMode") == "simple")
     }
 
     @Test func changingASettingTwiceKeepsOneRecord() async throws {

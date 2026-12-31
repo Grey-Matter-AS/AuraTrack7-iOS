@@ -83,7 +83,7 @@ or whoever decides for them, have linked. Grey-Matter AS never receives a record
 17. A person who has **lost every device**: a new device is added under rule 16 by those who decide; a patient
     who can consent uses the recovery kit (only her own device changes her device list, never a caregiver).
 18. **Emergency phone:** a device whose person is the patient, marked as an emergency phone. It holds the
-    patient's data (said when setting it up), opens on Advanced, and is protected by the phone's passcode and
+    patient's data (said when setting it up), and is protected by the phone's passcode and
     the app lock.
 19. A **watch** has one person, its wearer (Part 0). A Family Setup watch is the patient's own device.
     Apple Health is read only on the patient's own iPhone.
@@ -91,10 +91,9 @@ or whoever decides for them, have linked. Grey-Matter AS never receives a record
 ## Recording
 20. **Only linked people record:** a device records for the patients its people are or are linked to, chosen
     in the app's person switcher. There is no "someone in this household" Start.
-21. **Recording screen:** each device has **Simple** (one Stop) or **Advanced** (the phase buttons). By
-    default: Simple when the recording's patient uses this device and can consent; Advanced otherwise (a
-    caregiver's device, an emergency phone, a patient who can't consent). Settings → Recording changes it
-    for this device: Automatic, Simple or Advanced.
+21. **Recording Mode:** each device has **Simple** (one Stop) or **Advanced** (a button for each phase).
+    Simple is the default on every device (2026-12-31); Advanced is chosen per device in the set-up
+    wizard or Settings → Recording Mode, for example by a caregiver who notes the phases.
 22. Each seizure stores `recordedBy`: `self` when the recording's patient uses the device, else `carer`.
 23. **Alerts** about a patient go to the devices of the patient and of their linked caregivers. They never
     wait for a decision: the recording device's own alarms always work.
@@ -106,19 +105,19 @@ or whoever decides for them, have linked. Grey-Matter AS never receives a record
 ## Edge cases (each one a scenario test)
 | # | Situation | Outcome |
 |---|---|---|
-| 1 | Adult alone, iPhone and Watch | Consents; both devices hers; Simple |
+| 1 | Adult alone, iPhone and Watch | Consents; both devices hers; Simple (the default) |
 | 2 | Adult with a partner as caregiver | She links him; may unlink him any time (11) |
 | 3 | Adult who consents but can't use the app | Consents; her phone, a caregiver operates it; changes confirmed on her phone or "agreed in person" (13); Advanced if set |
 | 4 | Adult who can't consent | Can't consent; all linked caregivers decide (6) |
 | 5 | Capacity fading | A caregiver switches it; counts at once; she sees it and can undo (8) |
 | 6 | Capacity returning | A caregiver hands over (9) |
 | 7 | Young child, two parents | Can't consent; both decide, equal; neither removes the other (11) |
-| 8 | Child with own iPhone | Can't consent; the iPhone is the child's; Advanced (21); no Undo (8) |
+| 8 | Child with own iPhone | Can't consent; the iPhone is the child's; Simple unless Advanced is chosen (21); no Undo (8) |
 | 9 | Child's Family Setup watch | The child's own device (19) |
 | 10 | Teen handover | A parent switches to Yes; the teen's device decides (9) |
 | 11 | Separated parents | Both decide; neither removes the other; with a stepparent linked, two can remove one (11) |
 | 12 | Two children, two parents | Each child linked to each parent explicitly |
-| 13 | Mother with epilepsy caring for her son | Both roles; her data and her son's on her phone; Simple for herself, Advanced for him (21) |
+| 13 | Mother with epilepsy caring for her son | Both roles; her data and her son's on her phone; one Recording Mode on her phone, Simple unless she chooses Advanced (21) |
 | 14 | Adult couple, both with epilepsy | Each links the other |
 | 15 | Two adult siblings, no caregivers | Each sees only their own; neither records for the other (20) |
 | 16 | Babysitter | Not in the circle; uses the child's emergency phone (18) |

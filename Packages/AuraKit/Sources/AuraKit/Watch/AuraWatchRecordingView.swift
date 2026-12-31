@@ -153,7 +153,7 @@
                     .font(.headline)
                 Text(timerInterval: start...start.addingTimeInterval(720), countsDown: false)
                     .font(.title.monospacedDigit().bold())
-                Text("The phases are tapped on the iPhone.")
+                Text("Tap the phases on the iPhone.")
                     .font(.footnote)
                     .multilineTextAlignment(.center)
             }
@@ -209,7 +209,7 @@
             case .done:
                 Text(
                     session.autoStopped
-                        ? "The timer stopped itself. The end of the seizure is unknown."
+                        ? "The timer stopped automatically at 12 minutes. The end of the seizure is unknown."
                         : "The recording is saved."
                 )
                 .font(.footnote)
@@ -231,7 +231,7 @@
 
         private var sentText: LocalizedStringKey {
             if recorder.savedOnPhone { return "On the iPhone." }
-            if recorder.currentReleased { return "Goes to the iPhone when it is near." }
+            if recorder.currentReleased { return "Sent to the iPhone when it is nearby." }
             return "Kept on this watch until you send it."
         }
 

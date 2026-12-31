@@ -88,11 +88,11 @@
                     Label("On another device", systemImage: "iphone.and.arrow.forward")
                         .accessibilityIdentifier("aura.detail.video.elsewhere")
                     Text(
-                        "The video is kept on another device of the Care Circle. It comes to the devices of this person and of the caregivers linked to them."
+                        "The video is on another device in the Care Circle. It is sent to this person's devices and to the devices of their linked caregivers."
                     )
                 case .missing?:
                     Label(
-                        "The video file is not on this iPhone any more.",
+                        "The video file is no longer on this device.",
                         systemImage: "exclamationmark.triangle"
                     )
                     .accessibilityIdentifier("aura.detail.video.missing")
@@ -113,7 +113,9 @@
                             .accessibilityIdentifier("aura.detail.video.files")
                     }
                     .disabled(working)
-                    Text("A copy is kept in AuraTrack7 on this iPhone; it is never in a backup.")
+                    Text(
+                        "A copy is kept in AuraTrack7 on this device. Videos are never included in a backup."
+                    )
                 case nil:
                     ProgressView()
                 }
@@ -129,13 +131,13 @@
                 Button("Delete Video", role: .destructive) {
                     Task {
                         if !(await model.deleteVideo(seizureId: seizure.id)) {
-                            problem = "It could not be deleted. Nothing was changed."
+                            problem = "This could not be deleted. Nothing was changed. Try again."
                         }
                     }
                 }
                 Button("Keep", role: .cancel) {}
             } message: {
-                Text("The seizure stays. The video cannot be brought back.")
+                Text("The seizure is kept. The video cannot be recovered.")
             }
             .onChange(of: pickedItem) { _, item in
                 guard let item else { return }

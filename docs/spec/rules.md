@@ -332,7 +332,7 @@ through a box).* Records: `medicationSupply` (`data-model.md`).
    Quick-note labels: at most 8, each 1 to 24 characters. Wellbeing factors: each with a code and a type of
    `boolean`, `scale` or `number`. A reminder time is `HH:MM`. The plan's keys take any whole number; the plan clamps it
    (`#emergency-settings`).
-5. **Defaults**: theme System *(the PWA's is Dark)*, page size 20, the recording screen Automatic, alert 5 minutes, cluster 3
+5. **Defaults**: theme System *(the PWA's is Dark)*, page size 20, Recording Mode Simple, alert 5 minutes, cluster 3
    in 8 minutes, wellbeing and the EEG diary off, no quick-note labels, backup reminder on every 30 days, wellbeing
    reminder 20:00, app lock on after 60 seconds, the report includes the date of birth, video while locked off
    (`lockedVideo`, N13), automatic backup off, daily, keeping 7 (`autoBackup*`, device, N15; `backup.md`).

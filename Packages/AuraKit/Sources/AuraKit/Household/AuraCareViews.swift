@@ -73,7 +73,7 @@
             Text(
                 state.canConsent
                     ? "\(name) decides who is linked and what happens to \(name)'s information."
-                    : "Every linked caregiver decides about \(name)'s information, all equal."
+                    : "Every linked caregiver has an equal say about \(name)'s information."
             )
             .font(.footnote)
             if household.notConfirmed(person.id) {
@@ -194,7 +194,7 @@
             Form {
                 if household.myPeople.isEmpty {
                     Section {
-                        Text("First say who uses this device: \(name), or a caregiver.")
+                        Text("First choose who uses this device: \(name) or a caregiver.")
                         NavigationLink {
                             AuraWhoUsesView(model: model, household: household)
                         } label: {
@@ -212,7 +212,7 @@
                     .accessibilityIdentifier("aura.care.setUp.canConsent")
                 } footer: {
                     Text(
-                        "Yes: \(name) decides who is linked. No, for a child or an adult who can't consent: every linked caregiver decides."
+                        "Choose Yes if \(name) can decide who is linked. Choose No for a child, or for an adult who cannot decide: every linked caregiver then decides."
                     )
                     .foregroundStyle(Color.primary)
                 }
@@ -237,7 +237,7 @@
                     AuraSectionHeader("Caregivers")
                 } footer: {
                     Text(
-                        "Each linked caregiver sees all of \(name)'s records, gets the alerts and can record."
+                        "Each linked caregiver sees all of \(name)'s records, receives the alerts and can record for them."
                     )
                     .foregroundStyle(Color.primary)
                 }
@@ -297,7 +297,7 @@
                     }
                 } footer: {
                     Text(
-                        "A linked caregiver sees all of \(name)'s records, gets the alerts and can record."
+                        "A linked caregiver sees all of \(name)'s records, receives the alerts and can record for them."
                     )
                     .foregroundStyle(Color.primary)
                 }
@@ -403,7 +403,7 @@
                         AuraSectionHeader("Is This the Own Device of Someone With Seizures?")
                     } footer: {
                         Text(
-                            "Only when that person uses it themselves, or it is their emergency phone. A parent's or partner's phone is a caregiver's."
+                            "Choose this only if that person uses it themselves, or it is their emergency phone. A parent's or partner's phone counts as a caregiver's."
                         )
                         .foregroundStyle(Color.primary)
                     }
@@ -418,7 +418,7 @@
                     AuraSectionHeader("Or a Caregiver's Device?")
                 } footer: {
                     Text(
-                        "This device then holds what that person may see. A device used by several people holds everything any of them may see."
+                        "This device then holds the records that person may see. A device used by several people holds everything any of them may see."
                     )
                     .foregroundStyle(Color.primary)
                 }
@@ -543,7 +543,7 @@
                 let waitingHome = household.waitingToGoHome.values.reduce(0, +)
                 if waitingHome > 0 {
                     Text(
-                        "\(waitingHome) records made here are waiting to reach the devices of those who decide. They are kept until then."
+                        "\(waitingHome) records made here have not yet reached the devices of those who decide. They are kept here until then."
                     )
                     .font(.footnote)
                     .accessibilityIdentifier("aura.home.care.waitingHome")

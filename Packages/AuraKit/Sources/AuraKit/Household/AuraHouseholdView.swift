@@ -40,7 +40,7 @@
                         "A closed app cannot be woken to sync. Devices that have been apart catch up when they meet again, or with an update by QR code or file."
                     )
                     Text(
-                        "Your iPhone asks once to find devices on your local network. AuraTrack7 uses it only to reach your Care Circle's devices; without it, use QR codes and files."
+                        "This device asks once for permission to find devices on your local network. AuraTrack7 uses it only to reach your Care Circle's devices. Without it, use QR codes and files."
                     )
                 }
                 .font(.callout)
@@ -89,7 +89,7 @@
         @ViewBuilder private var removed: some View {
             Section {
                 Label(
-                    "This device was removed from the Care Circle. It keeps what it had but gets nothing new.",
+                    "This device was removed from the Care Circle. It keeps what it had but receives nothing new.",
                     systemImage: "person.crop.circle.badge.xmark")
                 Button("Leave the Care Circle", role: .destructive) { askLeave = true }
                     .accessibilityIdentifier("aura.household.leave")
@@ -331,7 +331,7 @@
                                 .accessibilityIdentifier("aura.householdDevice.remove")
                         } footer: {
                             Text(
-                                "A removed device keeps what it already has, but can read nothing new: the Care Circle gets new keys."
+                                "A removed device keeps what it already has but cannot read anything new, because the Care Circle changes its keys."
                             )
                         }
                     }
@@ -354,7 +354,7 @@
                 .accessibilityIdentifier("aura.householdDevice.removeConfirm")
                 Button("Cancel", role: .cancel) {}
             } message: {
-                Text("This cannot be undone. To use it again, it joins again.")
+                Text("This cannot be undone. To use the device again, it must join again.")
             }
         }
 
@@ -398,12 +398,12 @@
                                 systemImage: count == 0 ? "checkmark.circle" : "clock")
                             if !met.conflicts.isEmpty {
                                 Text(
-                                    "Last time, \(met.conflicts.count) details had been changed on both devices; the later change was kept."
+                                    "Last time, \(met.conflicts.count) details had been changed on both devices. The later change was kept."
                                 )
                                 .font(.footnote)
                             }
                             if met.refused > 0 {
-                                Text("\(met.refused) records from it could not be taken in.")
+                                Text("\(met.refused) records from it could not be read.")
                                     .font(.footnote)
                             }
                         } else {
@@ -478,7 +478,7 @@
                         .accessibilityIdentifier("aura.addDevice.whoUses")
                     } footer: {
                         Text(
-                            "First say who uses this device; then choose who will use the new one."
+                            "First choose who uses this device, then who will use the new one."
                         )
                         .foregroundStyle(Color.primary)
                     }
@@ -498,7 +498,7 @@
                     } footer: {
                         Text(
                             isPatient && emergency
-                                ? "An emergency phone is kept with the person for others to use, such as a babysitter. It holds all of the person's records and opens on Advanced recording."
+                                ? "An emergency phone stays with the person for others to use, such as a babysitter. It holds all of the person's records."
                                 : "The new device holds what this person may see. Add a caregiver in People first if they are not listed."
                         )
                         .foregroundStyle(Color.primary)
@@ -534,7 +534,7 @@
                         }
                     } footer: {
                         Text(
-                            "On the new device: Join a Care Circle on its welcome screen, or Settings, Care Circle, Join a Care Circle. Scan this code and type the PIN. Valid for 10 minutes."
+                            "On the new device, tap Join a Care Circle on the welcome screen, or go to Settings > Care Circle > Join a Care Circle. Scan this code and type the PIN. The code is valid for 10 minutes."
                         )
                     }
                     Section {
@@ -614,7 +614,9 @@
                     } header: {
                         Text("Scan the Code")
                     } footer: {
-                        Text("On a device of the Care Circle: Settings, Care Circle, Add a Device.")
+                        Text(
+                            "On a device already in the Care Circle, go to Settings > Care Circle > Add a Device."
+                        )
                     }
                 } else if let requestCode {
                     Section("Show This to the Other Device") {
@@ -693,7 +695,8 @@
             guard var person = unnamed else { return true }
             person.name = AuraPersonForm.oneLine(unnamedName)
             guard await model.updatePatient(person) else {
-                problem = String(localized: "It could not be saved. Nothing was changed.")
+                problem = String(
+                    localized: "This could not be saved. Nothing was changed. Try again.")
                 return false
             }
             return true
@@ -747,7 +750,7 @@
                     Text("File")
                 } footer: {
                     Text(
-                        "Everything on this device, sealed with the Care Circle's key. Send it by AirDrop, Messages or Files; only your Care Circle's devices can open it."
+                        "Everything on this device, sealed with the Care Circle's key. Send it by AirDrop, Messages or Files. Only your Care Circle's devices can open it."
                     )
                 }
                 Section {

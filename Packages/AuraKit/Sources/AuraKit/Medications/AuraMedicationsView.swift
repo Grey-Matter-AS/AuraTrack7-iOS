@@ -33,7 +33,7 @@
                 if model.medicinesNotShown > 0 {
                     Section {
                         Label(
-                            "\(model.medicinesNotShown) medication entries from a newer version of the app are not shown here. They are kept and backed up.",
+                            "\(model.medicinesNotShown) medication entries from a newer version of the app are not shown here. They are kept and included in backups.",
                             systemImage: "tray.full")
                     }
                 }
@@ -202,7 +202,7 @@
                     .accessibilityIdentifier("aura.doseHistory.span")
                 }
                 if days.isEmpty {
-                    Text("No scheduled doses in these days.")
+                    Text("No doses were scheduled on these days.")
                 }
                 ForEach(days, id: \.day) { day in
                     Section {

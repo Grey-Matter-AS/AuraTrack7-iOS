@@ -21,7 +21,7 @@
                         .accessibilityIdentifier("aura.trips.add")
                 } footer: {
                     Text(
-                        "The travel card is translated when you save a trip and kept on this iPhone, so it opens without a signal. During the trip, Home and the emergency screen show the local emergency number."
+                        "The travel card is translated when you save a trip and kept on this device, so it opens without a signal. During the trip, Home and the emergency screen show the local emergency number."
                     )
                     .foregroundStyle(Color.primary)
                 }
@@ -223,7 +223,7 @@
         var body: some View {
             switch state {
             case .idle: EmptyView()
-            case .working: ProgressView("Translating on this iPhone…")
+            case .working: ProgressView("Translating on this device…")
             case .done:
                 Text("Ready: the travel card opens without a signal.")
                     .accessibilityIdentifier("aura.trip.ready")
@@ -283,7 +283,7 @@
                     Group {
                         if !number.listed {
                             Text(
-                                "This country is not in the app's list. 112 reaches emergency services from most mobile phones; check the local number."
+                                "This country is not in the app's list. 112 reaches emergency services from most mobile phones, but check the local number."
                             )
                         } else if number.also112 {
                             Text("112 also works.")
@@ -294,7 +294,7 @@
                 Section {
                     if model.travelCardParts.isEmpty {
                         Text(
-                            "The emergency plan has no instructions yet. Add them in Settings → Emergency Plan."
+                            "The emergency plan has no instructions yet. Add them in Settings > Emergency Plan."
                         )
                     } else {
                         if model.tripIsReady(trip), preparing != .done {
@@ -317,7 +317,7 @@
                     AuraSectionHeader("Travel Card")
                 } footer: {
                     Text(
-                        "Translated on this iPhone by Apple's translation; marked as machine translation, with your words under it."
+                        "Translated on this device by Apple's translation. It is marked as a machine translation, with your own words underneath."
                     )
                     .foregroundStyle(Color.primary)
                 }
@@ -340,7 +340,7 @@
                 }
                 Button("Cancel", role: .cancel) {}
             } message: {
-                Text("Its travel card and reminder go too. The emergency plan stays.")
+                Text("Its travel card and reminder are deleted too. The emergency plan is kept.")
             }
         }
     }
@@ -446,7 +446,7 @@
                 .accessibilityIdentifier("aura.tripForm.language")
             } footer: {
                 Text(
-                    "The language the travel card is translated into: the country's main language unless you choose another. iOS may ask to download it."
+                    "The language the travel card is translated into: the country's main language, unless you choose another. This device may need to download it."
                 )
                 .foregroundStyle(Color.primary)
             }

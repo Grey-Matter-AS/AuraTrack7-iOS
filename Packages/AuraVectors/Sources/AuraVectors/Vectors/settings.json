@@ -19,7 +19,7 @@
    "expected": {
     "theme": "system",
     "historyPageSize": 20,
-    "recordingMode": "automatic",
+    "recordingMode": "simple",
     "emergencyAlertMinutes": 5,
     "clusterMinCount": 3,
     "clusterWindowMinutes": 8,

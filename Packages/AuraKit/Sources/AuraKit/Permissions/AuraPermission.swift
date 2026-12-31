@@ -70,25 +70,25 @@ public enum AuraPermission: String, CaseIterable, Sendable, Identifiable {
     var reason: LocalizedStringKey {
         switch self {
         case .notifications:
-            "The warning, the alert and the 12-minute stop, and dose reminders, when the app is closed."
+            "Shows the warning, the alert, the 12-minute stop and dose reminders when the app is closed."
         case .timeSensitive:
             "Lets the alert through a Focus."
         case .criticalAlerts:
-            "Sounds the alert even when the phone is silent. Only if Apple allows it for this app."
+            "Sounds the alert even when this device is silenced. Only if Apple allows it for this app."
         case .alarms:
-            "Rings an alarm for the warning, the alert and the 12-minute stop, even when the phone is silent or in a Focus. Off unless you turn on Sound Alarms."
+            "Sounds an alarm for the warning, the alert and the 12-minute stop, even when this device is silenced or in a Focus. Off unless you turn on Sound Alarms."
         case .faceID:
             "Unlocks the app when App Lock is on."
         case .location:
-            "Finds the country you are in when you open the travel card, to show the local emergency number. The location is sent to Apple Maps to name the country; it is not kept."
+            "Finds the country you are in when you open the travel card, to show the local emergency number. The location is sent to Apple Maps to name the country. It is not kept."
         case .camera:
-            "Films a seizure when you tap Video during a recording, and reads a medication box or pharmacy label to fill in the form. The video stays on this iPhone; a box scan is not kept."
+            "Films a seizure when you tap Video during a recording, and reads a medication box or pharmacy label to fill in the form. Videos are kept in the app. A box scan is not kept."
         case .microphone:
             "Records sound with a seizure video. Only while filming."
         case .health:
-            "Reads State of Mind and Cycle Tracking to fill in the wellbeing check-in, for the person whose iPhone this is (Settings, Wellbeing). Read only: nothing is written to Health."
+            "Reads State of Mind and Cycle Tracking to fill in the wellbeing check-in, for the person whose device this is, chosen in Settings > Wellbeing. The app only reads from Health and never writes to it."
         case .localNetwork:
-            "Finds your Care Circle's other devices on the same Wi-Fi to sync records directly between them. iOS asks the first time the Care Circle looks for them; change it in the Settings app, Privacy and Security, Local Network."
+            "Finds your Care Circle's other devices on the same Wi-Fi to sync records directly between them. You are asked the first time the Care Circle looks for them. To change it, go to Settings > Privacy & Security > Local Network."
         }
     }
 
@@ -97,10 +97,10 @@ public enum AuraPermission: String, CaseIterable, Sendable, Identifiable {
         switch self {
         case .notifications: "Without them the alert only shows while the app is open."
         case .timeSensitive: "Without it the alert may be held back by Focus modes."
-        case .criticalAlerts: "Optional. Without it the alert follows the phone's sound settings."
+        case .criticalAlerts: "Optional. Without it the alert follows this device's sound settings."
         case .alarms: "Without it the alerts are notifications only."
-        case .faceID: "Without it the app is unlocked with the phone's passcode."
-        case .location: "Without it, pick the country on the travel card yourself."
+        case .faceID: "Without it the app is unlocked with this device's passcode."
+        case .location: "Without it, choose the country on the travel card yourself."
         case .camera: "Without it there is no video, and medication details are typed in."
         case .microphone: "Without it the video has no sound."
         case .health: "Without it, the check-in is filled in by hand."

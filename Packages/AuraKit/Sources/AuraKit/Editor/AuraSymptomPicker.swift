@@ -103,7 +103,7 @@
 
         private func addOwn() async {
             guard let code = await onAddOwn(ownText) else {
-                problem = "It could not be saved. Nothing was changed."
+                problem = "This could not be saved. Nothing was changed. Try again."
                 return
             }
             onPick(code)

@@ -40,7 +40,7 @@
                     if model.seizuresNotShown > 0 {
                         Section {
                             Label(
-                                "\(model.seizuresNotShown) seizures from a newer version of the app are not shown here. They are kept and backed up.",
+                                "\(model.seizuresNotShown) seizures from a newer version of the app are not shown here. They are kept and included in backups.",
                                 systemImage: "tray.full")
                         }
                     }

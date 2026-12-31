@@ -114,7 +114,7 @@
             view.previewLayer?.videoGravity = .resizeAspectFill
             view.backgroundColor = .black
             view.isAccessibilityElement = true
-            view.accessibilityLabel = String(localized: "Camera picture")
+            view.accessibilityLabel = String(localized: "Camera View")
             return view
         }
 
@@ -154,7 +154,7 @@
                         Label("No Camera", systemImage: "video.slash")
                     } description: {
                         Text(
-                            "The camera is off for AuraTrack7, or this device has none. The recording goes on; the camera can be allowed in Settings → Permissions."
+                            "AuraTrack7 is not allowed to use the camera, or this device has no camera. The recording continues. You can allow the camera in Settings > Permissions."
                         )
                     }
                     .foregroundStyle(.white)
@@ -254,8 +254,11 @@
             case .saved:
                 Label("Video Saved", systemImage: "checkmark.circle").foregroundStyle(.white)
             case .failed:
-                Label("The video could not be saved.", systemImage: "exclamationmark.triangle")
-                    .foregroundStyle(.white)
+                Label(
+                    "The video could not be saved. The recording continues.",
+                    systemImage: "exclamationmark.triangle"
+                )
+                .foregroundStyle(.white)
             case .starting, .ready, .unavailable:
                 EmptyView()
             }

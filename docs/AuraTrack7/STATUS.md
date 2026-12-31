@@ -13,7 +13,7 @@
 - **Data sharing (D-32), documents only, not committed:** `decisions/D-32-data-ownership-and-sharing.md` and `docs/spec/sharing.md` (32 rules, 19 scenarios). Every record belongs to one person with one keeper; a caregiver's device sees only what the keeper grants, per category, signed, never pre-ticked; alerts through the relay, data only between devices near each other (same Wi-Fi, QR, file), no Bluetooth; a watch sends only to its own iPhone as the keeper chose and measures only its wearer; a Family Setup watch exports by hand; videos go home automatically and to caregivers only with a Videos grant. N16b builds it (below).
 - **Part 0 built (2026-12-31, not committed):** Who Wears This Watch? (in the watch's Settings; never asked again by itself, watchOS gives no wrist signal), heart rate and the workout session only for the wearer, Send Automatically / Only When I Choose with nothing pre-selected, Send to iPhone and Not Sent Yet; started/ended always reach the iPhone for alerts. 16 Watch unit tests pass; Watch and iPhone builds pass. See `Part0-signoff.md`.
 - **N16b built (2026-12-31, not committed):** keepers, signed grants, filtered sync (protocol 2), tidying after sync, videos home, exports limited, alerts by grant, the Keeper and Who Can See What screens. All package and app unit tests pass; iPhone and Watch build. UI tests written, not run. See `N16b-signoff.md`.
-- **N16c built (2026-12-31, not committed):** the Care Circle (D-33): people with roles (Has Seizures, Caregiver), links, "Can [name] consent?" with Undo, requests for a second caregiver, the care log, Who Uses This Device, Emergency Phone, Care Circle on screen, the wizard's Join a Care Circle, Recording Screen (Automatic, Simple, Advanced). Replaces N16b's keepers, grants and categories. AuraSync 77 pass (35 edge cases); iPhone and Watch build. UI test written, not run. See `N16c-signoff.md`.
+- **N16c built (2026-12-31, not committed):** the Care Circle (D-33): people with roles (Has Seizures, Caregiver), links, "Can [name] consent?" with Undo, requests for a second caregiver, the care log, Who Uses This Device, Emergency Phone, Care Circle on screen, the wizard's Join a Care Circle, Recording Mode (Simple by default, or Advanced). Replaces N16b's keepers, grants and categories. AuraSync 77 pass (35 edge cases); iPhone and Watch build. UI test written, not run. See `N16c-signoff.md`.
 - **Docs brought up to date the same day (not committed):** `ROADMAP.md` (order table, built list, A5, A6, Part 0, N16b, Family Setup watch, decisions), `extras.md` states, `parity.md` states, `ios-requirements.md`, threat model 1.2, glossary terms for D-32 (**proposed**), sign-off headers, this file.
 
 ## Milestones
@@ -46,7 +46,8 @@
 3. **You:** look over Part 0 (`Part0-signoff.md`), commit it; say whether to add a watchOS UI test target for its Watch UI test; check it on your watch.
 4. **You:** look over N16b (`N16b-signoff.md`): the (D) choices, the two-step teen handover; your go for `AuraSharingUITests` and the audit; the two-iPhone device check; commit.
 5. **You:** look over N16c (`N16c-signoff.md`): the (D) choices, the three fixes found by the edge-case tests, the open items (signed patient deletions, a removed device backdating); your go for `AuraCareUITests` and the audit; the two-iPhone device check; commit. N16c replaces N16b's keepers and grants, so N16b and N16c are best committed together.
-6. **Then:** signed deletions of patients (rule 12), per-recipient names in alerts, "For which device?" on updates, or the next milestone in the roadmap order.
+6. **You:** read `text-review.md` (222 changed strings, old and new) and say which to change back or reword; translation stays in N20.
+7. **Then:** signed deletions of patients (rule 12), per-recipient names in alerts, "For which device?" on updates, or the next milestone in the roadmap order.
 
 ## Waiting on you
 | Item | Where |
@@ -62,7 +63,6 @@
 | Apple: Critical Alerts answer and the workout-session question (both sent 2026-12-26, waiting); App Group and App Store Connect API key to confirm | `apple-requests.md` |
 
 ## Known issues
-- `AuraMedicationModelTests/aDoseNotYetLoggedGetsOneLog` depends on the clock and fails late in the evening (from N11).
 - `scripts/report-strings.py` deletes the 15 N12d report keys when run; they were restored by hand. Fix before it is next run.
 - Screen strings are English until the language step (N20); the shared i18n package lacks the newer screens' texts.
 - The place is sealed in an alert but not yet saved on the seizure (X-118).
@@ -92,6 +92,8 @@
 ## Session log (from 2026-12-29)
 | Date | Machine | What |
 |---|---|---|
+| 2026-12-31 | Mac | The two unsteady app tests fixed (a fixed clock; tests wait for the preview's set-up instead of polling; 95 of 95 pass three times running). Whole-app English text review: style guide `text-style.md` (approved), 222 strings changed across every screen plus the Watch, listed old and new in `text-review.md` for you to read; facts corrected on the way (Help on reports and recording, What's New, the widget's setting, the emergency phone). Unit tests, lint, iPhone and Watch builds pass; UI tests not run |
+| 2026-12-31 | Mac | Your second look: Recording Mode is Simple (default) or Advanced, Automatic removed; "Whose Seizures Are We Recording?"; the emergency plan page redone (help note, written parts open their own page, general first aid asks first); the wizard's Join a Care Circle check fixed; see `N16c-signoff.md` "Second look". Proposed: a whole-app English text review before N20's translation, waiting for your go |
 | 2026-12-31 | Mac | First-launch review (12 findings); the emergency plan made each person's own (your choice: focal and tonic-clonic plans differ), `rules.md` settings scope, `settings.json` 010–012; findings 1–11 built (improved versions approved): no empty person on first launch, the wizard's first question, one "who uses this device", the guided circle page, no consent default, the wizard after joining; see `N16c-signoff.md` |
 | 2026-12-31 | Mac | N16c the Care Circle built (D-33; not committed); three replay and device-list gaps found by the edge-case tests and fixed |
 | 2026-12-31 | Mac | Part 0 and N16b built (not committed) |

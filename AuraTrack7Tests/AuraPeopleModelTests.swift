@@ -13,22 +13,14 @@ import Testing
 @MainActor
 struct AuraPeopleModelTests {
     private func model(seeded: Bool = false) async throws -> AuraAppModel {
-        let app = AuraAppModel.preview(seeded: false)
-        // The first load done (it reads the settings last), so it cannot overwrite what a test
-        // writes.
-        for _ in 0..<500 where app.patientId.isEmpty || app.revision == 0 {
-            try await Task.sleep(for: .milliseconds(10))
-        }
+        let app = await AuraAppModel.ready(seeded: false)
         if seeded { _ = await app.seedPeoplePreview() }
         return app
     }
 
     /// Just installed: no empty person is written; the app records for the reserved first person.
     private func firstLaunch() async throws -> AuraAppModel {
-        let app = AuraAppModel.preview(seeded: false, firstLaunch: true)
-        for _ in 0..<500 where app.patientId.isEmpty || app.revision == 0 {
-            try await Task.sleep(for: .milliseconds(10))
-        }
+        let app = await AuraAppModel.ready(seeded: false, firstLaunch: true)
         return app
     }
 
@@ -127,12 +119,13 @@ struct AuraPeopleModelTests {
         let app = try await model()
         await app.setSetting("quickNoteLabels", .array([.string("Fell"), .string("Bit tongue")]))
         #expect(app.quickNoteLabels == ["Fell", "Bit tongue"])
-        // A caregiver's device: Advanced, recorded by a caregiver (care-circle.md rules 21, 22).
-        #expect(!app.simpleRecording(for: app.patientId))
+        // Simple by default, on any device; recorded by a caregiver unless the patient uses it
+        // (care-circle.md rules 21, 22).
+        #expect(app.simpleRecording(for: app.patientId))
+        #expect(app.recordedBy == .carer)
         await app.setSetting("selfPatient", .string(app.patientId))
         #expect(app.recordedBy == .person)
-        #expect(app.simpleRecording(for: app.patientId))
-        // The device's own choice wins over Automatic; what is stored stays `self`.
+        // Advanced is this device's own choice; who records stays the patient.
         await app.setSetting("recordingMode", .string("advanced"))
         #expect(!app.simpleRecording(for: app.patientId))
         #expect(app.recordedBy == .person)

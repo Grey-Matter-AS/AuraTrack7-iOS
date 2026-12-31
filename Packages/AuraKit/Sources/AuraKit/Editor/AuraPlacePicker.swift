@@ -299,7 +299,9 @@
                         savedNote =
                             saved
                             ? String(localized: "Saved as the usual pattern for \(name).")
-                            : String(localized: "It could not be saved. Nothing was changed.")
+                            : String(
+                                localized:
+                                    "This could not be saved. Nothing was changed. Try again.")
                     }
                 }
                 .disabled(places.isEmpty && direction == nil)

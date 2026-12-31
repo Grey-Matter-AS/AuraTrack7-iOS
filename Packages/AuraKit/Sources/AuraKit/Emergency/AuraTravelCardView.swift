@@ -89,7 +89,7 @@
                     callLocal
                     if parts.isEmpty {
                         Text(
-                            "The emergency plan has no instructions yet. Add them in Settings → Emergency Plan."
+                            "The emergency plan has no instructions yet. Add them in Settings > Emergency Plan."
                         )
                         .accessibilityIdentifier("aura.travel.empty")
                     } else {
@@ -161,8 +161,10 @@
                 } else if regionFromLocation {
                     Text("Found from your location.").font(.footnote)
                 } else if location.state == false {
-                    Text("Location is off for AuraTrack7. Pick the country yourself.")
-                        .font(.footnote)
+                    Text(
+                        "AuraTrack7 is not allowed to use your location. Choose the country yourself."
+                    )
+                    .font(.footnote)
                 }
                 if !languages.isEmpty {
                     Picker("Language", selection: $target) {
@@ -218,7 +220,7 @@
                 }
                 if !listed {
                     Text(
-                        "This country is not in the app's list. 112 reaches emergency services from most mobile phones; check the local number."
+                        "This country is not in the app's list. 112 reaches emergency services from most mobile phones, but check the local number."
                     )
                     .font(.footnote)
                 }
@@ -238,14 +240,14 @@
                     .accessibilityIdentifier("aura.travel.machineTranslation")
                     if let kept {
                         Text(
-                            "Prepared on \(Date(timeIntervalSince1970: Double(kept.madeAtMs) / 1000).formatted(date: .abbreviated, time: .omitted)); opens without a signal."
+                            "Prepared on \(Date(timeIntervalSince1970: Double(kept.madeAtMs) / 1000).formatted(date: .abbreviated, time: .omitted)). Opens without a signal."
                         )
                         .font(.footnote)
                         .accessibilityIdentifier("aura.travel.prepared")
                     } else if translationFailed {
                         Text("The translation is not available. The original is shown.")
                     } else if translated.isEmpty {
-                        ProgressView("Translating on this iPhone…")
+                        ProgressView("Translating on this device…")
                     }
                 }
                 ForEach(parts) { part in

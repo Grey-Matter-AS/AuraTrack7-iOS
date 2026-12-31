@@ -26,6 +26,9 @@
         @ObservationIgnored let planBox = AuraPlanBox()
         /// Previews and tests: the reserved first person's id (on a device it is kept in
         /// `AuraDevicePreferences`).
+        /// A preview's setting up (its first person, load, fake records): tests wait for it to end
+        /// instead of guessing, so nothing it writes lands after the test's own changes.
+        @ObservationIgnored var previewSetUp: Task<Void, Never>?
         @ObservationIgnored let memoryReservedPersonId = UUID().uuidString.lowercased()
         /// The person's wellbeing check-ins, newest first (N12).
         public internal(set) var wellbeingEntries: [WellbeingEntry] = []
@@ -110,7 +113,8 @@
                 AuraAppModel.current = model
                 return model
             } catch {
-                var text = "The store could not be opened. Nothing was changed."
+                var text =
+                    "Your records could not be opened. Nothing was changed. Close the app and open it again."
                 #if DEBUG
                     // The cause, for the developer only: an error code holds no record content.
                     text += " (\(error))"
@@ -500,7 +504,7 @@
 
         private func saving(_ work: (RecordStore) async throws -> Void) async -> String? {
             guard let store else {
-                return String(localized: "It could not be saved. Nothing was changed.")
+                return String(localized: "This could not be saved. Nothing was changed. Try again.")
             }
             do {
                 try await work(store)
@@ -511,7 +515,7 @@
                         "This was recorded by a newer version of the app. Update the app to edit it. Nothing was saved."
                 )
             } catch {
-                return String(localized: "It could not be saved. Nothing was changed.")
+                return String(localized: "This could not be saved. Nothing was changed. Try again.")
             }
         }
 
@@ -540,9 +544,10 @@
         public static func preview(
             seeded: Bool = true, recordingStartedSecondsAgo: Int? = nil,
             tab: AuraMainView.TabId = .home, historyView: AuraHistoryView.Mode = .list,
-            busy: Bool = false, medicines: Bool = false, firstLaunch: Bool = false
+            busy: Bool = false, medicines: Bool = false, firstLaunch: Bool = false,
+            at start: Date? = nil
         ) -> AuraAppModel {
-            let clock = PreviewClock()
+            let clock = PreviewClock(startingAt: start)
             let now: @Sendable () -> Int64 = { clock.now() }
             guard
                 let store = try? RecordStore.open(
@@ -556,7 +561,7 @@
             model.widgetsEnabled = false
             model.remindersEnabled = false
             model.usesDevicePreferences = false
-            Task { @MainActor in
+            model.previewSetUp = Task { @MainActor in
                 // A preview shows a device in use, with its first person; `firstLaunch` shows one
                 // just installed, with none (the first person is only reserved).
                 if !firstLaunch { _ = try? await store.addPatient(Patient(name: "")) }
@@ -613,6 +618,14 @@
     private final class PreviewClock: @unchecked Sendable {
         private let lock = NSLock()
         private var offsetMs: Int64 = 0
+
+        /// `start`: the moment the clock shows now (tests that depend on the time of day).
+        init(startingAt start: Date? = nil) {
+            if let start {
+                offsetMs = Int64(
+                    (start.timeIntervalSince1970 - Date().timeIntervalSince1970) * 1000)
+            }
+        }
 
         func now() -> Int64 {
             lock.lock()

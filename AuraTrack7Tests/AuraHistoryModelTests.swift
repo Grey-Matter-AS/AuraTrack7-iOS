@@ -13,10 +13,7 @@ import Testing
 @MainActor
 struct AuraHistoryModelTests {
     private func model(seeded: Bool = true) async throws -> AuraAppModel {
-        let app = AuraAppModel.preview(seeded: seeded)
-        for _ in 0..<300 where app.patientId.isEmpty || (seeded && app.historyEntries.count < 3) {
-            try await Task.sleep(for: .milliseconds(10))
-        }
+        let app = await AuraAppModel.ready(seeded: seeded)
         return app
     }
 

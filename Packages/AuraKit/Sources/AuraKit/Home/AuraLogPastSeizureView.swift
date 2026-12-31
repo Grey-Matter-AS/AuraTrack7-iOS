@@ -54,7 +54,7 @@
                     }
                     Section {
                         Text(
-                            "The aura is the start of the seizure, so the total counts from its first sign. With no aura, the seizure after the aura is the whole seizure. Recovery comes after the seizure and is never part of it."
+                            "An aura is the start of the seizure, so the total counts from its first sign. If there was no aura, enter the seizure only. Recovery comes after the seizure and is not part of its length."
                         )
                     }
                     if let problem { Section { Text(problem) } }
@@ -93,7 +93,7 @@
                 onSaved(saved)
                 dismiss()
             } else {
-                problem = "It could not be saved. Nothing was changed."
+                problem = "This could not be saved. Nothing was changed. Try again."
             }
         }
     }

@@ -174,7 +174,7 @@
             } header: {
                 AuraSectionHeader("Feelings (Optional)")
             } footer: {
-                Text("Choose as many as fit, or none.").foregroundStyle(Color.primary)
+                Text("Choose any that apply, or none.").foregroundStyle(Color.primary)
             }
         }
     }
@@ -264,7 +264,8 @@
                 fill()
             }
             .task { await readHealth() }
-            .alert("It could not be saved. Nothing was changed.", isPresented: $failed) {
+            .alert("This could not be saved. Nothing was changed. Try again.", isPresented: $failed)
+            {
                 Button("OK", role: .cancel) {}
             }
         }
@@ -285,8 +286,10 @@
             } header: {
                 AuraSectionHeader(verbatim: AuraLabels.text("factor_group.medication"))
             } footer: {
-                Text("A dose marked missed for this day counts. Change it in Dose History.")
-                    .foregroundStyle(Color.primary)
+                Text(
+                    "Filled in from doses marked as missed on this day. Change them in Dose History."
+                )
+                .foregroundStyle(Color.primary)
             }
         }
 
@@ -482,7 +485,7 @@
                 }
                 Button("Cancel", role: .cancel) {}
             } message: { _ in
-                Text("It is removed from this device and cannot be brought back.")
+                Text("It will be removed from this device. This cannot be undone.")
             }
         }
     }
@@ -550,7 +553,7 @@
                     AuraSectionHeader("Alongside Seizures")
                 } footer: {
                     Text(
-                        "This shows what came on the same days. It does not show what caused what."
+                        "This shows what happened on the same days. It does not show what caused what."
                     )
                     .foregroundStyle(Color.primary)
                 }
@@ -680,11 +683,11 @@
                 switch group {
                 case WellbeingFactor.menstrualGroup:
                     Text(
-                        "Asks Period Today and Premenstrual Symptoms at each check-in, for this person only."
+                        "Adds questions about periods and premenstrual symptoms to each check-in, for this person only."
                     )
                     .foregroundStyle(Color.primary)
                 case WellbeingFactor.ownGroup:
-                    Text("Off unless you turn them on, and your own factors.")
+                    Text("These are off until you turn them on. You can also add your own.")
                         .foregroundStyle(Color.primary)
                 default:
                     EmptyView()
@@ -753,7 +756,8 @@
                         .accessibilityIdentifier("aura.factor.save")
                 }
             }
-            .alert("It could not be saved. Nothing was changed.", isPresented: $failed) {
+            .alert("This could not be saved. Nothing was changed. Try again.", isPresented: $failed)
+            {
                 Button("OK", role: .cancel) {}
             }
         }

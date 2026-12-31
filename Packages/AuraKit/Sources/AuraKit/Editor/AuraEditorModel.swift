@@ -99,7 +99,8 @@
                 problem = String(localized: "There are already 12 profiles. Remove one first.")
                 return false
             } catch {
-                problem = String(localized: "It could not be saved. Nothing was changed.")
+                problem = String(
+                    localized: "This could not be saved. Nothing was changed. Try again.")
                 return false
             }
         }
@@ -178,7 +179,8 @@
                 profiles = await store.profiles(patientId: original.patientId)
                 return true
             } catch {
-                problem = String(localized: "It could not be saved. Nothing was changed.")
+                problem = String(
+                    localized: "This could not be saved. Nothing was changed. Try again.")
                 return false
             }
         }
@@ -218,7 +220,8 @@
                 sets = await store.symptomSets(patientId: original.patientId)
                 return true
             } catch {
-                problem = String(localized: "It could not be saved. Nothing was changed.")
+                problem = String(
+                    localized: "This could not be saved. Nothing was changed. Try again.")
                 return false
             }
         }
@@ -385,11 +388,12 @@
             } catch EditorStoreError.changedMeanwhile {
                 problem = String(
                     localized:
-                        "New entries for this seizure arrived while it was open. Nothing was saved: close it and open it again."
+                        "This seizure was changed on another device while it was open. Nothing was saved. Close it and open it again."
                 )
                 return false
             } catch {
-                problem = String(localized: "It could not be saved. Nothing was changed.")
+                problem = String(
+                    localized: "This could not be saved. Nothing was changed. Try again.")
                 return false
             }
         }

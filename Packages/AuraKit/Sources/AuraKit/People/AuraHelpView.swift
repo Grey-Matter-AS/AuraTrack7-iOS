@@ -15,7 +15,7 @@
 
         /// What this version adds, for What's New and Help.
         static var whatsNew: LocalizedStringKey {
-            "More than one person on one device, all settings in one place, a daily wellbeing check-in, an EEG diary, a check before saving an unusual dose, and making an encrypted backup."
+            "The first version for iPhone, iPad and Apple Watch: start a recording from the Lock Screen or the watch, show the emergency plan on the Lock Screen, make reports for the doctor, share records between your devices in a Care Circle, and keep encrypted backups."
         }
     }
 
@@ -25,11 +25,11 @@
             ("What Is New", AuraVersion.whatsNew),
             (
                 "Recording a Seizure",
-                "Tap Start Timer when it begins, then End Aura, End Seizure and Back to Usual Self as they happen. Nothing else is needed. The app warns a minute before the alert, alerts at 5 minutes unless the plan says otherwise, and stops by itself at 12 minutes."
+                "Tap Start Timer when a seizure begins. In Simple mode, tap Stop when it is over. In Advanced mode, tap End Aura, End Seizure and Back to Usual Self as they happen. The app warns a minute before the alert, alerts at 5 minutes unless the plan says otherwise, and stops by itself at 12 minutes."
             ),
             (
                 "Adding Details",
-                "After a recording, Add Details opens the editor: the type, what happened before, during and after, and notes. Fill in only what you know; you can come back later."
+                "After a recording, Add Details opens the editor: the type, what happened before, during and after, and notes. Fill in only what you know. You can come back to it later."
             ),
             (
                 "A Seizure That Was Not Recorded",
@@ -37,15 +37,15 @@
             ),
             (
                 "Medications",
-                "Add each medication with its doses and times. Today's doses are on Home, where you mark them taken. A change is kept in the medication's history. A dose far from the usual asks you to check it before it is saved."
+                "Add each medication with its doses and times. Today's doses are on Home, where you mark them as taken. Every change is kept in the medication's history. A dose far from the usual one is checked with you before it is saved."
             ),
             (
                 "Wellbeing",
-                "Optional, per person: switch it on in Settings. A short daily check-in of mood and factors such as sleep and stress. The overview shows what came on the same days as seizures; it does not show what caused what."
+                "Optional, for each person: turn it on in Settings. A short daily check-in on mood and factors such as sleep and stress. The overview shows what happened on the same days as seizures. It does not show what caused them."
             ),
             (
                 "EEG Diary",
-                "Optional, per person: switch it on in Settings. Start a session when the EEG starts and note what is happening. A seizure during a session is added to the diary by itself."
+                "Optional, for each person: turn it on in Settings. Start a session when the EEG starts and note what is happening. A seizure recorded during a session is added to the diary automatically."
             ),
             (
                 "History",
@@ -53,15 +53,15 @@
             ),
             (
                 "Reports",
-                "Reports for your doctor are made on this device and come in a later version."
+                "Reports for your doctor are made on this device and can be shared as a PDF or CSV file."
             ),
             (
                 "Backup",
-                "Settings → Make a Backup makes one encrypted file with every person and record on this device, protected by your passphrase. Keep the file somewhere other than this phone, and the passphrase somewhere safe: without it nobody can open the file, not even us."
+                "Make a Backup in Settings creates a single encrypted file with every person and record on this device, protected by your passphrase. Keep the file somewhere other than this device, and the passphrase somewhere safe: without it no one can open the file, not even us."
             ),
             (
                 "Settings",
-                "People, appearance, the emergency plan, quick notes, medications, the app lock, the doctor's details, and the permissions the alerts rely on."
+                "People, Recording Mode, the emergency plan, medications, the Care Circle, backup, the app lock, the doctor's details and the permissions the alerts rely on."
             ),
         ]
 
@@ -109,7 +109,7 @@
                 }
                 Section {
                     Text(
-                        "AuraTrack7 records and reminds; it does not diagnose or treat. It is a diary, not a medical device, and cannot replace the emergency plan from your doctor. In an emergency, call the emergency number."
+                        "AuraTrack7 records and reminds. It does not diagnose or treat. It is a diary, not a medical device, and does not replace the emergency plan from your doctor. In an emergency, call the emergency number."
                     )
                 } header: {
                     AuraSectionHeader("Please Note")
@@ -169,7 +169,7 @@
         var body: some View {
             VStack(alignment: .leading, spacing: 8) {
                 Label {
-                    Text("The automatic backup did not work.")
+                    Text("The automatic backup could not be made.")
                 } icon: {
                     Image(systemName: "exclamationmark.triangle")
                 }

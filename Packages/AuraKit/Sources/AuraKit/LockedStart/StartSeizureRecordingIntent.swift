@@ -9,7 +9,7 @@
     public struct StartSeizureRecordingIntent: LiveActivityIntent {
         public static let title: LocalizedStringResource = "Start Seizure Recording"
         public static let description = IntentDescription(
-            "Starts the seizure timer. It shows no records.")
+            "Starts the seizure timer without showing any records.")
         /// Allowed on the Lock Screen without unlocking: that is the point (F-1003).
         public static var authenticationPolicy: IntentAuthenticationPolicy { .alwaysAllowed }
 

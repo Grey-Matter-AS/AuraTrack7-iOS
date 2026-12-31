@@ -85,7 +85,7 @@
                         .accessibilityIdentifier("aura.watch.wearer.carer")
                 } footer: {
                     Text(
-                        "Heart rate is kept, and Automatic Recording offered, only on recordings of the person who wears this watch."
+                        "Heart rate is saved, and Automatic Recording is offered, only for the person who wears this watch."
                     )
                 }
                 if recorder.context.people.isEmpty {
@@ -127,7 +127,7 @@
                         .accessibilityIdentifier("aura.watch.send.whenIChoose")
                 } footer: {
                     Text(
-                        "With Only When I Choose, each recording stays on this watch until you tap Send to iPhone. That a recording started or ended always goes to the iPhone, so others can be alerted."
+                        "With Only When I Choose, each recording stays on this watch until you tap Send to iPhone. The iPhone is always told when a recording starts or ends, so others can be alerted."
                     )
                 }
             }

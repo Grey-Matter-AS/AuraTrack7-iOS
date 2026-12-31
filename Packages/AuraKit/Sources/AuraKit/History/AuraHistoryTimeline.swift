@@ -68,7 +68,7 @@
                     .accessibilityIdentifier("aura.timeline.chart")
                     .auraChartZoom($scale, identifier: "aura.timeline")
                 Text(
-                    "Circles are seizures: larger for longer ones, with the number on that day. A ring: the end was not recorded. A second ring: long. Squares: entries between seizures."
+                    "Circles are seizures, larger for longer ones, with the number on that day. A ring means the end was not recorded. A second ring means a long seizure. Squares are entries between seizures."
                 )
                 .font(.callout)
             }

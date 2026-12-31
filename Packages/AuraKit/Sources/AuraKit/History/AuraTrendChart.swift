@@ -55,7 +55,7 @@
                     .accessibilityIdentifier("aura.trend.limitSwitch")
                 if showLimit {
                     Text(
-                        "The upper limit is the average plus three times its square root. A bar above it is unusual compared with the rest of this period. It needs at least 7 bars."
+                        "The upper limit is the average plus three times its square root. A bar above it is unusual compared with the rest of this period. At least 7 bars are needed."
                     )
                     .font(.callout)
                 }
@@ -191,7 +191,7 @@
                             "Upper limit: \(limit, format: .number.precision(.fractionLength(1))) \(unit(size))"
                         )
                     } else {
-                        Text("No upper limit: it needs at least 7 bars and some seizures.")
+                        Text("No upper limit yet. It needs at least 7 bars with some seizures.")
                     }
                 }
             }

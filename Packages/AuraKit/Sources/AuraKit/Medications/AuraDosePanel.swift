@@ -71,7 +71,7 @@
 
         static func state(_ state: String) -> String {
             switch state {
-            case DoseRow.upcoming: String(localized: "To Come")
+            case DoseRow.upcoming: String(localized: "Due Later")
             case DoseRow.due: String(localized: "Due")
             case "taken": String(localized: "Taken")
             case "early": String(localized: "Taken Early")
@@ -209,7 +209,7 @@
             let doses = far.map(line).joined(separator: "\n")
             return String(
                 localized:
-                    "\(doses)\n\nMore than 12 hours from now. Saved for its own time today, as taken at \(now)."
+                    "\(doses)\n\nThis dose is due more than 12 hours from now. It is saved for its own time today, marked as taken at \(now)."
             )
         }
 

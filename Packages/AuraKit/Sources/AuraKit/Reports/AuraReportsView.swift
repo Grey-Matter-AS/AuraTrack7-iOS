@@ -136,7 +136,7 @@
                         .accessibilityIdentifier("aura.reports.csv")
                     if !mayExport {
                         // A caregiver's device exports a person only with Export (D-32, rule 23).
-                        Text("Exporting needs the Export permission from the person who decides.")
+                        Text("Only those who decide for this person can export their records.")
                             .foregroundStyle(Color.primary)
                             .accessibilityIdentifier("aura.reports.noExport")
                     }
@@ -144,7 +144,7 @@
                     if let problem { Text(verbatim: problem).foregroundStyle(Color.primary) }
                 } footer: {
                     Text(
-                        "A report holds medical details. Share it only with people you choose. The CSV covers the same period; a backup holds everything."
+                        "A report holds medical details. Share it only with people you choose. The CSV file covers the same period. A backup holds everything."
                     )
                     .foregroundStyle(Color.primary)
                 }

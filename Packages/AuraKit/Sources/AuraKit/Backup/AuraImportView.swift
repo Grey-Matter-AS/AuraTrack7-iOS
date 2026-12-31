@@ -71,7 +71,7 @@
                     problem
                         ?? String(
                             localized:
-                                "Seizures, symptoms between seizures and wellbeing check-ins are imported for the person chosen now. Medications and the EEG diary move with a backup."
+                                "Seizures, symptoms between seizures and wellbeing check-ins are imported for the person chosen here. Medications and the EEG diary are moved with a backup instead."
                         )
                 )
                 .foregroundStyle(Color.primary)
@@ -102,7 +102,7 @@
                     .accessibilityElement(children: .combine)
                 }
                 ForEach(plan.unknownSections, id: \.self) { section in
-                    Text("Not a block this version knows: \(section)")
+                    Text("A section this version does not know: \(section)")
                 }
             } header: {
                 AuraSectionHeader("In the File")

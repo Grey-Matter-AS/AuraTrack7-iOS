@@ -65,7 +65,7 @@
                     Button("Cancel This Recording", role: .destructive) { controller.send(.cancel) }
                     Button("Keep Recording", role: .cancel) {}
                 } message: {
-                    Text("It is kept and marked as cancelled. You can delete it or keep it later.")
+                    Text("The recording is kept and marked as cancelled. You can delete it later.")
                 }
                 .confirmationDialog(
                     "Is it still happening, or did it end?",
@@ -103,7 +103,7 @@
                 Form {
                     DatePicker(
                         "When did it end?", selection: $recoveryEndedAt, in: ...Date.now)
-                    Text("It is saved as entered later.")
+                    Text("It is saved and marked Entered Later.")
                 }
                 .navigationTitle("It Ended")
                 .navigationBarTitleDisplayMode(.inline)
@@ -137,11 +137,13 @@
                         if controller.clusterWarning {
                             AuraEmergencyBanner(
                                 title: "Seizures Close Together",
-                                message: "Recent seizures are inside the cluster window.")
+                                message:
+                                    "Several seizures have happened within the cluster time in the emergency plan."
+                            )
                         }
                         if controller.saveFailed {
                             Label(
-                                "Saving failed. The recording goes on and saving is retried.",
+                                "The recording could not be saved yet. It continues, and the app keeps trying to save it.",
                                 systemImage: "exclamationmark.triangle")
                         }
                         if view?.alert == .warning {
@@ -190,7 +192,7 @@
             case .done:
                 Text(
                     controller.session?.autoStopped == true
-                        ? "The timer stopped itself. The end of the seizure is unknown."
+                        ? "The timer stopped automatically at 12 minutes. The end of the seizure is unknown."
                         : "The recording is saved."
                 )
                 .multilineTextAlignment(.center)
@@ -301,7 +303,7 @@
                     AuraEmergencyBanner(
                         title: "Long Seizure",
                         message:
-                            "\(controller.plan.alertMinutes) minutes have passed since Start. Think about calling for help."
+                            "\(controller.plan.alertMinutes) minutes have passed since Start. Follow the emergency plan and consider calling for help."
                     )
                     if let model {
                         AuraEmergencyPlanCard(model: model)

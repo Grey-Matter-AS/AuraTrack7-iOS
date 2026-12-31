@@ -20,8 +20,8 @@ you may change any of them.
   Reports export only for those who decide (exports by others are logged); **Care Circle** everywhere on
   screen; the wizard's welcome has **Join a Care Circle**, and a person added in a circle is asked "Can
   [name] consent?".
-- **Recording:** Settings → Recording → **Recording Screen** (Automatic, Simple, Advanced, this device
-  only); outside a circle **Who Uses This Device**. `recordedBy` is `self` when the recording's patient
+- **Recording Mode:** Settings → **Recording Mode** (Simple by default, or Advanced; this device only;
+  also asked in the set-up wizard); outside a circle **Who Uses This Device**. `recordedBy` is `self` when the recording's patient
   uses this device. The per-person Who Records setting is gone.
 - **Removed:** keepers, grants, the ten categories, `sharing.json`, the Keeper and Who Can See What
   screens, `household-person` (now `care-person`).
@@ -98,3 +98,32 @@ you may change any of them.
   iPhone and Watch build; lint clean. **UI tests updated, not run:** `AuraPeopleUITests` and
   `AuraWellbeingUITests` (the new first page), `AuraHouseholdUITests` (the guided page, Who Will Use
   It), `AuraCareUITests` (consent Yes or No).
+
+## Second look (2026-12-31, your remarks after the first-launch review)
+- **Recording Mode has two choices:** Simple (the default on every device) and Advanced. Automatic is
+  gone. Settings → **Recording Mode**; the wizard's first page asks it too. `settings.json` 001 and the
+  unit test follow; `care-circle.md` rules 18 and 21 and edge cases 1, 8 and 13 say so.
+- **The person page asks "Whose Seizures Are We Recording?"**
+- **The emergency plan page is redone** (Settings and the wizard, which now uses the same page, titled
+  Emergency Plan):
+  - a help note at the top with an info icon: who sees the plan, write it with the doctor or epilepsy
+    nurse, any part may wait;
+  - each written part (What to Do During a Seizure; Rescue Medication, When and How to Give It; When to
+    Call for Help) is a row with a pencil icon, showing what is written or "Not written yet. Tap to
+    write it.", opening its own page with a framed text box, what to write, and a character count
+    (1000, 500, 500);
+  - Start From General First Aid sits on the first-aid page and asks before replacing anything;
+  - Emergency Number is a labelled field; sections Calling for Help, Contacts, Checked With the Doctor,
+    Show on the Lock Screen; footers rewritten.
+- Fixed on the way: the wizard's **Join a Care Circle** showed only when no household object existed
+  (`phase == .none` compared the optional, the compiler's warning); now it shows whenever this device
+  is not in a circle.
+- **The two unsteady app tests are fixed:** `aDoseNotYetLoggedGetsOneLog` read the Mac's real clock;
+  after 20:00 both of today's seeded doses were past and filled in as missed, so none was left to mark.
+  It now sets its clock to noon today. `theKeptCardGoesStaleWhenThePlanChanges` (and every test helper)
+  polled for up to a few seconds for "a person exists"; under load the preview's loading could still
+  write after the test's own change. The preview now keeps its setting-up task (`previewSetUp`) and
+  the tests wait for it to end (`AuraAppModel.ready` in `AuraTestModel.swift`); the preview takes an
+  optional fixed time (`at:`). Twelve polling loops are gone.
+- Tests: app unit tests 95 of 95 pass, three times in a row at 23:32 (285 runs); AuraRules 73,
+  AuraStore 128, AuraVectors 4; iPhone and Watch build; lint clean. UI tests and audits not run.

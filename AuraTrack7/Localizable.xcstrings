@@ -1,6 +1,18 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "Back to Usual Self" : {
+
+    },
+    "End Aura" : {
+
+    },
+    "End Seizure" : {
+
+    },
+    "Question for the Doctor" : {
+
+    },
     "RELAY_FALLBACK" : {
       "comment" : "Shown only if the notification service extension could not open an alert from the household relay (docs/spec/relay.md rule 10). Neutral; no name, no details.",
       "extractionState" : "manual",
@@ -12,6 +24,9 @@
           }
         }
       }
+    },
+    "Start Timer" : {
+
     }
   },
   "version" : "1.0"

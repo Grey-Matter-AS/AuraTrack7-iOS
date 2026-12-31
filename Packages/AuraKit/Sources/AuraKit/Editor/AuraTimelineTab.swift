@@ -61,7 +61,9 @@
                 .subtracting(SymptomPhase.allCases.map(\.rawValue)).sorted()
             ForEach(otherPhases, id: \.self) { phase in
                 Section {
-                    Text("These symptoms are in a phase this version does not know. They are kept.")
+                    Text(
+                        "These symptoms belong to a phase this version of the app does not know. They are kept."
+                    )
                     ForEach(model.items(in: phase)) { item in
                         Text(AuraLabels.text(item.code, custom: model.ownSymptoms))
                     }
@@ -207,7 +209,7 @@
             case .seizure:
                 if model.draft.stoppedByTimer && model.draft.seizureEndMs == nil {
                     Text(
-                        "The timer stopped itself at 12 minutes. When did it end? Enter the length if you know it."
+                        "The timer stopped automatically at 12 minutes. If you know when the seizure ended, enter its length."
                     )
                 }
                 AuraDurationField(
@@ -231,7 +233,7 @@
                         identifier: "aura.editor.recoveryLength")
                     if model.draft.seizureEndMs == nil {
                         Text(
-                            "Without the end of the seizure there is nothing to count the recovery from."
+                            "Recovery is counted from the end of the seizure, so enter that first."
                         )
                     }
                 }

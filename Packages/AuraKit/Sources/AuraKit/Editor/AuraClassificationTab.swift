@@ -47,7 +47,7 @@
             Section("Seizure Profile") {
                 if model.profiles.isEmpty {
                     Text(
-                        "No profiles yet. Answer the questions below, then keep them as a profile.")
+                        "No profiles yet. Answer the questions below, then save them as a profile.")
                 }
                 ForEach(row.row) { profile in profileButton(profile) }
                 if !row.more.isEmpty {
@@ -85,7 +85,7 @@
                     newName = ""
                     naming = true
                 } label: {
-                    Label("Keep These Answers as a Profile", systemImage: "plus")
+                    Label("Save These Answers as a Profile", systemImage: "plus")
                         .foregroundStyle(.primary)
                 }
                 .tint(.primary)
@@ -164,7 +164,7 @@
             if shown.observable {
                 yesNo("Could Others See Signs of It?", \.observable, id: "observable")
             } else if Ilae.observable(answers) == "yes" {
-                Text("Others could see signs of it: this follows from the answers above.")
+                Text("Others could see signs of it. This follows from the answers above.")
             }
             if shown.generalized {
                 Picker("Which Kind?", selection: answer(\.generalized)) {

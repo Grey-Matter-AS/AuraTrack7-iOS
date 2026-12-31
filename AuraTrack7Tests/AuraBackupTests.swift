@@ -15,14 +15,7 @@ import Testing
 @MainActor
 struct AuraBackupTests {
     private func model(seeded: Bool) async throws -> AuraAppModel {
-        let app = AuraAppModel.preview(seeded: seeded)
-        for _ in 0..<500 where app.patientId.isEmpty || app.revision == 0 {
-            try await Task.sleep(for: .milliseconds(10))
-        }
-        // The fake records can land just after the first load: wait for them too.
-        for _ in 0..<500 where seeded && app.historyEntries.isEmpty {
-            try await Task.sleep(for: .milliseconds(10))
-        }
+        let app = await AuraAppModel.ready(seeded: seeded)
         return app
     }
 

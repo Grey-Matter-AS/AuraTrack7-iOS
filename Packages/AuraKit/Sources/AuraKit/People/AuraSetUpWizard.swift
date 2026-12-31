@@ -94,7 +94,8 @@
                 }
             }
             .task { await fill() }
-            .alert("It could not be saved. Nothing was changed.", isPresented: $failed) {
+            .alert("This could not be saved. Nothing was changed. Try again.", isPresented: $failed)
+            {
                 Button("OK", role: .cancel) {}
             }
             .sheet(isPresented: $addingMedicine) {
@@ -115,7 +116,7 @@
                     AuraWordmark()
                         .padding(.top, 32)
                     Text(
-                        "Time seizures as they happen, keep a diary of them, and keep track of medications."
+                        "Time seizures as they happen, keep a seizure diary and keep track of medications."
                     )
                     .font(.title3)
                     .multilineTextAlignment(.center)
@@ -128,7 +129,7 @@
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     Text(
-                        "A few questions to set it up. Each can be skipped and changed later in Settings."
+                        "A few short questions set up the app. You can skip any of them and change your answers later in Settings."
                     )
                     .frame(maxWidth: .infinity, alignment: .leading)
                     Button {
@@ -140,7 +141,7 @@
                     .controlSize(.large)
                     .disabled(!filled)
                     .accessibilityIdentifier("aura.setUp.start")
-                    if model.household?.phase == .none {
+                    if model.household?.phase == AuraHouseholdModel.Phase.none {
                         Button {
                             joining = true
                         } label: {
@@ -150,7 +151,7 @@
                         .controlSize(.large)
                         .accessibilityIdentifier("aura.setUp.join")
                         Text(
-                            "When another iPhone or iPad already records for the same people: join it, and their records come here."
+                            "If another device already records seizures for the same people, join its Care Circle to see and add to their records here."
                         )
                         .frame(maxWidth: .infinity, alignment: .leading)
                     }
@@ -179,12 +180,17 @@
                     )
                 } footer: {
                     Text(
-                        "Myself: seizures you record yourself, with one Stop on the recording screen (Simple). Someone you care for: a button for each phase (Advanced). Change it later in Settings, Recording."
+                        "Choose Myself if you have seizures and will use this device yourself."
                     )
                     .foregroundStyle(Color.primary)
                 }
+                AuraRecordingModeSection(
+                    selection: Binding(
+                        get: { model.settings.string("recordingMode") },
+                        set: { model.set("recordingMode", .string($0)) }),
+                    identifier: "aura.setUp.recordingMode")
             }
-            .navigationTitle(mode == .add ? "Add a Person" : "Who It Is For")
+            .navigationTitle(mode == .add ? "Add a Person" : "Set Up")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 if mode != .first { closeButton("Close") }
@@ -201,7 +207,7 @@
                     Toggle("Date of Birth", isOn: $hasBirthDate.animation())
                     if hasBirthDate {
                         DatePicker(
-                            "Born", selection: $birthDate, in: ...Date(),
+                            "Date", selection: $birthDate, in: ...Date(),
                             displayedComponents: .date)
                     }
                     AuraChoiceRow(
@@ -210,12 +216,13 @@
                 } header: {
                     AuraSectionHeader(
                         forSelf == true
-                            ? "About You" : mode == .add ? "The New Person" : "Whose Seizures")
+                            ? "About You"
+                            : mode == .add ? "The New Person" : "Whose Seizures Are We Recording?")
                 } footer: {
                     Text(
                         forSelf == true
-                            ? "Your name and details. More people can be added later."
-                            : "The person whose seizures are recorded. More people can be added later."
+                            ? "Your name tells people apart in the app. You can add more people later."
+                            : "The person whose seizures you will record. You can add more people later."
                     )
                     .foregroundStyle(Color.primary)
                 }
@@ -232,7 +239,7 @@
                         AuraSectionHeader("Who Decides")
                     } footer: {
                         Text(
-                            "Yes: \(shownName) decides who sees their records. No, for a child or an adult who can't consent: the caregivers using this device decide. It can be changed later in People."
+                            "Choose Yes if \(shownName) can decide who sees their records. Choose No for a child, or for an adult who cannot decide: their caregivers then decide for them. You can change this later in People."
                         )
                         .foregroundStyle(Color.primary)
                     }
@@ -264,7 +271,7 @@
                     AuraSectionHeader("Main Caregiver")
                 } footer: {
                     Text(
-                        "A name and number shown with the contacts on the emergency screen. In a Care Circle, the caregivers who see the records are added in People."
+                        "Shown with the contacts on the emergency screen. Caregivers who share the records in a Care Circle are added in People."
                     )
                     .foregroundStyle(Color.primary)
                 }
@@ -298,19 +305,19 @@
                     AuraSectionHeader("Emergency Plan")
                 } footer: {
                     Text(
-                        "The alert counts from Start, aura included. A cluster is that many seizures within that time. This plan is \(shownName)'s own. Ask their doctor before changing it."
+                        "The alert time counts from Start, including any aura. A cluster is that many seizures within that time. This plan applies to \(shownName) only. Change it only on their doctor's advice."
                     )
                     .foregroundStyle(Color.primary)
                 }
                 Section {
-                    Button("Use the Usual Plan") {
+                    Button("Use the Standard Plan") {
                         alertMinutes = 5
                         clusterCount = 3
                         clusterWindow = 8
                     }
                     .accessibilityIdentifier("aura.setUp.usualPlan")
                 } footer: {
-                    Text("Alert after 5 minutes; a cluster is 3 seizures within 8 minutes.")
+                    Text("Alert after 5 minutes. A cluster is 3 seizures within 8 minutes.")
                         .foregroundStyle(Color.primary)
                 }
             }
@@ -322,18 +329,13 @@
             }
         }
 
-        /// The doctor's written instructions, the number and the contacts (N12.13). Each part is
-        /// saved as it is typed; every part may be left empty and filled in later in Settings.
+        /// The emergency plan (N12.13): the same sections as Settings, with their own help. Every
+        /// part may be left empty and written later in Settings.
         private var doctorPlanPage: some View {
             Form {
-                Section {
-                    Text(
-                        "What the doctor or epilepsy nurse said to do. It is shown on the emergency screen. Leave anything empty to add later in Settings."
-                    )
-                }
                 AuraEmergencyPlanSections(model: model)
             }
-            .navigationTitle("What the Doctor Said")
+            .navigationTitle("Emergency Plan")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 closeButton("Close")
@@ -358,7 +360,7 @@
                 } header: {
                     AuraSectionHeader("Medications")
                 } footer: {
-                    Text("Today's doses on Home, and reminders if you want them.")
+                    Text("Shows today's doses on Home, with reminders if you want them.")
                         .foregroundStyle(Color.primary)
                 }
                 Section {
@@ -367,26 +369,26 @@
                     Toggle("EEG Diary", isOn: $eeg)
                         .accessibilityIdentifier("aura.setUp.eeg")
                 } header: {
-                    AuraSectionHeader("Also Use")
+                    AuraSectionHeader("Optional Features")
                 } footer: {
                     Text(
-                        "Wellbeing: a short daily check-in of how they feel, sleep and other factors. EEG Diary: a timeline of what happened during an EEG recording."
+                        "Wellbeing is a short daily check-in on mood, sleep and other factors. EEG Diary is a timeline of events during an EEG recording."
                     )
                     .foregroundStyle(Color.primary)
                 }
                 if wellbeing {
                     Section {
-                        Toggle("Track Menstrual Cycle?", isOn: $menstrual)
+                        Toggle("Track Menstrual Cycle", isOn: $menstrual)
                             .accessibilityIdentifier("aura.setUp.menstrual")
                     } footer: {
                         Text(
-                            "For this person only: the check-in then asks Period Today and Premenstrual Symptoms. Anyone who has periods can turn it on. The app never asks for sex or gender. Change it later in Settings, Wellbeing."
+                            "Applies to this person only. The daily check-in then also asks about periods and premenstrual symptoms. The app never asks for sex or gender. You can change this later in Settings > Wellbeing."
                         )
                         .foregroundStyle(Color.primary)
                     }
                 }
             }
-            .navigationTitle("What to Use")
+            .navigationTitle("Features")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 closeButton("Close")
@@ -420,7 +422,7 @@
                     AuraSectionHeader("Backup")
                 } footer: {
                     Text(
-                        "A backup is one encrypted file to keep somewhere other than this device. Make one any time in Settings."
+                        "A backup is a single encrypted file. Keep it somewhere other than this device. You can make one at any time in Settings."
                     )
                     .foregroundStyle(Color.primary)
                 }
@@ -431,12 +433,12 @@
                     AuraSectionHeader("Privacy")
                 } footer: {
                     Text(
-                        "Opens with Face ID, Touch ID or the passcode. Never during a recording: starting one never needs it."
+                        "The app opens with Face ID, Touch ID or your passcode. Starting a recording never needs it."
                     )
                     .foregroundStyle(Color.primary)
                 }
             }
-            .navigationTitle("Backup and Lock")
+            .navigationTitle("Backup and App Lock")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 closeButton("Close")
@@ -455,7 +457,7 @@
                         .font(.title.bold())
                         .accessibilityAddTraits(.isHeader)
                     Text(
-                        "Tap Start Timer on Home when a seizure begins. Everything here can be changed in Settings, and Set Up Again runs these steps once more."
+                        "When a seizure starts, tap Start Timer on Home. You can change all of this in Settings, or go through these steps again with Set Up Again."
                     )
                     .multilineTextAlignment(.center)
                     Button {

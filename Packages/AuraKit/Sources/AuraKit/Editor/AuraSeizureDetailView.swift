@@ -185,7 +185,7 @@
                 Section("Profiles") {
                     if profiles.isEmpty {
                         Text(
-                            "No profiles yet. In the seizure editor, answer the questions, then keep them as a profile."
+                            "No profiles yet. In the seizure editor, answer the questions, then save them as a profile."
                         )
                     }
                     ForEach(profiles) { profile in
@@ -238,7 +238,9 @@
             }
         }
 
-        private func failed() async { problem = "It could not be saved. Nothing was changed." }
+        private func failed() async {
+            problem = "This could not be saved. Nothing was changed. Try again."
+        }
     }
 
     /// Saved symptom sets (F-304): rename and remove. Saving one is in the editor.
@@ -280,7 +282,7 @@
                         let ids = offsets.map { sets[$0].id }
                         Task {
                             for id in ids where !(await model.deleteSymptomSet(id)) {
-                                problem = "It could not be saved. Nothing was changed."
+                                problem = "This could not be saved. Nothing was changed. Try again."
                             }
                             sets = await model.symptomSets()
                         }
@@ -422,7 +424,11 @@
                 occurredAtMs: ms, symptomCode: code, places: places, direction: direction,
                 notes: notes)
             saving = false
-            if saved { dismiss() } else { problem = "It could not be saved. Nothing was changed." }
+            if saved {
+                dismiss()
+            } else {
+                problem = "This could not be saved. Nothing was changed. Try again."
+            }
         }
     }
 #endif
