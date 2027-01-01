@@ -88,8 +88,9 @@ final class AuraPeopleUITests: XCTestCase {
         let app = launch("help", anchor: "aura.help.section.1")
         element(app, "aura.help.section.1").tap()
         XCTAssertTrue(
-            matching(app, "label CONTAINS 'Tap Start Timer when it begins'").waitForExistence(
-                timeout: 5))
+            matching(app, "label CONTAINS 'Tap Start Timer when a seizure begins'")
+                .waitForExistence(
+                    timeout: 5))
     }
 
     /// The set-up wizard from the welcome to the end; Next on each page (12.9).

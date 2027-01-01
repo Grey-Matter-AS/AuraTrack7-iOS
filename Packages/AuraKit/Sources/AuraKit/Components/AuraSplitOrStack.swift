@@ -79,6 +79,9 @@
                     .auraReadableWidth()
                     .id(detail?.id)
                 }
+                // Side by side, as History: in an iPad mini's portrait the automatic style lays
+                // the list over the page, covering the form being filled in (found in N19b).
+                .navigationSplitViewStyle(.balanced)
             } else {
                 NavigationStack { list() }
             }

@@ -8,6 +8,12 @@ import Foundation
 /// the export (`CSVWriter`) and the import (`CSVReader`), so a file the app writes always reads
 /// back the same.
 public enum CSVFormat {
+    /// The first block of an export: one column, `dataVersion`, and one row (D-34). A file with a
+    /// newer data version is refused before anything is written; a file without the block (made
+    /// by hand in a spreadsheet) is read row by row as before.
+    public static let versionTitle = "AURATRACK"
+    public static let versionColumn = "dataVersion"
+
     /// The block titles in the order the export writes them.
     public static let titles = [
         "SEIZURES", "BETWEEN_SEIZURES", "MEDICATIONS", "MEDICATION_LOGS", "MEDICATION_CHANGES",

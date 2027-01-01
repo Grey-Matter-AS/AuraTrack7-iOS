@@ -280,6 +280,6 @@ import Testing
     }
 }
 
-extension VectorCase: CustomTestStringConvertible {
+extension VectorCase: @retroactive CustomTestStringConvertible {
     public var testDescription: String { id }
 }

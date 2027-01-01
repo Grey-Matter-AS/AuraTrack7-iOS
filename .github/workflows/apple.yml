@@ -1,7 +1,8 @@
 name: apple
 
 # Lint, build and test the iPhone, iPad and Apple Watch app on macOS.
-# No signing and no secrets: CODE_SIGNING_ALLOWED=NO (CLAUDE.md).
+# No certificates and no secrets: signed to run locally (CODE_SIGN_IDENTITY=-), so the
+# simulator apps carry their entitlements (CLAUDE.md, Build, test, lint).
 # Runs on pull requests and by hand (the "Run workflow" button), not on every push.
 # Release signing comes later (N24), in a separate protected setup.
 on:
@@ -53,7 +54,7 @@ jobs:
             -scheme AuraTrack7 \
             -destination "platform=iOS Simulator,name=${{ steps.sim.outputs.name }}" \
             -derivedDataPath "$RUNNER_TEMP/dd" \
-            CODE_SIGNING_ALLOWED=NO
+            CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM=
 
       - name: Build the Watch app
         run: |
@@ -62,4 +63,4 @@ jobs:
             -scheme AuraTrack7Watch \
             -destination 'generic/platform=watchOS Simulator' \
             -derivedDataPath "$RUNNER_TEMP/dd-watch" \
-            CODE_SIGNING_ALLOWED=NO
+            CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM=

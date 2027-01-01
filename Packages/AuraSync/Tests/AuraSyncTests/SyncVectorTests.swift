@@ -41,7 +41,9 @@ struct SyncVectorTests {
                         == (try string(expected["pskHex"])), "\(item.id)")
             case "bonjourTag":
                 #expect(
-                    SyncCrypto.bonjourTag(householdKey: try hex(input["householdKeyHex"]))
+                    SyncCrypto.bonjourTag(
+                        householdKey: try hex(input["householdKeyHex"]),
+                        nonce: try hex(input["nonceHex"]))
                         == (try string(expected["tag"])), "\(item.id)")
             case "sessionKey":
                 let key = SyncCrypto.sessionKey(

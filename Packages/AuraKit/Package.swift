@@ -41,7 +41,7 @@ let package = Package(
                 "AuraWatchControl",
             ],
             resources: [.process("Resources")],
-            swiftSettings: [.swiftLanguageMode(.v6)]
+            swiftSettings: [.swiftLanguageMode(.v6), .treatAllWarnings(as: .error)]
         ),
         .target(
             name: "AuraNotify",
@@ -49,17 +49,17 @@ let package = Package(
                 .product(name: "AuraSync", package: "AuraSync"),
                 .product(name: "AuraCrypto", package: "AuraCrypto"),
             ],
-            swiftSettings: [.swiftLanguageMode(.v6)]
+            swiftSettings: [.swiftLanguageMode(.v6), .treatAllWarnings(as: .error)]
         ),
         .target(
             name: "AuraWatchControl",
-            swiftSettings: [.swiftLanguageMode(.v6)]
+            swiftSettings: [.swiftLanguageMode(.v6), .treatAllWarnings(as: .error)]
         ),
         .target(
             name: "AuraBodyModel",
             dependencies: ["AuraKit"],
             resources: [.process("Resources")],
-            swiftSettings: [.swiftLanguageMode(.v6)]
+            swiftSettings: [.swiftLanguageMode(.v6), .treatAllWarnings(as: .error)]
         ),
     ]
 )

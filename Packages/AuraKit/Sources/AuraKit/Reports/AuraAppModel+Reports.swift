@@ -88,9 +88,33 @@
 
         // MARK: Reports
 
-        /// The records a report of this person over `period` reads. Nil when the store is not open.
+        /// Records this version of the app cannot fully read: of a type it does not know, or
+        /// seizures, medication entries and trips in a shape it does not know (D-18). While there
+        /// is any, no report, PDF or CSV is made (D-34): a report that leaves something out
+        /// without knowing it is worse than none.
+        func recordsFromNewerVersion() async -> Int {
+            guard let store = recordStore else { return 0 }
+            let unknownTypes = await store.counts().unknownTypes
+            let seizures = max(
+                0,
+                await store.records(ofType: SeizureRecord.type).count
+                    - (await store.seizures()).count)
+            let medication = await store.medicineRecordsNotShown()
+            let trips = await store.unreadableTrips(patientId: patientId)
+            return unknownTypes + seizures + medication + trips
+        }
+
+        /// Why no report can be made while this device holds records from a newer version.
+        static let newerVersionReportProblem = String(
+            localized:
+                "Some records were made by a newer version of AuraTrack7. Update the app to make a report, so nothing is left out."
+        )
+
+        /// The records a report of this person over `period` reads. Nil when the store is not
+        /// open, or when it holds records from a newer version (D-34).
         func reportSource(period: ReportPeriod) async -> AuraReportSource? {
             guard let store = recordStore, let patient else { return nil }
+            guard await recordsFromNewerVersion() == 0 else { return nil }
             let id = patientId
             let seizures = await store.seizures(patientId: id)
             // Seizure records of this person this version cannot read (D-18): stated, never hidden.
@@ -128,6 +152,7 @@
         /// The CSV export of this person over `period` (R-5, docs/spec/csv.md#export).
         func csvExport(period: ReportPeriod, language: String) async -> String? {
             guard let store = recordStore else { return nil }
+            guard await recordsFromNewerVersion() == 0 else { return nil }
             let id = patientId
             var data = CSVExportData()
             data.seizures = await store.seizures(patientId: id).sorted {

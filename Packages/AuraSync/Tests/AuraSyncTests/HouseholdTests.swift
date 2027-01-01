@@ -170,7 +170,7 @@ struct HouseholdTests {
         #expect(await c.household.membership?.epoch == 0)
 
         // C cannot bring itself back: removal ranks over any later edit.
-        try? await c.store.update(
+        _ = try? await c.store.update(
             type: HouseholdTypes.device, id: c.household.deviceId,
             changes: ["state": .string("active")])
         _ = try? await Self.meet(c, b)

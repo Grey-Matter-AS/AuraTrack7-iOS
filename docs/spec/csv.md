@@ -8,6 +8,11 @@ a dependency). *Where the writer is described it is a proposal: the PWA's writer
 ## The file
 One **block** per kind of record: a title line, a heading line, then rows. A blank line ends a block.
 
+**The data version (D-34, 2027-01-01):** an export starts with the block `AURATRACK`, heading `dataVersion`, and one row,
+the data version (`2`). On import, a file whose version is newer than the app's is refused before anything is written
+("This file was made by a newer version of AuraTrack7. Update the app to import it."); a version the app cannot read is a
+problem and nothing is imported. A file without the block (made by hand in a spreadsheet) is read row by row as before.
+
 | Title | Columns |
 |---|---|
 | `SEIZURES` | id, date, time, timeZone, profile, ilae2025Type, ilae2025Start, ilae2025Remembered, ilae2025Responded, ilae2025BilateralTonicClonic, ilae2025Observable, ilae2025Kind, lengthSeconds, recoverySeconds, auraEnd, seizureEnd, recoveryEnd, symptoms, symptomCodes, triggers, triggerCodes, afterFindings, afterFindingCodes, afterFindingPlaces, spread, spreadCodes, spreadToWholeBody, warningSecondsBefore, notes, recordedBy, status, autoStopped, enteredLater, recordedWhileLocked, video |

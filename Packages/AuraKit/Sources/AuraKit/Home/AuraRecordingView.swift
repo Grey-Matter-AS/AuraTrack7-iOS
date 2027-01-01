@@ -26,6 +26,9 @@
         /// On iPad the timer is read from an arm's length away (N19).
         @ScaledMetric(relativeTo: .largeTitle) private var wideTimerSize: CGFloat = 136
         @Environment(\.horizontalSizeClass) private var sizeClass
+        @Environment(\.dynamicTypeSize) private var typeSize
+        /// The window's width: the plan goes beside the controls only where both have room.
+        @State private var width: CGFloat = 0
         @State private var emergencyDismissed = false
         /// The travel card from the emergency screen (N12.14).
         @State private var showTravelCard = false
@@ -128,7 +131,7 @@
             let view = controller.view
             ZStack {
                 Group {
-                    if wide {
+                    if wide && besideFits {
                         // iPad, a wide window (N19): the controls in the middle at a size read from
                         // an arm's length, the plan beside them to read without a tap. The plan has
                         // no buttons here: Call is on the emergency screen only (settled rule).
@@ -170,7 +173,10 @@
                                     .accessibilityIdentifier("aura.recording.plan")
                                 }
                             }
+                            // On an iPad too narrow for two columns, one readable column.
+                            .frame(maxWidth: wide ? 640 : .infinity)
                             .padding()
+                            .frame(maxWidth: .infinity)
                         }
                     }
                 }
@@ -181,7 +187,18 @@
                     emergency(view)
                 }
             }
+            .onGeometryChange(for: CGFloat.self) {
+                $0.size.width
+            } action: {
+                width = $0
+            }
+            .labelStyle(.auraWrapping)
         }
+
+        /// The plan beside the controls needs 380 points and the controls about 440: on a narrower
+        /// window (iPad mini, Split View) or at the largest text sizes the plan goes underneath,
+        /// so the recording has the full width and nothing is cut short.
+        private var besideFits: Bool { width >= 820 && !typeSize.isAccessibilitySize }
 
         /// The timer, the phase, warnings and the buttons, in one column.
         private func controls(_ view: RecordingView?) -> some View {
@@ -241,8 +258,9 @@
 
         @ViewBuilder private func stageLine(_ view: RecordingView?) -> some View {
             switch view?.stage {
-            case .aura: AuraPhaseBadge(.aura)
-            case .seizure: AuraPhaseBadge(.seizure)
+            case .aura: AuraPhaseBadge(.aura).accessibilityIdentifier("aura.recording.stage.aura")
+            case .seizure:
+                AuraPhaseBadge(.seizure).accessibilityIdentifier("aura.recording.stage.seizure")
             case .recovery:
                 HStack {
                     AuraPhaseBadge(.recovery)
@@ -253,6 +271,7 @@
                     )
                     .monospacedDigit()
                 }
+                .accessibilityIdentifier("aura.recording.stage.recovery")
             case .done:
                 Text(
                     controller.session?.autoStopped == true
@@ -260,7 +279,12 @@
                         : "The recording is saved."
                 )
                 .multilineTextAlignment(.center)
-            case .cancelled: Text("Cancelled. The recording is kept.")
+                .accessibilityIdentifier(
+                    controller.session?.autoStopped == true
+                        ? "aura.recording.outcome.autoStopped" : "aura.recording.outcome.saved")
+            case .cancelled:
+                Text("Cancelled. The recording is kept.")
+                    .accessibilityIdentifier("aura.recording.outcome.cancelled")
             case nil: EmptyView()
             }
         }
@@ -324,6 +348,8 @@
             Button(action: action) {
                 Text(title)
                     .font(wide ? .title2.weight(.semibold) : .body)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)
@@ -352,11 +378,16 @@
         private var noteChips: some View {
             VStack(alignment: .leading, spacing: 8) {
                 Text("Quick Notes").font(.headline).accessibilityAddTraits(.isHeader)
+                    .fixedSize(horizontal: false, vertical: true)
                 ForEach(quickNotes, id: \.self) { label in
-                    Button(label) { controller.send(.quickNote(label: label)) }
-                        .buttonStyle(.bordered)
-                        .controlSize(.large)
-                        .foregroundStyle(.primary)
+                    Button {
+                        controller.send(.quickNote(label: label))
+                    } label: {
+                        Text(verbatim: label).fixedSize(horizontal: false, vertical: true)
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.large)
+                    .foregroundStyle(.primary)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -378,6 +409,7 @@
                         message:
                             "\(controller.plan.alertMinutes) minutes have passed since Start. Follow the emergency plan and consider calling for help."
                     )
+                    .accessibilityIdentifier("aura.emergency.banner")
                     if let model {
                         AuraEmergencyPlanCard(model: model)
                         if model.planContent.hasInstructions {

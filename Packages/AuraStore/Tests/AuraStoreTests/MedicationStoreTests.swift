@@ -49,6 +49,59 @@ struct MedicationStoreTests {
         #expect(changes.first?.to?.dose == 500)
     }
 
+    /// A dose change and its change record are saved together or not at all (N19b): with the
+    /// disk full, neither is written, in memory or on disk.
+    @Test func aDoseChangeAndItsRecordAreSavedTogetherOrNotAtAll() async throws {
+        let disk = FailingStorage()
+        let key = MemoryDeviceKey(key: SymmetricKey(size: .bits256))
+        let store = try RecordStore.open(storage: disk, keyProvider: key, now: { Self.noon })
+        let id = try await started(store, at: Self.noon)
+        let before = try #require(await store.medication(id: id))
+        let plan = try MedicationChanges.plan(
+            before: before, next: .init(regimen: regimen(dose: 750)), type: "changed",
+            effectiveAtMs: Self.noon, recordedAtMs: Self.noon, note: "", patientId: "p1"
+        ).get()
+        disk.failWrites = true
+        await #expect(throws: (any Error).self) { try await store.apply(plan) }
+        #expect(await store.medication(id: id)?.regimen.dose == 500)
+        #expect(await store.medicationChanges(patientId: "p1").count == 1)
+        disk.failWrites = false
+        let reopened = try RecordStore.open(storage: disk, keyProvider: key, now: { Self.noon })
+        #expect(await reopened.medication(id: id)?.regimen.dose == 500)
+        #expect(await reopened.medicationChanges(patientId: "p1").count == 1)
+        // Once the disk has room, the same change is saved with its record.
+        try await store.apply(plan)
+        #expect(await store.medication(id: id)?.regimen.dose == 750)
+        #expect(await store.medicationChanges(patientId: "p1").count == 2)
+    }
+
+    /// A different medicine: the old one stops and the new one starts, together or not at all.
+    @Test func replacingAMedicineIsOneSave() async throws {
+        let disk = FailingStorage()
+        let store = try RecordStore.open(
+            storage: disk, keyProvider: MemoryDeviceKey(key: SymmetricKey(size: .bits256)),
+            now: { Self.noon })
+        let id = try await started(store, at: Self.noon)
+        let before = try #require(await store.medication(id: id))
+        let stop = try MedicationChanges.plan(
+            before: before, next: .init(regimen: before.regimen), type: "stopped",
+            effectiveAtMs: Self.noon, recordedAtMs: Self.noon, note: "", patientId: "p1"
+        ).get()
+        let start = try MedicationChanges.plan(
+            before: nil, next: .init(regimen: regimen(dose: 250)), type: "started",
+            effectiveAtMs: Self.noon, recordedAtMs: Self.noon, note: "", patientId: "p1"
+        ).get()
+        disk.failWrites = true
+        await #expect(throws: (any Error).self) { try await store.apply([stop, start]) }
+        #expect(await store.medications(patientId: "p1").count == 1)
+        #expect(await store.medication(id: id)?.active == true)
+        disk.failWrites = false
+        let ids = try await store.apply([stop, start])
+        #expect(ids.count == 2)
+        #expect(await store.medication(id: id)?.active == false)
+        #expect(await store.medicationChanges(patientId: "p1").count == 3)
+    }
+
     @Test func aChangeKeepsWhatANewerVersionWrote() async throws {
         let store = try makeStore()
         let id = try await started(store, at: Self.noon)

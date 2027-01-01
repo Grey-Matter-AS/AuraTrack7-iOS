@@ -168,12 +168,18 @@ public struct AuraWatchAlertMessage: Sendable, Equatable {
     public var startMs: Int64
     /// nil while the recording runs.
     public var endedAtMs: Int64?
+    /// End Seizure, once tapped (C2); recovery may still be timed.
+    public var seizureEndMs: Int64?
 
-    public init(recordingId: String, patientId: String, startMs: Int64, endedAtMs: Int64? = nil) {
+    public init(
+        recordingId: String, patientId: String, startMs: Int64, endedAtMs: Int64? = nil,
+        seizureEndMs: Int64? = nil
+    ) {
         self.recordingId = recordingId
         self.patientId = patientId
         self.startMs = startMs
         self.endedAtMs = endedAtMs
+        self.seizureEndMs = seizureEndMs
     }
 
     public var userInfo: [String: Any] {
@@ -182,6 +188,7 @@ public struct AuraWatchAlertMessage: Sendable, Equatable {
             "start": startMs,
         ]
         if let endedAtMs { info["endedAt"] = endedAtMs }
+        if let seizureEndMs { info["seizureEnd"] = seizureEndMs }
         return info
     }
 
@@ -193,14 +200,17 @@ public struct AuraWatchAlertMessage: Sendable, Equatable {
         else { return nil }
         self.init(
             recordingId: id, patientId: patientId, startMs: start,
-            endedAtMs: userInfo["endedAt"] as? Int64)
+            endedAtMs: userInfo["endedAt"] as? Int64,
+            seizureEndMs: userInfo["seizureEnd"] as? Int64)
     }
 
-    /// The session an alert is made from: the Start and, once ended, the end; nothing else.
+    /// The session an alert is made from: the Start, the end of the seizure and, once ended, the
+    /// end; nothing else.
     public var session: RecordingSession {
         var session = RecordingSession(
             seizureId: recordingId, patientId: patientId, recordedBy: .carer,
             timeZone: TimeZone.current.identifier, startMs: startMs)
+        session.seizureEndMs = seizureEndMs
         if let endedAtMs {
             session.status = .finished
             session.endedAtMs = endedAtMs

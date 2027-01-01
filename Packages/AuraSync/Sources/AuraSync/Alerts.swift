@@ -8,7 +8,9 @@ import Foundation
 /// What an alert says (docs/spec/relay.md rule 4).
 public struct AlertContent: Sendable, Equatable, Codable {
     public enum Kind: String, Sendable, Codable {
-        case started, long, ended
+        /// `seizureEnded`: End Seizure was tapped and recovery is still timed; the caregivers'
+        /// own long-seizure reminder is withdrawn (C2). `ended`: the whole recording ended.
+        case started, long, seizureEnded, ended
     }
 
     public struct Place: Sendable, Equatable, Codable {
@@ -187,13 +189,20 @@ public struct AlertKit: Sendable, Equatable, Codable {
     public var relayOn: Bool
     public var alertLocation: Bool
     public var namesInAlerts: Bool
+    /// Devices met with a different data version (D-34): no relay alert goes to them.
+    public var paused: [String]? = nil
+    /// This device is older than one of its Care Circle (D-34): it sends no relay alert until
+    /// it is updated. Its own alarms still ring.
+    public var needsUpdate: Bool? = nil
 
     /// Who gets an alert about a person: active members with alerts on that follow them and have
     /// an address, except this device (rule 8).
     public func recipients(person: String) -> [Member] {
-        members.filter {
+        guard needsUpdate != true else { return [] }
+        let paused = Set(paused ?? [])
+        return members.filter {
             $0.deviceId != deviceId && $0.follows(person: person) && $0.pushAddress != nil
-                && $0.pushSecret != nil
+                && $0.pushSecret != nil && !paused.contains($0.deviceId)
         }
     }
 
@@ -217,7 +226,9 @@ public struct AlertKit: Sendable, Equatable, Codable {
             householdId: membership.householdId, deviceId: household.deviceId,
             agreementPrivate: identity.agreementPrivate, signingPrivate: identity.signingPrivate,
             members: members, relayOn: choices.relayOn, alertLocation: choices.alertLocation,
-            namesInAlerts: choices.namesInAlerts)
+            namesInAlerts: choices.namesInAlerts,
+            paused: await household.versionPauses.map(\.deviceId),
+            needsUpdate: await household.needsUpdate)
     }
 }
 

@@ -10,9 +10,11 @@ let package = Package(
     platforms: [.iOS(.v26), .watchOS(.v26), .macOS(.v26)],
     products: [.library(name: "AuraDetect", targets: ["AuraDetect"])],
     targets: [
-        .target(name: "AuraDetect", swiftSettings: [.swiftLanguageMode(.v6)]),
+        .target(
+            name: "AuraDetect",
+            swiftSettings: [.swiftLanguageMode(.v6), .treatAllWarnings(as: .error)]),
         .testTarget(
             name: "AuraDetectTests", dependencies: ["AuraDetect"],
-            swiftSettings: [.swiftLanguageMode(.v6)]),
+            swiftSettings: [.swiftLanguageMode(.v6), .treatAllWarnings(as: .error)]),
     ]
 )

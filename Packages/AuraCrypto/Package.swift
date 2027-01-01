@@ -14,7 +14,7 @@ let package = Package(
     targets: [
         .target(
             name: "AuraCrypto",
-            swiftSettings: [.swiftLanguageMode(.v6)]
+            swiftSettings: [.swiftLanguageMode(.v6), .treatAllWarnings(as: .error)]
         ),
         .testTarget(
             name: "AuraCryptoTests",
@@ -22,7 +22,7 @@ let package = Package(
                 "AuraCrypto",
                 .product(name: "AuraVectors", package: "AuraVectors"),
             ],
-            swiftSettings: [.swiftLanguageMode(.v6)]
+            swiftSettings: [.swiftLanguageMode(.v6), .treatAllWarnings(as: .error)]
         ),
     ]
 )

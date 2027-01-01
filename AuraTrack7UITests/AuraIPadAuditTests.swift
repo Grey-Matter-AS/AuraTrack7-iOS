@@ -22,10 +22,35 @@ extension AuraLayoutAuditTests {
             UIDevice.current.userInterfaceIdiom == .pad, "iPad layouts are checked on an iPad")
     }
 
+    /// The sidebar pages' titles: where the tabs do not all fit (an iPad mini in portrait, a
+    /// narrow window) the system puts some under its own More, and the page is there by its
+    /// navigation bar rather than its tab.
+    private static let pageTitles = [
+        "aura.tab.people": "People", "aura.tab.settings": "Settings",
+        "aura.tab.reports": "Reports", "aura.tab.medications": "Medications",
+        // At compact width the system's tab bar gives its tabs no identifier.
+        "aura.tab.more": "More",
+    ]
+
     /// Waits for a screen's anchor, whatever kind of element carries it.
     @MainActor
     private func shows(_ app: XCUIApplication, _ anchor: String) -> Bool {
-        app.descendants(matching: .any)[anchor].firstMatch.waitForExistence(timeout: 15)
+        let element = app.descendants(matching: .any)[anchor].firstMatch
+        guard let title = Self.pageTitles[anchor] else {
+            if element.waitForExistence(timeout: 15) { return true }
+            // At the largest sizes a list makes its rows only as they come on screen. Swipe the
+            // list itself: beside it, the middle of the screen is another column.
+            let list = app.collectionViews.firstMatch
+            for _ in 0..<8 where !element.exists { (list.exists ? list : app).swipeUp() }
+            return element.exists
+        }
+        let bar = app.navigationBars[title].firstMatch
+        let deadline = Date().addingTimeInterval(15)
+        while Date() < deadline {
+            if element.exists || bar.exists { return true }
+            Thread.sleep(forTimeInterval: 0.5)
+        }
+        return false
     }
 
     @MainActor
@@ -82,14 +107,26 @@ extension AuraLayoutAuditTests {
                 for (screen, anchor) in screens {
                     let context = "\(screen) in \(window) \(orientation.rawValue)"
                     let app = launch(screen: screen, extra: ["-aura-window", window])
+                    // Compact below 678 points, as the app's window emulation decides.
+                    let fractions: [String: CGFloat] = [
+                        "third": 1.0 / 3, "half": 0.5, "two-thirds": 2.0 / 3,
+                    ]
+                    let fraction = fractions[window] ?? 1
+                    let compact = app.windows.firstMatch.frame.width * fraction < 678
                     // At compact width a page of More is reached through More.
                     let anchorNow =
-                        anchor.hasPrefix("aura.tab.") && window != "two-thirds"
-                        ? "aura.tab.more" : anchor
+                        anchor.hasPrefix("aura.tab.") && compact ? "aura.tab.more" : anchor
                     XCTAssertTrue(
                         shows(app, anchorNow) || shows(app, anchor), context)
-                    XCTAssertEqual(LayoutAudit.issues(in: app), [], "layout of \(context)")
-                    try audit(app, formRows: true, context: context)
+                    // The emulated window cannot hold a sheet: at compact width the editor is a
+                    // sheet presented over the whole screen, so it lies over the History list
+                    // beside the emulated window, which a real window never shows. Its own
+                    // layout and accessibility are audited at compact width on the iPhones
+                    // (testEditorScreens); here the audit found content under the sheet.
+                    if !(screen == "history-editing" && compact) {
+                        XCTAssertEqual(LayoutAudit.issues(in: app), [], "layout of \(context)")
+                        try audit(app, formRows: true, context: context)
+                    }
                     app.terminate()
                 }
             }

@@ -69,7 +69,8 @@ public struct AuraWordmark: View {
             .font(font.weight(.black))
             .tracking(4)
             .foregroundStyle(.primary)
-            .lineLimit(1)
+        // One line by `fixedSize()` above: never cut short, so no line limit (the audit reads a
+        // limit as text that may be clipped).
     }
 }
 

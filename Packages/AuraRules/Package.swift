@@ -18,7 +18,7 @@ let package = Package(
             dependencies: [
                 .product(name: "AuraModel", package: "AuraModel")
             ],
-            swiftSettings: [.swiftLanguageMode(.v6)]
+            swiftSettings: [.swiftLanguageMode(.v6), .treatAllWarnings(as: .error)]
         ),
         .testTarget(
             name: "AuraRulesTests",
@@ -27,7 +27,7 @@ let package = Package(
                 .product(name: "AuraModel", package: "AuraModel"),
                 .product(name: "AuraVectors", package: "AuraVectors"),
             ],
-            swiftSettings: [.swiftLanguageMode(.v6)]
+            swiftSettings: [.swiftLanguageMode(.v6), .treatAllWarnings(as: .error)]
         ),
     ]
 )

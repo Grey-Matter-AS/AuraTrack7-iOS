@@ -75,6 +75,9 @@
     /// The Home card while the EEG diary is on (F-107): start a session, or what is running.
     struct AuraEegCard: View {
         let model: AuraAppModel
+        /// Opens the running diary: Home pushes it (a button, not a link in the row: on an iPad's
+        /// Home the system draws a link as a plain row, under 44 points).
+        var onOpen: (String) -> Void = { _ in }
         @State private var starting = false
         @State private var sheet: AuraEegSheet?
 
@@ -84,13 +87,16 @@
                     TimelineView(.periodic(from: .now, by: 30)) { context in
                         VStack(alignment: .leading, spacing: 4) {
                             Text(verbatim: AuraEegText.title(session)).font(.headline)
+                                .fixedSize(horizontal: false, vertical: true)
                             Text(
                                 "Running for \(AuraEegText.length(EegDiary.elapsedSec(startMs: session.startMs, nowMs: Int64(context.date.timeIntervalSince1970 * 1000))))"
                             )
+                            .fixedSize(horizontal: false, vertical: true)
                             if let end = session.plannedEndMs {
                                 Text(
                                     "Planned to end \(AuraEegText.date(end).formatted(date: .abbreviated, time: .shortened))"
                                 )
+                                .fixedSize(horizontal: false, vertical: true)
                             }
                         }
                     }
@@ -99,9 +105,11 @@
                             Text(
                                 "Now: \(AuraEegText.activityName(open)), since \(AuraEegText.time(open.startMs))"
                             )
+                            .fixedSize(horizontal: false, vertical: true)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             Button("Finished") { Task { _ = await model.finishEegEntry(open) } }
                                 .buttonStyle(.bordered)
+                                .controlSize(.large)
                                 .foregroundStyle(.primary)
                                 .accessibilityLabel(
                                     Text("Finished: \(AuraEegText.activityName(open))")
@@ -144,12 +152,10 @@
                 .buttonStyle(.borderedProminent)
                 .controlSize(.large)
                 .accessibilityIdentifier("aura.home.eegEvent")
-            NavigationLink("Open the Diary") {
-                AuraEegSessionView(model: model, sessionId: session.id)
-            }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.large)
-            .accessibilityIdentifier("aura.home.eegOpen")
+            Button("Open the Diary") { onOpen(session.id) }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
+                .accessibilityIdentifier("aura.home.eegOpen")
         }
     }
 

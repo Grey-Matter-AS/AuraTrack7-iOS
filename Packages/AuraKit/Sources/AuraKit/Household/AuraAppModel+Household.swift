@@ -24,6 +24,8 @@
                     }
                     await sendAlert(.started, session: session)
                 }
+            case .seizureEnded(let session):
+                Task { await sendAlert(.seizureEnded, session: session) }
             case .ended(let session):
                 Task {
                     await sendAlert(.ended, session: session)
@@ -46,7 +48,10 @@
                 kind: kind, from: kit.deviceId, recordingId: session.seizureId,
                 personId: session.patientId, name: name, startMs: session.startMs,
                 alertAtMs: session.startMs + Int64(plan.alertSec) * 1000,
-                endMs: kind == .ended ? (session.endedAtMs ?? now) : nil, sentMs: now,
+                endMs: kind == .ended
+                    ? (session.endedAtMs ?? now)
+                    : kind == .seizureEnded ? (session.seizureEndMs ?? now) : nil,
+                sentMs: now,
                 place: kit.alertLocation ? alertPlace : nil)
             await AuraRelayConfig.send(content, kit: kit)
         }
@@ -58,9 +63,11 @@
                 let kit = await AlertKit.make(household: household)
             else {
                 AlertKitStore.delete()
+                alertKitNotSaved = false
                 return
             }
-            AlertKitStore.save(kit)
+            // A refusal (a full or locked Keychain) is shown on Home and tried again next time.
+            alertKitNotSaved = !AlertKitStore.save(kit)
             // A push token is asked for only when a relay exists and the household uses it.
             if AuraRelayConfig.isAvailable, kit.relayOn, household.deviceId == kit.deviceId,
                 kit.members.contains(where: { $0.deviceId == kit.deviceId && $0.alerts })

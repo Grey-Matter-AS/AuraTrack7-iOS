@@ -22,7 +22,7 @@ let package = Package(
                 .product(name: "AuraCrypto", package: "AuraCrypto"),
                 .product(name: "AuraRules", package: "AuraRules"),
             ],
-            swiftSettings: [.swiftLanguageMode(.v6)]
+            swiftSettings: [.swiftLanguageMode(.v6), .treatAllWarnings(as: .error)]
         ),
         .testTarget(
             name: "AuraStoreTests",
@@ -32,7 +32,7 @@ let package = Package(
                 .product(name: "AuraRules", package: "AuraRules"),
                 .product(name: "AuraVectors", package: "AuraVectors"),
             ],
-            swiftSettings: [.swiftLanguageMode(.v6)]
+            swiftSettings: [.swiftLanguageMode(.v6), .treatAllWarnings(as: .error)]
         ),
     ]
 )

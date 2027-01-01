@@ -53,8 +53,10 @@ update passed as QR codes or a file. CryptoKit and Network.framework only.
 
 ## Sessions (F-1103)
 12. **Finding each other:** Bonjour service type `_hhsync._tcp` (generic, D-24); instance name random hex,
-    changed at each start; TXT `h` = the first 8 bytes of HMAC-SHA-256(household key, `auratrack bonjour v1`),
-    hex, so a device only connects to its own household. The connection is TLS 1.2 with a pre-shared key:
+    changed at each start; TXT `h` = a fresh 8-byte nonce at each start, then the first 8 bytes of
+    HMAC-SHA-256(household key, `auratrack bonjour v2` | nonce), both hex (32 characters), so a device only
+    connects to its own household and no one else can link two adverts (v1's fixed value could be followed
+    from place to place; changed 2027-01-01). The connection is TLS 1.2 with a pre-shared key:
     PSK = HKDF-SHA-256(household key, salt = empty, info = `auratrack sync psk v1`), identity
     `auratrack-<epoch>`, cipher suite `TLS_PSK_WITH_AES_128_GCM_SHA256`.
 13. **Frames:** a 4-byte big-endian length, then the frame. The **hello** is `{ epoch }` in the clear followed by

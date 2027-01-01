@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-AuraTrack7-AppStore-Exception
 
 #if os(iOS)
+    import AuraCrypto
     import SwiftUI
     import UniformTypeIdentifiers
 
@@ -137,6 +138,11 @@
         private var passphraseProblem: String? {
             if passphrase.count < minimum {
                 return String(localized: "At least \(minimum) characters.")
+            }
+            if BackupCrypto.passphraseProblem(passphrase) == .passphraseTooWeak {
+                return String(
+                    localized:
+                        "Too easy to guess: avoid repeats, runs such as 12345678 and common words.")
             }
             if passphrase != again {
                 return String(localized: "The two passphrases are not the same.")

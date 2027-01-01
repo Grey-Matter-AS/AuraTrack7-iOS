@@ -11,6 +11,9 @@
         static let maxFrame = 32 * 1024 * 1024
         let connection: NWConnection
         private let queue: DispatchQueue
+        /// A peer that goes quiet in the middle of a session is dropped after this long, so it
+        /// never holds the session (and the next sync) for ever. A parameter for the tests.
+        var readTimeout: TimeInterval = 30
 
         init(connection: NWConnection, queue: DispatchQueue) {
             self.connection = connection
@@ -57,12 +60,22 @@
         }
 
         private func read(_ count: Int) async throws -> Data {
-            try await withCheckedThrowingContinuation { continuation in
+            let gate = OnceGate()
+            let connection = connection
+            return try await withCheckedThrowingContinuation { continuation in
                 connection.receive(minimumIncompleteLength: count, maximumLength: count) {
                     data, _, _, error in
-                    if let data, data.count == count, error == nil {
-                        continuation.resume(returning: data)
-                    } else {
+                    gate.run {
+                        if let data, data.count == count, error == nil {
+                            continuation.resume(returning: data)
+                        } else {
+                            continuation.resume(throwing: SyncError.channelClosed)
+                        }
+                    }
+                }
+                queue.asyncAfter(deadline: .now() + readTimeout) {
+                    gate.run {
+                        connection.cancel()
                         continuation.resume(throwing: SyncError.channelClosed)
                     }
                 }
@@ -153,7 +166,7 @@
             stop()
             let keys = membership.keys.compactMap { text, key in Int(text).map { ($0, key) } }
                 .sorted { $0.0 > $1.0 }
-            let tag = SyncCrypto.bonjourTag(householdKey: key)
+            let tag = SyncCrypto.bonjourTag(householdKey: key, nonce: SyncCrypto.random(8))
             let name = SyncCrypto.random(6).hex
             do {
                 let listener = try NWListener(using: Self.parameters(keys: keys))
@@ -167,7 +180,7 @@
                     for: .bonjourWithTXTRecord(type: Self.serviceType, domain: nil),
                     using: NWParameters())
                 browser.browseResultsChangedHandler = { [weak self] results, _ in
-                    self?.found(results, tag: tag, keys: keys)
+                    self?.found(results, key: key, keys: keys)
                 }
                 browser.start(queue: queue)
                 lock.withLock {
@@ -204,6 +217,9 @@
                     let result = try await SyncSession.run(
                         household: household, channel: channel, initiator: false)
                     onEvent(Event(result: result, problem: nil))
+                } catch SyncError.updateNeeded, SyncError.dataVersionDiffers {
+                    await channel.close()
+                    onEvent(Event(result: nil, problem: "update"))
                 } catch {
                     await channel.close()
                 }
@@ -211,11 +227,12 @@
         }
 
         private func found(
-            _ results: Set<NWBrowser.Result>, tag: String, keys: [(epoch: Int, key: Data)]
+            _ results: Set<NWBrowser.Result>, key: Data, keys: [(epoch: Int, key: Data)]
         ) {
             let mine = lock.withLock { instance }
             for result in results {
-                guard case .bonjour(let txt) = result.metadata, txt["h"] == tag,
+                guard case .bonjour(let txt) = result.metadata, let tag = txt["h"],
+                    SyncCrypto.isBonjourTag(tag, householdKey: key),
                     case .service(let name, _, _, _) = result.endpoint, name != mine,
                     // One side starts: the smaller name (rule 12).
                     mine < name
@@ -252,7 +269,7 @@
                             // After new keys, once more in full.
                             continue
                         }
-                    } catch SyncError.updateNeeded {
+                    } catch SyncError.updateNeeded, SyncError.dataVersionDiffers {
                         onEvent(Event(result: nil, problem: "update"))
                     } catch {
                         onEvent(Event(result: nil, problem: "failed"))

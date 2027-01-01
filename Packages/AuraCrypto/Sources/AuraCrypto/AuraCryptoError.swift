@@ -7,4 +7,6 @@ public enum AuraCryptoError: Error, Sendable, Equatable {
     case wrongKeyOrDamaged
     /// A backup passphrase under 8 characters (after normalisation).
     case passphraseTooShort
+    /// A backup passphrase anyone would guess first: a repeat, a run, a common word.
+    case passphraseTooWeak
 }

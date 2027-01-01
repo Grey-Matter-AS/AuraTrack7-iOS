@@ -14,12 +14,12 @@ let package = Package(
         .target(
             name: "AuraVectors",
             resources: [.copy("Vectors")],
-            swiftSettings: [.swiftLanguageMode(.v6)]
+            swiftSettings: [.swiftLanguageMode(.v6), .treatAllWarnings(as: .error)]
         ),
         .testTarget(
             name: "AuraVectorsTests",
             dependencies: ["AuraVectors"],
-            swiftSettings: [.swiftLanguageMode(.v6)]
+            swiftSettings: [.swiftLanguageMode(.v6), .treatAllWarnings(as: .error)]
         ),
     ]
 )

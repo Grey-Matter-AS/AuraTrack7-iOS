@@ -45,10 +45,24 @@
         public internal(set) var careRequests: [CareRequest] = []
         /// Per person: records this device may not hold that wait to reach home (rule 22).
         public internal(set) var waitingToGoHome: [String: Int] = [:]
+        /// Devices met with a different data version (D-34): records and relay alerts between
+        /// them are paused until the older one is updated.
+        public private(set) var versionPauses: [VersionPause] = []
+        /// This device is the older one: it needs the update.
+        public var needsUpdate: Bool { versionPauses.contains { $0.thisDeviceOutdated } }
+        /// Devices of the Care Circle that need the update, by name.
+        public var outdatedDevices: [String] {
+            versionPauses.filter { !$0.thisDeviceOutdated }.map {
+                $0.name.isEmpty ? String(localized: "Another device") : $0.name
+            }
+        }
 
         @ObservationIgnored public let household: Household?
         @ObservationIgnored private var network: SyncNetwork?
         @ObservationIgnored private let usesNetwork: Bool
+        /// A Care Circle in memory (previews, UI tests) holds no one's data: changes are not
+        /// confirmed with the passcode, which a UI test cannot type.
+        @ObservationIgnored private(set) var inMemory = false
         @ObservationIgnored private var searchEnds: Date?
         /// Called after records changed, so the app reloads its screens and its alert kit.
         @ObservationIgnored var onChange: (@MainActor () async -> Void)?
@@ -97,6 +111,7 @@
         static func memory(store: RecordStore) async -> AuraHouseholdModel {
             let household = try? await Household(store: store, vault: MemoryVaultStorage())
             let model = AuraHouseholdModel(household: household, usesNetwork: false)
+            model.inMemory = true
             await model.reload()
             return model
         }
@@ -116,10 +131,13 @@
                 return
             }
             _ = try? await household.adoptKeys()
+            // Care log lines a full disk held back are saved now (N19b).
+            await household.saveCareLog()
             let member = await household.membership != nil
             let removed = await household.removedAtMs != nil
             phase = !member ? .none : removed ? .removed : .member
             devices = await household.devices()
+            versionPauses = await household.versionPauses
             epoch = await household.membership?.epoch ?? 0
             choices = await household.choices()
             var known: [String: PeerState] = [:]
@@ -323,9 +341,19 @@
                 note = Self.describe(result)
                 await changed()
             } else if event.problem == "update" {
-                note = String(
-                    localized:
-                        "A device in the Care Circle needs a newer version of AuraTrack7 to sync.")
+                // The pause is noted in the Care Circle state; reload so Home shows it and the
+                // alert kit stops relay alerts to and from that device (D-34).
+                await changed()
+                note =
+                    needsUpdate
+                    ? String(
+                        localized:
+                            "Update AuraTrack7 to keep sharing with your Care Circle. Records and seizure alerts are paused until then."
+                    )
+                    : String(
+                        localized:
+                            "A device in the Care Circle needs a newer version of AuraTrack7. Records and seizure alerts to it are paused until it is updated."
+                    )
             }
         }
 

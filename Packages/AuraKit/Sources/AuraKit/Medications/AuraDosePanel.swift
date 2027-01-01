@@ -272,26 +272,61 @@
         let title: LocalizedStringKey
         @Binding var value: Double?
         @State private var text = ""
+        /// The last value this field sent itself. Only a different value, set from outside (the
+        /// form loading a medicine), rewrites the text: comparing with the text instead lost
+        /// digits typed quickly ("80" became "8", found in N19b), as the change for "8" arrived
+        /// after the "0" was already in.
+        @State private var sent: Double?
 
         var body: some View {
             TextField(title, text: $text)
                 .keyboardType(.decimalPad)
                 .multilineTextAlignment(.trailing)
                 .onAppear { show(value) }
-                // A value set from outside (the form loading a medicine) is shown.
-                .onChange(of: value) {
-                    if parsed != value && !(value?.isNaN ?? false) { show(value) }
+                .onChange(of: value) { _, new in
+                    if !Self.same(new, sent) && !(new?.isNaN ?? false) { show(new) }
                 }
-                .onChange(of: text) { value = parsed }
+                .onChange(of: text) {
+                    let next = parsed
+                    sent = next
+                    value = next
+                }
         }
 
-        private var parsed: Double? {
+        /// Equal, with NaN (a number that could not be read) equal to itself.
+        private static func same(_ a: Double?, _ b: Double?) -> Bool {
+            switch (a, b) {
+            case (nil, nil): true
+            case (let x?, let y?): x == y || (x.isNaN && y.isNaN)
+            default: false
+            }
+        }
+
+        private var parsed: Double? { Self.parse(text, locale: .current) }
+
+        /// The number typed, read strictly in the person's own format: digits with at most one
+        /// decimal mark of their region ("2,5" in Norway, "2.5" in the UK). Nil for an empty field;
+        /// NaN, which no form accepts, for anything else. The system's own reading is lenient: in
+        /// Norway it read ".5" as 5 and "2.5" as 2, and "2,5mg" as 2.5, a dose silently changed.
+        /// Thousands separators, signs and exponents are refused rather than guessed.
+        nonisolated static func parse(_ text: String, locale: Locale) -> Double? {
             let trimmed = text.trimmingCharacters(in: .whitespaces)
             guard !trimmed.isEmpty else { return nil }
-            return (try? Double(trimmed, format: .number)) ?? .nan
+            let mark = locale.decimalSeparator ?? "."
+            let parts = trimmed.components(separatedBy: mark)
+            let digits = { (part: String) in
+                part.allSatisfy { $0.isASCII && $0.isNumber }
+            }
+            guard parts.count <= 2, parts.allSatisfy(digits),
+                !(parts.count == 2 && parts[1].isEmpty),
+                !(parts.first?.isEmpty == true && parts.count == 1)
+            else { return .nan }
+            let whole = parts[0].isEmpty ? "0" : parts[0]
+            return Double(parts.count == 2 ? "\(whole).\(parts[1])" : whole) ?? .nan
         }
 
         private func show(_ value: Double?) {
+            sent = value
             text = value.map(AuraMedText.number) ?? ""
         }
     }

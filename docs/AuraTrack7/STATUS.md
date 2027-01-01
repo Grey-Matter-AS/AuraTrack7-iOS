@@ -7,6 +7,20 @@
 - **Last updated:** 2027-01-01 (Mac).
 
 ## Where things stand (2027-01-01)
+- **N19b, the full test round, in progress (not committed; `N19b-signoff.md`).** The web repository is
+  retired: `AuraTrack7-Shared/` and its sync scripts are removed, the catalogues are AuraKit's own and
+  their retired terms fixed. Clipped text fixed by your rules (Settings rows, the recording on a narrow
+  iPad, the trip card, History's From and To, Questions for the Doctor, every label on Home and in
+  Settings; the iPad sidebar's names accepted as a system limit). Data: a medicine change and its record
+  are one save (store transactions with a journal), Care Circle log lines are kept until saved, the
+  seizure editor keeps unsaved changes on the device and offers them again ("Continue" or "Delete
+  Changes"; "Discard" is retired by the glossary). Home in a narrow window, the person switcher, Home's
+  cards and History's Seizure Type row wrap too. **Results:** packages and app unit tests pass, lint
+  clean; iPhone 17e's 90 UI tests and audits fail on contrast only; the iPad mini's largest-size and
+  window audits fail on contrast only. Contrast waits for a later pass. **Stopped at your request after
+  iPhone 17e:** the other seven matrix devices and the second pass are still to run. Open: the Watch
+  widget crash, Escape in sheets on a real keyboard.
+- **QA and security test round of 2027-01-01 (Gate 1 plan approved; not committed).** Fixed with tests that failed first: **C1** End Seizure (or Back to Usual Self without it) now cancels the 5-minute alert and the 12-minute stop, also on the Watch and from the Lock Screen; **C3** a damaged saved file no longer stops the store opening: it is set apart in `Damaged/`, counted on Home, never deleted; **C4** the alerts are scheduled before the first save, so a failing save cannot stop them; **C5** a typed dose is read strictly in the region's format (".5" was 5 in Norway) or refused. **D-34** (one data version per Care Circle): newer data, backups and CSV are refused before anything is written; reports and CSV are not made on a device holding newer records; sync and relay alerts pause both ways while versions differ, with "Update AuraTrack7" on the older device. Debug-only hooks for UI tests (`-aura-clock-offset`, `-aura-fake-unlock`, `-aura-recording-mode`), tested absent from release. New tests: rules edge cases, crypto tampering, CSV edges, storage damage, data version, network channel (timeouts, oversize frames), the relay client (stubbed), typed doses, terminology over catalogs and `Info.plist`, and `AuraRecordingUITests` (11). **Results (iPhone 17):** all packages pass; app unit tests 116 of 116 (14 known issues: the shared strings below); `AuraRecordingUITests` 10 of 11; Watch build and lint pass. **Open:** the security and UI findings under Known issues.
 - **N19, the full iPad experience, is built** (plan `N19.md`, approved 2027-01-01; S1 to S6 built, sign-off `N19-signoff.md`; not committed). **Next: N19b, the full test round** on iPhone, iPad and Watch. **N18 (health data) is deferred** at your request. Your concern about stability and usability is what N19b answers: every test and audit run and fixed, real-life stories walked with screenshots, warnings as errors in the packages, a crash and data-loss review, and your device checklist.
 - **Committed through `591d432`** ("N16 F - texts updated"): Part 0, N16b, N16c (the Care Circle, the first-launch review, Recording Mode), the steadier unit tests and the English text review.
 - **Everything up to N17 is built and committed** (last commit `a8d8258`, "N17 Complete"): N1–N12, N12d, N8c, N12.13–N12.15, N11b, N9 part 1, N13–N15, N16, N17 (app side) and the rest of N9. Details and open checks in each `N<n>-signoff.md`.
@@ -21,6 +35,7 @@
 ## Milestones
 | # | Milestone | State |
 |---|---|---|
+| 2027-01-01 | Mac | QA and security test round (Gate 1 plan, your answers, "approved"): C1, C3, C4, C5 fixed with failing-first tests; D-34 one data version per Care Circle; 3 "household" texts fixed; debug-only UI test hooks; new package, app unit and recording UI tests; full iPhone 17 run and reruns; findings under Known issues. Not committed |
 | N0 | Move (A); accounts, machines, decisions (B) | A done; B in progress (Apple's answers, CI on macOS) |
 | N1 | Governance and rules; threat model | built (threat model now 1.2) |
 | N2 | Specification and test vectors | built; many cases still `proposed`, waiting for your approval |
@@ -65,9 +80,17 @@
 | Apple: Critical Alerts answer and the workout-session question (both sent 2026-12-26, waiting); App Group and App Store Connect API key to confirm | `apple-requests.md` |
 
 ## Known issues
-- The packages (`Packages/*`) do not treat warnings as errors; only the app targets do. A real bug (the wizard's Join a Care Circle check) passed as a package warning. Fixed in N19b.
-- `scripts/report-strings.py` deletes the 15 N12d report keys when run; they were restored by hand. Fix before it is next run.
-- Screen strings are English until the language step (N20); the shared i18n package lacks the newer screens' texts.
+- **Security (2027-01-01 round):** all seven fixed in N19b, with tests (`N19b-signoff.md`, Security).
+- **UI tests failing in the full run of 2027-01-01:** fixed in N19b (`N19b-signoff.md`, Found by the UI tests); the round's results are under Results there.
+- **Contrast** findings ("nearly passed" on tinted buttons and row values, the History filters and editor beside History in narrow iPad windows): a later pass, as you decided.
+- **The Watch control widget crash: cause found (2027-01-01), not a code bug.** The test runs built the Watch app with
+  `CODE_SIGNING_ALLOWED=NO`, so the widget extension had no entitlements; the Watch simulator's Shortcuts service
+  (`siriactionsd`) refused it, WidgetKit could not make the control's intent reference and stopped the extension
+  ("Can't create CHSIntentReference from WatchOpenAndStartIntent"). Built with Xcode's normal simulator signing, the
+  control's template is made without error. **Every test run is now signed to run locally** (`CODE_SIGN_IDENTITY=-`, no
+  account needed): CLAUDE.md, README, CONTRIBUTING, `scripts/audit-matrix.sh` and CI. All UI test and audit results
+  before this were from apps without their entitlements (app group, Keychain, HealthKit); they are rerun in N19b.
+- Screen strings are English until the language step (N20). The catalogues are the app's own now (`Labels.xcstrings`, `Reports.xcstrings` in AuraKit); there is no shared i18n package.
 - The place is sealed in an alert but not yet saved on the seizure (X-118).
 
 ## Accounts and requests (ROADMAP Part B1)
@@ -87,6 +110,9 @@
 - Decisions D-1 to D-32 in `decisions/`; the latest: D-30 Automatic Recording, D-31 the relay in Node, D-32 data ownership and sharing.
 
 ## Open questions
+- **N18, health data, parked for its own session (2027-01-01):** not dropped. The useful part may be the
+  measurements around a seizure recorded on another Care Circle device, which needs the devices linked
+  first. Everything so far, with the options and questions, is in `N18-discussion.md`.
 - **No route for an Android parent in the first release** (D-24): SMS prepared by the iPhone only; stated in Set-up and the listing.
 - **Testing on iOS 26:** minimum OS is 26 (D-22), but tests run on the 27.3 simulators only; add a 26.0 runtime or an iPhone on 26, or change A9.
 - **Translation review:** drafted labels and the newer screens, by native speakers before beta (N20).
@@ -95,6 +121,7 @@
 ## Session log (from 2026-12-29)
 | Date | Machine | What |
 |---|---|---|
+| 2027-01-01 | Mac | **The Watch control widget crash explained:** not a code bug; every test run built the apps with `CODE_SIGNING_ALLOWED=NO`, leaving them without entitlements, so the Watch simulator's Shortcuts service refused the widget extension and WidgetKit stopped it. Shown with a signed build (no crash). Tests, the audit script and CI now sign to run locally (`CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM=`, no account needed); iPhone (with tests) and Watch build that way. Earlier UI and audit results to rerun in N19b. N18 discussed: your call pending (shrink to sleep against seizures, drop, or leave) |
 | 2027-01-01 | Mac | **N19 S4 to S6 built** (your "complete S4–S6 in one shot"): per-window state (`AuraWindowState`), one recording across windows, the menu bar and shortcuts (`AuraCommands`, only Start Timer has a recording shortcut), Return and Escape on every sheet (not on the recording screen), timeline hover; drag out of reports and the CSV, a video dragged onto a seizure; iPad audits (orientations, the largest text, a third, a half, two thirds through a debug-only emulation), iPad UI tests (five stories, two windows, shortcuts), window unit tests. Unit tests 101 of 101, lint, iPhone, iPad and Watch builds pass; UI tests and audits not run (N19b). Multiple windows were already on; no Xcode change needed. `N19-signoff.md` |
 | 2027-01-01 | Mac | N19 approved ("lets go"); **S1 navigation built**: More's pages in the iPad sidebar, split views for Settings, Medications, Wellbeing and EEG Diary (new `AuraSplitOrStack.swift`), People and Reports as single readable-width pages (changed from the plan, see `N19.md`). Unit tests 95 of 95, lint, iPhone, iPad and Watch builds pass; UI tests not run (N19b). **S2 built**: Home in two columns, the recording screen at arm's length with the plan beside the timer (no buttons added), the camera level in every orientation; new audit screen `recording-plan`. **S3 built**: the editor beside History (asks before another seizure is chosen with unsaved changes), readable widths, body-map hover; new audit screen `history-editing`. At your request **N19's layouts are iPad only**; the iPhone keeps today's layout (`N19.md`, "iPad only"), except a full-width Stop and the plan (text only) below Quick Notes while recording |
 | 2027-01-01 | Mac | At your request after the stability concerns: **N19, the full iPad experience, is next** (plan `N19.md` for your approval), then **N19b, the full test round**; **N18 health data deferred**; the Family Setup watch after N19b. ROADMAP (order, N18, N19, N19b, built list, log), `extras.md` (X-201–X-205 planned, X-701 and X-704 deferred), `ios-requirements.md` and this file updated |

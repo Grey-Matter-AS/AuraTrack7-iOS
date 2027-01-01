@@ -154,24 +154,55 @@
             #endif
         }
 
+        /// One preview model per screen, made once: every window of the app (⌥⌘N) and every
+        /// redraw of this root see the same fake data, as the live app shares its one model.
+        /// Made inside `body`, each window (and each redraw) had a model of its own (N19b).
+        @MainActor private static var previewModels: [AuraScreen: AuraAppModel] = [:]
+
+        @MainActor private static func previewModel(
+            _ screen: AuraScreen, make: () -> AuraAppModel
+        ) -> AuraAppModel {
+            if let made = previewModels[screen] { return made }
+            let made = make()
+            previewModels[screen] = made
+            return made
+        }
+
         @ViewBuilder private var screenView: some View {
             switch screen {
             case .title: AuraTitleView()
             case .live: AuraMainView(model: model ?? .live())
-            case .home: AuraMainView(model: .preview())
-            case .recording: AuraMainView(model: .preview(recordingStartedSecondsAgo: 20))
-            case .recordingAlert: AuraMainView(model: .preview(recordingStartedSecondsAgo: 310))
+            case .home: AuraMainView(model: Self.previewModel(screen) { .preview() })
+            case .recording:
+                AuraMainView(
+                    model: Self.previewModel(screen) { .preview(recordingStartedSecondsAgo: 20) })
+            case .recordingAlert:
+                AuraMainView(
+                    model: Self.previewModel(screen) { .preview(recordingStartedSecondsAgo: 310) })
             case .editorTimeline: AuraEditorAuditScreen(tab: .timeline)
             case .editorClassification: AuraEditorAuditScreen(tab: .classification)
             case .editorNotes: AuraEditorAuditScreen(tab: .notes)
             case .seizureDetail: AuraEditorAuditScreen(tab: nil)
-            case .logPast: AuraLogPastSeizureView(model: .preview())
-            case .history: AuraMainView(model: .preview(tab: .history, historyView: .list))
-            case .historyTrend: AuraMainView(model: .preview(tab: .history, historyView: .trend))
+            case .logPast: AuraLogPastSeizureView(model: Self.previewModel(screen) { .preview() })
+            case .history:
+                AuraMainView(
+                    model: Self.previewModel(screen) { .preview(tab: .history, historyView: .list) }
+                )
+            case .historyTrend:
+                AuraMainView(
+                    model: Self.previewModel(screen) {
+                        .preview(tab: .history, historyView: .trend)
+                    })
             case .historyTimeline:
-                AuraMainView(model: .preview(tab: .history, historyView: .timeline))
+                AuraMainView(
+                    model: Self.previewModel(screen) {
+                        .preview(tab: .history, historyView: .timeline)
+                    })
             case .medications:
-                AuraMainView(model: .preview(tab: .medications, medicines: true))
+                AuraMainView(
+                    model: Self.previewModel(screen) {
+                        .preview(tab: .medications, medicines: true)
+                    })
             case .medicationForm, .medicationDetail, .doseHistory, .supplyForm, .supplyHistory:
                 AuraMedicationAuditScreen(screen: screen)
             case .people, .personForm, .settings, .wellbeing, .checkIn, .wellbeingOverview,
@@ -180,19 +211,34 @@
                 .autoBackup, .clearAll, .trips, .tripForm, .homeTrip, .household, .householdMember,
                 .carePerson:
                 AuraPeopleAuditScreen(screen: screen)
-            case .mainPeople: AuraMainView(model: .preview(tab: .people))
-            case .mainSettings: AuraMainView(model: .preview(tab: .settings))
-            case .mainReports: AuraMainView(model: .preview(tab: .reports))
+            case .mainPeople:
+                AuraMainView(model: Self.previewModel(screen) { .preview(tab: .people) })
+            case .mainSettings:
+                AuraMainView(model: Self.previewModel(screen) { .preview(tab: .settings) })
+            case .mainReports:
+                AuraMainView(model: Self.previewModel(screen) { .preview(tab: .reports) })
             case .mainMedications:
-                AuraMainView(model: .preview(tab: .medications, medicines: true))
+                AuraMainView(
+                    model: Self.previewModel(screen) {
+                        .preview(tab: .medications, medicines: true)
+                    })
             case .recordingPlan: AuraRecordingPlanScreen()
             case .historyEditing: AuraHistoryEditingScreen()
             case .historyBusy:
-                AuraMainView(model: .preview(tab: .history, historyView: .list, busy: true))
+                AuraMainView(
+                    model: Self.previewModel(screen) {
+                        .preview(tab: .history, historyView: .list, busy: true)
+                    })
             case .historyBusyTrend:
-                AuraMainView(model: .preview(tab: .history, historyView: .trend, busy: true))
+                AuraMainView(
+                    model: Self.previewModel(screen) {
+                        .preview(tab: .history, historyView: .trend, busy: true)
+                    })
             case .historyBusyTimeline:
-                AuraMainView(model: .preview(tab: .history, historyView: .timeline, busy: true))
+                AuraMainView(
+                    model: Self.previewModel(screen) {
+                        .preview(tab: .history, historyView: .timeline, busy: true)
+                    })
             #if DEBUG
                 case .brokenOverlap: AuraBrokenOverlapView()
                 case .brokenSmallTarget: AuraBrokenSmallTargetView()
@@ -225,17 +271,15 @@
             }
 
             func body(content: Content) -> some View {
+                // Only the window: beside it nothing is drawn. A divider and a filler there were
+                // listed by the audit as elements without a description, though hidden.
                 GeometryReader { proxy in
                     let width = (proxy.size.width * fraction).rounded(.down)
-                    HStack(spacing: 0) {
-                        content
-                            .frame(width: width)
-                            .environment(\.horizontalSizeClass, width < 678 ? .compact : .regular)
-                            .clipped()
-                        Divider()
-                        Color(uiColor: .systemGroupedBackground)
-                            .accessibilityHidden(true)
-                    }
+                    content
+                        .frame(width: width)
+                        .environment(\.horizontalSizeClass, width < 678 ? .compact : .regular)
+                        .clipped()
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
                 }
             }
         }

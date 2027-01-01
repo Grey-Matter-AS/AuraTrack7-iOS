@@ -166,6 +166,9 @@
             .sheet(item: $window.openedBackup) { opened in
                 NavigationStack { AuraRestoreView(model: model, file: opened.url) }
             }
+            .onChange(of: model.isReady) { fitTab() }
+            // A place asked for by name (⌘4 is More) becomes the one this width has.
+            .onChange(of: window.tab) { fitTab() }
             // The Medications tab goes when the last medicine does (deleted as a mistake).
             .onChange(of: model.medicationsInUse) { _, inUse in
                 if !inUse && window.tab == .medications { window.tab = .home }
@@ -191,7 +194,10 @@
             let wide = AuraDevice.isPad && sizeClass == .regular
             if wide, window.tab == .more { window.tab = .people }
             if !wide, window.tab.isMorePage { window.tab = .more }
-            if !wide, window.tab == .medications, !model.medicationsInUse { window.tab = .more }
+            // Only once loaded: before that, no medicine is known yet (found in N19b).
+            if !wide, window.tab == .medications, model.isReady, !model.medicationsInUse {
+                window.tab = .more
+            }
         }
 
         /// More's pages at regular width (N19), grouped as in More. Lists with something to open

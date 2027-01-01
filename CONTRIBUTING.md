@@ -55,9 +55,9 @@ You need Xcode 27 and a simulator runtime (iOS 27).
 ```bash
 export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
 xcodebuild test -project AuraTrack7.xcodeproj -scheme AuraTrack7 \
-  -destination 'platform=iOS Simulator,name=iPhone 17' CODE_SIGNING_ALLOWED=NO
+  -destination 'platform=iOS Simulator,name=iPhone 17' CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM=
 xcodebuild build -project AuraTrack7.xcodeproj -scheme AuraTrack7Watch \
-  -destination 'generic/platform=watchOS Simulator' CODE_SIGNING_ALLOWED=NO
+  -destination 'generic/platform=watchOS Simulator' CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM=
 $DEVELOPER_DIR/Toolchains/XcodeDefault.xctoolchain/usr/bin/swift-format lint --recursive --strict .
 ```
 

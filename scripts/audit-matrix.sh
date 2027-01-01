@@ -44,7 +44,7 @@ for device in "${DEVICES[@]}"; do
   if xcodebuild test -project AuraTrack7.xcodeproj -scheme AuraTrack7 \
       -destination "platform=iOS Simulator,id=$udid" \
       -only-testing:AuraTrack7UITests/AuraLayoutAuditTests \
-      -derivedDataPath "$DERIVED" CODE_SIGNING_ALLOWED=NO >"$DERIVED.log" 2>&1; then
+      -derivedDataPath "$DERIVED" CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= >"$DERIVED.log" 2>&1; then
     ran+=("$device")
   else
     failed+=("$device")

@@ -56,6 +56,8 @@ public struct CSVImportPlan: Sendable, Equatable {
     public var unknownSections: [String] = []
     /// The first seizure rows' starts as read, so a wrong date order shows early.
     public var firstStarts: [Int64] = []
+    /// The file says it was made by a newer version (D-34): nothing is imported.
+    public var newerVersion = false
 }
 
 public enum CSVImport {
@@ -72,8 +74,26 @@ public enum CSVImport {
         var plan = CSVImportPlan()
         plan.problems = read.problems
         plan.unknownSections = read.unknownSections
+        // The data version, when the file has one (D-34): newer or unreadable stops everything.
+        if let block = read.blocks.first(where: { $0.section == CSVFormat.versionTitle }) {
+            let text = block.rows.first?[CSVFormat.versionColumn] ?? ""
+            guard block.rows.count == 1, let version = Int(text), version == AuraData.version
+            else {
+                if let version = Int(text), version > AuraData.version {
+                    plan.newerVersion = true
+                } else {
+                    plan.problems.append(
+                        CSVProblem(
+                            section: CSVFormat.versionTitle, line: block.rows.first?.line ?? 0,
+                            reason:
+                                "dataVersion: \"\(text)\" is not a version this app reads; nothing is imported"
+                        ))
+                }
+                return plan
+            }
+        }
         var seen = existing
-        for block in read.blocks {
+        for block in read.blocks where block.section != CSVFormat.versionTitle {
             var report = CSVBlockReport(section: block.section)
             for row in block.rows {
                 report.found += 1

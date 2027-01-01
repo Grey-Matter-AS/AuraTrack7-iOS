@@ -25,8 +25,6 @@
         private static let currentKey = "aura.people.current"
         private static let firstUseKey = "aura.firstUseMs"
         private static let migratedKey = "aura.settings.migrated"
-        private static let lockOnKey = "aura.lock.enabled"
-        private static let lockSecondsKey = "aura.lock.seconds"
 
         static var currentPatientId: String? {
             get { UserDefaults.standard.string(forKey: currentKey) }
@@ -62,17 +60,8 @@
 
         /// The app lock as it was last set; on, after a minute, until changed.
         static var lock: AppLockSettings {
-            get {
-                let defaults = UserDefaults.standard
-                let on = defaults.object(forKey: lockOnKey) as? Bool ?? true
-                let seconds = defaults.object(forKey: lockSecondsKey) as? Int ?? 60
-                return AppLockSettings(
-                    enabled: on, timeout: AppLockTimeout(rawValue: seconds) ?? .oneMinute)
-            }
-            set {
-                UserDefaults.standard.set(newValue.enabled, forKey: lockOnKey)
-                UserDefaults.standard.set(newValue.timeout.rawValue, forKey: lockSecondsKey)
-            }
+            get { KeychainAppLockSettings.load() }
+            set { KeychainAppLockSettings.save(newValue) }
         }
 
         /// The preferences N10 and N11 kept here, if they were ever set: copied once into setting

@@ -83,9 +83,13 @@
         /// The device passcode or Face ID before a change. A device with neither, and the UI
         /// tests, go on (the app lock itself does the same).
         func confirmChange(_ reason: String) async -> Bool {
-            if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil {
-                return true
-            }
+            if inMemory { return true }
+            #if DEBUG
+                // The unit tests' host app; a release build always asks.
+                if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil {
+                    return true
+                }
+            #endif
             switch await SystemAuthenticator().authenticate(reason: reason) {
             case .success, .unavailable: return true
             case .failed: return false

@@ -10,6 +10,9 @@ public enum StoreError: Error, Sendable, Equatable {
     case notFound
     /// A record without `dataVersion` (2) is from before 7.0.8: refused before anything is written.
     case missingDataVersion([String])
+    /// A record written by a newer version of AuraTrack7 (`dataVersion` above 2): refused before
+    /// anything is written, so nothing is misread or reported wrongly (D-34).
+    case newerDataVersion([String])
     case emptyType
 }
 
@@ -51,6 +54,15 @@ public actor RecordStore {
     private var log: [String: ChangeLogEntry] = [:]
     private var clock: Stamp
     private var unreadableItems: [StoredItem] = []
+    /// Damaged files the storage set apart when the store opened (kept, never deleted).
+    private var setApartFiles = 0
+    /// Inside `transaction`: the items waiting to be written together.
+    private var batch: [StoredItem]?
+    /// The seizure editor's unsaved changes on this device (N19b), sealed, by seizure id. Not
+    /// records: never synced, backed up or counted; Clear All Data removes them.
+    private var drafts: [String: StoredItem] = [:]
+    static let draftKind = "draft"
+    static let draftType = "editorDraft"
 
     static let dataVersionField = "dataVersion"
 
@@ -93,19 +105,24 @@ public actor RecordStore {
             throw StoreError.emptyType
         }
         let state = load(items, key: key)
+        let drafts = Dictionary(
+            items.filter { $0.kind == draftKind }.map { ($0.id, $0) },
+            uniquingKeysWith: { a, _ in a })
         return RecordStore(
             storage: storage, key: key, deviceId: deviceId, clock: clock, now: now,
-            records: state.records, log: state.log, unreadable: state.unreadable)
+            records: state.records, log: state.log, unreadable: state.unreadable, drafts: drafts)
     }
 
     private init(
         storage: any RecordStorage, key: SymmetricKey, deviceId: String, clock: Stamp,
         now: @escaping @Sendable () -> Int64, records: [String: VersionedRecord],
-        log: [String: ChangeLogEntry], unreadable: [StoredItem]
+        log: [String: ChangeLogEntry], unreadable: [StoredItem], drafts: [String: StoredItem]
     ) {
+        self.drafts = drafts
         self.records = records
         self.log = log
         self.unreadableItems = unreadable
+        self.setApartFiles = storage.setApartCount
         self.storage = storage
         self.key = key
         self.deviceId = deviceId
@@ -120,7 +137,7 @@ public actor RecordStore {
         var records: [String: VersionedRecord] = [:]
         var log: [String: ChangeLogEntry] = [:]
         var unreadable: [StoredItem] = []
-        for item in items where item.kind != "meta" {
+        for item in items where item.kind != "meta" && item.kind != draftKind {
             let plain = try? Sealing.open(
                 item.sealed, key: key, aad: Sealing.aad(type: item.type, id: item.id))
             switch item.kind {
@@ -177,7 +194,7 @@ public actor RecordStore {
         let unknown = byType.filter { !KnownRecordTypes.all.contains($0.key) }.values.reduce(0, +)
         return StoreCounts(
             records: byType, tombstones: tombstones, changeLog: log.count, unknownTypes: unknown,
-            unreadable: unreadableItems.count)
+            unreadable: unreadableItems.count + setApartFiles)
     }
 
     // MARK: Writing
@@ -223,7 +240,9 @@ public actor RecordStore {
         try storage.removeAllButMeta()
         records = [:]
         log = [:]
+        drafts = [:]
         unreadableItems = []
+        setApartFiles = storage.setApartCount
     }
 
     /// Changes some fields of a live record; a value that did not change is not an edit.
@@ -254,6 +273,38 @@ public actor RecordStore {
         record.deletedAt = stamp
         try persist(record)
         try appendLog(kind: .delete, record: record, fields: [], stamp: stamp)
+        // A deleted seizure's unsaved editor changes go with it.
+        if type == SeizureRecord.type { try? removeEditorDraft(seizureId: id) }
+    }
+
+    // MARK: The editor's unsaved changes (N19b, your decision 2027-01-01)
+
+    /// Keeps the editor's unsaved changes on this device, sealed with the device key.
+    public func keepEditorDraft(_ draft: EditorDraft) throws {
+        let aad = Sealing.aad(type: Self.draftType, id: draft.seizureId)
+        let sealed = try Sealing.seal(try JSONEncoder().encode(draft), key: key, aad: aad)
+        let item = StoredItem(
+            kind: Self.draftKind, type: Self.draftType, id: draft.seizureId, sealed: sealed)
+        try storage.write(item)
+        drafts[draft.seizureId] = item
+    }
+
+    /// The unsaved changes kept for a seizure, if any. One that does not open is left on disk.
+    public func editorDraft(seizureId: String) -> EditorDraft? {
+        guard let item = drafts[seizureId],
+            let plain = try? Sealing.open(
+                item.sealed, key: key, aad: Sealing.aad(type: Self.draftType, id: seizureId)),
+            let draft = try? JSONDecoder().decode(EditorDraft.self, from: plain),
+            draft.seizureId == seizureId
+        else { return nil }
+        return draft
+    }
+
+    /// After Save, Leave or Discard: the kept changes go.
+    public func removeEditorDraft(seizureId: String) throws {
+        guard drafts[seizureId] != nil else { return }
+        try storage.remove(kind: Self.draftKind, type: Self.draftType, id: seizureId)
+        drafts[seizureId] = nil
     }
 
     /// Removes this device's copy of a record (D-32, sharing.md rule 22), with no tombstone: the
@@ -297,10 +348,14 @@ public actor RecordStore {
         for entry in entries where log[entry.id] == nil { try persistLog(entry) }
     }
 
-    /// Refuses records from before 7.0.8: no `dataVersion`, or not 2.
+    /// Refuses records from before 7.0.8 (no `dataVersion`, or below 2) and records from a newer
+    /// version (above 2, D-34). Only 2 is taken in.
     public static func requireDataVersion(_ records: [VersionedRecord]) throws {
-        let bad = records.filter { $0.fields[dataVersionField]?.value.intValue != AuraData.version }
-        if !bad.isEmpty { throw StoreError.missingDataVersion(bad.map(\.id)) }
+        let versions = records.map { ($0.id, $0.fields[dataVersionField]?.value.intValue) }
+        let newer = versions.filter { ($0.1 ?? 0) > AuraData.version }.map(\.0)
+        if !newer.isEmpty { throw StoreError.newerDataVersion(newer) }
+        let old = versions.filter { $0.1 != AuraData.version }.map(\.0)
+        if !old.isEmpty { throw StoreError.missingDataVersion(old) }
     }
 
     // MARK: Persistence
@@ -314,7 +369,36 @@ public actor RecordStore {
     private func persistClock() throws {
         let aad = Sealing.aad(type: "meta", id: "clock")
         let sealed = try Sealing.seal(Data(clock.text.utf8), key: key, aad: aad)
-        try storage.write(StoredItem(kind: "meta", type: "meta", id: "clock", sealed: sealed))
+        try store(StoredItem(kind: "meta", type: "meta", id: "clock", sealed: sealed))
+    }
+
+    /// Written now, or kept for the transaction's one write.
+    private func store(_ item: StoredItem) throws {
+        if batch != nil {
+            batch?.append(item)
+        } else {
+            try storage.write(item)
+        }
+    }
+
+    /// Every write `body` makes is saved together or not at all (N19b, your decision
+    /// 2027-01-01): if `body` or the one write fails, the store is as it was before and this
+    /// throws. Inside another transaction, it joins that one.
+    func transaction<T>(_ body: () throws -> T) throws -> T {
+        if batch != nil { return try body() }
+        let saved = (records, log, clock)
+        batch = []
+        do {
+            let result = try body()
+            let items = batch ?? []
+            batch = nil
+            try storage.writeAll(items)
+            return result
+        } catch {
+            batch = nil
+            (records, log, clock) = saved
+            throw error
+        }
     }
 
     private func persist(_ record: VersionedRecord) throws {
@@ -323,8 +407,7 @@ public actor RecordStore {
         let sealed = try Sealing.seal(
             try encoder.encode(record), key: key,
             aad: Sealing.aad(type: record.type, id: record.id))
-        try storage.write(
-            StoredItem(kind: "record", type: record.type, id: record.id, sealed: sealed))
+        try store(StoredItem(kind: "record", type: record.type, id: record.id, sealed: sealed))
         records["\(record.type)/\(record.id)"] = record
     }
 
@@ -341,8 +424,7 @@ public actor RecordStore {
         let sealed = try Sealing.seal(
             try JSONEncoder().encode(entry), key: key,
             aad: Sealing.aad(type: "changeLog", id: entry.id))
-        try storage.write(
-            StoredItem(kind: "changeLog", type: "changeLog", id: entry.id, sealed: sealed))
+        try store(StoredItem(kind: "changeLog", type: "changeLog", id: entry.id, sealed: sealed))
         log[entry.id] = entry
     }
 }

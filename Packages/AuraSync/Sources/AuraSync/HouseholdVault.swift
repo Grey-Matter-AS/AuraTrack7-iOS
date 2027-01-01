@@ -81,6 +81,24 @@ public struct VaultState: Sendable, Equatable, Codable {
     /// `<type>/<id>` of records a home device of their person is known to hold (sharing.md rule
     /// 20; on this device only).
     public var confirmedHome: Set<String>?
+    /// Devices of the Care Circle whose data version differs from this one's, by device id
+    /// (D-34; on this device only).
+    public var versionPauses: [String: VersionPause]?
+}
+
+/// A device met with a different data version (D-34): records and relay alerts between the two
+/// stop until the older one is updated.
+public struct VersionPause: Sendable, Equatable, Codable {
+    public var deviceId: String
+    public var name: String
+    /// True when this device is the older one and needs the update.
+    public var thisDeviceOutdated: Bool
+    /// This device's data version when the difference was found: an update here clears a pause
+    /// in which this device was the older one.
+    public var myDataVersion: Int
+    /// The other device's data version; nil for a build that did not say (older than D-34).
+    public var peerDataVersion: Int?
+    public var foundAtMs: Int64
 }
 
 /// Where the vault's sealed bytes live.

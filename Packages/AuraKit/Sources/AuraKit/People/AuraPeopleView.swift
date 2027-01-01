@@ -53,6 +53,7 @@
                     .foregroundStyle(PatientColor.of(hex: person?.color ?? "").color)
                     .accessibilityHidden(true)
                 Text(verbatim: auraDisplayName(person))
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
     }
@@ -77,6 +78,7 @@
             } label: {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Recording For").font(.subheadline)
+                        .fixedSize(horizontal: false, vertical: true)
                     AuraPersonBadge(person: model.patient).font(.headline)
                 }
                 .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)

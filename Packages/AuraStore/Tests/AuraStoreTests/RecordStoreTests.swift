@@ -207,7 +207,7 @@ struct BackupServiceTests {
     private func backup(of payload: AuraJSON) throws -> BackupFile {
         try BackupCrypto.seal(
             payload: payload.stableText, passphrase: "correct horse battery staple",
-            iterations: 1000)
+            iterations: BackupCrypto.minIterations)
     }
 
     private func payload(records: [AuraJSON], counts: AuraJSON) -> AuraJSON {
@@ -246,6 +246,68 @@ struct BackupServiceTests {
                 ])))
         let target = try makeStore()
         await #expect(throws: BackupError.recordsFromBefore708(["old"])) {
+            try await BackupService.restore(
+                file, passphrase: "correct horse battery staple", into: target)
+        }
+        #expect(await target.allRecords().isEmpty)
+    }
+
+    /// D-34: a record written by a newer version (dataVersion 3) is refused, as one from before
+    /// 7.0.8 is, so nothing is misread and no report reads it wrongly.
+    @Test func aRecordFromANewerVersionIsRefusedAndNothingIsWritten() async throws {
+        let storage = MemoryRecordStorage()
+        let store = try makeStore(storage: storage)
+        let stamp = try #require(Stamp(wall: 5, counter: 0, node: "x"))
+        let newer = VersionedRecord(
+            id: "n1", type: "seizure",
+            fields: [
+                "a": FieldValue(value: .int(1), stamp: stamp),
+                "dataVersion": FieldValue(value: .int(AuraData.version + 1), stamp: stamp),
+            ])
+        let before = try storage.readAll().count
+        await #expect(throws: StoreError.newerDataVersion(["n1"])) { try await store.merge(newer) }
+        #expect(try storage.readAll().count == before)
+        #expect(await store.allRecords().isEmpty)
+    }
+
+    @Test func onlyDataVersionTwoIsTakenIn() throws {
+        let stamp = try #require(Stamp(wall: 5, counter: 0, node: "x"))
+        func record(_ version: AuraJSON?) -> VersionedRecord {
+            var fields = ["a": FieldValue(value: .int(1), stamp: stamp)]
+            if let version { fields["dataVersion"] = FieldValue(value: version, stamp: stamp) }
+            return VersionedRecord(id: "r", type: "seizure", fields: fields)
+        }
+        #expect(throws: Never.self) { try RecordStore.requireDataVersion([record(.int(2))]) }
+        for old: AuraJSON? in [nil, .int(1), .int(0), .int(-1), .string("2"), .double(2.5)] {
+            #expect(throws: StoreError.missingDataVersion(["r"])) {
+                try RecordStore.requireDataVersion([record(old)])
+            }
+        }
+        for newer in [3, 99, Int.max] {
+            #expect(throws: StoreError.newerDataVersion(["r"])) {
+                try RecordStore.requireDataVersion([record(.int(newer))])
+            }
+        }
+    }
+
+    @Test func aBackupFromANewerVersionIsRefusedBeforeAnythingIsWritten() async throws {
+        var newer = record(id: "newer", withDataVersion: true)
+        if case .object(var top) = newer, case .object(var fields)? = top["fields"] {
+            fields["dataVersion"] = .object([
+                "value": .int(AuraData.version + 1), "stamp": .string("000000000000005-00000-x"),
+            ])
+            top["fields"] = .object(fields)
+            newer = .object(top)
+        }
+        let file = try backup(
+            of: payload(
+                records: [record(id: "good", withDataVersion: true), newer],
+                counts: .object([
+                    "records": .object(["seizure": .int(2)]), "tombstones": .int(0),
+                    "changeLog": .int(0),
+                ])))
+        let target = try makeStore()
+        await #expect(throws: BackupError.recordsFromNewerVersion(["newer"])) {
             try await BackupService.restore(
                 file, passphrase: "correct horse battery staple", into: target)
         }

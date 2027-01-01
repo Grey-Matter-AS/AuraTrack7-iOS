@@ -45,7 +45,10 @@ public enum CSVWriter {
     public static func text(
         _ data: CSVExportData, zone: TimeZone, label: (String) -> String = { $0 }
     ) -> String {
-        var blocks: [String] = []
+        var blocks: [String] = [
+            [CSVFormat.versionTitle, CSVFormat.versionColumn, String(AuraData.version)]
+                .joined(separator: lineEnd)
+        ]
         for title in CSVFormat.titles {
             let columns = CSVFormat.columns[title] ?? []
             var lines = [title, columns.joined(separator: ",")]

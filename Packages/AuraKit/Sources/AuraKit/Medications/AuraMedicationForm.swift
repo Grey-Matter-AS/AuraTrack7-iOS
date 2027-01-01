@@ -336,9 +336,15 @@
                     ForEach(slots.sorted { $0.time < $1.time }) { slot in
                         GridRow {
                             Text(verbatim: slot.time)
+                            // What will be stored: a time left empty takes the first dose
+                            // (RegimenRules.slotDose), as the total counts it. Never "–" while
+                            // the total includes it.
+                            let dose = RegimenRules.slotDose(regimen, time: slot.time)
                             Text(
-                                verbatim: slot.dose == nil
-                                    ? "–" : AuraMedText.dose(slot.dose, slot.unit))
+                                verbatim: dose == nil
+                                    ? "–"
+                                    : AuraMedText.dose(
+                                        dose, RegimenRules.slotUnit(regimen, time: slot.time)))
                         }
                         .accessibilityElement(children: .combine)
                     }

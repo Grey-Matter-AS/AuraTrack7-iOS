@@ -15,6 +15,15 @@
         public private(set) var controller: RecordingController?
         /// Records of a type this version does not know: kept, never shown, counted.
         public private(set) var unknownRecords = 0
+        /// Saved items that did not open or were damaged, set apart and kept (C3).
+        public private(set) var damagedItems = 0
+        /// The Care Circle's alert settings could not be kept for the notification service, so
+        /// alerts from the Care Circle may not show; Home says so (2027-01-01).
+        public internal(set) var alertKitNotSaved = false
+        /// Entries from the Watch this iPhone could not save yet: the Watch has already let go
+        /// of them, so they are kept here and tried again (N19b data-loss review). In memory
+        /// only: medical data is never put in a plain file.
+        public internal(set) var watchItemsNotSaved: [AuraPendingWatchItem] = []
         public private(set) var permissions = AlertPermissions()
         public private(set) var storeProblem: String?
         public internal(set) var patientId = ""
@@ -29,6 +38,9 @@
         /// A preview's setting up (its first person, load, fake records): tests wait for it to end
         /// instead of guessing, so nothing it writes lands after the test's own changes.
         @ObservationIgnored var previewSetUp: Task<Void, Never>?
+        /// The first load has finished (a preview: its set-up too). Until then nothing is known
+        /// to be missing, so a window keeps its place (the Medications tab after a restart).
+        public private(set) var isReady = false
         @ObservationIgnored let memoryReservedPersonId = UUID().uuidString.lowercased()
         /// The person's wellbeing check-ins, newest first (N12).
         public internal(set) var wellbeingEntries: [WellbeingEntry] = []
@@ -151,6 +163,8 @@
             if controller?.isRecording != true { await AuraLiveActivity.end() }
             if controller?.isRecording != true { AuraLockedStart.clearMarker() }
             await refresh()
+            await retryWatchItems()
+            if previewSetUp == nil { isReady = true }
             // The Lock Screen's copy: the number to call follows a trip that began meanwhile.
             publishLockedStart()
             // The household's devices on this network, for a minute (N16, sync.md rule 23).
@@ -212,7 +226,9 @@
             _ = try? await store.fillInMissedDoses(
                 nowMs: nowMs(), assume: assumeDosesTaken,
                 assumeSince: assumeSince, zone: .current)
-            unknownRecords = await store.counts().unknownTypes
+            let counts = await store.counts()
+            unknownRecords = counts.unknownTypes
+            damagedItems = counts.unreadable
             permissions = await scheduler.permissions()
             await sweepDeletedVideos()
             await refreshDetails()
@@ -594,11 +610,26 @@
                     await model.refresh()
                 }
                 if medicines { await model.seedMedicinePreview() }
+                #if DEBUG && os(iOS)
+                    // The UI tests' Recording Mode (AuraDebugHooks): the preview store only.
+                    if let mode = AuraDebugHooks.recordingMode() {
+                        _ = await model.setSetting("recordingMode", .string(mode))
+                    }
+                #endif
                 if let ago = recordingStartedSecondsAgo {
                     model.start()
                     clock.shift(seconds: ago)
                     model.controller?.refresh()
                 }
+                #if DEBUG && os(iOS)
+                    // The UI tests' clock offset (AuraDebugHooks): the preview's clock only.
+                    let offset = AuraDebugHooks.clockOffsetSeconds()
+                    if offset > 0 {
+                        clock.shift(seconds: offset)
+                        model.controller?.refresh()
+                    }
+                #endif
+                model.isReady = true
             }
             return model
         }

@@ -67,8 +67,10 @@ final class AuraHouseholdUITests: XCTestCase {
         XCTAssertTrue(element(app, "aura.update.share").waitForExistence(timeout: 10))
         tap(app, element(app, "aura.update.showCodes"))
         // As many codes as the records need; the fake data may need more than one.
-        let first = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH '1 of '"))
-            .firstMatch
+        // The code's own label ("Update code 1 of 4"), or the page count under it.
+        let first = app.descendants(matching: .any).matching(
+            NSPredicate(format: "label BEGINSWITH '1 of ' OR label CONTAINS 'code 1 of '")
+        ).firstMatch
         XCTAssertTrue(first.waitForExistence(timeout: 10))
     }
 

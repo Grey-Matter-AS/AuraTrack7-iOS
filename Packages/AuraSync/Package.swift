@@ -25,7 +25,7 @@ let package = Package(
                 .product(name: "AuraStore", package: "AuraStore"),
                 .product(name: "AuraRules", package: "AuraRules"),
             ],
-            swiftSettings: [.swiftLanguageMode(.v6)]
+            swiftSettings: [.swiftLanguageMode(.v6), .treatAllWarnings(as: .error)]
         ),
         .testTarget(
             name: "AuraSyncTests",
@@ -36,7 +36,7 @@ let package = Package(
                 .product(name: "AuraStore", package: "AuraStore"),
                 .product(name: "AuraVectors", package: "AuraVectors"),
             ],
-            swiftSettings: [.swiftLanguageMode(.v6)]
+            swiftSettings: [.swiftLanguageMode(.v6), .treatAllWarnings(as: .error)]
         ),
     ]
 )

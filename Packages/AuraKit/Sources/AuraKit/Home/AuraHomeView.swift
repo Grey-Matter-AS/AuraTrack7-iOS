@@ -10,6 +10,9 @@
     /// (docs/AuraTrack7/ios-requirements.md section Home).
     public struct AuraHomeView: View {
         @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+        /// The width the start section has: in a narrow window the round buttons go one under
+        /// another rather than off the edges.
+        @State private var startWidth: CGFloat = 0
         @Environment(\.horizontalSizeClass) private var sizeClass
         let model: AuraAppModel
         /// The window's own sheets and editor (N19 S4); the menu bar opens them too.
@@ -17,6 +20,8 @@
         /// A seizure waiting for the editor once Log Past Seizure or the recording has closed.
         @State private var pendingEdit: String?
         @State private var detailId: String?
+        /// The EEG diary opened from its card.
+        @State private var eegSessionId: String?
         @State private var deleting: String?
 
         public init(model: AuraAppModel) { self.model = model }
@@ -90,6 +95,8 @@
                     }
                 }
                 .listStyle(.insetGrouped)
+                // Every label on Home wraps: the cards' words are never cut short.
+                .labelStyle(.auraWrapping)
                 .navigationDestination(
                     isPresented: Binding(
                         get: { detailId != nil }, set: { if !$0 { detailId = nil } })
@@ -99,6 +106,14 @@
                             model: model, seizureId: detailId,
                             onEdit: { id in Task { await openEditor(id) } },
                             onDeleted: { self.detailId = nil })
+                    }
+                }
+                .navigationDestination(
+                    isPresented: Binding(
+                        get: { eegSessionId != nil }, set: { if !$0 { eegSessionId = nil } })
+                ) {
+                    if let eegSessionId {
+                        AuraEegSessionView(model: model, sessionId: eegSessionId)
                     }
                 }
                 // Log past seizure, then its details, once the sheet has gone.
@@ -125,7 +140,12 @@
         private var startSection: some View {
             Section {
                 VStack(alignment: .leading, spacing: 20) {
-                    AuraWordmark()
+                    // The logo at its size, or smaller where a narrow window has no room for it.
+                    ViewThatFits(in: .horizontal) {
+                        AuraWordmark()
+                        AuraWordmark(font: .headline, markSize: 28)
+                        AuraWordmark(font: .subheadline, markSize: 22)
+                    }
 
                     // From two people on: who is being recorded for (F-111).
                     if model.showsPeople {
@@ -149,13 +169,18 @@
                             Image(systemName: "person.2.slash")
                         }
                         .accessibilityIdentifier("aura.home.noOne")
-                    } else if dynamicTypeSize >= .xLarge {
+                    } else if dynamicTypeSize >= .xLarge || (startWidth > 0 && startWidth < 300) {
                         // Three on one line at the usual text sizes, one under another from extra
-                        // large up.
+                        // large up or in a window too narrow for three.
                         VStack(spacing: 16) { roundButtons }
                     } else {
                         HStack(alignment: .top, spacing: 8) { roundButtons }
                     }
+                }
+                .onGeometryChange(for: CGFloat.self) {
+                    $0.size.width
+                } action: {
+                    startWidth = $0
                 }
                 .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))
                 .listRowBackground(Color.clear)
@@ -170,6 +195,7 @@
 
         @ViewBuilder private var roundButtons: some View {
             AuraRoundButton("Start Timer", systemImage: "play.fill", tint: .red) { model.start() }
+                .accessibilityIdentifier("aura.home.start")
             AuraRoundButton(
                 "Log a Past Seizure", systemImage: "clock.arrow.circlepath", tint: .orange
             ) {
@@ -196,6 +222,55 @@
                     )
                     .foregroundStyle(Color.primary)
                 }
+            }
+            if let household = model.household, !household.versionPauses.isEmpty {
+                // D-34: devices of different versions share nothing, not even seizure alerts,
+                // until the older one is updated. Shown until then, never dismissed.
+                Section {
+                    if household.needsUpdate {
+                        AuraRowLabel(
+                            title:
+                                "Update AuraTrack7 to keep sharing with your Care Circle. Seizure alerts to your Care Circle are paused until then.",
+                            systemImage: "exclamationmark.triangle.fill", iconTint: .orange)
+                        if let url = AuraAppStoreLink.url {
+                            Link("Update in the App Store", destination: url)
+                                .accessibilityIdentifier("aura.home.versionPause.update")
+                        }
+                    } else {
+                        AuraRowLabel(
+                            title:
+                                "Seizure alerts to your Care Circle are paused until \(household.outdatedDevices.formatted(.list(type: .and))) is updated.",
+                            systemImage: "exclamationmark.triangle.fill", iconTint: .orange)
+                    }
+                }
+                .accessibilityIdentifier("aura.home.versionPause")
+            }
+            if model.damagedItems > 0 {
+                Section {
+                    AuraRowLabel(
+                        title:
+                            "\(model.damagedItems) saved items are damaged and could not be read. They were set apart on this device, not deleted.",
+                        systemImage: "exclamationmark.triangle")
+                }
+                .accessibilityIdentifier("aura.home.damaged")
+            }
+            if model.alertKitNotSaved {
+                Section {
+                    AuraRowLabel(
+                        title:
+                            "Alerts from your Care Circle could not be set up on this device. AuraTrack7 tries again when it opens; if this stays, restart the device.",
+                        systemImage: "exclamationmark.triangle.fill", iconTint: .orange)
+                }
+                .accessibilityIdentifier("aura.home.alertKitNotSaved")
+            }
+            if !model.watchItemsNotSaved.isEmpty {
+                Section {
+                    AuraRowLabel(
+                        title:
+                            "\(model.watchItemsNotSaved.count) entries from the Apple Watch could not be saved yet. Keep AuraTrack7 open; it tries again, and they are lost if it is closed first.",
+                        systemImage: "exclamationmark.triangle.fill", iconTint: .orange)
+                }
+                .accessibilityIdentifier("aura.home.watchItemsNotSaved")
             }
             if needsSetUp || model.unknownRecords > 0 {
                 Section {
@@ -254,7 +329,7 @@
                 }
             }
             if model.eegOn {
-                Section { AuraEegCard(model: model) }
+                Section { AuraEegCard(model: model, onOpen: { eegSessionId = $0 }) }
             }
         }
 

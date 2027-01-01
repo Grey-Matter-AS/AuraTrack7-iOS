@@ -23,11 +23,14 @@
                     VStack(alignment: .leading, spacing: 6) {
                         Text("Rescue Medication").font(.headline)
                             .accessibilityAddTraits(.isHeader)
+                            .fixedSize(horizontal: false, vertical: true)
                         ForEach(model.emergencyMedications) { medication in
                             Text(verbatim: medication.name).bold()
+                                .fixedSize(horizontal: false, vertical: true)
                         }
                         if !blank(content.rescueInstructions) {
                             Text(verbatim: content.rescueInstructions)
+                                .fixedSize(horizontal: false, vertical: true)
                         }
                     }
                     .accessibilityElement(children: .combine)
@@ -38,6 +41,7 @@
                 if let day = reviewedDay(content.reviewedOn) {
                     Text("Checked with the doctor on \(day).")
                         .font(.footnote)
+                        .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("aura.plan.reviewedOn")
                 }
             }
@@ -49,6 +53,7 @@
             if !blank(text) {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(title).font(.headline).accessibilityAddTraits(.isHeader)
+                        .fixedSize(horizontal: false, vertical: true)
                     Text(verbatim: text).fixedSize(horizontal: false, vertical: true)
                 }
                 .accessibilityElement(children: .combine)

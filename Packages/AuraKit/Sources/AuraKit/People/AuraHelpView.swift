@@ -146,7 +146,9 @@
         var body: some View {
             VStack(alignment: .leading, spacing: 8) {
                 Text("New in Version \(AuraVersion.current)").font(.headline)
+                    .fixedSize(horizontal: false, vertical: true)
                 Text(AuraVersion.whatsNew)
+                    .fixedSize(horizontal: false, vertical: true)
                 Button("OK") {
                     model.set("whatsNewSeen", .string(AuraVersion.current))
                 }

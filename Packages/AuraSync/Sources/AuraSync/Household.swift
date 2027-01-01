@@ -38,20 +38,41 @@ public actor Household {
 
     private var invite: Invite?
     private var pendingJoin: PendingJoin?
+    /// Care log lines that could not be saved yet (a full disk): kept, with their own time, and
+    /// saved again on the next change or reload, so the log is complete (N19b, 2027-01-01).
+    var unsavedCareLog: [[String: AuraJSON]] = []
+    var savingCareLog = false
 
     public static let maxJoinFailures = 3
 
+    /// The data version this device writes and syncs (D-34); a parameter only for tests.
+    public nonisolated let dataVersion: Int
+
     public init(
         store: RecordStore, vault: any VaultStorage,
-        now: @escaping @Sendable () -> Int64 = { Int64(Date().timeIntervalSince1970 * 1000) }
+        now: @escaping @Sendable () -> Int64 = { Int64(Date().timeIntervalSince1970 * 1000) },
+        dataVersion: Int = AuraData.version
     ) async throws {
         self.store = store
         self.deviceId = await store.deviceId
         self.vault = vault
         self.nowMs = now
+        self.dataVersion = dataVersion
         if let data = try vault.load() {
-            guard let saved = try? JSONDecoder().decode(VaultState.self, from: data) else {
+            guard var saved = try? JSONDecoder().decode(VaultState.self, from: data) else {
                 throw SyncError.damaged
+            }
+            // This device was updated since it was the older one: that pause is over. Other
+            // pauses end when the devices meet again with the same version.
+            if let pauses = saved.versionPauses {
+                let kept = pauses.filter {
+                    !($0.value.thisDeviceOutdated && $0.value.myDataVersion != dataVersion)
+                }
+                if kept.count != pauses.count {
+                    saved.versionPauses = kept
+                    state = saved
+                    try vault.save(try JSONEncoder().encode(saved))
+                }
             }
             state = saved
         } else {
@@ -399,4 +420,35 @@ public actor Household {
     }
 
     var nowMilliseconds: Int64 { nowMs() }
+
+    // MARK: Data versions (D-34)
+
+    /// Devices met with a different data version, newest first.
+    public var versionPauses: [VersionPause] {
+        (state.versionPauses ?? [:]).values.sorted { $0.foundAtMs > $1.foundAtMs }
+    }
+
+    /// True when this device is older than a device of its Care Circle: it needs the update.
+    public var needsUpdate: Bool { versionPauses.contains { $0.thisDeviceOutdated } }
+
+    /// Notes what version a device of the Care Circle said it holds (its hello was sealed with
+    /// the Care Circle's key). The same version ends a pause; a different one starts one.
+    func noteDataVersion(peer id: String, name: String, version: Int?) throws {
+        var pauses = state.versionPauses ?? [:]
+        if version == dataVersion {
+            guard pauses.removeValue(forKey: id) != nil else { return }
+        } else {
+            let outdated = (version ?? 0) > dataVersion
+            if let known = pauses[id], known.thisDeviceOutdated == outdated,
+                known.peerDataVersion == version, known.name == name
+            {
+                return
+            }
+            pauses[id] = VersionPause(
+                deviceId: id, name: name, thisDeviceOutdated: outdated,
+                myDataVersion: dataVersion, peerDataVersion: version, foundAtMs: nowMs())
+        }
+        state.versionPauses = pauses
+        try save()
+    }
 }

@@ -255,6 +255,11 @@
                     localized:
                         "This backup holds data from before version 7.0.8, which this app does not accept. Nothing was changed."
                 )
+            case .recordsFromNewerVersion:
+                String(
+                    localized:
+                        "This file was made by a newer version of AuraTrack7. Update the app to restore it. Nothing was changed."
+                )
             case .countsMismatch:
                 String(
                     localized:

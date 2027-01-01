@@ -31,12 +31,41 @@ public enum BackupCrypto {
     public static let defaultIterations = 600_000
     /// A file asking for more rounds than this is refused as damaged before any key is derived.
     public static let maxIterations = 2_000_000
+    /// Fewer rounds than this would make a passphrase quick to guess; a file asking for fewer is
+    /// refused as damaged, and nothing is sealed with fewer (2027-01-01).
+    public static let minIterations = 100_000
     public static let minPassphraseLength = 8
 
     /// The passphrase as used: normalised (NFKC), so the same text typed on two keyboards gives the
     /// same key.
     static func normalised(_ passphrase: String) -> String {
         passphrase.precomposedStringWithCompatibilityMapping
+    }
+
+    /// What is wrong with a passphrase for a new backup, if anything: under 8 characters, or one
+    /// anyone would try first (fewer than 4 different characters, a run such as `12345678` or
+    /// `abcdefgh`, a keyboard row, or a common password). Nil when it will do.
+    public static func passphraseProblem(_ passphrase: String) -> AuraCryptoError? {
+        let text = normalised(passphrase)
+        guard text.count >= minPassphraseLength else { return .passphraseTooShort }
+        let lower = text.lowercased()
+        if Set(lower).count < 4 { return .passphraseTooWeak }
+        let scalars = lower.unicodeScalars.map(\.value)
+        let steps = Set(zip(scalars, scalars.dropFirst()).map { Int($1) - Int($0) })
+        if steps.count == 1, let step = steps.first, abs(step) <= 1 { return .passphraseTooWeak }
+        let runs = [
+            "0123456789", "9876543210", "qwertyuiop", "asdfghjkl", "zxcvbnm", "azertyuiop",
+            "qwertzuiop", "abcdefghijklmnopqrstuvwxyz",
+        ]
+        if runs.contains(where: { $0.contains(lower) }) { return .passphraseTooWeak }
+        let common = [
+            "password", "passw0rd", "password1", "iloveyou", "sunshine", "princess", "football",
+            "baseball", "whatever", "trustno1", "superman", "letmein1", "welcome1", "passord1",
+            "auratrack", "auratrack7", "epilepsy", "epilepsi", "passwort", "motdepasse",
+            "contraseña", "salasana",
+        ]
+        if common.contains(lower) { return .passphraseTooWeak }
+        return nil
     }
 
     /// The key for a passphrase, salt and rounds (32 bytes).
@@ -51,8 +80,9 @@ public enum BackupCrypto {
         payload: String, passphrase: String, iterations: Int = defaultIterations,
         salt: Data? = nil, iv: Data? = nil
     ) throws -> BackupFile {
-        guard normalised(passphrase).count >= minPassphraseLength else {
-            throw AuraCryptoError.passphraseTooShort
+        if let problem = passphraseProblem(passphrase) { throw problem }
+        guard (minIterations...maxIterations).contains(iterations) else {
+            throw AuraCryptoError.wrongKeyOrDamaged
         }
         let salt = salt ?? randomBytes(16)
         let key = SymmetricKey(
@@ -71,7 +101,7 @@ public enum BackupCrypto {
     public static func open(_ file: BackupFile, passphrase: String) throws -> String {
         guard file.schema == schema, file.version == 1, file.kdf.name == "PBKDF2",
             file.kdf.hash == "SHA-256", file.cipher.name == "AES-GCM",
-            (1...maxIterations).contains(file.kdf.iterations),
+            (minIterations...maxIterations).contains(file.kdf.iterations),
             let salt = Base64URL.decode(file.kdf.salt)
         else { throw AuraCryptoError.wrongKeyOrDamaged }
         let key = SymmetricKey(

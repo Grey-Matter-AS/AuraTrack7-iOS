@@ -20,7 +20,7 @@ let package = Package(
                 .product(name: "AuraModel", package: "AuraModel"),
                 .product(name: "AuraRules", package: "AuraRules"),
             ],
-            swiftSettings: [.swiftLanguageMode(.v6)]
+            swiftSettings: [.swiftLanguageMode(.v6), .treatAllWarnings(as: .error)]
         ),
         .testTarget(
             name: "AuraReportsTests",
@@ -30,7 +30,7 @@ let package = Package(
                 .product(name: "AuraRules", package: "AuraRules"),
                 .product(name: "AuraVectors", package: "AuraVectors"),
             ],
-            swiftSettings: [.swiftLanguageMode(.v6)]
+            swiftSettings: [.swiftLanguageMode(.v6), .treatAllWarnings(as: .error)]
         ),
     ]
 )

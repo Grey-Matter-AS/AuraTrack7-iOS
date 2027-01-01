@@ -8,6 +8,9 @@ import Observation
 /// A recording started or ended on this device.
 public enum RecordingLifecycle: Sendable, Equatable {
     case started(RecordingSession)
+    /// End Seizure while the recording goes on timing recovery (C2: the caregivers are told, so
+    /// their own long-seizure reminder is withdrawn).
+    case seizureEnded(RecordingSession)
     case ended(RecordingSession)
 }
 
@@ -85,16 +88,19 @@ public final class RecordingController {
         let startMs = session.startMs
         let text = lockScreenText()
         enqueue { [self] in
+            // The alerts first (C4): they must reach the system before anything that can be slow
+            // or fail, in case the phone is locked straight after Start and the app is suspended.
+            // In the same queue as the taps, so an End Seizure after this always cancels them.
+            await scheduler.schedule(
+                AlertSchedule.make(
+                    startMs: startMs, plan: plan, nowMs: nowMs(), lockScreenText: text),
+                nowMs: nowMs())
             await persist()
             let previous = await store.recentSeizures(limit: 50, plan: plan)
                 .filter { !$0.0.cancelled && $0.0.id != seizureId }.map { $0.0.startMs }
             let warning = Cluster.warningAtStart(
                 nowMs: startMs, previousStartsMs: previous, plan: plan)
             await MainActor.run { self.clusterWarning = warning.warn }
-            await scheduler.schedule(
-                AlertSchedule.make(
-                    startMs: startMs, plan: plan, nowMs: nowMs(), lockScreenText: text),
-                nowMs: nowMs())
         }
     }
 
@@ -111,11 +117,18 @@ public final class RecordingController {
         session = RecordingEngine.reduce(current, event)
         if current.status == .running, let ended = session, ended.status != .running {
             onLifecycle(.ended(ended))
+        } else if current.seizureEndMs == nil, let now = session, now.seizureEndMs != nil {
+            onLifecycle(.seizureEnded(now))
         }
+        // Once the seizure has ended there is no alert (recording.md, derive rule 2): End
+        // Seizure cancels the long-seizure alert and the 12-minute stop although the recording
+        // runs on through recovery (C1).
+        let seizureEnded = current.seizureEndMs == nil && session?.seizureEndMs != nil
+        let stopped = session?.status != .running
         refresh()
         enqueue { [self] in
+            if seizureEnded || stopped { await scheduler.cancelAll() }
             await persist()
-            if session?.status != .running { await scheduler.cancelAll() }
         }
     }
 
@@ -180,6 +193,8 @@ public final class RecordingController {
             // One started from outside the app is not lost: it was running while the phone was
             // locked, so it carries on without the "was the app closed" question.
             needsRecoveryAnswer = !newest.locked
+            // In recovery the seizure has ended: no alert (C1).
+            guard settled.seizureEndMs == nil else { return }
             let startMs = settled.startMs
             let text = lockScreenText()
             await scheduler.schedule(

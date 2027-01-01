@@ -81,7 +81,10 @@
             }
             switch kind {
             case .endAura: await AuraLiveActivity.update(phase: .seizure)
-            case .endSeizure: await AuraLiveActivity.update(phase: .recovery)
+            case .endSeizure:
+                await AuraLiveActivity.update(phase: .recovery)
+                // No alert once the seizure has ended, though recovery is still timed (C1).
+                await AuraAlertScheduler().cancelAll()
             case .backToNormal:
                 await AuraLiveActivity.end()
                 await AuraAlertScheduler().cancelAll()

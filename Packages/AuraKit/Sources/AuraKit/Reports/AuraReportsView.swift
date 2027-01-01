@@ -141,7 +141,10 @@
                             .accessibilityIdentifier("aura.reports.noExport")
                     }
                     if making { ProgressView() }
-                    if let problem { Text(verbatim: problem).foregroundStyle(Color.primary) }
+                    if let problem {
+                        Text(verbatim: problem).foregroundStyle(Color.primary)
+                            .accessibilityIdentifier("aura.reports.problem")
+                    }
                 } footer: {
                     Text(
                         "A report holds medical details. Share it only with people you choose. The CSV file covers the same period. A backup holds everything."
@@ -258,6 +261,10 @@
 
         private func makePDF() async {
             problem = nil
+            guard await model.recordsFromNewerVersion() == 0 else {
+                problem = AuraAppModel.newerVersionReportProblem
+                return
+            }
             guard let period, var source = await model.reportSource(period: period) else {
                 problem = String(localized: "The report could not be made. Nothing was changed.")
                 return
@@ -278,6 +285,10 @@
 
         private func makeCSV() async {
             problem = nil
+            guard await model.recordsFromNewerVersion() == 0 else {
+                problem = AuraAppModel.newerVersionReportProblem
+                return
+            }
             // The CSV covers the same days as the chosen report.
             guard let period, let text = await model.csvExport(period: period, language: language)
             else {

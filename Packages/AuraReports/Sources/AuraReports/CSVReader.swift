@@ -135,7 +135,9 @@ public enum CSVReader {
             only.allSatisfy({ $0.isASCII && ($0.isLetter || $0 == "_") })
         else { return nil }
         let upper = only.uppercased()
-        if CSVFormat.titles.contains(upper) || only == upper { return upper }
+        if CSVFormat.titles.contains(upper) || upper == CSVFormat.versionTitle || only == upper {
+            return upper
+        }
         return nil
     }
 
@@ -160,7 +162,7 @@ public enum CSVReader {
             if headings == nil || current == nil, let found = title(cells) {
                 current = found
                 headings = nil
-                known = CSVFormat.titles.contains(found)
+                known = CSVFormat.titles.contains(found) || found == CSVFormat.versionTitle
                 if known {
                     blocks.append(CSVBlock(section: found, rows: []))
                 } else {

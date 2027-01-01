@@ -3,6 +3,7 @@
 import AuraRules
 import Foundation
 import Observation
+import Security
 
 #if canImport(LocalAuthentication)
     import LocalAuthentication
@@ -50,6 +51,68 @@ public struct AppLockSettings: Sendable, Equatable {
     public init(enabled: Bool = true, timeout: AppLockTimeout = .oneMinute) {
         self.enabled = enabled
         self.timeout = timeout
+    }
+}
+
+extension AppLockSettings {
+    /// As kept: `on` or `off`, a colon, and the time away in seconds (`on:60`).
+    /// Anything unreadable is the safe default (on, after a minute).
+    public init(stored data: Data?) {
+        guard let data, let text = String(data: data, encoding: .utf8) else {
+            self.init()
+            return
+        }
+        let parts = text.split(separator: ":")
+        guard parts.count == 2, let seconds = Int(parts[1]),
+            let timeout = AppLockTimeout(rawValue: seconds), parts[0] == "on" || parts[0] == "off"
+        else {
+            self.init()
+            return
+        }
+        self.init(enabled: parts[0] == "on", timeout: timeout)
+    }
+
+    public var stored: Data { Data("\(enabled ? "on" : "off"):\(timeout.rawValue)".utf8) }
+}
+
+/// The app lock setting in the Keychain, this device only (2027-01-01). In UserDefaults it sat
+/// in a plain file a Finder backup could carry and change; here it stays on this device, and
+/// anything missing or unreadable means on.
+public enum KeychainAppLockSettings {
+    static let service = "eu.greymatter.auratrack7.applock"
+
+    private static var query: [String: Any] {
+        [
+            kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service,
+            kSecAttrAccount as String: "settings", kSecUseDataProtectionKeychain as String: true,
+        ]
+    }
+
+    public static func load() -> AppLockSettings {
+        var read = query
+        read[kSecReturnData as String] = true
+        read[kSecMatchLimit as String] = kSecMatchLimitOne
+        var item: CFTypeRef?
+        guard SecItemCopyMatching(read as CFDictionary, &item) == errSecSuccess else {
+            return AppLockSettings()
+        }
+        return AppLockSettings(stored: item as? Data)
+    }
+
+    /// False when the Keychain refused it; the setting then stays as it was.
+    @discardableResult
+    public static func save(_ settings: AppLockSettings) -> Bool {
+        let update: [String: Any] = [
+            kSecValueData as String: settings.stored,
+            kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly,
+        ]
+        let status = SecItemUpdate(query as CFDictionary, update as CFDictionary)
+        if status == errSecItemNotFound {
+            var add = query
+            add.merge(update) { $1 }
+            return SecItemAdd(add as CFDictionary, nil) == errSecSuccess
+        }
+        return status == errSecSuccess
     }
 }
 

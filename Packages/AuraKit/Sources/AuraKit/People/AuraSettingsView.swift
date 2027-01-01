@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-AuraTrack7-AppStore-Exception
 
 #if os(iOS)
+    import AuraCrypto
     import AuraModel
     import AuraRules
     import AuraStore
@@ -134,6 +135,7 @@
             }
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
+            .labelStyle(.auraWrapping)
             .confirmationDialog("Set Up Again", isPresented: $askSetUp, titleVisibility: .visible) {
                 Button("Change \(auraRecorderName(model.patient))'s Set-Up") {
                     window?.setUp = .change
@@ -212,6 +214,7 @@
         let tint: Color
         var value: String?
         var opensElsewhere = false
+        @Environment(\.dynamicTypeSize) private var typeSize
 
         var body: some View {
             HStack(spacing: 12) {
@@ -221,10 +224,20 @@
                     .frame(width: 30, height: 30)
                     .background(tint, in: RoundedRectangle(cornerRadius: 7))
                     .accessibilityHidden(true)
-                Text(title).foregroundStyle(Color.primary)
-                Spacer(minLength: 8)
-                if let value {
-                    Text(verbatim: value).foregroundStyle(Color.primary).lineLimit(1)
+                if typeSize.isAccessibilitySize {
+                    stacked
+                } else {
+                    // Side by side when both fit on one line; otherwise stacked, never cut short.
+                    ViewThatFits(in: .horizontal) {
+                        HStack {
+                            Text(title).foregroundStyle(Color.primary).fixedSize()
+                            Spacer(minLength: 8)
+                            if let value {
+                                Text(verbatim: value).foregroundStyle(Color.primary).fixedSize()
+                            }
+                        }
+                        stacked
+                    }
                 }
                 if opensElsewhere {
                     Image(systemName: "arrow.up.forward.app")
@@ -236,6 +249,19 @@
             .contentShape(Rectangle())
             .accessibilityElement(children: .combine)
         }
+
+        /// The value on its own line under the title, as in the Settings app at the largest sizes.
+        private var stacked: some View {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).foregroundStyle(Color.primary)
+                    .fixedSize(horizontal: false, vertical: true)
+                if let value {
+                    Text(verbatim: value).foregroundStyle(Color.primary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
     }
 
     /// A Settings page: its own list, an inline title.
@@ -245,6 +271,7 @@
 
         var body: some View {
             List { content }
+                .labelStyle(.auraWrapping)
                 .navigationTitle(title)
                 .navigationBarTitleDisplayMode(.inline)
         }
@@ -447,6 +474,7 @@
 
     struct AuraMedicationSettings: View {
         @Bindable var model: AuraAppModel
+        @Environment(\.dynamicTypeSize) private var typeSize
 
         var body: some View {
             AuraSettingsPage(title: "Medications") {
@@ -454,11 +482,24 @@
                     Toggle("Dose Reminders on This Device", isOn: $model.doseReminders)
                         .accessibilityIdentifier("aura.settings.doseReminders")
                     if model.doseReminders {
-                        Picker("Remind With", selection: $model.reminderStyle) {
-                            Text("A Notification").tag(AuraReminderStyle.notification)
-                            Text("An Alarm").tag(AuraReminderStyle.alarm)
+                        if typeSize.isAccessibilitySize {
+                            // A menu's value is cut short at the largest sizes: a row with the
+                            // value underneath that opens the list of choices.
+                            AuraChoiceRow(
+                                title: "Remind With", selection: $model.reminderStyle,
+                                options: [
+                                    (.notification, String(localized: "A Notification")),
+                                    (.alarm, String(localized: "An Alarm")),
+                                ]
+                            )
+                            .accessibilityIdentifier("aura.settings.reminderStyle")
+                        } else {
+                            Picker("Remind With", selection: $model.reminderStyle) {
+                                Text("A Notification").tag(AuraReminderStyle.notification)
+                                Text("An Alarm").tag(AuraReminderStyle.alarm)
+                            }
+                            .accessibilityIdentifier("aura.settings.reminderStyle")
                         }
-                        .accessibilityIdentifier("aura.settings.reminderStyle")
                         if model.permissions.notificationsAllowed != true {
                             Button("Allow Notifications") {
                                 Task { await model.requestNotifications() }
@@ -1003,6 +1044,11 @@
         private var problem: String? {
             if passphrase.count < minimum {
                 return String(localized: "At least \(minimum) characters.")
+            }
+            if BackupCrypto.passphraseProblem(passphrase) == .passphraseTooWeak {
+                return String(
+                    localized:
+                        "Too easy to guess: avoid repeats, runs such as 12345678 and common words.")
             }
             if passphrase != again {
                 return String(localized: "The two passphrases are not the same.")

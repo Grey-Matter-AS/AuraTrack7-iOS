@@ -62,16 +62,30 @@
 
         /// A different medicine, not a rename (F-503): the old one stops now and the new one
         /// starts now, each with its own history.
+        /// Both are saved together or neither is.
         func replaceWithNew(before: Medication, next: MedicationChanges.Next) async -> String? {
+            guard let store = recordStore else { return Self.saveProblem }
             let now = currentMs
-            if let problem = await applyChange(
+            let stop = MedicationChanges.plan(
                 before: before, next: .init(regimen: before.regimen), type: "stopped",
-                effectiveAtMs: now, note: "")
-            {
-                return problem
+                effectiveAtMs: now, recordedAtMs: now, note: "", patientId: patientId)
+            let start = MedicationChanges.plan(
+                before: nil, next: next, type: "started", effectiveAtMs: now,
+                recordedAtMs: now, note: "", patientId: patientId)
+            let plans: [MedicationChanges.Plan]
+            switch (stop, start) {
+            case (.failure(let problem), _), (_, .failure(let problem)):
+                return Self.text(problem)
+            case (.success(let first), .success(let second)):
+                plans = [first, second]
             }
-            return await applyChange(
-                before: nil, next: next, type: "started", effectiveAtMs: now, note: "")
+            do {
+                try await store.apply(plans)
+            } catch {
+                return Self.saveProblem
+            }
+            await refresh()
+            return nil
         }
 
         /// Marks doses taken now (F-104): taken, or late after 90 minutes. A dose already filled

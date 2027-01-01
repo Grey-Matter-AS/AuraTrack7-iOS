@@ -45,6 +45,8 @@ public enum SyncSession {
         var nonce: String
         var current: Int
         var device: [String: AuraJSON]
+        /// The data version this device holds (D-34); nil from a build before D-34.
+        var dataVersion: Int?
     }
 
     struct Wrapper: Codable {
@@ -100,7 +102,7 @@ public enum SyncSession {
                 nonce: Base64URL.encode(myNonce), current: membership.epoch,
                 device: myRecord.fields.mapValues(\.value).filter {
                     ["name", "platform", "agreementKey", "signingKey", "state"].contains($0.key)
-                })
+                }, dataVersion: household.dataVersion)
             let sealed = try Sealing.seal(
                 try JSONEncoder().encode(body), key: SymmetricKey(data: key),
                 aad: Data("sync:hello:\(epoch)".utf8))
@@ -161,6 +163,16 @@ public enum SyncSession {
             peerNonce.count == 16
         else { throw SyncError.damaged }
         guard peer.proto >= minProto, proto >= peer.minProto else { throw SyncError.updateNeeded }
+        // Both devices must hold the same data version (D-34): an older device could misread
+        // what a newer one wrote, and a report from it would be wrong. Both sides note it, so
+        // both stop the relay alerts between them and say which device needs the update.
+        try await household.noteDataVersion(
+            peer: peer.deviceId, name: peer.device["name"]?.stringValue ?? "",
+            version: peer.dataVersion)
+        guard peer.dataVersion == household.dataVersion else {
+            throw SyncError.dataVersionDiffers(
+                peerIsNewer: (peer.dataVersion ?? 0) > household.dataVersion)
+        }
 
         // The session key and sealed messages (rule 13).
         guard let householdKey = membership.key(epoch: epoch) else { throw SyncError.damaged }
@@ -498,6 +510,8 @@ public enum SyncSession {
                 }
             } catch StoreError.missingDataVersion {
                 result.refused.append("\(record.type)/\(record.id): no dataVersion")
+            } catch StoreError.newerDataVersion {
+                result.refused.append("\(record.type)/\(record.id): from a newer version")
             } catch ClockError.clockDrift {
                 result.refused.append("\(record.type)/\(record.id): clock more than 24 hours ahead")
             } catch {

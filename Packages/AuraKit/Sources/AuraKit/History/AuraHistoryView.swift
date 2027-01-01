@@ -38,7 +38,9 @@
                             // Segmented while the four fit; at large text sizes a menu.
                             ViewThatFits(in: .horizontal) {
                                 viewPicker.pickerStyle(.segmented).fixedSize()
-                                viewPicker.pickerStyle(.menu)
+                                // A menu picker's button is drawn 34 points tall: the same
+                                // picker in a system Menu whose label is a 44-point row.
+                                viewMenu
                             }
                             .accessibilityIdentifier("aura.history.view")
                         }
@@ -130,6 +132,47 @@
             }
         }
 
+        /// The view picker at large text sizes: "View" and the current choice, a full row.
+        private var viewMenu: some View {
+            Menu {
+                viewPicker.pickerStyle(.inline)
+            } label: {
+                HStack {
+                    // Side by side when they fit, the mode under "View" when not.
+                    ViewThatFits(in: .horizontal) {
+                        HStack {
+                            Text("View").foregroundStyle(Color.primary).fixedSize()
+                            Spacer(minLength: 8)
+                            Text(modeName(window.historyView)).fixedSize()
+                        }
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("View").foregroundStyle(Color.primary)
+                                .fixedSize(horizontal: false, vertical: true)
+                            Text(modeName(window.historyView))
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    Image(systemName: "chevron.up.chevron.down")
+                        .font(.footnote)
+                        .accessibilityHidden(true)
+                }
+                .frame(minHeight: AuraMetrics.minimumTarget)
+                .contentShape(Rectangle())
+            }
+            .accessibilityLabel(Text("View"))
+            .accessibilityValue(Text(modeName(window.historyView)))
+        }
+
+        private func modeName(_ mode: Mode) -> LocalizedStringKey {
+            switch mode {
+            case .list: "List"
+            case .trend: "Trend"
+            case .timeline: "Timeline"
+            case .bodyMap: "Body Map"
+            }
+        }
+
         private var viewPicker: some View {
             @Bindable var window = window
             return Picker("View", selection: $window.historyView) {
@@ -143,6 +186,7 @@
 
     /// The list (F-401): filters kept while the app runs, pages, swipe to edit or delete.
     struct AuraHistoryList: View {
+        @Environment(\.dynamicTypeSize) private var typeSize
         @Bindable var model: AuraAppModel
         @Bindable var window: AuraWindowState
         let open: (String) -> Void
@@ -222,12 +266,10 @@
                 NavigationLink {
                     AuraKindChooser(model: model, choice: kindBinding)
                 } label: {
-                    HStack {
-                        Text("Seizure Type")
-                        Spacer(minLength: 8)
-                        Text(verbatim: kindName(window.historyFilters.kind))
-                            .multilineTextAlignment(.trailing)
-                    }
+                    // Side by side when they fit, the type under the title when not: never a word
+                    // broken in a narrow column (an iPad mini's list at the largest sizes).
+                    AuraTimeRowLabel(
+                        title: "Seizure Type", value: kindName(window.historyFilters.kind))
                 }
                 .accessibilityIdentifier("aura.history.kind")
                 dayFilter("From", \.from, id: "aura.history.from")
@@ -280,25 +322,57 @@
         ) -> some View {
             let limit = filterBinding(path)
             let isFrom = path == \History.Filters.from
-            DatePicker(
-                title,
-                selection: Binding(
-                    get: {
-                        Self.date(limit.wrappedValue)
-                            ?? auraDate(
-                                isFrom ? firstStartMs : Int64(Date.now.timeIntervalSince1970 * 1000)
-                            )
-                    },
-                    set: {
-                        let ms = Int64($0.timeIntervalSince1970 * 1000)
-                        let open = History.moment(
-                            isFrom ? firstStartMs : Int64(Date.now.timeIntervalSince1970 * 1000),
-                            zone: .current)
-                        let chosen = History.moment(ms, zone: .current)
-                        limit.wrappedValue = chosen == open ? "" : chosen
-                    })
-            )
-            .accessibilityIdentifier(id)
+            let selection = Binding(
+                get: {
+                    Self.date(limit.wrappedValue)
+                        ?? auraDate(
+                            isFrom ? firstStartMs : Int64(Date.now.timeIntervalSince1970 * 1000)
+                        )
+                },
+                set: {
+                    let ms = Int64($0.timeIntervalSince1970 * 1000)
+                    let open = History.moment(
+                        isFrom ? firstStartMs : Int64(Date.now.timeIntervalSince1970 * 1000),
+                        zone: .current)
+                    let chosen = History.moment(ms, zone: .current)
+                    limit.wrappedValue = chosen == open ? "" : chosen
+                })
+            // At the largest text sizes the date and the time do not fit beside the title in a
+            // narrow column (an iPad mini's list): the title on its own line, then the date, then
+            // the time, each a system picker on the same limit.
+            if typeSize.isAccessibilitySize {
+                // Where even the date alone is wider than the column (an iPad mini's list), the
+                // row shows the title with the date and time underneath; a tap opens the system
+                // calendar in a sheet.
+                ViewThatFits(in: .horizontal) {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(title)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityHidden(true)
+                        // The hidden labels are still what VoiceOver reads.
+                        DatePicker(title, selection: selection, displayedComponents: .date)
+                            .labelsHidden()
+                            .accessibilityIdentifier(id)
+                        DatePicker(
+                            title, selection: selection, displayedComponents: .hourAndMinute
+                        )
+                        .labelsHidden()
+                        .accessibilityIdentifier("\(id).time")
+                    }
+                    AuraLimitChooser(title: title, selection: selection, id: id)
+                }
+            } else {
+                // The title is a text of its own, so it wraps instead of being cut short.
+                HStack {
+                    Text(title)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityHidden(true)
+                    Spacer(minLength: 8)
+                    DatePicker(title, selection: selection)
+                        .labelsHidden()
+                        .accessibilityIdentifier(id)
+                }
+            }
         }
 
         /// The first seizure's start, or now with none.
@@ -316,6 +390,43 @@
                 ? LocalDates.instant(day: parts[0], time: parts[1], zone: .current)
                 : LocalDates.parseDate(text, zone: .current)
             return ms.map(auraDate)
+        }
+    }
+
+    /// A From or To limit where the system pickers do not fit the column: the title with the date
+    /// and time underneath, a tap opens the system calendar in a sheet.
+    struct AuraLimitChooser: View {
+        let title: LocalizedStringKey
+        @Binding var selection: Date
+        let id: String
+        @State private var choosing = false
+
+        var body: some View {
+            Button {
+                choosing = true
+            } label: {
+                AuraTimeRowLabel(
+                    title: title,
+                    value: selection.formatted(date: .abbreviated, time: .shortened))
+            }
+            .accessibilityIdentifier(id)
+            .sheet(isPresented: $choosing) {
+                NavigationStack {
+                    Form {
+                        DatePicker(title, selection: $selection)
+                            .datePickerStyle(.graphical)
+                            .labelsHidden()
+                    }
+                    .navigationTitle(title)
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button("Done") { choosing = false }
+                                .keyboardShortcut(.defaultAction)
+                        }
+                    }
+                }
+            }
         }
     }
 

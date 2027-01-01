@@ -247,16 +247,37 @@ extension Household {
         }.sorted { $0.atMs > $1.atMs }
     }
 
-    /// Notes a change in the patient's care log (rule 8): codes only.
+    /// Notes a change in the patient's care log (rule 8): codes only. A line that cannot be saved
+    /// now is kept and saved with the next one (or at the next reload), never dropped.
     public func logCare(_ kind: String, patient: String, detail: String = "") async {
         let by = await myPeople().sorted().first ?? ""
-        _ = try? await store.create(
-            type: CareTypes.careLog,
-            values: [
-                "patientId": .string(patient), "kind": .string(kind), "by": .string(by),
-                "at": .int(Int(nowMilliseconds)), "detail": .string(detail),
-            ])
+        unsavedCareLog.append([
+            "patientId": .string(patient), "kind": .string(kind), "by": .string(by),
+            "at": .int(Int(nowMilliseconds)), "detail": .string(detail),
+        ])
+        await saveCareLog()
     }
+
+    /// Saves the care log lines still waiting, oldest first; the ones that fail stay waiting.
+    public func saveCareLog() async {
+        // One saver at a time: a second change while this one waits on the store only adds its
+        // line, which this loop then saves, so no line is written twice.
+        guard !savingCareLog else { return }
+        savingCareLog = true
+        defer { savingCareLog = false }
+        while let values = unsavedCareLog.first {
+            do {
+                try await store.create(type: CareTypes.careLog, values: values)
+            } catch {
+                // Keep the order: once one fails, the rest wait behind it.
+                return
+            }
+            unsavedCareLog.removeFirst()
+        }
+    }
+
+    /// How many care log lines are waiting to be saved.
+    public var careLogWaiting: Int { unsavedCareLog.count }
 }
 
 /// One line of a patient's care log (care-circle.md rule 8).

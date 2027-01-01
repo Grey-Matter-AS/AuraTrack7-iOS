@@ -156,6 +156,71 @@ struct AuraEditorModelTests {
         #expect(await fresh.save())
     }
 
+    /// Unsaved changes are kept on this device (N19b): iOS ending the app loses nothing. The next
+    /// editor offers them; Continue brings them back, nothing is saved until Save, and Save or
+    /// Discard removes them. Fake data only.
+    @Test func unsavedChangesAreKeptAndOfferedAgain() async throws {
+        let (_, first) = try await editor()
+        let saved = first.original.stored
+        first.draft.notes = "Fake note kept for a test."
+        first.setAura(30)
+        await first.keepNow()
+        // The saved seizure is unchanged until Save.
+        #expect(await first.store.seizure(id: first.original.id)?.stored == saved)
+
+        let second = AuraEditorModel(
+            store: first.store, catalogue: first.catalogue, seizure: first.original)
+        await second.load()
+        #expect(second.keptDraft != nil)
+        #expect(!second.isDirty)
+        second.continueKept()
+        #expect(second.keptDraft == nil)
+        #expect(second.draft.notes == "Fake note kept for a test.")
+        #expect(second.auraSec == 30)
+        #expect(second.problem == nil)
+        #expect(await second.save())
+        await second.close()
+        #expect(await first.store.editorDraft(seizureId: first.original.id) == nil)
+        #expect(
+            await first.store.seizure(id: first.original.id)?.notes == "Fake note kept for a test.")
+    }
+
+    @Test func discardRemovesTheKeptChangesAndTheSeizureStaysAsItWas() async throws {
+        let (_, first) = try await editor()
+        let saved = first.original.stored
+        first.draft.notes = "Fake note to discard."
+        await first.keepNow()
+        let second = AuraEditorModel(
+            store: first.store, catalogue: first.catalogue, seizure: first.original)
+        await second.load()
+        await second.discardKept()
+        #expect(second.keptDraft == nil)
+        #expect(await first.store.editorDraft(seizureId: first.original.id) == nil)
+        #expect(await first.store.seizure(id: first.original.id)?.stored == saved)
+    }
+
+    @Test func keptChangesOverASeizureChangedElsewhereSaySo() async throws {
+        let (_, first) = try await editor()
+        first.draft.notes = "Fake note from this device."
+        await first.keepNow()
+        // Another device changes the notes meanwhile.
+        try await first.store.update(
+            type: SeizureRecord.type, id: first.original.id,
+            changes: ["notes": .string("Fake note from another device.")])
+        let now = try #require(await first.store.seizure(id: first.original.id))
+        let second = AuraEditorModel(store: first.store, catalogue: first.catalogue, seizure: now)
+        await second.load()
+        second.continueKept()
+        #expect(second.problem?.contains("another device") == true)
+        #expect(second.draft.notes == "Fake note from this device.")
+    }
+
+    @Test func leavingWithoutChangesKeepsNothing() async throws {
+        let (_, editor) = try await editor()
+        await editor.keepNow()
+        #expect(await editor.store.editorDraft(seizureId: editor.original.id) == nil)
+    }
+
     @Test func theIlaeNamesComeFromTheSharedLabels() {
         #expect(
             AuraIlaeText.typeName("focal_impaired_consciousness")

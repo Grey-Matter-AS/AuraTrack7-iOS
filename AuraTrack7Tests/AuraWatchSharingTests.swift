@@ -135,6 +135,15 @@ struct AuraWatchSharingTests {
         #expect(back.session.status == .finished)
         #expect(back.session.endedAtMs == 1_780_000_120_000)
         #expect(back.session.quickNotes.isEmpty && back.session.symptoms.isEmpty)
+
+        // End Seizure on the Watch while recovery is timed (C2): the end of the seizure travels.
+        let recovering = AuraWatchAlertMessage(
+            recordingId: "r1", patientId: "p1", startMs: 1_780_000_000_000,
+            seizureEndMs: 1_780_000_090_000)
+        let again = try #require(AuraWatchAlertMessage(userInfo: recovering.userInfo))
+        #expect(again == recovering)
+        #expect(again.session.status == .running)
+        #expect(again.session.seizureEndMs == 1_780_000_090_000)
     }
 
     @Test func anAlertMessageIsNotARecording() {

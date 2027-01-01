@@ -69,3 +69,26 @@ struct AppLockTests {
         #expect(lock.state == .locked)
     }
 }
+
+/// The lock setting as kept in the Keychain (2027-01-01): read back the same, and anything
+/// missing, changed or unreadable is the safe default, on after a minute.
+struct AppLockStoredSettingsTests {
+    @Test func everySettingComesBackTheSame() {
+        for enabled in [true, false] {
+            for timeout in AppLockTimeout.allCases {
+                let settings = AppLockSettings(enabled: enabled, timeout: timeout)
+                #expect(AppLockSettings(stored: settings.stored) == settings)
+            }
+        }
+    }
+
+    @Test func anythingUnreadableMeansOn() {
+        let safe = AppLockSettings()
+        #expect(safe.enabled && safe.timeout == .oneMinute)
+        for text in ["", "off", "off:", "off:61", "no:60", "off:60:1", "OFF:60", "off:-1"] {
+            #expect(AppLockSettings(stored: Data(text.utf8)) == safe, "\(text)")
+        }
+        #expect(AppLockSettings(stored: nil) == safe)
+        #expect(AppLockSettings(stored: Data([0xff, 0xfe])) == safe)
+    }
+}

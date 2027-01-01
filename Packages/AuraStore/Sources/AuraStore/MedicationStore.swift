@@ -62,39 +62,34 @@ extension RecordStore {
 
     // MARK: Writing
 
-    /// Writes a confirmed change: the medicine, then its change record. If the change record
-    /// cannot be written, the medicine is put back as it was (a new one is removed), so there is
-    /// never a change without its record. Returns the medicine's id.
+    /// Writes a confirmed change: the medicine and its change record in one transaction, so
+    /// both are saved or neither is (N19b): there is never a change without its record, and no
+    /// undo step that could itself fail. Returns the medicine's id.
     @discardableResult
     public func apply(_ plan: MedicationChanges.Plan) throws -> String {
-        var change = plan.change
-        if plan.isNew {
-            let created = try create(type: Medication.type, values: plan.medication.fields)
-            change.medicationId = created.id
-            do {
+        try transaction {
+            var change = plan.change
+            if plan.isNew {
+                let created = try create(type: Medication.type, values: plan.medication.fields)
+                change.medicationId = created.id
                 try create(type: MedicationChange.type, values: change.fields)
-            } catch {
-                try? delete(type: Medication.type, id: created.id)
-                throw error
+                return created.id
             }
-            return created.id
-        }
-        let id = plan.medication.id
-        guard let before = record(type: Medication.type, id: id), !before.isDeleted else {
-            throw StoreError.notFound
-        }
-        let next = plan.medication.fields
-        try update(type: Medication.type, id: id, changes: next)
-        do {
+            let id = plan.medication.id
+            guard let before = record(type: Medication.type, id: id), !before.isDeleted else {
+                throw StoreError.notFound
+            }
+            try update(type: Medication.type, id: id, changes: plan.medication.fields)
             try create(type: MedicationChange.type, values: change.fields)
-        } catch {
-            let previous = next.keys.reduce(into: [String: AuraJSON]()) {
-                $0[$1] = before.fields[$1]?.value ?? .null
-            }
-            try? update(type: Medication.type, id: id, changes: previous)
-            throw error
+            return id
         }
-        return id
+    }
+
+    /// Several changes saved together or not at all: a different medicine replacing another
+    /// (the old one stops, the new one starts). Returns the medicines' ids, in order.
+    @discardableResult
+    public func apply(_ plans: [MedicationChanges.Plan]) throws -> [String] {
+        try transaction { try plans.map { try apply($0) } }
     }
 
     /// Writes dose logs (marked taken, an extra dose).

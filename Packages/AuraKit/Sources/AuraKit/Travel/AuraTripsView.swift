@@ -536,6 +536,7 @@
                     Text(
                         "Travelling: \(AuraAppModel.countryName(trip.country)) until \(AuraTripText.day(trip.lastDay))"
                     )
+                    .fixedSize(horizontal: false, vertical: true)
                 } icon: {
                     Image(systemName: "airplane")
                 }
@@ -543,10 +544,19 @@
                 let digits = number.filter { $0.isNumber || $0 == "+" }
                 if let url = URL(string: "tel:\(digits)") {
                     Link(destination: url) {
-                        Label {
-                            Text("Emergency Number: \(number)")
-                        } icon: {
-                            Image(systemName: "phone")
+                        // On one line when it fits; otherwise the number on its own line under
+                        // the words, never cut short.
+                        HStack(spacing: 8) {
+                            Image(systemName: "phone").accessibilityHidden(true)
+                            ViewThatFits(in: .horizontal) {
+                                Text("Emergency Number: \(number)").fixedSize()
+                                VStack(spacing: 2) {
+                                    Text("Emergency Number")
+                                        .fixedSize(horizontal: false, vertical: true)
+                                    Text(verbatim: number).fixedSize()
+                                }
+                                .multilineTextAlignment(.center)
+                            }
                         }
                         .frame(maxWidth: .infinity)
                     }

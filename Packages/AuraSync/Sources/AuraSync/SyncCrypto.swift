@@ -14,6 +14,9 @@ public enum SyncError: Error, Sendable, Equatable {
     case removed
     case unknownDevice
     case updateNeeded
+    /// The two devices hold data of different versions (D-34): nothing is exchanged, and relay
+    /// alerts between them stop until the older one is updated.
+    case dataVersionDiffers(peerIsNewer: Bool)
     case channelClosed
     case protocolError(String)
     /// The Care Circle's rules don't allow this change from this device (D-33, N16c).
@@ -94,11 +97,20 @@ public enum SyncCrypto {
         SymmetricKey(data: KeyDerivation.hkdf(secret: secret, salt: salt, info: Data(info.utf8)))
     }
 
-    /// The Bonjour TXT value that names the household without revealing it (sync.md rule 12).
-    public static func bonjourTag(householdKey: Data) -> String {
+    /// The Bonjour TXT value that lets a Care Circle's devices find each other without revealing
+    /// or linking them (sync.md rule 12): a fresh 8-byte nonce for each search, then the first 8
+    /// bytes of HMAC-SHA-256(household key, `auratrack bonjour v2` | nonce), both hex. A fixed
+    /// value (v1) let anyone on the same Wi-Fi recognise the same family's devices over time.
+    public static func bonjourTag(householdKey: Data, nonce: Data) -> String {
         let mac = HMAC<SHA256>.authenticationCode(
-            for: Data("auratrack bonjour v1".utf8), using: SymmetricKey(data: householdKey))
-        return Data(mac).prefix(8).hex
+            for: Data("auratrack bonjour v2".utf8) + nonce, using: SymmetricKey(data: householdKey))
+        return nonce.hex + Data(mac).prefix(8).hex
+    }
+
+    /// Whether a TXT value was made with this household key.
+    public static func isBonjourTag(_ tag: String, householdKey: Data) -> Bool {
+        guard tag.count == 32, let nonce = Data(hex: String(tag.prefix(16))) else { return false }
+        return bonjourTag(householdKey: householdKey, nonce: nonce) == tag
     }
 
     /// The TLS pre-shared key of an epoch (sync.md rule 12).

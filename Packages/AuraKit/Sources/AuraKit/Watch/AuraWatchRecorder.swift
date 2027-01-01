@@ -145,11 +145,25 @@
                     }
                 }
             }
-            Task {
+            let scheduler = self.scheduler
+            alertWork = Task {
                 await scheduler.requestPermission()
                 await scheduler.schedule(
                     AlertSchedule.make(startMs: startMs, plan: plan, nowMs: startMs),
                     nowMs: startMs)
+            }
+        }
+
+        /// The alerts' scheduling, so a cancel always comes after it (the first permission prompt
+        /// can still be open when End Seizure is tapped).
+        @ObservationIgnored private var alertWork: Task<Void, Never>?
+
+        private func cancelAlerts() {
+            let scheduler = self.scheduler
+            let previous = alertWork
+            alertWork = Task {
+                await previous?.value
+                await scheduler.cancelAll()
             }
         }
 
@@ -165,10 +179,17 @@
             session = RecordingEngine.reduce(current, event)
             refresh()
             saveAndSend()
+            // Once the seizure has ended there is no alert, though recovery is still timed (C1).
+            if current.seizureEndMs == nil, session?.seizureEndMs != nil,
+                session?.status == .running
+            {
+                cancelAlerts()
+                // The iPhone tells the caregivers, so their reminder is withdrawn too (C2).
+                sendAlertMessage()
+            }
             if session?.status != .running {
                 sendAlertMessage()
-                let scheduler = self.scheduler
-                Task { await scheduler.cancelAll() }
+                cancelAlerts()
                 AuraWatchWorkout.shared.end("recording")
                 publishForComplications()
             }
@@ -298,7 +319,8 @@
                 AuraWatchAlertMessage(
                     recordingId: session.seizureId, patientId: session.patientId,
                     startMs: session.startMs,
-                    endedAtMs: session.status == .running ? nil : (session.endedAtMs ?? nowMs)
+                    endedAtMs: session.status == .running ? nil : (session.endedAtMs ?? nowMs),
+                    seizureEndMs: session.seizureEndMs
                 ).userInfo)
         }
 

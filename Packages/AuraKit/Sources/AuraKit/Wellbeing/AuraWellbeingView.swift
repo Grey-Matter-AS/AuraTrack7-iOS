@@ -24,6 +24,7 @@
                     .accessibilityIdentifier("aura.wellbeing.checkIn")
                     if let today = model.todaysCheckIn {
                         Text("Today: \(AuraLabels.text(today.moodCode))")
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                 }
                 Section {
@@ -64,8 +65,10 @@
             VStack(alignment: .leading, spacing: 8) {
                 if let today = model.todaysCheckIn {
                     Text("Today: \(AuraLabels.text(today.moodCode))")
+                        .fixedSize(horizontal: false, vertical: true)
                 } else {
                     Text("No wellbeing check-in today.")
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 Button(model.todaysCheckIn == nil ? "Check In" : "Check In Again") {
                     checkingIn = true

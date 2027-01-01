@@ -80,6 +80,15 @@
         }
 
         @ViewBuilder private func preview(_ plan: CSVImportPlan) -> some View {
+            if plan.newerVersion {
+                Section {
+                    AuraRowLabel(
+                        title:
+                            "This file was made by a newer version of AuraTrack7. Update the app to import it.",
+                        systemImage: "exclamationmark.triangle.fill", iconTint: .orange)
+                }
+                .accessibilityIdentifier("aura.import.newerVersion")
+            }
             if !plan.firstStarts.isEmpty {
                 Section {
                     ForEach(Array(plan.firstStarts.enumerated()), id: \.offset) { _, start in

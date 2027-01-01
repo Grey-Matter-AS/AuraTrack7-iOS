@@ -75,7 +75,7 @@ struct AuraReportTests {
         #expect(text.contains("Prolonged means 5 minutes or more"))
         #expect(text.contains("Language: English"))
         #expect(text.contains("This is a diary, not a diagnosis."))
-        #expect(text.contains("For the neurologist and the surgical team"))
+        #expect(text.contains("For the care team and the surgical team"))
     }
 
     @Test func pagesNeverSplitAHeadingFromItsBlock() {
@@ -93,7 +93,7 @@ struct AuraReportTests {
         let german = AuraReportText(language: "de")
         #expect(german("rep.page", ["page": "1", "pages": "2"]) == "Seite 1 von 2")
         // A native text the shared package does not have yet is English, never a key.
-        #expect(german("rep.n.clinicalTitle") == "For the neurologist and the surgical team")
+        #expect(german("rep.n.clinicalTitle") == "For the care team and the surgical team")
         #expect(AuraReportText(language: "xx").language == "en")
     }
 

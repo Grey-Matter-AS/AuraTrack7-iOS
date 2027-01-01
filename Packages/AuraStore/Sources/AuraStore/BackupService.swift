@@ -8,12 +8,16 @@ public enum BackupError: Error, Sendable, Equatable {
     /// A wrong passphrase and a damaged file look the same ("wrong passphrase or damaged file").
     case wrongPassphraseOrDamaged
     case passphraseTooShort
+    case passphraseTooWeak
     /// The file opened but its contents are not a valid backup (the reason is for the log).
     case invalid(String)
     /// The counts in the file do not match what is in it.
     case countsMismatch
     /// The backup holds records without `dataVersion`: refused before anything is written.
     case recordsFromBefore708([String])
+    /// The backup was made by a newer version of AuraTrack7 (`dataVersion` above 2): refused
+    /// before anything is written (D-34).
+    case recordsFromNewerVersion([String])
 }
 
 /// What a restore did.
@@ -77,6 +81,8 @@ public enum BackupService {
             return try BackupCrypto.seal(payload: payload.stableText, passphrase: passphrase)
         } catch AuraCryptoError.passphraseTooShort {
             throw BackupError.passphraseTooShort
+        } catch AuraCryptoError.passphraseTooWeak {
+            throw BackupError.passphraseTooWeak
         }
     }
 
@@ -129,6 +135,10 @@ public enum BackupService {
             counts["changeLog"]?.intValue == log.count
         else { throw BackupError.countsMismatch }
 
+        let newer = records.filter {
+            ($0.fields["dataVersion"]?.value.intValue ?? 0) > AuraData.version
+        }
+        guard newer.isEmpty else { throw BackupError.recordsFromNewerVersion(newer.map(\.id)) }
         let bad = records.filter { $0.fields["dataVersion"]?.value.intValue != AuraData.version }
         guard bad.isEmpty else { throw BackupError.recordsFromBefore708(bad.map(\.id)) }
 

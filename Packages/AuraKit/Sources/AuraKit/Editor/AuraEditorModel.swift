@@ -29,6 +29,12 @@
         /// The body figure the person chose for the 3D map (N8c.5).
         private(set) var figure = Patient.figures[0]
         var problem: String?
+        /// Unsaved changes kept from an earlier time the editor was open (N19b): offered once,
+        /// Continue or Discard, before anything else is kept.
+        private(set) var keptDraft: EditorDraft?
+        private var keepTask: Task<Void, Never>?
+        /// Closed by Save, Leave or Discard: nothing more is kept.
+        private var closed = false
 
         init(store: RecordStore, catalogue: Catalogue, seizure: SeizureRecord) {
             self.store = store
@@ -42,6 +48,11 @@
 
         /// Reads profiles, sets, own codes, the edit history and the other seizures.
         func load() async {
+            if !isDirty, let kept = await store.editorDraft(seizureId: original.id),
+                !kept.patch.isEmpty
+            {
+                keptDraft = kept
+            }
             profiles = await store.profiles(patientId: original.patientId)
             sets = await store.symptomSets(patientId: original.patientId)
             ownSymptoms = await store.customCodes(kind: "symptom")
@@ -323,6 +334,72 @@
                 return String(localized: "A seizure cannot start in the future.")
             }
             return nil
+        }
+
+        // MARK: Unsaved changes kept on this device (N19b, your decision 2027-01-01)
+
+        /// Continue: the kept changes over the seizure as it is saved now. Nothing is saved until
+        /// Save. If the seizure changed on another device since, the editor says so.
+        func continueKept() {
+            guard let kept = keptDraft else { return }
+            keptDraft = nil
+            var fields = original.stored
+            for (name, value) in kept.patch { fields[name] = value }
+            guard let record = SeizureRecord(id: original.id, fields: fields) else { return }
+            draft = SeizureEditing.draft(from: record)
+            let changedSince = kept.patch.keys.contains {
+                (original.stored[$0] ?? .null) != (kept.base[$0] ?? .null)
+            }
+            if changedSince {
+                problem = String(
+                    localized:
+                        "This seizure was changed on another device after these changes were made. Check them before saving."
+                )
+            }
+        }
+
+        /// Discard: the kept changes go; the saved seizure is as it was.
+        func discardKept() async {
+            keptDraft = nil
+            await forgetKept()
+        }
+
+        /// Keeps the changes a moment after the last one.
+        func keepSoon() {
+            keepTask?.cancel()
+            keepTask = Task { [weak self] in
+                try? await Task.sleep(for: .seconds(1))
+                guard !Task.isCancelled else { return }
+                await self?.keepNow()
+            }
+        }
+
+        /// Keeps the changes now (the app is going to the background). With none, nothing is kept.
+        func keepNow() async {
+            guard keptDraft == nil, !closed else { return }
+            let patch = changes
+            guard !patch.isEmpty else {
+                await forgetKept()
+                return
+            }
+            let base = patch.keys.reduce(into: [String: AuraJSON]()) {
+                $0[$1] = original.stored[$1] ?? .null
+            }
+            try? await store.keepEditorDraft(
+                EditorDraft(
+                    seizureId: original.id, savedAtMs: Int64(Date().timeIntervalSince1970 * 1000),
+                    patch: patch, base: base))
+        }
+
+        /// The editor closes by Save, Leave or Discard: the kept changes go for good.
+        func close() async {
+            closed = true
+            await forgetKept()
+        }
+
+        private func forgetKept() async {
+            keepTask?.cancel()
+            try? await store.removeEditorDraft(seizureId: original.id)
         }
 
         // MARK: Saving

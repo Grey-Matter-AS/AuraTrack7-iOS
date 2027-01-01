@@ -16,6 +16,12 @@ enum LayoutAudit {
         .button, .staticText, .textField, .secureTextField, .switch, .slider, .stepper,
     ]
 
+    /// The tab names of the iPad sidebar (AuraMainView).
+    static let sidebarNames: Set<String> = [
+        "Home", "History", "Medications", "More", "People", "Reports", "Settings",
+        "Questions for the Doctor", "Help", "About",
+    ]
+
     private struct Item {
         let label: String
         let type: XCUIElement.ElementType
@@ -43,7 +49,11 @@ enum LayoutAudit {
             $0.exists && ($0.identifier.hasPrefix("aura.tab.") || $0.identifier == "ToggleSideBar")
         }
         guard items.contains(where: { $0.identifier.hasPrefix("aura.tab.") }) else { return [] }
-        return [items.map(\.frame).reduce(CGRect.null) { $0.union($1) }]
+        // When the tabs do not all fit (an iPad mini, a narrow window) the system adds its own
+        // More and Previous Page to the same strip: the strip is the window's width.
+        let strip = items.map(\.frame).reduce(CGRect.null) { $0.union($1) }
+        let window = app.windows.firstMatch.frame
+        return [CGRect(x: window.minX, y: strip.minY, width: window.width, height: strip.height)]
     }
 
     /// Segments of a system segmented control: the system draws them 32 points tall and the
@@ -69,8 +79,23 @@ enum LayoutAudit {
         app.steppers.allElementsBoundByIndex.filter(\.exists).map(\.frame)
     }
 
+    /// Waits until the controls stop moving (a rotation, a window changing size, a column
+    /// sliding in): frames read mid-animation overlap although nothing on screen does. At most
+    /// five seconds; then the audit runs on what is there.
+    @MainActor
+    static func settle(_ app: XCUIApplication) {
+        var last: [CGRect] = []
+        for _ in 0..<10 {
+            let now = app.buttons.allElementsBoundByIndex.filter(\.exists).map(\.frame)
+            if !now.isEmpty, now == last { return }
+            last = now
+            Thread.sleep(forTimeInterval: 0.5)
+        }
+    }
+
     @MainActor
     static func issues(in app: XCUIApplication) -> [String] {
+        settle(app)
         let screen = app.windows.firstMatch.frame
         let bars = barFrames(in: app)
         let tabBars = tabBarFrames(in: app).map { $0.insetBy(dx: -2, dy: -12) }
@@ -86,6 +111,16 @@ enum LayoutAudit {
                 let name = element.identifier.isEmpty ? element.label : element.identifier
                 items.append(
                     Item(label: "\(type.rawValue):\(name)", type: type, frame: element.frame))
+            }
+        }
+        // The recording is a full-screen cover: on iPad the sidebar's tab names under it are still
+        // listed in the tree, though nothing of them is drawn (checked by eye on the iPad mini's
+        // screen recording, N19b). They are not counted.
+        if app.descendants(matching: .any)["aura.recording.timer"].exists {
+            items.removeAll { item in
+                item.type == .staticText
+                    && sidebarNames.contains(
+                        String(item.label.drop(while: { $0 != ":" }).dropFirst()))
             }
         }
         var found: [String] = []
@@ -110,6 +145,11 @@ enum LayoutAudit {
                 guard !overlap.isNull, overlap.width > 2, overlap.height > 2 else { continue }
                 // Under the floating tab bar's glass: the page scrolls on beneath it.
                 if tabBars.contains(where: { $0.contains(overlap) }) { continue }
+                // Under a navigation bar: the page scrolls up beneath it (at the largest text
+                // sizes a row sits under the bar's own buttons), as under the tab bar.
+                if bars.contains(where: { $0.insetBy(dx: -1, dy: -1).contains(overlap) }) {
+                    continue
+                }
                 // Half a point of slack: frames from the accessibility tree are rounded
                 // (a part 71.99998 wide in a 72-point parent was "outside" it).
                 let contained =

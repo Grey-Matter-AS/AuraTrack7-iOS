@@ -27,6 +27,7 @@
         /// Beside History on iPad (N19) the editor is not a sheet: this closes it there.
         var close: (() -> Void)?
         @Environment(\.dismiss) private var dismiss
+        @Environment(\.scenePhase) private var scenePhase
         /// Classification first, then the timeline (the person's choice, 2026-12-27).
         @State var tab: Tab = .classification
         @State private var adding: AuraPhase?
@@ -81,6 +82,31 @@
                 .interactiveDismissDisabled(model.isDirty)
                 .toolbar { toolbar }
                 .task { await model.load() }
+                // Unsaved changes are kept on this device until Save, Leave or Discard, so iOS
+                // ending the app in the background loses nothing (N19b).
+                .onChange(of: model.draft) { model.keepSoon() }
+                .onChange(of: scenePhase) { _, phase in
+                    if phase != .active { Task { await model.keepNow() } }
+                }
+                .alert(
+                    "Unsaved Changes",
+                    isPresented: Binding(get: { model.keptDraft != nil }, set: { _ in })
+                ) {
+                    Button("Continue") { model.continueKept() }
+                        .keyboardShortcut(.defaultAction)
+                    // Not "Discard": the glossary keeps that word away from the seizure itself.
+                    Button("Delete Changes", role: .destructive) {
+                        Task { await model.discardKept() }
+                    }
+                } message: {
+                    if let kept = model.keptDraft {
+                        let when = Date(timeIntervalSince1970: Double(kept.savedAtMs) / 1000)
+                            .formatted(date: .abbreviated, time: .shortened)
+                        Text(
+                            "You have unsaved changes from \(when). Continue with them, or delete them? The saved seizure has not changed."
+                        )
+                    }
+                }
                 .sheet(item: $adding) { phase in
                     AuraSymptomPicker(
                         phase: phase, catalogue: model.catalogue, usual: model.usual(for: phase),
@@ -325,8 +351,10 @@
             leave()
         }
 
-        /// Closes the editor: the sheet, or the column beside History.
+        /// Closes the editor: the sheet, or the column beside History. Changes kept on this device
+        /// go with it.
         private func leave() {
+            Task { await model.close() }
             if let close { close() } else { dismiss() }
         }
     }

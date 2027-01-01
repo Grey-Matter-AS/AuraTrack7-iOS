@@ -50,18 +50,24 @@
                         Button {
                             Task { await model.setDoctorQuestion(question.id, answered: open) }
                         } label: {
-                            Label {
-                                Text(verbatim: question.text).foregroundStyle(Color.primary)
-                            } icon: {
+                            // A stack, not a Label: the question takes as many lines as it needs.
+                            HStack(alignment: .firstTextBaseline, spacing: 12) {
                                 Image(systemName: open ? "circle" : "checkmark.circle.fill")
                                     .foregroundStyle(Color.primary)
+                                    .accessibilityHidden(true)
+                                Text(verbatim: question.text).foregroundStyle(Color.primary)
+                                    .fixedSize(horizontal: false, vertical: true)
                             }
-                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .frame(
+                                maxWidth: .infinity, minHeight: AuraMetrics.minimumTarget,
+                                alignment: .leading
+                            )
                             .contentShape(Rectangle())
                         }
                         // Plain: the question is the person's own text, drawn as text, not in the
                         // tint (the audit found the tinted row too faint).
                         .buttonStyle(.plain)
+                        .accessibilityAddTraits(open ? [] : .isSelected)
                         .accessibilityHint(
                             open ? "Ticks the question off" : "Opens the question again")
                     }

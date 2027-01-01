@@ -37,10 +37,21 @@ struct AuraTerminologyTests {
         Retired(pattern: #"\b[Cc]enter\b"#, use: "Centre (Control Centre)"),
         Retired(pattern: #"\bLicense\b"#, use: "Licence"),
         Retired(pattern: #"\b[Pp]ediatric"#, use: "Paediatric"),
+        // D-33: the people and devices that share care are the Care Circle, on screen always.
+        Retired(pattern: #"(?i)\bhouseholds?\b"#, use: "Care Circle"),
+        Retired(pattern: #"(?i)\bkeepers?\b"#, use: "[name] Can Consent"),
+        Retired(pattern: #"\bPatients?\b"#, use: "Has Seizures, or the person's name"),
+    ]
+
+    /// Terms a document may use where a screen may not: "Patient" in the doctor's report
+    /// (glossary, term Has Seizures: "Patient" stays in code and documents only).
+    private static let documentTerms: [String: Set<String>] = [
+        "Reports.xcstrings": [#"\bPatients?\b"#]
     ]
 
     /// Proper names that keep their own spelling.
-    private static let allowed = ["GNU General Public License"]
+    /// Text that is never on screen: the licence name, and the UI tests' debug screen names.
+    private static let allowed = ["GNU General Public License", "household-member"]
 
     /// Where on-screen text is written.
     private static let folders = [
@@ -94,6 +105,76 @@ struct AuraTerminologyTests {
     @Test func theSourcesAreFound() throws {
         // Guards against a test that passes because it read nothing.
         #expect(try Self.literals().count > 300)
+    }
+
+    /// The English text of every catalog and every permission text in the Info.plist files:
+    /// what the person reads in alerts, system prompts and reports.
+    private static func catalogAndPlistTexts() throws -> [(
+        file: String, place: String, text: String
+    )] {
+        var found: [(String, String, String)] = []
+        let folders = [
+            "AuraTrack7", "AuraTrack7Watch", "AuraTrack7Widgets", "AuraTrack7WatchWidgets",
+            "AuraTrack7NotificationService", "Packages/AuraKit/Sources",
+        ]
+        for folder in folders {
+            guard
+                let files = FileManager.default.enumerator(
+                    at: root.appending(path: folder), includingPropertiesForKeys: nil)
+            else { continue }
+            for case let file as URL in files {
+                let name = file.lastPathComponent
+                if file.pathExtension == "xcstrings" {
+                    let data = try Data(contentsOf: file)
+                    let json = try #require(
+                        try JSONSerialization.jsonObject(with: data) as? [String: Any])
+                    let strings = json["strings"] as? [String: Any] ?? [:]
+                    for (key, value) in strings {
+                        let entry = value as? [String: Any]
+                        let english =
+                            ((entry?["localizations"] as? [String: Any])?["en"] as? [String: Any])?[
+                                "stringUnit"] as? [String: Any]
+                        // A key without an English value is its own English text.
+                        let text = english?["value"] as? String ?? key
+                        found.append((name, "\(name): \(key)", text))
+                    }
+                } else if name == "Info.plist" {
+                    let data = try Data(contentsOf: file)
+                    let plist = try #require(
+                        try PropertyListSerialization.propertyList(from: data, format: nil)
+                            as? [String: Any])
+                    for (key, value) in plist where key.hasSuffix("UsageDescription") {
+                        if let text = value as? String {
+                            found.append((name, "\(folder)/Info.plist: \(key)", text))
+                        }
+                    }
+                }
+            }
+        }
+        return found
+    }
+
+    @Test func theCatalogsAndPermissionTextsAreFound() throws {
+        let texts = try Self.catalogAndPlistTexts()
+        #expect(texts.contains { $0.file == "Localizable.xcstrings" })
+        #expect(texts.contains { $0.file == "Reports.xcstrings" })
+        #expect(texts.contains { $0.place.contains("NSLocalNetworkUsageDescription") })
+    }
+
+    /// Alerts, system prompts and reports follow the glossary too. Every catalog is the app's
+    /// own (the web repository is retired): a retired term fails here.
+    @Test func noRetiredTermInACatalogOrAPermissionText() throws {
+        let texts = try Self.catalogAndPlistTexts()
+        for term in Self.retired {
+            let pattern = try Regex(term.pattern)
+            for (file, place, text) in texts {
+                if Self.documentTerms[file]?.contains(term.pattern) == true { continue }
+                guard text.firstMatch(of: pattern) != nil else { continue }
+                let message: Comment =
+                    "\(place): \"\(text)\" uses a retired term; the glossary says \(term.use)."
+                Issue.record(message)
+            }
+        }
     }
 
     @Test func noRetiredTermIsOnScreen() throws {

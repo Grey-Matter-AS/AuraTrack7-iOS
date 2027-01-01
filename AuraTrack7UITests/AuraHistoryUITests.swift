@@ -97,7 +97,11 @@ final class AuraHistoryUITests: XCTestCase {
         expectation(for: changed, evaluatedWith: readout)
         waitForExpectations(timeout: 5)
         let table = element(app, "aura.trend.table")
-        for _ in 0..<6 where !table.isHittable { app.swipeUp() }
+        // On an iPad the trend is in the sidebar column: swipe there, not in the middle.
+        let column = element(app, "aura.trend.summary")
+        for _ in 0..<6 where !(table.exists && table.isHittable) {
+            column.exists ? column.swipeUp() : app.swipeUp()
+        }
         table.tap()
         XCTAssertTrue(app.staticTexts["Total"].waitForExistence(timeout: 5))
     }

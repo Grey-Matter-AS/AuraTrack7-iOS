@@ -39,30 +39,44 @@ final class AuraEditorUITests: XCTestCase {
         afterAura.tap()
         wheel(app, "aura.logPast.afterAura.minutes").adjust(toPickerWheelValue: "02")
         wheel(app, "aura.logPast.afterAura.seconds").adjust(toPickerWheelValue: "10")
-        XCTAssertTrue(element(app, "aura.logPast.total").label.contains("00:02:10"))
+        // On an iPad's form sheet the open wheels push the total below the fold, and a Form
+        // makes its rows only when they come on screen.
+        let total = element(app, "aura.logPast.total")
+        for _ in 0..<4 where !total.exists { app.swipeUp() }
+        XCTAssertTrue(total.label.contains("00:02:10"))
         element(app, "aura.logPast.save").tap()
 
         // The editor opens on Classification, then goes on to the timeline.
         XCTAssertTrue(element(app, "aura.editor.tabs").waitForExistence(timeout: 8))
         let next = element(app, "aura.editor.continue")
+        for _ in 0..<6 where !(next.exists && next.isHittable) { app.swipeUp() }
         XCTAssertTrue(next.waitForExistence(timeout: 5))
-        if !next.isHittable { app.swipeUp() }
         next.tap()
         // A Form makes its rows as they come on screen: scroll until the button is there.
         let add = element(app, "aura.editor.add.seizure")
         for _ in 0..<6 where !(add.exists && add.isHittable) { app.swipeUp() }
         XCTAssertTrue(add.waitForExistence(timeout: 5))
         add.tap()
+        // Search for it: the list is long, and a row far down exists before it can be tapped.
         let symptom = element(app, "aura.symptom.symptom.face_and_mouth.tongue_biting")
-        if !symptom.waitForExistence(timeout: 5) {
-            app.searchFields.firstMatch.tap()
-            app.searchFields.firstMatch.typeText("tongue")
-        }
-        XCTAssertTrue(symptom.waitForExistence(timeout: 5))
+        let search = app.searchFields.firstMatch
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        search.tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
+        search.typeText("tongue")
+        let hittable = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "exists == true AND hittable == true"), object: symptom)
+        XCTAssertEqual(XCTWaiter().wait(for: [hittable], timeout: 5), .completed)
         symptom.tap()
+        // A sign with a place asks where (here: where on the tongue); Done leaves it not chosen.
+        let placeDone = element(app, "aura.place.done")
+        if placeDone.waitForExistence(timeout: 3) { placeDone.tap() }
 
-        app.buttons["More"].firstMatch.tapIfPresent()
-        let review = app.buttons["Review"].firstMatch
+        // Review is in the toolbar's overflow menu (not the tab bar's More, under the sheet).
+        app.buttons["TopOverflowBarButtonItem"].firstMatch.tapIfPresent()
+        let review = app.buttons.matching(
+            NSPredicate(format: "identifier == 'aura.editor.review' OR label == 'Review'")
+        ).firstMatch
         XCTAssertTrue(review.waitForExistence(timeout: 5))
         review.tap()
         // The first sign carries the star; its card also reads its place on the body.

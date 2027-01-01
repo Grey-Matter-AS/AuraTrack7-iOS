@@ -25,8 +25,10 @@
             ]
         }
 
-        public static func save(_ kit: AlertKit) {
-            guard let data = try? JSONEncoder().encode(kit) else { return }
+        /// False when the Keychain refused it: the caller says so, never silently (2027-01-01).
+        @discardableResult
+        public static func save(_ kit: AlertKit) -> Bool {
+            guard let data = try? JSONEncoder().encode(kit) else { return false }
             let update: [String: Any] = [
                 kSecValueData as String: data,
                 kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly,
@@ -35,8 +37,9 @@
             if status == errSecItemNotFound {
                 var add = query
                 add.merge(update) { $1 }
-                SecItemAdd(add as CFDictionary, nil)
+                return SecItemAdd(add as CFDictionary, nil) == errSecSuccess
             }
+            return status == errSecSuccess
         }
 
         public static func load() -> AlertKit? {
@@ -141,6 +144,16 @@
                 content.title = String(localized: "Long seizure: over \(minutes) minutes")
                 content.body = who + String(localized: "Started at \(time).") + place
                 center.removePendingNotificationRequests(withIdentifiers: [longId(alert.rid)])
+            case .seizureEnded:
+                let length = max(0, (alert.en ?? alert.sent) - alert.st) / 1000
+                let text = Duration.seconds(length).formatted(.time(pattern: .minuteSecond))
+                content.title = String(localized: "Seizure ended")
+                content.body =
+                    who
+                    + String(
+                        localized: "Started at \(time), lasted \(text). Recovery is being timed.")
+                content.interruptionLevel = .active
+                center.removePendingNotificationRequests(withIdentifiers: [longId(alert.rid)])
             case .ended:
                 let length = max(0, (alert.en ?? alert.sent) - alert.st) / 1000
                 let text = Duration.seconds(length).formatted(.time(pattern: .minuteSecond))
@@ -194,20 +207,52 @@
 
         public static var isAvailable: Bool { url != nil && publicKey != nil }
 
-        /// Sends one alert to every recipient through the relay. Quietly does nothing without a relay
-        /// or with the household's relay choice off: the household works without it (D-20).
-        public static func send(_ content: AlertContent, kit: AlertKit) async {
-            guard kit.relayOn, let base = url,
+        /// What a send did, per recipient: passed on to the relay, or not (an error, a timeout, a
+        /// refusal). A failure is reported, never taken for a delivery (C7).
+        public struct SendReport: Sendable, Equatable {
+            public var sent = 0
+            public var failed = 0
+
+            public init(sent: Int = 0, failed: Int = 0) {
+                self.sent = sent
+                self.failed = failed
+            }
+        }
+
+        /// Sends one alert to every recipient through the relay. Does nothing without a relay or
+        /// with the Care Circle's relay choice off: the Care Circle works without it (D-20). Only
+        /// over HTTPS; `base` and `session` are parameters for the tests.
+        @discardableResult
+        public static func send(
+            _ content: AlertContent, kit: AlertKit, base: URL? = url,
+            session: URLSession = .shared
+        ) async -> SendReport {
+            var report = SendReport()
+            guard kit.relayOn, let base, base.scheme == "https",
                 let requests = try? Relay.requests(for: content, kit: kit)
-            else { return }
+            else { return report }
             let endpoint = base.appendingPathComponent("v1/send")
             for body in requests where !body.items.isEmpty {
                 var request = URLRequest(url: endpoint, timeoutInterval: 15)
                 request.httpMethod = "POST"
                 request.setValue("application/json", forHTTPHeaderField: "Content-Type")
                 request.httpBody = try? JSONEncoder().encode(body)
-                _ = try? await URLSession.shared.data(for: request)
+                let passed: Bool
+                do {
+                    let (_, response) = try await session.data(for: request)
+                    passed =
+                        (response as? HTTPURLResponse).map { (200..<300).contains($0.statusCode) }
+                        ?? false
+                } catch {
+                    passed = false
+                }
+                if passed {
+                    report.sent += body.items.count
+                } else {
+                    report.failed += body.items.count
+                }
             }
+            return report
         }
     }
 #endif

@@ -845,7 +845,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "carer"
+            "value": "caregiver"
           }
         },
         "es": {
@@ -1730,7 +1730,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Medicines"
+            "value": "Medications"
           }
         },
         "es": {
@@ -2556,7 +2556,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Medicine"
+            "value": "Medication"
           }
         },
         "es": {
@@ -4975,7 +4975,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Medicines and seizures per week"
+            "value": "Medications and seizures per week"
           }
         },
         "es": {
@@ -5034,7 +5034,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bars are seizures per week. Triangles mark a medicine change. The line is the share of logged doses that were taken, week by week."
+            "value": "Bars are seizures per week. Triangles mark a medication change. The line is the share of logged doses that were taken, week by week."
           }
         },
         "es": {
@@ -5093,7 +5093,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No medicine changes in this period."
+            "value": "No medication changes in this period."
           }
         },
         "es": {
@@ -5211,7 +5211,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Circles are seizures (size is length, red ring at or over the alert time), squares symptoms between seizures, triangles medicine changes, crosses missed doses."
+            "value": "Circles are seizures (size is length, red ring at or over the alert time), squares symptoms between seizures, triangles medication changes, crosses missed doses."
           }
         },
         "es": {
@@ -5801,7 +5801,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The end of those seizures is not known. A seizure this long needs emergency help."
+            "value": "The end of those seizures is unknown. A seizure this long needs emergency help."
           }
         },
         "es": {
@@ -6922,7 +6922,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Medicine changes"
+            "value": "Medication changes"
           }
         },
         "es": {
@@ -7215,7 +7215,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "For the neurologist and the surgical team"
+            "value": "For the care team and the surgical team"
           }
         }
       }
@@ -7534,7 +7534,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Not known"
+            "value": "Unknown"
           }
         }
       }
@@ -8571,7 +8571,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rescue medicine used"
+            "value": "Rescue medication used"
           }
         },
         "es": {
@@ -9279,7 +9279,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Medicine changes"
+            "value": "Medication changes"
           }
         },
         "es": {

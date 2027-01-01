@@ -31,24 +31,25 @@ In the plan documents, a path starting `AuraTrack7-Apple/` means the root of thi
 | What we protect and from whom | `docs/AuraTrack7/threat-model.md` |
 | Licence, names, contributing, security reports | `LICENSE`, `COPYING-EXCEPTION`, `TRADEMARKS.md`, `CONTRIBUTING.md`, `SECURITY.md` |
 
-## Copies from the web repository: never edit them here
+## The web repository is retired (2027-01-01)
 
-`AuraTrack7-Shared/` (translations in 9 languages, design tokens), `docs/plan/` (feature checklist,
-report layouts), `docs/decisions/locked-start.md` and `docs/brand/`. Change them in the web
-repository, commit there, then run `scripts/sync-shared.sh <path-to-web-repo>` (on the user's Mac:
-`../AuraTrack7`). `SHARED_SOURCE` records the commit they came from; `--check` compares. When the
-specification and test vectors are written (N2), add their paths to the script.
+The web repository and the PWA are retired: nothing is changed there and no fix waits on it. This
+app has superseded it. `AuraTrack7-Shared/` and its sync script were removed on 2027-01-01; the
+app owns its texts: `Packages/AuraKit/Sources/AuraKit/Resources/Labels.xcstrings` and
+`Reports.xcstrings` (9 languages) and `AuraTrack7/Localizable.xcstrings`. `docs/plan/`,
+`docs/decisions/locked-start.md` and `docs/brand/` are this repository's own documents now. A
+retired term anywhere the app shows text is fixed here, at once.
 
 The PWA is a reference, not a limit (2026-12-28): build the best app possible and use what the platform
-does better than a web app. For clinical rules and what the data means, read `AuraTrack7-PWA/` and
-`AuraTrack7-Shared/packages/{model,store,sync,i18n,reports}/src` in the web repository.
+does better than a web app. The web repository may still be read for inspiration (the clinical rules
+and what the data means, in `AuraTrack7-PWA/` and its `packages/`), never changed.
 
 ## Working rules (binding)
 
 - **Milestone by milestone.** The user approves a milestone's plan before it starts. The user commits.
 - **Medical data integrity first.** Never lose or silently change a record.
 - **No compatibility before 7.0.8; forward compatibility always** (D-18). Old shapes are not read or guessed at, and superseded items are removed, not kept: ILAE 2025 is the only classification (no ILAE 2017, no plain-language type), there is no 6.1 importer, and every record has one shape (no field may be missing because old records lacked it). Every record carries `dataVersion` (2). A record of an unknown type, or with a value this version doesn't know, is kept, synced, backed up and counted on Home; never dropped. A record without `dataVersion` is from before 7.0.8: **the native app does not take such data in** (a file or backup holding it is refused with a clear message before anything is written), and **the native app never deletes records on load** (D-24; the PWA's deletion at load stays as D-18 says). Nothing is ever hidden without a notice. A CSV value the import can't read is listed as a problem, never dropped.
-- **Codes, not English text, in stored data.** Labels come from `AuraTrack7-Shared/packages/i18n` (a copy, see below), in 9 languages: en, nb, nn, da, sv, fi, de, fr, es.
+- **Codes, not English text, in stored data.** Labels come from the app's own catalogues (`Labels.xcstrings`, `Reports.xcstrings` in AuraKit), in 9 languages: en, nb, nn, da, sv, fi, de, fr, es.
 - **Clinical rules are settled.** Don't change them without asking:
   - emergency plan: alert 5 min (counted from Start, aura included), cluster 3 inside one 8-minute window (D-19), both settings
   - 12-minute auto-stop
@@ -98,11 +99,20 @@ does better than a web app. For clinical rules and what the data means, read `Au
 ```bash
 export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
 xcodebuild test -project AuraTrack7.xcodeproj -scheme AuraTrack7 \
-  -destination 'platform=iOS Simulator,name=iPhone 17' CODE_SIGNING_ALLOWED=NO
-xcodebuild build -project AuraTrack7.xcodeproj -scheme AuraTrack7Watch \
-  -destination 'generic/platform=watchOS Simulator' CODE_SIGNING_ALLOWED=NO
+  -destination 'platform=iOS Simulator,name=iPhone 17' \
+  CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM=
+xcodebuild test -project AuraTrack7.xcodeproj -scheme AuraTrack7Watch \
+  -destination 'platform=watchOS Simulator,name=<an installed watch>' \
+  CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM=
 $DEVELOPER_DIR/Toolchains/XcodeDefault.xctoolchain/usr/bin/swift-format lint --recursive --strict .
 ```
+
+**Signed to run locally, never `CODE_SIGNING_ALLOWED=NO`** (2027-01-01). `CODE_SIGN_IDENTITY=-`
+needs no certificate, Apple account or team (CI uses it too) and embeds each target's entitlements
+(application identifier, app group, HealthKit) as the simulator expects. `CODE_SIGNING_ALLOWED=NO`
+leaves them out, so tests ran against an app unlike the real one: the Watch simulator's Shortcuts
+service refused the widget extension and WidgetKit stopped it ("Can't create CHSIntentReference
+from WatchOpenAndStartIntent"), and the app group and Keychain were not what the app has.
 
 Use a simulator that exists (`xcrun simctl list devices available`). Put build output (derived
 data, logs) outside the repository.

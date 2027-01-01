@@ -89,24 +89,51 @@
         /// A detection's outcome from the Watch: kept once, by its id (a message that comes twice
         /// changes nothing).
         func receiveWatchDetection(_ message: AuraWatchDetectionMessage) async {
-            guard let store = recordStore,
-                await store.record(type: "detectionEvent", id: message.id) == nil
-            else { return }
-            _ = try? await store.create(
-                type: "detectionEvent", id: message.id, values: message.fields)
+            await retryWatchItems()
+            if !(await save(.detection(message))) {
+                watchItemsNotSaved.append(.detection(message))
+            }
             await refresh()
         }
 
         /// A quick diary entry from the Watch: added once, by its id, to the session it names
         /// (rules.md#eeg-diary 3). A session that has gone keeps nothing.
         func receiveWatchEeg(_ message: AuraWatchEegMessage) async {
-            guard let store = recordStore,
-                await store.record(type: EegActivity.type, id: message.id) == nil,
-                await store.record(type: EegSession.type, id: message.sessionId)?.isDeleted == false
-            else { return }
-            _ = try? await store.create(
-                type: EegActivity.type, id: message.id, values: message.entry.fields)
+            await retryWatchItems()
+            if !(await save(.eeg(message))) { watchItemsNotSaved.append(.eeg(message)) }
             await refresh()
+        }
+
+        /// Saves one entry from the Watch once, by its id. True when it is here (now or
+        /// before) or has nowhere to go (its diary session was deleted); false when saving
+        /// failed and it must be tried again.
+        private func save(_ item: AuraPendingWatchItem) async -> Bool {
+            guard let store = recordStore else { return false }
+            switch item {
+            case .detection(let message):
+                if await store.record(type: "detectionEvent", id: message.id) != nil { return true }
+                return
+                    (try? await store.create(
+                        type: "detectionEvent", id: message.id, values: message.fields)) != nil
+            case .eeg(let message):
+                if await store.record(type: EegActivity.type, id: message.id) != nil { return true }
+                guard
+                    await store.record(type: EegSession.type, id: message.sessionId)?.isDeleted
+                        == false
+                else { return true }
+                return
+                    (try? await store.create(
+                        type: EegActivity.type, id: message.id, values: message.entry.fields))
+                    != nil
+            }
+        }
+
+        /// Tries again the Watch entries that could not be saved; keeps those that still fail.
+        func retryWatchItems() async {
+            guard !watchItemsNotSaved.isEmpty else { return }
+            var still: [AuraPendingWatchItem] = []
+            for item in watchItemsNotSaved where !(await save(item)) { still.append(item) }
+            watchItemsNotSaved = still
         }
 
         /// A Watch recording started or ended (D-32, sharing.md rules 15 and 25): the household is
@@ -117,7 +144,13 @@
             let session = message.session
             let wasRunning = watchSession?.seizureId == message.recordingId
             let known = UserDefaults.standard.stringArray(forKey: Self.alertedKey) ?? []
-            if session.status == .running {
+            if session.status == .running, wasRunning, session.seizureEndMs != nil,
+                watchSession?.seizureEndMs == nil
+            {
+                // End Seizure on the Watch while recovery is still timed (C2).
+                watchSession = session
+                await sendAlert(.seizureEnded, session: session)
+            } else if session.status == .running {
                 guard !wasRunning, !known.contains(message.recordingId) else { return }
                 UserDefaults.standard.set(
                     Array((known + [message.recordingId]).suffix(20)), forKey: Self.alertedKey)
@@ -148,6 +181,11 @@
                     .contains(message.recordingId)
                 if result.session.status == .running, !wasRunning, !alerted {
                     Task { await sendAlert(.started, session: result.session) }
+                } else if result.session.status == .running, wasRunning,
+                    result.session.seizureEndMs != nil, watchSession?.seizureEndMs == nil
+                {
+                    // End Seizure on the Watch while recovery is still timed (C2).
+                    Task { await sendAlert(.seizureEnded, session: result.session) }
                 } else if result.session.status != .running, wasRunning {
                     Task {
                         await sendAlert(.ended, session: result.session)
@@ -191,5 +229,10 @@
             else { return nil }
             return session
         }
+    }
+    /// An entry from the Watch waiting to be saved on this iPhone.
+    public enum AuraPendingWatchItem: Sendable {
+        case eeg(AuraWatchEegMessage)
+        case detection(AuraWatchDetectionMessage)
     }
 #endif
