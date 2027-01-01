@@ -12,6 +12,8 @@
     /// only, never on the recording screen (your decision, 2026-12-28); iOS asks before calling.
     struct AuraEmergencyPlanCard: View {
         let model: AuraAppModel
+        /// False beside the recording screen's timer on iPad (N19): the plan to read, no buttons.
+        var showsCalls = true
 
         var body: some View {
             let content = model.planContent
@@ -32,7 +34,7 @@
                     .accessibilityIdentifier("aura.plan.rescue")
                 }
                 part("When to Call an Ambulance", content.callWhen, id: "callWhen")
-                calls
+                if showsCalls { calls }
                 if let day = reviewedDay(content.reviewedOn) {
                     Text("Checked with the doctor on \(day).")
                         .font(.footnote)

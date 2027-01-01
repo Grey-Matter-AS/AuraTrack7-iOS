@@ -67,6 +67,16 @@
         case householdMember = "household-member"
         /// A person's form in a Care Circle: Care (Set Up Care, Who Uses This Device), N16c.
         case carePerson = "care-person"
+        /// The main view opened on a page of More (N19): on iPad its own place in the sidebar,
+        /// with the list beside the chosen page; on iPhone, More.
+        case mainPeople = "main-people"
+        case mainSettings = "main-settings"
+        case mainReports = "main-reports"
+        case mainMedications = "main-medications"
+        /// A recording with a written plan: on iPad the plan shows beside the timer (N19).
+        case recordingPlan = "recording-plan"
+        /// History with the editor open beside the list (iPad, N19); a sheet at compact width.
+        case historyEditing = "history-editing"
         #if DEBUG
             case brokenOverlap = "broken-overlap"
             case brokenSmallTarget = "broken-small-target"
@@ -157,6 +167,13 @@
                 .autoBackup, .clearAll, .trips, .tripForm, .homeTrip, .household, .householdMember,
                 .carePerson:
                 AuraPeopleAuditScreen(screen: screen)
+            case .mainPeople: AuraMainView(model: .preview(tab: .people))
+            case .mainSettings: AuraMainView(model: .preview(tab: .settings))
+            case .mainReports: AuraMainView(model: .preview(tab: .reports))
+            case .mainMedications:
+                AuraMainView(model: .preview(tab: .medications, medicines: true))
+            case .recordingPlan: AuraRecordingPlanScreen()
+            case .historyEditing: AuraHistoryEditingScreen()
             case .historyBusy:
                 AuraMainView(model: .preview(tab: .history, historyView: .list, busy: true))
             case .historyBusyTrend:
@@ -225,5 +242,31 @@
 
     #Preview("History timeline, 2, 5 and 20 seizures") {
         AuraMainView(model: .preview(tab: .history, historyView: .timeline, busy: true))
+    }
+
+    /// A recording 40 seconds in, with every part of the plan written (fake).
+    private struct AuraRecordingPlanScreen: View {
+        @State private var model = AuraAppModel.preview(recordingStartedSecondsAgo: 40)
+
+        var body: some View {
+            AuraMainView(model: model)
+                .task {
+                    await model.previewSetUp?.value
+                    await model.seedPlanPreview()
+                }
+        }
+    }
+
+    /// History with the newest fake seizure open in the editor.
+    private struct AuraHistoryEditingScreen: View {
+        @State private var model = AuraAppModel.preview(tab: .history)
+
+        var body: some View {
+            AuraMainView(model: model)
+                .task {
+                    await model.previewSetUp?.value
+                    if let id = model.historyEntries.first?.id { await model.openEditor(id) }
+                }
+        }
     }
 #endif

@@ -71,7 +71,7 @@ This is the **permanent roadmap**: the base document every session works from. N
 
 ## A6. Watch, health data, Automatic Recording
 - **The Apple Watch is in the first release.** A standalone recording on the Watch comes right after N12 (N9 part 1); Watch depth after household sync (N9, the rest).
-- Health data read (N18): heart rate and HRV; sleep; activity, SpO2, breathing rate, wrist temperature; medications and logged doses from Health; menstrual cycle (opt-in only). Correlations as views and simple statistics, neutral wording ("shown together"), with the amount of data shown. Subject to the regulatory answer.
+- Health data read (N18, **deferred** 2026-12-31): heart rate and HRV; sleep; activity, SpO2, breathing rate, wrist temperature; medications and logged doses from Health; menstrual cycle (opt-in only). Correlations as views and simple statistics, neutral wording ("shown together"), with the amount of data shown. Subject to the regulatory answer.
 - **Automatic Recording (D-30, replaces "detection, hidden"):** monitoring whenever the wearer chooses; strong, rhythmic movement noticed starts a 20-second countdown with I'm OK on the wrist; if not stopped, **a recording starts automatically, counting from the estimated onset** (marked approximate). In every build, **opt-in, off by default**, with a "not a medical device; does not replace supervision" notice; never called detection on screen. Your regulatory adviser confirms the wording before the App Store release (D-8).
 - **Only the wearer (D-32):** each watch knows who wears it; heart rate and Automatic Recording only for that person. Apple Health is read live where it is the person's own, never copied.
 
@@ -143,11 +143,14 @@ State on 2026-12-31: everything up to N17 is built and committed (device checks 
 | 11b | **N12.15** | Trips on the travel card | built |
 | 12 | **N16**, **N17** | Household sync without a hub; alerts through the relay. **Checkpoint: the household works** | built (app side); relay code written (D-31), not deployed |
 | 13 | **N9**, the rest | Watch depth; Automatic Recording, opt-in (D-30) | built |
-| 13b | **Part 0** | The watch's wearer; heart rate and Automatic Recording only for the wearer; the explicit send to iPhone (D-32) | **next** |
-| 13c | **N16b** | Who sees what: keepers, grants, filtered sync, videos home, a person on every record (D-32) | not started (plan for your approval) |
-| 13d | **N16c** | The Care Circle: people, roles, links, who decides, Simple and Advanced (D-33) | approved, in progress (`N16c.md`) |
-| 13d | **Family Setup watch** | A watch with no iPhone of its own: alerts through the relay, records by export (D-32) | not started |
-| 14 | **N18**, **N19**, **N20** | Health data (with medications from Health) on D-32's rules; iPad depth; accessibility (Assistive Access refined) and languages | not started |
+| 13b | **Part 0** | The watch's wearer; heart rate and Automatic Recording only for the wearer; the explicit send to iPhone (D-32) | built |
+| 13c | **N16b** | Who sees what: keepers, grants, filtered sync, videos home, a person on every record (D-32) | built; its keepers and grants replaced by N16c |
+| 13d | **N16c** | The Care Circle: people, roles, links, who decides, Recording Mode Simple or Advanced (D-33); first-launch review; English text review (`text-style.md`) | built |
+| 14 | **N19** | The full iPad experience (`N19.md`) | **next** (plan for your approval) |
+| 14b | **N19b** | The full test round: every test and audit on iPhone, iPad and Watch; stability and usability fixes | after N19 |
+| 14c | **Family Setup watch** | A watch with no iPhone of its own: alerts through the relay, records by export (D-32) | not started (after N19b) |
+| 14d | **N20** | Accessibility (Assistive Access refined) and languages | not started |
+| — | **N18** | Health data (with medications from Health) on D-32's rules | **deferred** (2026-12-31, your choice) |
 | 15 | **N21**–**N24** | Security review, classification and regulatory file, clinical review, TestFlight beta, **App Store release** | not started |
 
 ## Built (details in each `N<n>.md` and `N<n>-signoff.md`)
@@ -173,9 +176,12 @@ State on 2026-12-31: everything up to N17 is built and committed (device checks 
 | N12d | The wellbeing check-in and the EEG diary rebuilt; Apple Health read for State of Mind and cycle (`N12d.md`, `N12d-signoff.md`). |
 | N8c | The 3D body map, start and spread, the heat map and R-1's body page (`N8c.md`, `N8c-signoff.md`). |
 | N16, N17, N9 (the rest) | Household sync (same Wi-Fi, QR, file); sealed alerts and the Notification Service Extension (relay off until deployed); complications, Double Tap, heart rate, `AuraDetect` and Automatic Recording (`N16-N17-N9b.md`, `N16-N17-N9b-signoff.md`; D-30 since). |
+| Part 0 | The watch's wearer; heart rate and Automatic Recording only for the wearer; the explicit send to iPhone (`Part0-signoff.md`). |
+| N16b | Filtered sync (protocol 2), tidying, videos home, export and backup limits, signing (`N16b-signoff.md`); its keepers and grants replaced by N16c. |
+| N16c | The Care Circle (D-33): people with roles, links, who decides, requests, the care log, Who Uses This Device, emergency phones, Recording Mode; the first-launch review; the English text review (`N16c-signoff.md`, `text-style.md`, `text-review.md`). |
 
 ## Milestone details
-The sections for built milestones are kept for reference; their sign-offs say what was built. **Next: Part 0, then N16b.**
+The sections for built milestones are kept for reference; their sign-offs say what was built. **Next: N19 (the full iPad experience, `N19.md`), then N19b (the full test round). N18 is deferred.**
 
 ### N12.13 · The emergency plan's content (S–M; planned with you first)
 - Per person, the doctor's written instructions: rescue medication and when to give it, when to call an ambulance, the emergency number, and contacts; on the emergency screen and in the set-up wizard. The clinical rules (alert at 5 min from Start, cluster 3 in 8 min, 12-minute auto-stop) do not change.
@@ -254,15 +260,43 @@ The sections for built milestones are kept for reference; their sign-offs say wh
 ### Family Setup watch (L; after N16b, D-32)
 - An independent Watch app: joins by a join file and the PIN, sends its own alerts through the relay, exports its records by hand (sealed); reminders when not exported. Whether HealthKit, the workout session and Automatic Recording work on such a watch is checked on a device first.
 
-### N18 · Health data and correlations (L)
+### N18 · Health data and correlations (L) · **deferred**
+- **Deferred 2026-12-31 at your request.** It comes back into the order when you say so; until then the
+  first release has no Health views, statistics or medications from Health. Already built and kept:
+  State of Mind and Cycle Tracking read into the wellbeing check-in (N12d), heart rate on the wearer's
+  watch during recordings (N9, Part 0).
 - **On D-32's rules:** read live only where the Health store is the person's own (`healthPersonId`) or from the person's own watch, never copied; summaries to a caregiver only with `healthSummaries`.
 - HealthKit read permissions per type (A6); heart rate around each seizure; sleep, activity, SpO2, breathing, temperature, cycle (opt-in) on the timelines; simple statistics with the data count shown and neutral wording; a report section.
 - **Medications from Health (D-26):** the HealthKit Medications API, read only: offer the person's Health medication list when adding a medication; show doses logged in Health.
 - **Done when:** permissions, denial and partial data are tested; nothing is ever written to Health (test).
 
-### N19 · iPad done properly (M)
-- `NavigationSplitView` everywhere it helps, multiple windows, Stage Manager, keyboard shortcuts and menu commands, pointer, drag and drop of reports, Pencil on the body map.
-- **Done when:** the audit passes on every iPad size; you've used it on your iPad.
+### N19 · The full iPad experience (L; plan `N19.md` for your approval)
+- The sidebar with More's pages; split views for every list and detail; Home in two columns; the
+  recording screen readable at arm's length; the editor beside History; readable form widths.
+- Multiple windows with one recording across all of them; Stage Manager and Split View at every size;
+  the menu bar, keyboard shortcuts and keyboard order; pointer; drag and drop of reports, CSV and videos;
+  Pencil on the body map.
+- **Done when:** the audit passes on every iPad and window size and the iPad UI tests pass (both run in
+  N19b); you've used it on your iPad.
+
+### N19b · The full test round (M; after N19)
+- **Why:** much was built quickly and checked mostly by unit tests; the problems you found by eye
+  (first set-up, wording, a page that looked unfinished) got past them.
+- Warnings are errors in every package too (today only the app targets stop on them; a real bug slipped
+  through as a package warning).
+- Every package test, vector, app unit test, UI test and layout audit, on iPhone (small and large),
+  iPad (three sizes, both orientations, window sizes) and the Watch; a watchOS UI test target; every
+  failure fixed, not skipped. Tests use a fixed clock and wait on work, never on time.
+- Real-life stories walked end to end in the simulator with screenshots for you: first launch alone;
+  a parent setting up for a child; a seizure from the Lock Screen; a long seizure and a cluster; a
+  missed dose; a backup and restore; two devices in a Care Circle; the watch; the iPad stories of
+  `N19.md`. Anything confusing is reported in plain words before it is fixed.
+- A review of crash and data-loss risks: silent save failures, a recording or form left half-way when
+  the app is closed, conflicts between devices.
+- A short device checklist for you (what a simulator cannot show: the Lock Screen, alarms, the watch,
+  two real devices), gathering the device checks still open from N4 to N17.
+- **Done when:** the whole suite passes twice in a row on the full matrix; zero audit issues; your
+  device checklist is done; no open (D) items.
 
 ### N20 · Accessibility and language pass (M)
 - VoiceOver, Voice Control, Switch Control on every screen; Reduce Motion, Bold Text, Increase Contrast, colour-blind check; the Watch app too.
@@ -415,3 +449,4 @@ The roadmap changes only with your approval. Each change is logged here with its
 | 2026-12-31 | **D-32, at your answers in the data-sharing review:** every record belongs to one person with one keeper; carer devices see only what the keeper grants, per category, nothing pre-ticked (`docs/spec/sharing.md`); alerts through the relay, data only between devices near each other (same Wi-Fi, QR, file), no Bluetooth of our own; a watch sends only to its own iPhone, as the keeper chose, and measures only its wearer; a Family Setup watch exports by hand; videos go to the person's home devices and to carers with a separate Videos grant. **New order after N17:** part 0 (the watch's wearer and send choice, N9) → **N16b** (grants, filtered sync, video transfer, a person on every record) → the Family Setup watch → N18. |
 | 2026-12-31 | **At your request ("fix all roadmap status and docs"):** the order table, the built list and the milestone sections brought to the built state (everything up to N17 built; relay code written, not deployed); A5, A6, B1, B3, Part D, Part E, N25 and the decisions list updated for D-28 to D-32; Part 0, N16b and the Family Setup watch added before N18. Also `extras.md`, `parity.md`, `ios-requirements.md`, the threat model and `STATUS.md`. |
 | 2026-12-31 | **D-33, at your approval after the Care Circle discussion ("approve it for build"):** a Care Circle of devices and people; everyone has seizures, is a caregiver, or both; only a link gives access and it gives everything; "Can [name] consent?" decides who decides (the patient, or every linked caregiver); switching an adult counts at once with Undo; Simple and Advanced recording per device (`docs/spec/care-circle.md`). **New milestone N16c** after N16b, replacing N16b's keepers, grants and categories (`N16c.md`). |
+| 2027-01-01 | **At your request after the stability concerns:** the full iPad experience next (**N19**, plan `N19.md`), then a full test round (**N19b**: every test and audit on iPhone, iPad and Watch, stories walked with screenshots, warnings as errors in the packages, a crash and data-loss review, your device checklist); **N18 health data deferred**; the Family Setup watch after N19b; the order table brought to the built state (Part 0, N16b, N16c built). |

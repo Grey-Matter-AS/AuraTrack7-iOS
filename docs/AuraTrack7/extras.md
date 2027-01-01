@@ -35,11 +35,11 @@ Columns: **ID · extra · N · needs · otherwise · privacy note · state**
 ## iPad (minimum iPadOS 26)
 | ID | Extra | N | Needs | Otherwise | Privacy note | State |
 |---|---|---|---|---|---|---|
-| X-201 | Split view everywhere it helps | N10, N19 | Regular width | One column, like the iPhone | | not started |
-| X-202 | Multiple windows and Stage Manager | N19 | Stage Manager on supported iPads; the newer window system on iPadOS 26 | Split View and Slide Over | App-switcher cover per window | not started |
-| X-203 | Keyboard shortcuts and menu commands | N19 | A hardware keyboard; the menu bar on iPadOS 26 | Touch | | not started |
-| X-204 | Apple Pencil on the body map | N8, N19 | An Apple Pencil | Finger | | not started |
-| X-205 | Drag and drop of reports | N19 | | Share sheet | Only when the user drags | not started |
+| X-201 | Split view everywhere it helps | N10, N19 | Regular width | One column, like the iPhone | | planned (N19, `N19.md`) |
+| X-202 | Multiple windows and Stage Manager | N19 | Stage Manager on supported iPads; the newer window system on iPadOS 26 | Split View and Slide Over | App-switcher cover per window | planned (N19, `N19.md`) |
+| X-203 | Keyboard shortcuts and menu commands | N19 | A hardware keyboard; the menu bar on iPadOS 26 | Touch | | planned (N19, `N19.md`) |
+| X-204 | Apple Pencil on the body map | N8, N19 | An Apple Pencil | Finger | | planned (N19, `N19.md`) |
+| X-205 | Drag and drop of reports | N19 | | Share sheet | Only when the user drags | planned (N19, `N19.md`) |
 
 ## Apple Watch (minimum watchOS 26)
 | ID | Extra | N | Needs | Otherwise | Privacy note | State |
@@ -82,7 +82,7 @@ Columns: **ID · extra · N · needs · otherwise · privacy note · state**
 ## Both platforms
 | ID | Extra | N | Needs | Otherwise | Privacy note | State |
 |---|---|---|---|---|---|---|
-| X-701 | Health data views and simple statistics (HR, HRV, sleep, activity, SpO2, breathing, temperature, cycle) | N18 | HealthKit read permissions per type. Health Connect: built in from Android 14, a separate app on 12–13 (often missing on F-Droid phones) ⚠; data older than 30 days and reading in the background need extra permissions ⚠; skin temperature only on newer versions | Each missing type is left out with a note ("no heart-rate data for this time"); never a guess | Read only; cycle opt-in; neutral wording; stays on the device that read it | not started |
+| X-701 | Health data views and simple statistics (HR, HRV, sleep, activity, SpO2, breathing, temperature, cycle) | N18 (deferred) | HealthKit read permissions per type. Health Connect: built in from Android 14, a separate app on 12–13 (often missing on F-Droid phones) ⚠; data older than 30 days and reading in the background need extra permissions ⚠; skin temperature only on newer versions | Each missing type is left out with a note ("no heart-rate data for this time"); never a guess | Read only; cycle opt-in; neutral wording; stays on the device that read it | not started |
 | X-702 | Dose reminders with "Taken" from the notification | N11 | Notification permission; exact alarms on Android (X-408); the 64-notification limit on iOS (X-110) | Reminders shown in the app's dose panel | Neutral text | built N11 (Taken and Snooze actions), needs device check |
 | X-703 | Real background alerts (closed app) | N6, N17 | X-106/X-109 (iOS), X-406/X-408 (Android) | In-app alert only when the app is open (stated) | Sealed end to end | local alerts scheduled at Start built N6; the relay route built N17, off until deployed |
-| X-704 | Medications and logged doses read from Apple Health | N18 | HealthKit Medications API read permission (iOS 26) | Medications typed in or scanned | Read only, never written | not started |
+| X-704 | Medications and logged doses read from Apple Health | N18 (deferred) | HealthKit Medications API read permission (iOS 26) | Medications typed in or scanned | Read only, never written | not started |

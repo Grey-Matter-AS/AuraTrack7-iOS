@@ -23,6 +23,9 @@
         /// For the emergency screen's plan (N12.13); nil in previews without one.
         var model: AuraAppModel?
         @ScaledMetric(relativeTo: .largeTitle) private var timerSize: CGFloat = 72
+        /// On iPad the timer is read from an arm's length away (N19).
+        @ScaledMetric(relativeTo: .largeTitle) private var wideTimerSize: CGFloat = 136
+        @Environment(\.horizontalSizeClass) private var sizeClass
         @State private var emergencyDismissed = false
         /// The travel card from the emergency screen (N12.14).
         @State private var showTravelCard = false
@@ -122,39 +125,52 @@
         @ViewBuilder private var content: some View {
             let view = controller.view
             ZStack {
-                ScrollView {
-                    VStack(spacing: 20) {
-                        if controller.isRecording {
-                            Button("Cancel") { confirmCancel = true }
-                                .buttonStyle(.bordered)
-                                .controlSize(.large)
-                                .foregroundStyle(.primary)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .accessibilityIdentifier("aura.recording.cancel")
+                Group {
+                    if wide {
+                        // iPad, a wide window (N19): the controls in the middle at a size read from
+                        // an arm's length, the plan beside them to read without a tap. The plan has
+                        // no buttons here: Call is on the emergency screen only (settled rule).
+                        HStack(alignment: .top, spacing: 0) {
+                            ScrollView {
+                                controls(view)
+                                    .frame(maxWidth: 560)
+                                    .padding(24)
+                                    .frame(maxWidth: .infinity)
+                            }
+                            if let model, planBeside(model) {
+                                ScrollView {
+                                    VStack(alignment: .leading, spacing: 16) {
+                                        Text("Emergency Plan")
+                                            .font(.title2.bold())
+                                            .accessibilityAddTraits(.isHeader)
+                                        AuraEmergencyPlanCard(model: model, showsCalls: false)
+                                    }
+                                    .padding(24)
+                                }
+                                .frame(width: 380)
+                                .background(Color(.secondarySystemBackground))
+                                .accessibilityIdentifier("aura.recording.plan")
+                            }
                         }
-                        timer(view)
-                        stageLine(view)
-                        if controller.clusterWarning {
-                            AuraEmergencyBanner(
-                                title: "Seizures Close Together",
-                                message:
-                                    "Several seizures have happened within the cluster time in the emergency plan."
-                            )
+                    } else {
+                        ScrollView {
+                            VStack(alignment: .leading, spacing: 24) {
+                                controls(view)
+                                // iPhone: the written plan below the controls, to read by scrolling. Text
+                                // only; Call stays on the emergency screen (settled rule).
+                                if let model, planBeside(model) {
+                                    VStack(alignment: .leading, spacing: 16) {
+                                        Text("Emergency Plan")
+                                            .font(.title2.bold())
+                                            .accessibilityAddTraits(.isHeader)
+                                        AuraEmergencyPlanCard(model: model, showsCalls: false)
+                                    }
+                                    .accessibilityIdentifier("aura.recording.plan")
+                                }
+                            }
+                            .padding()
                         }
-                        if controller.saveFailed {
-                            Label(
-                                "The recording could not be saved yet. It continues, and the app keeps trying to save it.",
-                                systemImage: "exclamationmark.triangle")
-                        }
-                        if view?.alert == .warning {
-                            Label("One Minute to the Alert", systemImage: "bell")
-                                .font(.headline)
-                        }
-                        actions(view)
-                        if controller.isRecording { videoButton }
-                        if controller.isRecording { noteChips }
                     }
-                    .padding()
                 }
                 // The emergency screen covers the controls: they are hidden from VoiceOver and the
                 // audit while it shows, so nothing behind it is reachable or overlaps it.
@@ -165,11 +181,57 @@
             }
         }
 
+        /// The timer, the phase, warnings and the buttons, in one column.
+        private func controls(_ view: RecordingView?) -> some View {
+            VStack(spacing: 20) {
+                if controller.isRecording {
+                    Button("Cancel") { confirmCancel = true }
+                        .buttonStyle(.bordered)
+                        .controlSize(.large)
+                        .foregroundStyle(.primary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .accessibilityIdentifier("aura.recording.cancel")
+                }
+                timer(view)
+                stageLine(view)
+                if controller.clusterWarning {
+                    AuraEmergencyBanner(
+                        title: "Seizures Close Together",
+                        message:
+                            "Several seizures have happened within the cluster time in the emergency plan."
+                    )
+                }
+                if controller.saveFailed {
+                    Label(
+                        "The recording could not be saved yet. It continues, and the app keeps trying to save it.",
+                        systemImage: "exclamationmark.triangle")
+                }
+                if view?.alert == .warning {
+                    Label("One Minute to the Alert", systemImage: "bell")
+                        .font(.headline)
+                }
+                actions(view)
+                if controller.isRecording { videoButton }
+                if controller.isRecording { noteChips }
+            }
+        }
+
+        /// Two columns where there is room for them.
+        private var wide: Bool { AuraDevice.isPad && sizeClass == .regular }
+
+        /// The plan beside the timer: while recording, when the family has written some of it.
+        private func planBeside(_ model: AuraAppModel) -> Bool {
+            controller.isRecording
+                && (model.planContent.hasInstructions || !model.emergencyMedications.isEmpty)
+        }
+
         private func timer(_ view: RecordingView?) -> some View {
             let seconds = view?.elapsedSec ?? 0
             let stopped = controller.session?.autoStopped == true
             return Text(stopped ? "12:00+" : String(format: "%d:%02d", seconds / 60, seconds % 60))
-                .font(.system(size: timerSize, weight: .bold, design: .rounded))
+                .font(
+                    .system(size: wide ? wideTimerSize : timerSize, weight: .bold, design: .rounded)
+                )
                 .monospacedDigit()
                 .minimumScaleFactor(0.5)
                 .accessibilityIdentifier("aura.recording.timer")
@@ -220,9 +282,14 @@
                     .controlSize(.large)
                     .accessibilityIdentifier("aura.recording.close")
             } else if simple {
-                Button("Stop") {
+                Button {
                     controller.send(.endSeizure(late: false))
                     controller.send(.backToNormal(late: false))
+                } label: {
+                    // On iPad, as wide as the phase tiles: one large target at arm's length.
+                    Text("Stop")
+                        .font(wide ? .title2.weight(.semibold) : .body)
+                        .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.borderedProminent)
                 .controlSize(.extraLarge)
@@ -252,10 +319,14 @@
         private func tile(_ title: LocalizedStringKey, id: String, action: @escaping () -> Void)
             -> some View
         {
-            Button(action: action) { Text(title).frame(maxWidth: .infinity) }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.extraLarge)
-                .accessibilityIdentifier("aura.recording.\(id)")
+            Button(action: action) {
+                Text(title)
+                    .font(wide ? .title2.weight(.semibold) : .body)
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.extraLarge)
+            .accessibilityIdentifier("aura.recording.\(id)")
         }
 
         /// Video (D-27): one button below the phase tiles. While the recording was started from the
@@ -331,7 +402,10 @@
                         .foregroundStyle(.primary)
                         .accessibilityIdentifier("aura.emergency.dismiss")
                 }
+                // On iPad a readable column in the middle, not a line across the screen.
+                .frame(maxWidth: 640)
                 .padding()
+                .frame(maxWidth: .infinity)
             }
             .scrollBounceBehavior(.basedOnSize)
             .frame(maxWidth: .infinity, maxHeight: .infinity)

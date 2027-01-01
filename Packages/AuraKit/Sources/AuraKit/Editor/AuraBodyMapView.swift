@@ -201,6 +201,10 @@
                 else { continue }
                 piece.entity.components.set(CollisionComponent(shapes: [shape], isStatic: true))
                 piece.entity.components.set(InputTargetComponent())
+                // iPad (N19, X-204): the piece under the pointer or a hovering Apple Pencil is
+                // highlighted, so it is clear which one a tap marks. A touch with the Pencil is a
+                // tap, as with a finger.
+                piece.entity.components.set(HoverEffectComponent())
             }
         }
 

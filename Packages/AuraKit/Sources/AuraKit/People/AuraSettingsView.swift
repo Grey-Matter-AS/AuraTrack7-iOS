@@ -17,7 +17,7 @@
         var body: some View {
             List {
                 Section {
-                    NavigationLink {
+                    AuraSplitLink(id: "people") {
                         AuraPeopleView(model: model)
                     } label: {
                         HStack(spacing: 12) {
@@ -151,7 +151,7 @@
             _ title: LocalizedStringKey, _ image: String, _ tint: Color, value: String? = nil,
             id: String, @ViewBuilder destination: @escaping () -> Destination
         ) -> some View {
-            NavigationLink(destination: destination) {
+            AuraSplitLink(id: id, destination: destination) {
                 AuraSettingsRow(title: title, systemImage: image, tint: tint, value: value)
             }
             .accessibilityIdentifier("aura.settings.\(id)")

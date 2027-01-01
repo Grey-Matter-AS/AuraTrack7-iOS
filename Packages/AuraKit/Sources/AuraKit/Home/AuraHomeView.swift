@@ -10,6 +10,7 @@
     /// (docs/AuraTrack7/ios-requirements.md section Home).
     public struct AuraHomeView: View {
         @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+        @Environment(\.horizontalSizeClass) private var sizeClass
         let model: AuraAppModel
         @State private var showLogPast = false
         @State private var showSymptoms = false
@@ -38,60 +39,53 @@
 
         public var body: some View {
             NavigationStack {
-                // A grouped list, as Apple's own apps: the round buttons on the page itself, then
-                // one section per thing to look at.
-                List {
-                    // Under the recording screen the rows are not drawn: hidden from accessibility
-                    // they would still be found under it, as the modifier does not reach the
-                    // list's rows. The recording screen covers the whole page meanwhile.
-                    if !showsRecording.wrappedValue {
-                        Section {
-                            VStack(alignment: .leading, spacing: 20) {
-                                AuraWordmark()
-
-                                // From two people on: who is being recorded for (F-111).
-                                if model.showsPeople {
-                                    AuraPersonSwitcher(model: model)
-                                }
-
-                                if let problem = model.storeProblem {
-                                    AuraEmergencyBanner(
-                                        title: "Something Is Wrong",
-                                        message: LocalizedStringKey(problem))
-                                }
-
-                                // In a Care Circle, a device records only for the people it holds
-                                // (care-circle.md rule 20): until someone is linked, it says so.
-                                if model.holdsNoOne {
-                                    Label {
-                                        Text(
-                                            "No one is linked to you yet. When you are linked to a person in the Care Circle, their records appear here and you can record for them."
-                                        )
-                                    } icon: {
-                                        Image(systemName: "person.2.slash")
-                                    }
-                                    .accessibilityIdentifier("aura.home.noOne")
-                                } else if dynamicTypeSize >= .xLarge {
-                                    // Three on one line at the usual text sizes, one under another
-                                    // from extra large up.
-                                    VStack(spacing: 16) { roundButtons }
-                                } else {
-                                    HStack(alignment: .top, spacing: 8) { roundButtons }
+                Group {
+                    if twoColumns {
+                        // iPad, a wide window (N19): what to do on the left (Start Timer, the
+                        // person, notices), what has happened on the right. Each column scrolls
+                        // on its own, so Start Timer never scrolls away.
+                        HStack(alignment: .top, spacing: 0) {
+                            List {
+                                if !showsRecording.wrappedValue {
+                                    startSection
+                                    watchSection
+                                    sharingSection
+                                    setUpSection
+                                    detailsSection
+                                    noticeSections
                                 }
                             }
-                            .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))
-                            .listRowBackground(Color.clear)
+                            List {
+                                if !showsRecording.wrappedValue {
+                                    dosesSection
+                                    supplySection
+                                    careSections
+                                    recentSection
+                                    betweenSection
+                                }
+                            }
                         }
-
-                        watchSection
-                        sharingSection
-                        setUpSection
-                        detailsSection
-                        dosesSection
-                        supplySection
-                        moduleSections
-                        recentSection
-                        betweenSection
+                    } else {
+                        // A grouped list, as Apple's own apps: the round buttons on the page itself,
+                        // then one section per thing to look at.
+                        List {
+                            // Under the recording screen the rows are not drawn: hidden from
+                            // accessibility they would still be found under it, as the modifier
+                            // does not reach the list's rows. The recording screen covers the whole
+                            // page meanwhile.
+                            if !showsRecording.wrappedValue {
+                                startSection
+                                watchSection
+                                sharingSection
+                                setUpSection
+                                detailsSection
+                                dosesSection
+                                supplySection
+                                moduleSections
+                                recentSection
+                                betweenSection
+                            }
+                        }
                     }
                 }
                 .listStyle(.insetGrouped)
@@ -122,6 +116,53 @@
                     }
                 }
             }
+        }
+
+        /// The wordmark, the person, problems and the three round buttons.
+        private var startSection: some View {
+            Section {
+                VStack(alignment: .leading, spacing: 20) {
+                    AuraWordmark()
+
+                    // From two people on: who is being recorded for (F-111).
+                    if model.showsPeople {
+                        AuraPersonSwitcher(model: model)
+                    }
+
+                    if let problem = model.storeProblem {
+                        AuraEmergencyBanner(
+                            title: "Something Is Wrong",
+                            message: LocalizedStringKey(problem))
+                    }
+
+                    // In a Care Circle, a device records only for the people it holds
+                    // (care-circle.md rule 20): until someone is linked, it says so.
+                    if model.holdsNoOne {
+                        Label {
+                            Text(
+                                "No one is linked to you yet. When you are linked to a person in the Care Circle, their records appear here and you can record for them."
+                            )
+                        } icon: {
+                            Image(systemName: "person.2.slash")
+                        }
+                        .accessibilityIdentifier("aura.home.noOne")
+                    } else if dynamicTypeSize >= .xLarge {
+                        // Three on one line at the usual text sizes, one under another from extra
+                        // large up.
+                        VStack(spacing: 16) { roundButtons }
+                    } else {
+                        HStack(alignment: .top, spacing: 8) { roundButtons }
+                    }
+                }
+                .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))
+                .listRowBackground(Color.clear)
+            }
+        }
+
+        /// Two columns at regular width, unless the text is so large that half a screen would
+        /// squeeze it; then one, as on iPhone.
+        private var twoColumns: Bool {
+            AuraDevice.isPad && sizeClass == .regular && !dynamicTypeSize.isAccessibilitySize
         }
 
         @ViewBuilder private var roundButtons: some View {
@@ -178,6 +219,12 @@
         /// The current trip, What's New once per version, the backup reminder when due, and the
         /// wellbeing and EEG cards while they are on (N12), each in a section of its own.
         @ViewBuilder private var moduleSections: some View {
+            noticeSections
+            careSections
+        }
+
+        /// The trip, What's New and the backup cards: things to act on, beside Start Timer.
+        @ViewBuilder private var noticeSections: some View {
             // During a trip, first: the local number (N12.15).
             if let trip = model.currentTrip {
                 Section { AuraTripHomeCard(model: model, trip: trip) }
@@ -192,6 +239,10 @@
             if backup.due {
                 Section { AuraBackupReminderCard(model: model, state: backup) }
             }
+        }
+
+        /// The wellbeing and EEG cards while they are on.
+        @ViewBuilder private var careSections: some View {
             if model.wellbeingOn {
                 Section {
                     AuraWellbeingCard(model: model)

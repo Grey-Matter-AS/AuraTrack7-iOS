@@ -392,7 +392,9 @@ The roadmap's milestone order, with what you can try on your iPhone at each step
 | 11 | N16–N17 | Household sync (no hub), alerts through the relay (**MVP reached**) |
 | 11b | N9, the rest | Watch depth (Automatic Recording, opt-in, D-30) |
 | 11c | Part 0, N16b | Whose data and who may see it (D-32, `docs/spec/sharing.md`) |
-| 11c | N18–N20 | Health data (with medications from Health), iPad depth, accessibility and languages |
+| 11c | N19, N19b | The full iPad experience; the full test round on iPhone, iPad and Watch |
+| 11d | N20 | Accessibility and languages |
+| — | N18 | Health data (with medications from Health): **deferred** (2026-12-31) |
 | 12 | N21–N24 | Security review, regulatory file, beta, store release |
 
 **MVP gate:** all P0 rows of sections 1 to 20 pass, on iPhone and iPad, with a backup restored on another device and the comparison report matching (no PWA import, D-25); reached at the end of N17. The end of N15 is the "use it daily" checkpoint, without household sync. Section 21 rows apply at release.

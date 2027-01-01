@@ -18,6 +18,9 @@
         // On iPad, also in portrait, the list stays beside the seizure (X-201).
         @State private var columns = NavigationSplitViewVisibility.all
         @State private var deleting: String?
+        /// A seizure chosen while the editor beside the list has unsaved changes (N19).
+        @State private var pendingOpen: String?
+        @Environment(\.horizontalSizeClass) private var sizeClass
 
         public var body: some View {
             NavigationSplitView(columnVisibility: $columns, preferredCompactColumn: $column) {
@@ -59,28 +62,64 @@
                     if selected == gone { selected = nil }
                 }
             } detail: {
-                NavigationStack {
-                    if let selected {
-                        AuraSeizureDetailView(
-                            model: model, seizureId: selected,
-                            onEdit: { id in Task { await model.openEditor(id) } },
-                            onDeleted: {
-                                self.selected = nil
-                                column = .sidebar
+                if model.editorShowsBeside, let editor = model.editing {
+                    // iPad (N19): the editor beside the list, not a sheet over it. It has its own
+                    // navigation stack, with Cancel and Save.
+                    AuraSeizureEditorView(
+                        model: editor, onFinished: { Task { await model.refresh() } },
+                        close: { model.editing = nil }
+                    )
+                    .auraReadableWidth()
+                    .id(editor.id)
+                } else {
+                    NavigationStack {
+                        if let selected {
+                            AuraSeizureDetailView(
+                                model: model, seizureId: selected,
+                                onEdit: { id in Task { await model.openEditor(id) } },
+                                onDeleted: {
+                                    self.selected = nil
+                                    column = .sidebar
+                                }
+                            )
+                            .id(selected)
+                        } else {
+                            ContentUnavailableView {
+                                Label("Choose a Seizure", systemImage: "list.bullet.rectangle")
+                            } description: {
+                                // The system's grey is too faint to read well.
+                                Text("Its details show here.").foregroundStyle(Color.primary)
                             }
-                        )
-                        .id(selected)
-                    } else {
-                        ContentUnavailableView {
-                            Label("Choose a Seizure", systemImage: "list.bullet.rectangle")
-                        } description: {
-                            // The system's grey is too faint to read well.
-                            Text("Its details show here.").foregroundStyle(Color.primary)
                         }
                     }
+                    .auraReadableWidth()
                 }
             }
             .navigationSplitViewStyle(.balanced)
+            .onChange(of: sizeClass, initial: true) { _, size in
+                model.editorBesideHistory = AuraDevice.isPad && size == .regular
+            }
+            // The seizure being edited is the one chosen in the list.
+            .onChange(of: model.editing?.original.id, initial: true) { _, id in
+                if model.editorShowsBeside, let id {
+                    selected = id
+                    column = .detail
+                }
+            }
+            .confirmationDialog(
+                "Leave without saving?",
+                isPresented: Binding(
+                    get: { pendingOpen != nil }, set: { if !$0 { pendingOpen = nil } }),
+                titleVisibility: .visible
+            ) {
+                Button("Leave", role: .destructive) {
+                    model.editing = nil
+                    if let pendingOpen { show(pendingOpen) }
+                }
+                Button("Keep Editing", role: .cancel) {}
+            } message: {
+                Text("Your changes in this editor will be lost.")
+            }
         }
 
         private var viewPicker: some View {
@@ -92,7 +131,20 @@
             }
         }
 
+        /// Opens a seizure from the list. With the editor open beside it on another seizure, its
+        /// unsaved changes are asked about first; nothing is lost without a choice.
         private func open(_ id: String) {
+            if model.editorShowsBeside, let editor = model.editing, editor.original.id != id {
+                if editor.isDirty {
+                    pendingOpen = id
+                    return
+                }
+                model.editing = nil
+            }
+            show(id)
+        }
+
+        private func show(_ id: String) {
             selected = id
             column = .detail
         }

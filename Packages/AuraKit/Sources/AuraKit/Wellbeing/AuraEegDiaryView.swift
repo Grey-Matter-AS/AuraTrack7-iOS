@@ -188,7 +188,7 @@
             List {
                 Section {
                     if let session = model.activeEegSession {
-                        NavigationLink {
+                        AuraSplitLink(id: "session.\(session.id)") {
                             AuraEegSessionView(model: model, sessionId: session.id)
                         } label: {
                             sessionRow(session, running: true)
@@ -207,7 +207,7 @@
                     let earlier = model.eegSessions.filter { !$0.isActive }
                     if earlier.isEmpty { Text("No earlier sessions.") }
                     ForEach(earlier) { session in
-                        NavigationLink {
+                        AuraSplitLink(id: "session.\(session.id)") {
                             AuraEegSessionView(model: model, sessionId: session.id)
                         } label: {
                             sessionRow(session, running: false)

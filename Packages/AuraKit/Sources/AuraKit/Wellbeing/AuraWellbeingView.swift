@@ -27,19 +27,19 @@
                     }
                 }
                 Section {
-                    NavigationLink {
+                    AuraSplitLink(id: "checkIns") {
                         AuraCheckInsView(model: model)
                     } label: {
                         AuraRowLabel(title: "Check-Ins", systemImage: "list.bullet")
                     }
                     .accessibilityIdentifier("aura.wellbeing.entries")
-                    NavigationLink {
+                    AuraSplitLink(id: "overview") {
                         AuraWellbeingOverviewView(model: model)
                     } label: {
                         AuraRowLabel(title: "Overview", systemImage: "chart.bar")
                     }
                     .accessibilityIdentifier("aura.wellbeing.overview")
-                    NavigationLink {
+                    AuraSplitLink(id: "factors") {
                         AuraFactorsView(model: model)
                     } label: {
                         AuraRowLabel(title: "Factors", systemImage: "slider.horizontal.3")

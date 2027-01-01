@@ -4,14 +4,27 @@
     import SwiftUI
 
     /// The app's main places (F-409): Home, History, Medications (shown once medicines are on or
-    /// there are any, N11) and More. On iPad the tab bar can become a sidebar. The editor opens
-    /// over whichever tab is showing; a recording brings Home to the front and covers it.
+    /// there are any, N11) and More. On iPad the tab bar can become a sidebar, and at regular
+    /// width More's pages are places of their own in it (N19); at compact width (iPhone, a narrow
+    /// window) they stay inside More. The editor opens over whichever tab is showing; a recording
+    /// brings Home to the front and covers it.
     public struct AuraMainView: View {
         public enum TabId: Hashable, Sendable {
             case home, history, medications, more
+            // More's pages as places of their own at regular width (N19).
+            case people, settings, wellbeing, eeg, reports, questions, help, about
+
+            /// A page of More: at compact width it is reached through More.
+            var isMorePage: Bool {
+                switch self {
+                case .home, .history, .medications, .more: false
+                default: true
+                }
+            }
         }
 
         @Environment(\.scenePhase) private var scenePhase
+        @Environment(\.horizontalSizeClass) private var sizeClass
         @Bindable var model: AuraAppModel
 
         public init(model: AuraAppModel) { self.model = model }
@@ -37,18 +50,36 @@
                 .accessibilityIdentifier("aura.tab.history")
                 if model.medicationsInUse {
                     Tab("Medications", systemImage: "pills", value: TabId.medications) {
-                        AuraMedicationsView(model: model)
+                        AuraSplitOrStack {
+                            AuraMedicationsView(model: model, ownStack: false)
+                        } placeholder: {
+                            AuraChooseHint(title: "Choose a Medication", systemImage: "pills")
+                        }
                     }
                     .accessibilityIdentifier("aura.tab.medications")
                 }
-                Tab("More", systemImage: "ellipsis.circle", value: TabId.more) {
-                    AuraMoreView(model: model)
+                if AuraDevice.isPad && sizeClass == .regular {
+                    morePages
+                } else {
+                    Tab("More", systemImage: "ellipsis.circle", value: TabId.more) {
+                        AuraMoreView(model: model)
+                    }
+                    .accessibilityIdentifier("aura.tab.more")
                 }
-                .accessibilityIdentifier("aura.tab.more")
             }
             .tabViewStyle(.sidebarAdaptable)
+            // Moving between widths (rotation, Split View, Stage Manager) keeps the place when it
+            // exists at the new width: a page of More becomes More, and More becomes People.
+            .onChange(of: sizeClass, initial: true) { _, size in
+                if AuraDevice.isPad, size == .regular, model.tab == .more { model.tab = .people }
+                if !AuraDevice.isPad || size != .regular, model.tab.isMorePage { model.tab = .more }
+            }
             .preferredColorScheme(colorScheme)
-            .sheet(item: $model.editing) { editor in
+            .sheet(
+                item: Binding(
+                    get: { model.editorShowsBeside ? nil : model.editing },
+                    set: { model.editing = $0 })
+            ) { editor in
                 AuraSeizureEditorView(
                     model: editor, onFinished: { Task { await model.refresh() } })
             }
@@ -60,6 +91,7 @@
                 AuraSetUpWizard(model: model, mode: model.setUp ?? .first) {
                     model.setUp = nil
                 }
+                .auraReadableWidth()
             }
             // A recording, also one started from the Lock Screen, shows over Home: it closes the
             // wizard (what was saved stays).
@@ -96,6 +128,80 @@
             // The Medications tab goes when the last medicine does (deleted as a mistake).
             .onChange(of: model.medicationsInUse) { _, inUse in
                 if !inUse && model.tab == .medications { model.tab = .home }
+            }
+        }
+    }
+
+    extension AuraMainView {
+        /// More's pages at regular width (N19), grouped as in More. Lists with something to open
+        /// show it beside them; Help and About are single pages.
+        @TabContentBuilder<TabId> fileprivate var morePages: some TabContent<TabId> {
+            TabSection("More") {
+                Tab("People", systemImage: "person.2", value: TabId.people) {
+                    // People's rows open sheets, so there is nothing to show beside them.
+                    NavigationStack { AuraPeopleView(model: model).auraReadableWidth() }
+                }
+                .accessibilityIdentifier("aura.tab.people")
+                Tab("Settings", systemImage: "gearshape", value: TabId.settings) {
+                    AuraSplitOrStack {
+                        AuraSettingsView(model: model)
+                    } placeholder: {
+                        AuraChooseHint(title: "Choose a Setting", systemImage: "gearshape")
+                    }
+                }
+                .accessibilityIdentifier("aura.tab.settings")
+                if !model.medicationsInUse {
+                    Tab("Medications", systemImage: "pills", value: TabId.medications) {
+                        AuraSplitOrStack {
+                            AuraMedicationsView(model: model, ownStack: false)
+                        } placeholder: {
+                            AuraChooseHint(title: "Choose a Medication", systemImage: "pills")
+                        }
+                    }
+                    .accessibilityIdentifier("aura.tab.medications")
+                }
+                if model.wellbeingOn {
+                    Tab("Wellbeing", systemImage: "heart.text.square", value: TabId.wellbeing) {
+                        AuraSplitOrStack {
+                            AuraWellbeingView(model: model)
+                        } placeholder: {
+                            AuraChooseHint(
+                                title: "Choose a Check-In", systemImage: "heart.text.square")
+                        }
+                    }
+                    .accessibilityIdentifier("aura.tab.wellbeing")
+                }
+                if model.eegOn {
+                    Tab("EEG Diary", systemImage: "waveform.path.ecg", value: TabId.eeg) {
+                        AuraSplitOrStack {
+                            AuraEegDiaryView(model: model)
+                        } placeholder: {
+                            AuraChooseHint(
+                                title: "Choose a Session", systemImage: "waveform.path.ecg")
+                        }
+                    }
+                    .accessibilityIdentifier("aura.tab.eeg")
+                }
+                Tab("Reports", systemImage: "doc.richtext", value: TabId.reports) {
+                    // A single form (the report opens in a sheet), kept at a readable width.
+                    NavigationStack { AuraReportsView(model: model).auraReadableWidth() }
+                }
+                .accessibilityIdentifier("aura.tab.reports")
+                Tab(
+                    "Questions for the Doctor", systemImage: "questionmark.bubble",
+                    value: TabId.questions
+                ) {
+                    NavigationStack { AuraDoctorQuestionsView(model: model) }
+                }
+                .accessibilityIdentifier("aura.tab.questions")
+                Tab("Help", systemImage: "questionmark.circle", value: TabId.help) {
+                    NavigationStack { AuraHelpView().auraReadableWidth() }
+                }
+                .accessibilityIdentifier("aura.tab.help")
+                Tab("About", systemImage: "info.circle", value: TabId.about) {
+                    NavigationStack { AuraAboutView().auraReadableWidth() }
+                }
+                .accessibilityIdentifier("aura.tab.about")
             }
         }
     }

@@ -66,6 +66,20 @@
             return true
         }
 
+        /// The turn the saved movie gets so it plays upright however the device is held (N19: an
+        /// iPad is often filmed in landscape). Applied on the camera's queue, so a recording started
+        /// after it is level.
+        func setCaptureAngle(_ angle: CGFloat) {
+            queue.async {
+                // A movie being made keeps the turn it started with.
+                guard !self.output.isRecording,
+                    let connection = self.output.connection(with: .video),
+                    connection.isVideoRotationAngleSupported(angle)
+                else { return }
+                connection.videoRotationAngle = angle
+            }
+        }
+
         func record(to url: URL, finished: @escaping @Sendable (URL?) -> Void) {
             queue.async {
                 self.finished = finished
@@ -99,18 +113,70 @@
         }
     }
 
-    /// The camera's live picture.
+    /// The camera's live picture. A rotation coordinator keeps the picture and the saved movie
+    /// level with the horizon in every orientation, on iPhone and iPad (N19).
     private struct AuraCameraPreview: UIViewRepresentable {
-        let session: AVCaptureSession
+        let capture: AuraCapture
+        let position: AVCaptureDevice.Position
+        /// Whether the camera is set up; the picture's turn is applied again once it is.
+        let ready: Bool
 
         final class PreviewView: UIView {
             override class var layerClass: AnyClass { AVCaptureVideoPreviewLayer.self }
             var previewLayer: AVCaptureVideoPreviewLayer? { layer as? AVCaptureVideoPreviewLayer }
+            var capture: AuraCapture?
+            var position: AVCaptureDevice.Position = .unspecified
+            private var coordinator: AVCaptureDevice.RotationCoordinator?
+            private var observations: [NSKeyValueObservation] = []
+
+            override func didMoveToWindow() {
+                super.didMoveToWindow()
+                // The coordinator measures the layer where it sits, so only once it is on screen.
+                if window != nil { observe() }
+            }
+
+            /// A new coordinator for the camera in use; one is bound to one camera.
+            func observe() {
+                observations.forEach { $0.invalidate() }
+                observations.removeAll()
+                guard window != nil, let previewLayer,
+                    let device = AVCaptureDevice.default(
+                        .builtInWideAngleCamera, for: .video, position: position)
+                else { return }
+                let coordinator = AVCaptureDevice.RotationCoordinator(
+                    device: device, previewLayer: previewLayer)
+                self.coordinator = coordinator
+                apply()
+                observations.append(
+                    coordinator.observe(\.videoRotationAngleForHorizonLevelPreview) {
+                        [weak self] _, _ in
+                        MainActor.assumeIsolated { self?.apply() }
+                    })
+                observations.append(
+                    coordinator.observe(\.videoRotationAngleForHorizonLevelCapture) {
+                        [weak self] _, _ in
+                        MainActor.assumeIsolated { self?.apply() }
+                    })
+            }
+
+            /// Both angles as they are now (the observers report only later changes).
+            func apply() {
+                guard let coordinator else { return }
+                let preview = coordinator.videoRotationAngleForHorizonLevelPreview
+                if let connection = previewLayer?.connection,
+                    connection.isVideoRotationAngleSupported(preview)
+                {
+                    connection.videoRotationAngle = preview
+                }
+                capture?.setCaptureAngle(coordinator.videoRotationAngleForHorizonLevelCapture)
+            }
         }
 
         func makeUIView(context: Context) -> PreviewView {
             let view = PreviewView()
-            view.previewLayer?.session = session
+            view.capture = capture
+            view.position = position
+            view.previewLayer?.session = capture.session
             view.previewLayer?.videoGravity = .resizeAspectFill
             view.backgroundColor = .black
             view.isAccessibilityElement = true
@@ -118,7 +184,14 @@
             return view
         }
 
-        func updateUIView(_ view: PreviewView, context: Context) {}
+        func updateUIView(_ view: PreviewView, context: Context) {
+            if view.position != position {
+                view.position = position
+                view.observe()
+            } else {
+                view.apply()
+            }
+        }
     }
 
     /// Filming during a recording (N13, D-27): full screen, front or back camera, filming starts
@@ -159,7 +232,10 @@
                     }
                     .foregroundStyle(.white)
                 } else {
-                    AuraCameraPreview(session: capture.session).ignoresSafeArea()
+                    AuraCameraPreview(
+                        capture: capture, position: position, ready: state != .starting
+                    )
+                    .ignoresSafeArea()
                 }
             }
             .safeAreaInset(edge: .top) { topBar }
@@ -238,6 +314,8 @@
                 }
                 if controller.isRecording { phaseBar }
             }
+            // On iPad the buttons stay together in the middle, not stretched across the screen.
+            .frame(maxWidth: 640)
             .padding()
             .frame(maxWidth: .infinity)
             .background(.black.opacity(0.5))

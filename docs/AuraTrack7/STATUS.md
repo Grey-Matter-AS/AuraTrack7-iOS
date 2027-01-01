@@ -4,16 +4,18 @@
 
 - **Repository:** `AuraTrack7-iOS` (this one), split from the web repository on 2026-12-24 (D-23). This copy of the plan is the live one. `AuraTrack7-Apple/` in these documents means the root here.
 - **Direction: iOS first (D-21).** Android deferred to Phase A. The PWA is deprecated (D-24), version 7.0.8; its open checks are in `docs/plan/STATUS.md`.
-- **Last updated:** 2026-12-31 (Mac).
+- **Last updated:** 2027-01-01 (Mac).
 
-## Where things stand (2026-12-31)
+## Where things stand (2027-01-01)
+- **Now: N19, the full iPad experience** (plan `N19.md`, approved 2027-01-01; S1 navigation, S2 Home and recording, S3 editing beside History built; S4 next), **then N19b, the full test round** on iPhone, iPad and Watch. **N18 (health data) is deferred** at your request. Your concern about stability and usability is what N19b answers: every test and audit run and fixed, real-life stories walked with screenshots, warnings as errors in the packages, a crash and data-loss review, and your device checklist.
+- **Committed through `591d432`** ("N16 F - texts updated"): Part 0, N16b, N16c (the Care Circle, the first-launch review, Recording Mode), the steadier unit tests and the English text review.
 - **Everything up to N17 is built and committed** (last commit `a8d8258`, "N17 Complete"): N1–N12, N12d, N8c, N12.13–N12.15, N11b, N9 part 1, N13–N15, N16, N17 (app side) and the rest of N9. Details and open checks in each `N<n>-signoff.md`.
 - **Automatic Recording (D-30):** the Watch's movement feature in every build, opt-in, off by default, a "not a medical device" notice the first time; never called detection on screen. Not yet tried on a watch.
 - **The relay (D-31):** written in `../AuraTrack7-Relay` (TypeScript on Node, no packages, 16 tests pass); git initialised, nothing committed, not deployed. Until it is, `AuraRelayURL` and `AuraRelayPublicKey` stay empty and household alerts through the relay are off; each device's own alarms work.
 - **Data sharing (D-32), documents only, not committed:** `decisions/D-32-data-ownership-and-sharing.md` and `docs/spec/sharing.md` (32 rules, 19 scenarios). Every record belongs to one person with one keeper; a caregiver's device sees only what the keeper grants, per category, signed, never pre-ticked; alerts through the relay, data only between devices near each other (same Wi-Fi, QR, file), no Bluetooth; a watch sends only to its own iPhone as the keeper chose and measures only its wearer; a Family Setup watch exports by hand; videos go home automatically and to caregivers only with a Videos grant. N16b builds it (below).
-- **Part 0 built (2026-12-31, not committed):** Who Wears This Watch? (in the watch's Settings; never asked again by itself, watchOS gives no wrist signal), heart rate and the workout session only for the wearer, Send Automatically / Only When I Choose with nothing pre-selected, Send to iPhone and Not Sent Yet; started/ended always reach the iPhone for alerts. 16 Watch unit tests pass; Watch and iPhone builds pass. See `Part0-signoff.md`.
-- **N16b built (2026-12-31, not committed):** keepers, signed grants, filtered sync (protocol 2), tidying after sync, videos home, exports limited, alerts by grant, the Keeper and Who Can See What screens. All package and app unit tests pass; iPhone and Watch build. UI tests written, not run. See `N16b-signoff.md`.
-- **N16c built (2026-12-31, not committed):** the Care Circle (D-33): people with roles (Has Seizures, Caregiver), links, "Can [name] consent?" with Undo, requests for a second caregiver, the care log, Who Uses This Device, Emergency Phone, Care Circle on screen, the wizard's Join a Care Circle, Recording Mode (Simple by default, or Advanced). Replaces N16b's keepers, grants and categories. AuraSync 77 pass (35 edge cases); iPhone and Watch build. UI test written, not run. See `N16c-signoff.md`.
+- **Part 0 built (2026-12-31, committed):** Who Wears This Watch? (in the watch's Settings; never asked again by itself, watchOS gives no wrist signal), heart rate and the workout session only for the wearer, Send Automatically / Only When I Choose with nothing pre-selected, Send to iPhone and Not Sent Yet; started/ended always reach the iPhone for alerts. 16 Watch unit tests pass; Watch and iPhone builds pass. See `Part0-signoff.md`.
+- **N16b built (2026-12-31, committed):** keepers, signed grants, filtered sync (protocol 2), tidying after sync, videos home, exports limited, alerts by grant, the Keeper and Who Can See What screens. All package and app unit tests pass; iPhone and Watch build. UI tests written, not run. See `N16b-signoff.md`.
+- **N16c built (2026-12-31, committed):** the Care Circle (D-33): people with roles (Has Seizures, Caregiver), links, "Can [name] consent?" with Undo, requests for a second caregiver, the care log, Who Uses This Device, Emergency Phone, Care Circle on screen, the wizard's Join a Care Circle, Recording Mode (Simple by default, or Advanced). Replaces N16b's keepers, grants and categories. AuraSync 77 pass (35 edge cases); iPhone and Watch build. UI test written, not run. See `N16c-signoff.md`.
 - **Docs brought up to date the same day (not committed):** `ROADMAP.md` (order table, built list, A5, A6, Part 0, N16b, Family Setup watch, decisions), `extras.md` states, `parity.md` states, `ios-requirements.md`, threat model 1.2, glossary terms for D-32 (**proposed**), sign-off headers, this file.
 
 ## Milestones
@@ -33,21 +35,22 @@
 | N9 part 1, N9 rest | Watch recording, voice phases; complications, Double Tap, heart rate, Automatic Recording | built; device checks open |
 | N13, N14, N15 | Video; reports and export; restore, automatic backup, CSV import | built; tests pass except open audit findings |
 | N16, N17 | Household sync; sealed alerts (app side) | built; household UI tests not run; relay to deploy |
-| Part 0 | The watch's wearer and the explicit send to iPhone (D-32) | built; Watch UI test (needs a target) and your device check open |
-| **N16b** | Who sees what: keepers, grants, filtered sync, videos (D-32) | **built, not committed** (2026-12-31): `N16b-signoff.md` |
-| **N16c** | The Care Circle: people, roles, links (D-33) | **built 2026-12-31, not committed**: `N16c-signoff.md` |
-| Family Setup watch | A watch with no iPhone of its own (D-32) | not started |
-| N18–N24 | Health data; iPad; accessibility and languages; security review; regulatory file; beta; release | not started |
+| Part 0 | The watch's wearer and the explicit send to iPhone (D-32) | built, committed; Watch UI test target and device check in N19b |
+| N16b | Who sees what: filtered sync, videos (D-32); keepers and grants replaced by N16c | built, committed: `N16b-signoff.md` |
+| N16c | The Care Circle: people, roles, links (D-33); first-launch review; English text review | built, committed: `N16c-signoff.md`, `text-review.md` |
+| **N19** | The full iPad experience | **in progress**: S1 (navigation), S2 (Home, recording, camera), S3 (editor beside History, readable widths, Pencil) built; S4 next |
+| **N19b** | The full test round: every test and audit on iPhone, iPad and Watch; stability and usability fixes | after N19 |
+| Family Setup watch | A watch with no iPhone of its own (D-32) | not started (after N19b) |
+| N20–N24 | Accessibility and languages; security review; regulatory file; beta; release | not started |
+| N18 | Health data | **deferred** (2026-12-31, your choice) |
 | N25+ | After the first release | later |
 
 ## Next step
-1. **You:** commit today's documents (on a branch, then merge); commit and publish `../AuraTrack7-Relay`.
-2. **You:** approve (or change) the D-32 screen terms in `glossary.md`.
-3. **You:** look over Part 0 (`Part0-signoff.md`), commit it; say whether to add a watchOS UI test target for its Watch UI test; check it on your watch.
-4. **You:** look over N16b (`N16b-signoff.md`): the (D) choices, the two-step teen handover; your go for `AuraSharingUITests` and the audit; the two-iPhone device check; commit.
-5. **You:** look over N16c (`N16c-signoff.md`): the (D) choices, the three fixes found by the edge-case tests, the open items (signed patient deletions, a removed device backdating); your go for `AuraCareUITests` and the audit; the two-iPhone device check; commit. N16c replaces N16b's keepers and grants, so N16b and N16c are best committed together.
-6. **You:** read `text-review.md` (222 changed strings, old and new) and say which to change back or reword; translation stays in N20.
-7. **Then:** signed deletions of patients (rule 12), per-recipient names in alerts, "For which device?" on updates, or the next milestone in the roadmap order.
+1. **You (optional):** try S1 and S2 on your iPad: More's pages in the sidebar; Settings, Medications, Wellbeing and EEG Diary open their pages on the right; Home in two columns; a recording with the plan beside the timer; Video in landscape (the saved video should play upright); editing a seizure beside History; the body map with a pointer or Pencil.
+2. **Claude:** continue N19 at S4 (prepared: read "S4 prepared" in `N19.md` first; windows with one recording across them, menu bar, shortcuts, keyboard, pointer), then S5–S6; UI tests and audits are written as it goes and run in N19b.
+3. **Then N19b:** the full test round (ROADMAP); your device checklist comes out of it.
+4. **You, any time:** read `text-review.md` (222 changed strings) and say which to change back or reword; approve the D-32 screen terms in `glossary.md`; commit and publish `../AuraTrack7-Relay`.
+5. **Open, after N19b:** signed deletions of patients (rule 12), per-recipient names in alerts, "For which device?" on updates; the Family Setup watch.
 
 ## Waiting on you
 | Item | Where |
@@ -59,10 +62,11 @@
 | Approve the `proposed` vector cases (N8c body, trips and emergency numbers, N12d, sync, relay) | `Packages/AuraVectors` |
 | Capabilities when signing: HealthKit and the app group on the Watch app; the app group on the Watch widget extension and the Notification Service Extension | `N16-N17-N9b-signoff.md` |
 | Device checks: app lock, Lock Screen start, Watch recording, complications, Double Tap, heart rate, Automatic Recording, two iPhones joining, Local Network, Health reading, scanning, the 3D body map | each sign-off's checklist |
-| Your go for the batched UI tests and audits (N8c screens, `AuraHouseholdUITests`, `testHouseholdScreens`, `AuraCareUITests`) | your rule |
+| The batched UI tests and audits (N8c screens, `AuraHouseholdUITests`, `testHouseholdScreens`, `AuraCareUITests`, the iPad audits) | run in N19b, as you decided |
 | Apple: Critical Alerts answer and the workout-session question (both sent 2026-12-26, waiting); App Group and App Store Connect API key to confirm | `apple-requests.md` |
 
 ## Known issues
+- The packages (`Packages/*`) do not treat warnings as errors; only the app targets do. A real bug (the wizard's Join a Care Circle check) passed as a package warning. Fixed in N19b.
 - `scripts/report-strings.py` deletes the 15 N12d report keys when run; they were restored by hand. Fix before it is next run.
 - Screen strings are English until the language step (N20); the shared i18n package lacks the newer screens' texts.
 - The place is sealed in an alert but not yet saved on the seizure (X-118).
@@ -92,6 +96,8 @@
 ## Session log (from 2026-12-29)
 | Date | Machine | What |
 |---|---|---|
+| 2027-01-01 | Mac | N19 approved ("lets go"); **S1 navigation built**: More's pages in the iPad sidebar, split views for Settings, Medications, Wellbeing and EEG Diary (new `AuraSplitOrStack.swift`), People and Reports as single readable-width pages (changed from the plan, see `N19.md`). Unit tests 95 of 95, lint, iPhone, iPad and Watch builds pass; UI tests not run (N19b). **S2 built**: Home in two columns, the recording screen at arm's length with the plan beside the timer (no buttons added), the camera level in every orientation; new audit screen `recording-plan`. **S3 built**: the editor beside History (asks before another seizure is chosen with unsaved changes), readable widths, body-map hover; new audit screen `history-editing`. At your request **N19's layouts are iPad only**; the iPhone keeps today's layout (`N19.md`, "iPad only"), except a full-width Stop and the plan (text only) below Quick Notes while recording |
+| 2027-01-01 | Mac | At your request after the stability concerns: **N19, the full iPad experience, is next** (plan `N19.md` for your approval), then **N19b, the full test round**; **N18 health data deferred**; the Family Setup watch after N19b. ROADMAP (order, N18, N19, N19b, built list, log), `extras.md` (X-201–X-205 planned, X-701 and X-704 deferred), `ios-requirements.md` and this file updated |
 | 2026-12-31 | Mac | The two unsteady app tests fixed (a fixed clock; tests wait for the preview's set-up instead of polling; 95 of 95 pass three times running). Whole-app English text review: style guide `text-style.md` (approved), 222 strings changed across every screen plus the Watch, listed old and new in `text-review.md` for you to read; facts corrected on the way (Help on reports and recording, What's New, the widget's setting, the emergency phone). Unit tests, lint, iPhone and Watch builds pass; UI tests not run |
 | 2026-12-31 | Mac | Your second look: Recording Mode is Simple (default) or Advanced, Automatic removed; "Whose Seizures Are We Recording?"; the emergency plan page redone (help note, written parts open their own page, general first aid asks first); the wizard's Join a Care Circle check fixed; see `N16c-signoff.md` "Second look". Proposed: a whole-app English text review before N20's translation, waiting for your go |
 | 2026-12-31 | Mac | First-launch review (12 findings); the emergency plan made each person's own (your choice: focal and tonic-clonic plans differ), `rules.md` settings scope, `settings.json` 010–012; findings 1–11 built (improved versions approved): no empty person on first launch, the wizard's first question, one "who uses this device", the guided circle page, no consent default, the wizard after joining; see `N16c-signoff.md` |

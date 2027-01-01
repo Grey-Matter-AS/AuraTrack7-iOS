@@ -23,6 +23,7 @@
 
     struct AuraMedicationsList: View {
         let model: AuraAppModel
+        @Environment(\.auraSplitDetail) private var split
         @State private var adding = false
         @State private var extra = false
 
@@ -46,7 +47,9 @@
                 }
                 Section {
                     Button {
-                        adding = true
+                        AuraSplitDetail.open(in: split, id: "add", elsewhere: { adding = true }) {
+                            AuraMedicationForm(model: model, before: nil)
+                        }
                     } label: {
                         AuraRowLabel(title: "Add Medication", systemImage: "plus")
                     }
@@ -60,7 +63,7 @@
                         .accessibilityIdentifier("aura.meds.extra")
                     }
                     if !model.medications.isEmpty {
-                        NavigationLink {
+                        AuraSplitLink(id: "doseHistory") {
                             AuraDoseHistoryView(model: model)
                         } label: {
                             AuraRowLabel(title: "Dose History", systemImage: "calendar")
@@ -93,7 +96,7 @@
         }
 
         private func row(_ medication: Medication) -> some View {
-            NavigationLink {
+            AuraSplitLink(id: "medication.\(medication.id)") {
                 AuraMedicationDetailView(model: model, medicationId: medication.id)
             } label: {
                 VStack(alignment: .leading, spacing: 2) {

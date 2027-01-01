@@ -24,6 +24,8 @@
         @State var model: AuraEditorModel
         /// Called after a save or discard, so the list behind can refresh.
         let onFinished: () -> Void
+        /// Beside History on iPad (N19) the editor is not a sheet: this closes it there.
+        var close: (() -> Void)?
         @Environment(\.dismiss) private var dismiss
         /// Classification first, then the timeline (the person's choice, 2026-12-27).
         @State var tab: Tab = .classification
@@ -114,7 +116,7 @@
                 .confirmationDialog(
                     "Leave without saving?", isPresented: $confirmLeave, titleVisibility: .visible
                 ) {
-                    Button("Leave", role: .destructive) { dismiss() }
+                    Button("Leave", role: .destructive) { leave() }
                     Button("Keep Editing", role: .cancel) {}
                 } message: {
                     Text("Your changes in this editor will be lost.")
@@ -156,7 +158,7 @@
         @ToolbarContentBuilder private var toolbar: some ToolbarContent {
             ToolbarItem(placement: .cancellationAction) {
                 Button("Cancel") {
-                    if model.isDirty { confirmLeave = true } else { dismiss() }
+                    if model.isDirty { confirmLeave = true } else { leave() }
                 }
                 .accessibilityIdentifier("aura.editor.cancel")
             }
@@ -316,7 +318,12 @@
 
         private func finish() {
             onFinished()
-            dismiss()
+            leave()
+        }
+
+        /// Closes the editor: the sheet, or the column beside History.
+        private func leave() {
+            if let close { close() } else { dismiss() }
         }
     }
 

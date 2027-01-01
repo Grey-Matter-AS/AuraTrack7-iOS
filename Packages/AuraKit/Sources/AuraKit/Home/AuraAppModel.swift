@@ -418,6 +418,12 @@
 
         /// The editor open over the app (N8): one at a time, from any tab.
         var editing: AuraEditorModel?
+        /// History is on screen with room beside its list (N19): the editor opens there, not in
+        /// a sheet. When History goes or the window narrows, an open editor moves to a sheet,
+        /// with its changes.
+        var editorBesideHistory = false
+        /// Whether the open editor shows in History's right-hand column now.
+        var editorShowsBeside: Bool { editorBesideHistory && tab == .history && editing != nil }
 
         /// Off for previews and tests, so they never touch the person's widget.
         @ObservationIgnored var widgetsEnabled = true
