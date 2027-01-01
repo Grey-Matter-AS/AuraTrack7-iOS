@@ -332,12 +332,24 @@
                     AuraPDFView(url: made.url)
                         .ignoresSafeArea(edges: .bottom)
                         .accessibilityIdentifier("aura.reports.preview")
+                        // On iPad, the file itself above the pages: drag it to Files, Mail or
+                        // another app (X-205). The pages keep their own scrolling.
+                        .safeAreaInset(edge: .top) {
+                            if AuraDevice.isPad { fileRow }
+                        }
                 } else {
                     ContentUnavailableView {
                         Label(made.url.lastPathComponent, systemImage: "tablecells")
                     } description: {
-                        Text("Share the file to open it in Numbers or a spreadsheet.")
+                        if AuraDevice.isPad {
+                            Text(
+                                "Share the file, or drag it to Files or another app, to open it in Numbers or a spreadsheet."
+                            )
+                        } else {
+                            Text("Share the file to open it in Numbers or a spreadsheet.")
+                        }
                     }
+                    .draggable(AuraMadeFile(url: made.url, isPDF: false))
                     .accessibilityIdentifier("aura.reports.preview")
                 }
             }
@@ -347,6 +359,7 @@
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Done") { dismiss() }
                         .accessibilityIdentifier("aura.reports.done")
+                        .keyboardShortcut(.cancelAction)
                 }
                 ToolbarItem(placement: .primaryAction) {
                     ShareLink(item: made.url) {
@@ -355,6 +368,26 @@
                     .accessibilityIdentifier("aura.reports.share")
                 }
             }
+        }
+
+        /// The made PDF as a file to drag (iPad): its name, and how to move it.
+        private var fileRow: some View {
+            Label {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: made.url.lastPathComponent).font(.headline)
+                    Text("Drag to Files, Mail or another app.").font(.footnote)
+                }
+            } icon: {
+                Image(systemName: "doc.richtext").font(.title2)
+            }
+            .frame(maxWidth: .infinity, minHeight: AuraMetrics.minimumTarget, alignment: .leading)
+            .padding(.horizontal)
+            .padding(.vertical, 8)
+            .background(.bar)
+            .contentShape(Rectangle())
+            .draggable(AuraMadeFile(url: made.url, isPDF: true))
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("aura.reports.file")
         }
     }
 

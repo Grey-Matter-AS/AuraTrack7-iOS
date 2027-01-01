@@ -41,13 +41,17 @@
                 .navigationTitle("Where It Started")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
-                    ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Cancel") { dismiss() }
+                            .keyboardShortcut(.cancelAction)
+                    }
                     ToolbarItem(placement: .confirmationAction) {
                         Button("Done") {
                             onDone(spread)
                             dismiss()
                         }
                         .accessibilityIdentifier("aura.spread.done")
+                        .keyboardShortcut(.defaultAction)
                     }
                 }
             }

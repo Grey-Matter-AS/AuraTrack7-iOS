@@ -373,11 +373,15 @@
                 .navigationTitle("Between Seizures")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
-                    ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Cancel") { dismiss() }
+                            .keyboardShortcut(.cancelAction)
+                    }
                     ToolbarItem(placement: .confirmationAction) {
                         Button("Save") { Task { await save() } }
                             .disabled(code == nil || saving)
                             .accessibilityIdentifier("aura.between.save")
+                            .keyboardShortcut(.defaultAction)
                     }
                 }
                 .sheet(isPresented: $picking) {

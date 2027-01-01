@@ -688,6 +688,7 @@
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
+                        .keyboardShortcut(.cancelAction)
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Start") {
@@ -709,6 +710,7 @@
                     }
                     .disabled(preset == "custom" && !((hours ?? 0) > 0))
                     .accessibilityIdentifier("aura.eegStart.start")
+                    .keyboardShortcut(.defaultAction)
                 }
             }
             .alert(
@@ -743,6 +745,7 @@
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
+                        .keyboardShortcut(.cancelAction)
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {
@@ -759,6 +762,7 @@
                         }
                     }
                     .accessibilityIdentifier("aura.eegClock.save")
+                    .keyboardShortcut(.defaultAction)
                 }
             }
             .alert("This could not be saved. Nothing was changed. Try again.", isPresented: $failed)

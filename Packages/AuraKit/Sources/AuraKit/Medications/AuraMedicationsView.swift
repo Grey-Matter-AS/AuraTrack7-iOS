@@ -146,6 +146,7 @@
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
                         Button("Cancel") { dismiss() }
+                            .keyboardShortcut(.cancelAction)
                     }
                     ToolbarItem(placement: .confirmationAction) {
                         Button("Save") {
@@ -164,6 +165,7 @@
                         }
                         .disabled(chosen == nil || !((amount ?? 0) >= 0))
                         .accessibilityIdentifier("aura.extra.save")
+                        .keyboardShortcut(.defaultAction)
                     }
                 }
                 .onAppear {
@@ -295,6 +297,7 @@
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
                         Button("Cancel") { dismiss() }
+                            .keyboardShortcut(.cancelAction)
                     }
                     ToolbarItem(placement: .confirmationAction) {
                         Button("Save") {
@@ -311,6 +314,7 @@
                             }
                         }
                         .accessibilityIdentifier("aura.editDose.save")
+                        .keyboardShortcut(.defaultAction)
                     }
                 }
                 .onAppear {

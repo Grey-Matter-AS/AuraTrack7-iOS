@@ -142,6 +142,19 @@
         }
 
         public var body: some View {
+            #if DEBUG
+                // The audit's Split View and Stage Manager sizes (N19 S6).
+                if let fraction = AuraWindowEmulation.requested() {
+                    screenView.modifier(AuraWindowEmulation(fraction: fraction))
+                } else {
+                    screenView
+                }
+            #else
+                screenView
+            #endif
+        }
+
+        @ViewBuilder private var screenView: some View {
             switch screen {
             case .title: AuraTitleView()
             case .live: AuraMainView(model: model ?? .live())
@@ -187,6 +200,46 @@
             }
         }
     }
+
+    #if DEBUG
+        /// The audit's narrower windows (N19 S6): a test cannot resize an iPad window, so with
+        /// `-aura-window third|half|two-thirds` the app is laid out in a window that wide, at the
+        /// leading edge, with the size class a window that wide gets (compact below 678 points,
+        /// as iPadOS gives Split View and Stage Manager windows). A debug build only.
+        struct AuraWindowEmulation: ViewModifier {
+            static let launchArgument = "-aura-window"
+            let fraction: Double
+
+            static func requested(in arguments: [String] = ProcessInfo.processInfo.arguments)
+                -> Double?
+            {
+                guard let index = arguments.firstIndex(of: launchArgument),
+                    index + 1 < arguments.count
+                else { return nil }
+                switch arguments[index + 1] {
+                case "third": return 1.0 / 3
+                case "half": return 0.5
+                case "two-thirds": return 2.0 / 3
+                default: return nil
+                }
+            }
+
+            func body(content: Content) -> some View {
+                GeometryReader { proxy in
+                    let width = (proxy.size.width * fraction).rounded(.down)
+                    HStack(spacing: 0) {
+                        content
+                            .frame(width: width)
+                            .environment(\.horizontalSizeClass, width < 678 ? .compact : .regular)
+                            .clipped()
+                        Divider()
+                        Color(uiColor: .systemGroupedBackground)
+                            .accessibilityHidden(true)
+                    }
+                }
+            }
+        }
+    #endif
 
     /// A medicine screen on fake medicines, for the audit.
     struct AuraMedicationAuditScreen: View {
@@ -265,7 +318,7 @@
             AuraMainView(model: model)
                 .task {
                     await model.previewSetUp?.value
-                    if let id = model.historyEntries.first?.id { await model.openEditor(id) }
+                    if let id = model.historyEntries.first?.id { model.requestWindow(.edit(id)) }
                 }
         }
     }

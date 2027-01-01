@@ -481,6 +481,7 @@
             ToolbarItem(placement: .cancellationAction) {
                 Button(title) { finish() }
                     .accessibilityIdentifier("aura.setUp.close")
+                    .keyboardShortcut(.cancelAction)
             }
         }
 
@@ -501,6 +502,7 @@
                 }
                 .disabled(disabled)
                 .accessibilityIdentifier("aura.setUp.next")
+                .keyboardShortcut(.defaultAction)
             }
         }
 

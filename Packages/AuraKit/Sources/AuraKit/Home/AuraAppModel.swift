@@ -126,6 +126,21 @@
         /// Opens what is saved: finds or makes the patient, rebuilds a recording that was lost,
         /// lists the recent seizures and reads the permissions.
         public func load() async {
+            // Every window asks on appearing and on coming back: one load at a time, and a
+            // window that asks meanwhile waits for it (N19 S4).
+            if let loading {
+                await loading.value
+                return
+            }
+            let task = Task { await loadOnce() }
+            loading = task
+            await task.value
+            loading = nil
+        }
+
+        @ObservationIgnored private var loading: Task<Void, Never>?
+
+        private func loadOnce() async {
             guard let store else { return }
             // The Care Circle first: inside one, no first person is reserved.
             await openHousehold(store)
@@ -142,9 +157,9 @@
             if usesDevicePreferences { await household?.search(for: 60) }
             // The wizard once, on first launch; never over a recording.
             if usesDevicePreferences, !AuraDevicePreferences.setUpDone, !isRecording,
-                setUp == nil
+                setUpWindows.isEmpty, !windowRequests.contains(.setUp(.first))
             {
-                setUp = .first
+                requestWindow(.setUp(.first))
             }
         }
 
@@ -407,23 +422,21 @@
         public private(set) var seizuresNotShown = 0
         public private(set) var profileList: [SeizureProfile] = []
 
-        /// What History shows, kept while the app runs (F-401: the filters stay when coming back).
-        public var historyView: AuraHistoryView.Mode = .list
-        public var historyFilters = History.Filters()
-        public var historyPage = 1
-        public var tab: AuraMainView.TabId = .home
+        /// The tab and History view a preview's window opens on (the audit's screens). A window's
+        /// own place is in its `AuraWindowState` (N19 S4).
+        @ObservationIgnored var previewTab: AuraMainView.TabId = .home
+        @ObservationIgnored var previewHistoryView: AuraHistoryView.Mode = .list
 
-        /// The set-up wizard while it is open (12.9): on first launch, or again from Settings.
-        var setUp: AuraSetUpMode?
+        /// What the shared model asks of one window (the first-launch wizard, a notification's
+        /// tab): the first window that sees a request takes it, so it happens once, not in every
+        /// window.
+        var windowRequests: [AuraWindowRequest] = []
+        /// The windows whose set-up wizard is open now.
+        var setUpWindows: Set<UUID> = []
 
-        /// The editor open over the app (N8): one at a time, from any tab.
-        var editing: AuraEditorModel?
-        /// History is on screen with room beside its list (N19): the editor opens there, not in
-        /// a sheet. When History goes or the window narrows, an open editor moves to a sheet,
-        /// with its changes.
-        var editorBesideHistory = false
-        /// Whether the open editor shows in History's right-hand column now.
-        var editorShowsBeside: Bool { editorBesideHistory && tab == .history && editing != nil }
+        func requestWindow(_ request: AuraWindowRequest) {
+            windowRequests.append(request)
+        }
 
         /// Off for previews and tests, so they never touch the person's widget.
         @ObservationIgnored var widgetsEnabled = true
@@ -478,10 +491,6 @@
             if let profile = seizure.profile { return profile.name }
             if let type = seizure.ilae2025.flatMap(Ilae.type) { return AuraIlaeText.typeName(type) }
             return String(localized: "Type Not Set")
-        }
-
-        func openEditor(_ id: String) async {
-            editing = await editor(for: id)
         }
 
         /// Deletes a seizure: a tombstone, so the deletion also reaches the other devices and the
@@ -561,8 +570,8 @@
             else { return AuraAppModel(store: nil, scheduler: NoAlertScheduler()) }
             let model = AuraAppModel(store: store, scheduler: NoAlertScheduler(), now: now)
             model.videoFiles = try? VideoFiles(folder: AuraVideoStore.previewFolder())
-            model.tab = tab
-            model.historyView = historyView
+            model.previewTab = tab
+            model.previewHistoryView = historyView
             // Previews never touch the person's widget or reminders.
             model.widgetsEnabled = false
             model.remindersEnabled = false

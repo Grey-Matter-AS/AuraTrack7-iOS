@@ -127,7 +127,7 @@
 
         /// Set-up was put off: outside a Care Circle there is no person yet, or one without a name.
         public var unfinishedSetUp: Bool {
-            guard !inCareCircle, setUp == nil else { return false }
+            guard !inCareCircle, setUpWindows.isEmpty else { return false }
             guard let person = patient else { return true }
             return AuraPersonForm.oneLine(person.name).isEmpty
         }
@@ -191,7 +191,6 @@
             }
             patientId = id
             if usesDevicePreferences { AuraDevicePreferences.currentPatientId = id }
-            historyPage = 1
             await refresh()
             // The Lock Screen start now records for this person.
             await mergeLockedStart()

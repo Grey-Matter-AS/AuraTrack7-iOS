@@ -85,6 +85,7 @@
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { onDone() }
                         .accessibilityIdentifier("aura.circleSetUp.done")
+                        .keyboardShortcut(.defaultAction)
                 }
             }
             // The wizard's answer to "Who is this for?" counts here at once.

@@ -352,11 +352,13 @@
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
+                        .keyboardShortcut(.cancelAction)
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") { Task { await save() } }
                         .disabled(Self.oneLine(name).isEmpty)
                         .accessibilityIdentifier("aura.person.save")
+                        .keyboardShortcut(.defaultAction)
                 }
             }
             .onAppear(perform: fill)

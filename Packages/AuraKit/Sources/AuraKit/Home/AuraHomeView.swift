@@ -12,8 +12,8 @@
         @Environment(\.dynamicTypeSize) private var dynamicTypeSize
         @Environment(\.horizontalSizeClass) private var sizeClass
         let model: AuraAppModel
-        @State private var showLogPast = false
-        @State private var showSymptoms = false
+        /// The window's own sheets and editor (N19 S4); the menu bar opens them too.
+        @Environment(AuraWindowState.self) private var window
         /// A seizure waiting for the editor once Log Past Seizure or the recording has closed.
         @State private var pendingEdit: String?
         @State private var detailId: String?
@@ -38,6 +38,7 @@
         }
 
         public var body: some View {
+            @Bindable var window = window
             NavigationStack {
                 Group {
                     if twoColumns {
@@ -101,10 +102,12 @@
                     }
                 }
                 // Log past seizure, then its details, once the sheet has gone.
-                .sheet(isPresented: $showLogPast, onDismiss: openPending) {
+                .sheet(isPresented: $window.showLogPast, onDismiss: openPending) {
                     AuraLogPastSeizureView(model: model, onSaved: { pendingEdit = $0 })
                 }
-                .sheet(isPresented: $showSymptoms) { AuraBetweenSeizuresView(model: model) }
+                .sheet(isPresented: $window.showBetweenNote) {
+                    AuraBetweenSeizuresView(model: model)
+                }
                 .auraDeleteConfirmation(model: model, id: $deleting)
                 .fullScreenCover(isPresented: showsRecording, onDismiss: openPending) {
                     if let controller = model.controller {
@@ -170,10 +173,10 @@
             AuraRoundButton(
                 "Log a Past Seizure", systemImage: "clock.arrow.circlepath", tint: .orange
             ) {
-                showLogPast = true
+                window.showLogPast = true
             }
             AuraRoundButton("Add Between-Seizure Note", systemImage: "list.bullet") {
-                showSymptoms = true
+                window.showBetweenNote = true
             }
         }
 
@@ -182,7 +185,7 @@
             if model.unfinishedSetUp {
                 Section {
                     Button {
-                        model.setUp = .first
+                        window.setUp = .first
                     } label: {
                         AuraRowLabel(title: "Finish Setting Up", systemImage: "person.crop.circle")
                     }
@@ -267,7 +270,7 @@
         }
 
         private func openEditor(_ id: String) async {
-            await model.openEditor(id)
+            await window.openEditor(id, in: model)
         }
 
         /// "Add details" for each seizure saved but not looked at yet (IOS-H-01), the newest

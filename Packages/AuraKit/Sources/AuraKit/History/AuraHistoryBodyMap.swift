@@ -10,6 +10,7 @@
     /// "where signs were noted", never more than the records do.
     struct AuraHistoryBodyMap: View {
         @Bindable var model: AuraAppModel
+        @Bindable var window: AuraWindowState
         @Environment(\.auraBodyFigures) private var figures
         @State private var outline: AuraBodyOutline?
         @State private var showing = Showing.noted
@@ -17,7 +18,7 @@
         enum Showing: Hashable { case noted, started }
 
         private var counts: BodyMap.Counts {
-            let shown = History.filter(model.historyEntries, model.historyFilters, zone: .current)
+            let shown = History.filter(model.historyEntries, window.historyFilters, zone: .current)
             let seizures = shown.compactMap { model.seizures[$0.id] }
             guard let catalogue = model.catalogue else { return BodyMap.Counts() }
             return BodyMap.counts(seizures, catalogue: catalogue)
@@ -32,12 +33,12 @@
                     "A place on the body was noted for \(counts.withPlaces) of \(counts.seizures) seizures."
                 )
                 .accessibilityIdentifier("aura.history.body.count")
-                if model.historyFilters.isActive {
+                if window.historyFilters.isActive {
                     Text("The filters chosen in the list apply here too.")
                         .font(.footnote)
                     Button("Clear Filters") {
-                        model.historyFilters = History.Filters()
-                        model.historyPage = 1
+                        window.historyFilters = History.Filters()
+                        window.historyPage = 1
                     }
                     .accessibilityIdentifier("aura.history.body.clear")
                 }

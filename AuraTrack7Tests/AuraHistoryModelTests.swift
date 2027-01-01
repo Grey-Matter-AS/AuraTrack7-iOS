@@ -55,16 +55,17 @@ struct AuraHistoryModelTests {
         #expect(await app.deleteSeizure(id) == false)
     }
 
-    @Test func theFiltersAndThePageStayOnTheModel() async throws {
+    @Test func theFiltersAndThePageStayWithTheWindow() async throws {
         let app = try await model()
-        app.historyFilters = History.Filters(needsDetails: true)
-        app.historyPage = 2
-        app.historyView = .trend
-        // Nothing resets them: they are kept while the app runs.
+        let window = AuraWindowState()
+        window.historyFilters = History.Filters(needsDetails: true)
+        window.historyPage = 2
+        window.historyView = .trend
+        // Nothing resets them: they are kept while the window is open.
         await app.refresh()
-        #expect(app.historyFilters.needsDetails)
-        #expect(app.historyPage == 2)
-        #expect(app.historyView == .trend)
+        #expect(window.historyFilters.needsDetails)
+        #expect(window.historyPage == 2)
+        #expect(window.historyView == .trend)
     }
 
     @Test func aSeizureThisVersionCannotReadIsCountedNotShown() async throws {

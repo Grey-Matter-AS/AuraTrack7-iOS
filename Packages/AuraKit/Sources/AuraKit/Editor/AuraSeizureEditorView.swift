@@ -161,11 +161,13 @@
                     if model.isDirty { confirmLeave = true } else { leave() }
                 }
                 .accessibilityIdentifier("aura.editor.cancel")
+                .keyboardShortcut(.cancelAction)
             }
             ToolbarItem(placement: .confirmationAction) {
                 Button("Save") { Task { await save() } }
                     .disabled(saving)
                     .accessibilityIdentifier("aura.editor.save")
+                    .keyboardShortcut(.defaultAction)
             }
             ToolbarItem(placement: .secondaryAction) {
                 Button("Review") { showReview = true }
@@ -284,6 +286,7 @@
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
                         Button("Cancel") { customGapFor = nil }
+                            .keyboardShortcut(.cancelAction)
                     }
                     ToolbarItem(placement: .confirmationAction) {
                         Button("Done") {
@@ -293,6 +296,7 @@
                             customGapSeconds = 0
                             customGapFor = nil
                         }
+                        .keyboardShortcut(.defaultAction)
                     }
                 }
             }
@@ -356,9 +360,13 @@
                 .navigationTitle("Review")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
-                    ToolbarItem(placement: .cancellationAction) { Button("Back") { dismiss() } }
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Back") { dismiss() }
+                            .keyboardShortcut(.cancelAction)
+                    }
                     ToolbarItem(placement: .confirmationAction) {
                         Button("Save", action: onSave).accessibilityIdentifier("aura.review.save")
+                            .keyboardShortcut(.defaultAction)
                     }
                 }
             }

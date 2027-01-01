@@ -94,6 +94,7 @@
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
+                        .keyboardShortcut(.cancelAction)
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Add") {
@@ -102,6 +103,7 @@
                     }
                     .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                     .accessibilityIdentifier("aura.questionForm.add")
+                    .keyboardShortcut(.defaultAction)
                 }
             }
             .onAppear {

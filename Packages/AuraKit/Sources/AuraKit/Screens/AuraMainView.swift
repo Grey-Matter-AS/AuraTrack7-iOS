@@ -9,7 +9,7 @@
     /// window) they stay inside More. The editor opens over whichever tab is showing; a recording
     /// brings Home to the front and covers it.
     public struct AuraMainView: View {
-        public enum TabId: Hashable, Sendable {
+        public enum TabId: String, Hashable, Sendable {
             case home, history, medications, more
             // More's pages as places of their own at regular width (N19).
             case people, settings, wellbeing, eeg, reports, questions, help, about
@@ -26,8 +26,18 @@
         @Environment(\.scenePhase) private var scenePhase
         @Environment(\.horizontalSizeClass) private var sizeClass
         @Bindable var model: AuraAppModel
+        /// This window's own place (N19 S4): every window has one, the model is shared.
+        @State private var window: AuraWindowState
+        /// The tab and History view, kept with the window when the system closes and restores it.
+        @SceneStorage("aura.window.tab") private var storedTab = ""
+        @SceneStorage("aura.window.historyView") private var storedHistoryView = ""
 
-        public init(model: AuraAppModel) { self.model = model }
+        public init(model: AuraAppModel) {
+            self.model = model
+            _window = State(
+                initialValue: AuraWindowState(
+                    tab: model.previewTab, historyView: model.previewHistoryView))
+        }
 
         /// The theme setting; System follows the device (N12 decision 3).
         private var colorScheme: ColorScheme? {
@@ -39,7 +49,7 @@
         }
 
         public var body: some View {
-            TabView(selection: $model.tab) {
+            TabView(selection: $window.tab) {
                 Tab("Home", systemImage: "house", value: TabId.home) {
                     AuraHomeView(model: model)
                 }
@@ -70,15 +80,12 @@
             .tabViewStyle(.sidebarAdaptable)
             // Moving between widths (rotation, Split View, Stage Manager) keeps the place when it
             // exists at the new width: a page of More becomes More, and More becomes People.
-            .onChange(of: sizeClass, initial: true) { _, size in
-                if AuraDevice.isPad, size == .regular, model.tab == .more { model.tab = .people }
-                if !AuraDevice.isPad || size != .regular, model.tab.isMorePage { model.tab = .more }
-            }
+            .onChange(of: sizeClass, initial: true) { _, _ in fitTab() }
             .preferredColorScheme(colorScheme)
             .sheet(
                 item: Binding(
-                    get: { model.editorShowsBeside ? nil : model.editing },
-                    set: { model.editing = $0 })
+                    get: { window.editorShowsBeside ? nil : window.editing },
+                    set: { window.editing = $0 })
             ) { editor in
                 AuraSeizureEditorView(
                     model: editor, onFinished: { Task { await model.refresh() } })
@@ -86,21 +93,50 @@
             // The set-up wizard (12.9): on first launch, or again from Settings.
             .fullScreenCover(
                 isPresented: Binding(
-                    get: { model.setUp != nil }, set: { if !$0 { model.setUp = nil } })
+                    get: { window.setUp != nil }, set: { if !$0 { window.setUp = nil } })
             ) {
-                AuraSetUpWizard(model: model, mode: model.setUp ?? .first) {
-                    model.setUp = nil
+                AuraSetUpWizard(model: model, mode: window.setUp ?? .first) {
+                    window.setUp = nil
                 }
                 .auraReadableWidth()
             }
+            // The model knows which windows have the wizard open: first launch asks only once.
+            .onChange(of: window.setUp != nil, initial: true) { _, open in
+                if open {
+                    model.setUpWindows.insert(window.id)
+                } else {
+                    model.setUpWindows.remove(window.id)
+                }
+            }
+            .onDisappear { model.setUpWindows.remove(window.id) }
             // A recording, also one started from the Lock Screen, shows over Home: it closes the
             // wizard (what was saved stays).
             .onChange(of: model.controller?.session != nil, initial: true) { _, recording in
                 if recording {
-                    model.setUp = nil
-                    model.tab = .home
+                    window.setUp = nil
+                    window.tab = .home
                 }
             }
+            // What the shared model asks of one window: the first window to see it takes it.
+            .onChange(of: model.windowRequests, initial: true) { _, requests in
+                guard !requests.isEmpty else { return }
+                model.windowRequests = []
+                for request in requests { window.take(request, model: model) }
+            }
+            // Another person: History starts again at page 1, in every window.
+            .onChange(of: model.patientId) { _, _ in window.historyPage = 1 }
+            // The window's place, kept with it by the system.
+            .onAppear(perform: restorePlace)
+            .onChange(of: window.tab) { _, tab in
+                storedTab = tab.rawValue
+                // ⌘4 (More) at regular width, or Medications before the first medicine at
+                // compact width: the nearest place that exists.
+                fitTab()
+            }
+            .onChange(of: window.historyView) { _, view in storedHistoryView = view.rawValue }
+            .environment(window)
+            .focusedSceneValue(window)
+            .focusedSceneValue(model)
             .task { await model.load() }
             // Back in the app: take in anything started from the Lock Screen meanwhile.
             .onChange(of: scenePhase) { _, phase in
@@ -119,20 +155,45 @@
             // The last-entry widget opens History; a backup file opened from Files, Mail or
             // AirDrop opens the restore screen (N15).
             .onOpenURL { url in
-                if url.scheme == "auratrack7" && url.host == "history" { model.tab = .history }
+                if url.scheme == "auratrack7" && url.host == "history" { window.tab = .history }
                 model.open(url)
+                // The restore screen opens in the window the file came to, not in every window.
+                if let opened = model.openedBackup {
+                    model.openedBackup = nil
+                    window.openedBackup = opened
+                }
             }
-            .sheet(item: $model.openedBackup) { opened in
+            .sheet(item: $window.openedBackup) { opened in
                 NavigationStack { AuraRestoreView(model: model, file: opened.url) }
             }
             // The Medications tab goes when the last medicine does (deleted as a mistake).
             .onChange(of: model.medicationsInUse) { _, inUse in
-                if !inUse && model.tab == .medications { model.tab = .home }
+                if !inUse && window.tab == .medications { window.tab = .home }
             }
         }
     }
 
     extension AuraMainView {
+        /// A window the system restores comes back on its tab and History view; a preview's own
+        /// place wins.
+        private func restorePlace() {
+            guard model.usesDevicePreferences else { return }
+            if let tab = TabId(rawValue: storedTab), !model.isRecording { window.tab = tab }
+            if let view = AuraHistoryView.Mode(rawValue: storedHistoryView) {
+                window.historyView = view
+            }
+            fitTab()
+        }
+
+        /// Moving between widths (rotation, Split View, Stage Manager) keeps the place when it
+        /// exists at the new width: a page of More becomes More, and More becomes People.
+        private func fitTab() {
+            let wide = AuraDevice.isPad && sizeClass == .regular
+            if wide, window.tab == .more { window.tab = .people }
+            if !wide, window.tab.isMorePage { window.tab = .more }
+            if !wide, window.tab == .medications, !model.medicationsInUse { window.tab = .more }
+        }
+
         /// More's pages at regular width (N19), grouped as in More. Lists with something to open
         /// show it beside them; Help and About are single pages.
         @TabContentBuilder<TabId> fileprivate var morePages: some TabContent<TabId> {

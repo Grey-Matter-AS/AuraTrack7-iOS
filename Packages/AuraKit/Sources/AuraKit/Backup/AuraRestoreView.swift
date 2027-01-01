@@ -38,6 +38,7 @@
                 ToolbarItem(placement: .confirmationAction) {
                     Button(summary == nil ? "Cancel" : "Done") { dismiss() }
                         .accessibilityIdentifier("aura.restore.done")
+                        .keyboardShortcut(.defaultAction)
                 }
             }
             .fileImporter(isPresented: $choosing, allowedContentTypes: [.auraBackup, .data]) {

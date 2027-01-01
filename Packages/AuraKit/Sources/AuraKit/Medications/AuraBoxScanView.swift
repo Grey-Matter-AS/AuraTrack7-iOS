@@ -40,6 +40,7 @@
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
+                        .keyboardShortcut(.cancelAction)
                 }
             }
             .task { ready = await AuraCamera.request() && Self.canScan }

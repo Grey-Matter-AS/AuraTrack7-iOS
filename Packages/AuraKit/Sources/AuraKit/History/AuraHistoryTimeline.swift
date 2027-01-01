@@ -17,6 +17,9 @@
         @State private var width: CGFloat = 320
         /// Pinch zoom: 1 shows the whole period.
         @State private var scale = 1.0
+        /// The circle under the pointer or a hovering Pencil (N19 S4): it grows a little, so
+        /// what a click opens is clear.
+        @State private var hovered: String?
 
         /// The rows of the chart, top to bottom; a seizure in lane 1 sits under lane 0.
         private enum Row {
@@ -116,6 +119,7 @@
                     )
                     .symbol {
                         AuraTimelineCircle(circle: circle)
+                            .scaleEffect(hovered == circle.first ? 1.25 : 1)
                     }
                 }
                 ForEach(items.filter { $0.kind != .seizure }) { item in
@@ -146,7 +150,20 @@
             .chartOverlay { proxy in
                 Rectangle().fill(.clear).contentShape(Rectangle())
                     .onTapGesture { location in
-                        tap(at: location, proxy: proxy, circles: circles, lanes: lanes)
+                        if let id = nearest(
+                            at: location, proxy: proxy, circles: circles, lanes: lanes)
+                        {
+                            open(id)
+                        }
+                    }
+                    .onContinuousHover { phase in
+                        switch phase {
+                        case .active(let location):
+                            hovered = nearest(
+                                at: location, proxy: proxy, circles: circles, lanes: lanes)
+                        case .ended:
+                            hovered = nil
+                        }
                     }
             }
         }
@@ -174,9 +191,10 @@
         }
 
         /// A tap opens the seizure of the nearest circle it lands on.
-        private func tap(
+        /// The seizure circle at a point (a tap, a click or the pointer), if one is close enough.
+        private func nearest(
             at location: CGPoint, proxy: ChartProxy, circles: [History.Circle], lanes: [Int]
-        ) {
+        ) -> String? {
             var best: (id: String, distance: Double)?
             for (index, circle) in circles.enumerated() {
                 guard
@@ -188,7 +206,7 @@
                     best = (circle.first, distance)
                 }
             }
-            if let best { open(best.id) }
+            return best?.id
         }
 
         /// The ticks: hours for a day, each day for a week, about seven labels otherwise.

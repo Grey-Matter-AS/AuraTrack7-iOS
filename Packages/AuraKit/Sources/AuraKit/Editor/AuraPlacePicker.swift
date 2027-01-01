@@ -82,13 +82,17 @@
                 .navigationTitle(title)
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
-                    ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Cancel") { dismiss() }
+                            .keyboardShortcut(.cancelAction)
+                    }
                     ToolbarItem(placement: .confirmationAction) {
                         Button("Done") {
                             onDone(places, direction)
                             dismiss()
                         }
                         .accessibilityIdentifier("aura.place.done")
+                        .keyboardShortcut(.defaultAction)
                     }
                 }
             }

@@ -43,12 +43,15 @@ struct AuraTrack7App: App {
     }
 
     var body: some Scene {
-        WindowGroup {
+        // Several windows on iPad (N19 S4): they share this one model, so one recording.
+        WindowGroup(id: AuraCommands.windowId) {
             AuraProtectedView(recordingActive: model.isRecording) {
                 AuraRootView(model: model)
             }
             // The 3D body figures live only in the iPhone and iPad app, never the Watch or widgets.
             .environment(\.auraBodyFigures, AuraBodyModel.figures)
         }
+        // The menu bar and keyboard shortcuts (X-203).
+        .commands { AuraCommands(model: model) }
     }
 }

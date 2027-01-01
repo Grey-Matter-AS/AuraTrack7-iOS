@@ -117,6 +117,8 @@
                                 atMs: Int64(recoveryEndedAt.timeIntervalSince1970 * 1000))
                             askingWhen = false
                         }
+                        // No Return shortcut during a recording: nothing there answers to a
+                        // stray key (N19 S4).
                     }
                 }
             }
@@ -389,6 +391,7 @@
                                             .toolbar {
                                                 ToolbarItem(placement: .confirmationAction) {
                                                     Button("Done") { showTravelCard = false }
+                                                        .keyboardShortcut(.defaultAction)
                                                 }
                                             }
                                     }

@@ -164,10 +164,12 @@
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
+                        .keyboardShortcut(.cancelAction)
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") { Task { await save() } }
                         .accessibilityIdentifier("aura.supply.save")
+                        .keyboardShortcut(.defaultAction)
                 }
             }
             .sheet(isPresented: $scanning) {

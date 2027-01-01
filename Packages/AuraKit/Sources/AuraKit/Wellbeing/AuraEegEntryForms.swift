@@ -129,11 +129,13 @@
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
+                        .keyboardShortcut(.cancelAction)
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") { Task { await save() } }
                         .disabled(!canSave)
                         .accessibilityIdentifier("aura.eegEntry.save")
+                        .keyboardShortcut(.defaultAction)
                 }
             }
             .onAppear {
@@ -336,11 +338,13 @@
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
+                        .keyboardShortcut(.cancelAction)
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") { Task { await save() } }
                         .disabled(atMs < session.startMs)
                         .accessibilityIdentifier("aura.eegEvent.save")
+                        .keyboardShortcut(.defaultAction)
                 }
             }
             .sheet(isPresented: $picking) {

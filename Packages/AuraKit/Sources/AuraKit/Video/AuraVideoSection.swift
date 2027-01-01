@@ -79,6 +79,7 @@
                                     .toolbar {
                                         ToolbarItem(placement: .confirmationAction) {
                                             Button("Done") { playing = false }
+                                                .keyboardShortcut(.defaultAction)
                                         }
                                     }
                             }
@@ -113,15 +114,34 @@
                             .accessibilityIdentifier("aura.detail.video.files")
                     }
                     .disabled(working)
-                    Text(
-                        "A copy is kept in AuraTrack7 on this device. Videos are never included in a backup."
-                    )
+                    if AuraDevice.isPad {
+                        Text(
+                            "Or drag a video here from Files or Photos. A copy is kept in AuraTrack7 on this device. Videos are never included in a backup."
+                        )
+                    } else {
+                        Text(
+                            "A copy is kept in AuraTrack7 on this device. Videos are never included in a backup."
+                        )
+                    }
                 case nil:
                     ProgressView()
                 }
                 if let problem { Text(problem) }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            // A video dragged in from Files or Photos (N19 S5), as From Files does: only while
+            // the seizure has none, and one at a time. A photo is not taken in.
+            .dropDestination(
+                for: AuraPickedMovie.self, isEnabled: place == VideoRules.Place.none && !working
+            ) {
+                movies, _ in
+                guard let movie = movies.first else { return }
+                Task {
+                    working = true
+                    defer { working = false }
+                    await add(movie.url, copy: false)
+                }
+            }
             .task(id: "\(model.revision)-\(seizure.video?.fileName ?? "")") {
                 place = await model.videoPlace(seizure)
             }

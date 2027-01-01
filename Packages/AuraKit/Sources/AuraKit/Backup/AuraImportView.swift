@@ -37,6 +37,7 @@
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button(imported == nil ? "Cancel" : "Done") { dismiss() }
+                        .keyboardShortcut(.defaultAction)
                 }
             }
             .fileImporter(

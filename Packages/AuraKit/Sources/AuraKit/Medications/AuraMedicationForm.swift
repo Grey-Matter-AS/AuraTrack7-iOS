@@ -91,6 +91,7 @@
                     Button(before == nil ? "Save" : "Review") { save() }
                         .disabled(!isValid)
                         .accessibilityIdentifier("aura.medForm.save")
+                        .keyboardShortcut(.defaultAction)
                 }
             }
             .alert(
@@ -639,6 +640,7 @@
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
                         Button("Cancel") { dismiss() }
+                            .keyboardShortcut(.cancelAction)
                     }
                     ToolbarItem(placement: .confirmationAction) {
                         Button(confirmTitle) {
@@ -651,6 +653,7 @@
                             }
                         }
                         .accessibilityIdentifier("aura.confirm.save")
+                        .keyboardShortcut(.defaultAction)
                     }
                 }
                 .onAppear { type = kind }

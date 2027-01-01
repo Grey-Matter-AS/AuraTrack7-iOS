@@ -316,7 +316,7 @@
             case AuraDoseReminderScheduler.snoozeAction:
                 await AuraDoseReminderScheduler.snooze(payload, nowMs: model.currentMs)
             default:
-                model.tab = .medications
+                model.requestWindow(.tab(.medications))
             }
         }
     }

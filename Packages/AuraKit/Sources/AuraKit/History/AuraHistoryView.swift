@@ -13,73 +13,83 @@
         }
 
         @Bindable var model: AuraAppModel
-        @State private var selected: String?
-        @State private var column = NavigationSplitViewColumn.sidebar
+        /// The window's own choice, filters and editor (N19 S4).
+        @Environment(AuraWindowState.self) private var window
         // On iPad, also in portrait, the list stays beside the seizure (X-201).
         @State private var columns = NavigationSplitViewVisibility.all
         @State private var deleting: String?
-        /// A seizure chosen while the editor beside the list has unsaved changes (N19).
-        @State private var pendingOpen: String?
         @Environment(\.horizontalSizeClass) private var sizeClass
 
         public var body: some View {
-            NavigationSplitView(columnVisibility: $columns, preferredCompactColumn: $column) {
-                List {
-                    Section {
-                        // From two people on, whose history this is (F-111).
-                        if model.showsPeople {
-                            AuraPersonBadge(person: model.patient)
-                                .font(.headline)
-                                .accessibilityElement(children: .combine)
-                                .accessibilityIdentifier("aura.history.person")
-                        }
-                        // Segmented while the four fit; at large text sizes a menu.
-                        ViewThatFits(in: .horizontal) {
-                            viewPicker.pickerStyle(.segmented).fixedSize()
-                            viewPicker.pickerStyle(.menu)
-                        }
-                        .accessibilityIdentifier("aura.history.view")
-                    }
-                    if model.seizuresNotShown > 0 {
+            @Bindable var window = window
+            NavigationSplitView(
+                columnVisibility: $columns, preferredCompactColumn: $window.historyColumn
+            ) {
+                ScrollViewReader { proxy in
+                    List {
                         Section {
-                            Label(
-                                "\(model.seizuresNotShown) seizures from a newer version of the app are not shown here. They are kept and included in backups.",
-                                systemImage: "tray.full")
+                            // From two people on, whose history this is (F-111).
+                            if model.showsPeople {
+                                AuraPersonBadge(person: model.patient)
+                                    .font(.headline)
+                                    .accessibilityElement(children: .combine)
+                                    .accessibilityIdentifier("aura.history.person")
+                            }
+                            // Segmented while the four fit; at large text sizes a menu.
+                            ViewThatFits(in: .horizontal) {
+                                viewPicker.pickerStyle(.segmented).fixedSize()
+                                viewPicker.pickerStyle(.menu)
+                            }
+                            .accessibilityIdentifier("aura.history.view")
+                        }
+                        if model.seizuresNotShown > 0 {
+                            Section {
+                                Label(
+                                    "\(model.seizuresNotShown) seizures from a newer version of the app are not shown here. They are kept and included in backups.",
+                                    systemImage: "tray.full")
+                            }
+                        }
+                        switch window.historyView {
+                        case .list:
+                            AuraHistoryList(
+                                model: model, window: window, open: window.open, deleting: $deleting
+                            )
+                        case .trend: AuraTrendChart(model: model)
+                        case .timeline: AuraHistoryTimeline(model: model, open: window.open)
+                        case .bodyMap: AuraHistoryBodyMap(model: model, window: window)
                         }
                     }
-                    switch model.historyView {
-                    case .list: AuraHistoryList(model: model, open: open, deleting: $deleting)
-                    case .trend: AuraTrendChart(model: model)
-                    case .timeline: AuraHistoryTimeline(model: model, open: open)
-                    case .bodyMap: AuraHistoryBodyMap(model: model)
+                    // Not the sidebar style: its vibrant text is too faint to read well.
+                    .listStyle(.insetGrouped)
+                    // Filter (⌘F) from the menu bar: the filters come into view.
+                    .onChange(of: window.filterRequests) { _, _ in
+                        withAnimation { proxy.scrollTo(AuraHistoryList.filtersId, anchor: .top) }
                     }
                 }
-                // Not the sidebar style: its vibrant text is too faint to read well.
-                .listStyle(.insetGrouped)
                 .navigationTitle("History")
                 .navigationSplitViewColumnWidth(min: 300, ideal: 340, max: 440)
                 .auraDeleteConfirmation(model: model, id: $deleting) { gone in
-                    if selected == gone { selected = nil }
+                    if window.historySelected == gone { window.historySelected = nil }
                 }
             } detail: {
-                if model.editorShowsBeside, let editor = model.editing {
+                if window.editorShowsBeside, let editor = window.editing {
                     // iPad (N19): the editor beside the list, not a sheet over it. It has its own
                     // navigation stack, with Cancel and Save.
                     AuraSeizureEditorView(
                         model: editor, onFinished: { Task { await model.refresh() } },
-                        close: { model.editing = nil }
+                        close: { window.editing = nil }
                     )
                     .auraReadableWidth()
                     .id(editor.id)
                 } else {
                     NavigationStack {
-                        if let selected {
+                        if let selected = window.historySelected {
                             AuraSeizureDetailView(
                                 model: model, seizureId: selected,
-                                onEdit: { id in Task { await model.openEditor(id) } },
+                                onEdit: { id in Task { await window.openEditor(id, in: model) } },
                                 onDeleted: {
-                                    self.selected = nil
-                                    column = .sidebar
+                                    window.historySelected = nil
+                                    window.historyColumn = .sidebar
                                 }
                             )
                             .id(selected)
@@ -97,24 +107,22 @@
             }
             .navigationSplitViewStyle(.balanced)
             .onChange(of: sizeClass, initial: true) { _, size in
-                model.editorBesideHistory = AuraDevice.isPad && size == .regular
+                window.editorBesideHistory = AuraDevice.isPad && size == .regular
             }
             // The seizure being edited is the one chosen in the list.
-            .onChange(of: model.editing?.original.id, initial: true) { _, id in
-                if model.editorShowsBeside, let id {
-                    selected = id
-                    column = .detail
-                }
+            .onChange(of: window.editing?.original.id, initial: true) { _, id in
+                if window.editorShowsBeside, let id { window.show(id) }
             }
             .confirmationDialog(
                 "Leave without saving?",
                 isPresented: Binding(
-                    get: { pendingOpen != nil }, set: { if !$0 { pendingOpen = nil } }),
+                    get: { window.pendingOpen != nil },
+                    set: { if !$0 { window.pendingOpen = nil } }),
                 titleVisibility: .visible
             ) {
                 Button("Leave", role: .destructive) {
-                    model.editing = nil
-                    if let pendingOpen { show(pendingOpen) }
+                    window.editing = nil
+                    if let pending = window.pendingOpen { window.show(pending) }
                 }
                 Button("Keep Editing", role: .cancel) {}
             } message: {
@@ -123,44 +131,30 @@
         }
 
         private var viewPicker: some View {
-            Picker("View", selection: $model.historyView) {
+            @Bindable var window = window
+            return Picker("View", selection: $window.historyView) {
                 Text("List").tag(Mode.list)
                 Text("Trend").tag(Mode.trend)
                 Text("Timeline").tag(Mode.timeline)
                 Text("Body Map").tag(Mode.bodyMap)
             }
         }
-
-        /// Opens a seizure from the list. With the editor open beside it on another seizure, its
-        /// unsaved changes are asked about first; nothing is lost without a choice.
-        private func open(_ id: String) {
-            if model.editorShowsBeside, let editor = model.editing, editor.original.id != id {
-                if editor.isDirty {
-                    pendingOpen = id
-                    return
-                }
-                model.editing = nil
-            }
-            show(id)
-        }
-
-        private func show(_ id: String) {
-            selected = id
-            column = .detail
-        }
     }
 
     /// The list (F-401): filters kept while the app runs, pages, swipe to edit or delete.
     struct AuraHistoryList: View {
         @Bindable var model: AuraAppModel
+        @Bindable var window: AuraWindowState
         let open: (String) -> Void
+        /// Where Filter (⌘F) scrolls to.
+        static let filtersId = "aura.history.filters"
         @Binding var deleting: String?
 
         var body: some View {
             let filtered = History.filter(
-                model.historyEntries, model.historyFilters, zone: .current)
+                model.historyEntries, window.historyFilters, zone: .current)
             let page = History.page(
-                count: filtered.count, page: model.historyPage, size: model.pageSize)
+                count: filtered.count, page: window.historyPage, size: model.pageSize)
             let flags = History.dangerFlags(model.historyEntries, plan: model.plan)
             filters
             Section {
@@ -183,7 +177,7 @@
                                     deleting = entry.id
                                 }
                                 Button("Edit", systemImage: "square.and.pencil") {
-                                    Task { await model.openEditor(entry.id) }
+                                    Task { await window.openEditor(entry.id, in: model) }
                                 }
                                 .tint(.blue)
                             }
@@ -195,7 +189,7 @@
                 Section {
                     HStack {
                         Button("Previous", systemImage: "chevron.left") {
-                            model.historyPage = page.page - 1
+                            window.historyPage = page.page - 1
                         }
                         .labelStyle(.iconOnly)
                         .disabled(page.page <= 1)
@@ -204,7 +198,7 @@
                         Text("Page \(page.page) of \(page.pages)")
                         Spacer()
                         Button("Next", systemImage: "chevron.right") {
-                            model.historyPage = page.page + 1
+                            window.historyPage = page.page + 1
                         }
                         .labelStyle(.iconOnly)
                         .disabled(page.page >= page.pages)
@@ -231,7 +225,7 @@
                     HStack {
                         Text("Seizure Type")
                         Spacer(minLength: 8)
-                        Text(verbatim: kindName(model.historyFilters.kind))
+                        Text(verbatim: kindName(window.historyFilters.kind))
                             .multilineTextAlignment(.trailing)
                     }
                 }
@@ -240,16 +234,17 @@
                 dayFilter("To", \.to, id: "aura.history.to")
                 Toggle("Needs Details", isOn: filterBinding(\.needsDetails))
                     .accessibilityIdentifier("aura.history.needsDetails")
-                if model.historyFilters.isActive {
+                if window.historyFilters.isActive {
                     Button("Clear Filters") {
-                        model.historyFilters = History.Filters()
-                        model.historyPage = 1
+                        window.historyFilters = History.Filters()
+                        window.historyPage = 1
                     }
                     .accessibilityIdentifier("aura.history.clear")
                 }
             } header: {
                 AuraSectionHeader("Filters")
             }
+            .id(Self.filtersId)
         }
 
         private var kindBinding: Binding<History.KindFilter> { filterBinding(\.kind) }
@@ -268,10 +263,10 @@
             -> Binding<Value>
         {
             Binding(
-                get: { model.historyFilters[keyPath: path] },
+                get: { window.historyFilters[keyPath: path] },
                 set: {
-                    model.historyFilters[keyPath: path] = $0
-                    model.historyPage = 1
+                    window.historyFilters[keyPath: path] = $0
+                    window.historyPage = 1
                 })
         }
 

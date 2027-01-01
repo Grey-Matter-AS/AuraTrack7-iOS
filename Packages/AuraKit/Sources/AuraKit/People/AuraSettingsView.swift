@@ -12,6 +12,8 @@
     struct AuraSettingsView: View {
         @Bindable var model: AuraAppModel
         @Environment(\.openURL) private var openURL
+        /// The window the wizard opens in (absent only in the audit's lone screens).
+        @Environment(AuraWindowState.self) private var window: AuraWindowState?
         @State private var askSetUp = false
 
         var body: some View {
@@ -134,10 +136,10 @@
             .navigationBarTitleDisplayMode(.inline)
             .confirmationDialog("Set Up Again", isPresented: $askSetUp, titleVisibility: .visible) {
                 Button("Change \(auraRecorderName(model.patient))'s Set-Up") {
-                    model.setUp = .change
+                    window?.setUp = .change
                 }
                 .accessibilityIdentifier("aura.settings.setUpChange")
-                Button("Add a New Person") { model.setUp = .add }
+                Button("Add a New Person") { window?.setUp = .add }
                     .accessibilityIdentifier("aura.settings.setUpAdd")
                 Button("Cancel", role: .cancel) {}
             } message: {
@@ -987,6 +989,7 @@
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { dismiss() }
+                        .keyboardShortcut(.defaultAction)
                 }
             }
             .alert(

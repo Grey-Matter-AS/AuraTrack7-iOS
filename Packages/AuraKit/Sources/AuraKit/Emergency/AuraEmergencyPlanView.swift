@@ -494,6 +494,7 @@
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { focused = false }
                         .accessibilityIdentifier("aura.plan.editorDone")
+                        .keyboardShortcut(.defaultAction)
                 }
             }
             .onAppear {

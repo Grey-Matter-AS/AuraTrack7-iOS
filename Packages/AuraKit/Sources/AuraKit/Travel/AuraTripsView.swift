@@ -395,16 +395,19 @@
                 if savedId == nil {
                     ToolbarItem(placement: .cancellationAction) {
                         Button("Cancel") { dismiss() }
+                            .keyboardShortcut(.cancelAction)
                     }
                     ToolbarItem(placement: .confirmationAction) {
                         Button("Save") { Task { await save() } }
                             .accessibilityIdentifier("aura.tripForm.save")
+                            .keyboardShortcut(.defaultAction)
                     }
                 } else {
                     ToolbarItem(placement: .confirmationAction) {
                         Button("Done") { dismiss() }
                             .disabled(preparing == .working)
                             .accessibilityIdentifier("aura.tripForm.done")
+                            .keyboardShortcut(.defaultAction)
                     }
                 }
             }
@@ -567,6 +570,7 @@
                         .toolbar {
                             ToolbarItem(placement: .confirmationAction) {
                                 Button("Done") { showingCard = false }
+                                    .keyboardShortcut(.defaultAction)
                             }
                         }
                 }

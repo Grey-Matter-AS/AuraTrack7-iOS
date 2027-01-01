@@ -220,7 +220,10 @@
             .navigationTitle("Make a Care Circle")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
+                        .keyboardShortcut(.cancelAction)
+                }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Make") {
                         Task {
@@ -229,6 +232,7 @@
                         }
                     }
                     .accessibilityIdentifier("aura.household.make")
+                    .keyboardShortcut(.defaultAction)
                 }
             }
         }
@@ -562,6 +566,7 @@
                         Task { await household.cancelInvite() }
                         dismiss()
                     }
+                    .keyboardShortcut(.defaultAction)
                 }
             }
             .onAppear {
@@ -686,7 +691,10 @@
             .navigationTitle("Join a Care Circle")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
+                        .keyboardShortcut(.cancelAction)
+                }
             }
         }
 
@@ -810,7 +818,10 @@
             .navigationTitle("Update")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { dismiss() }
+                        .keyboardShortcut(.defaultAction)
+                }
             }
             .fileImporter(
                 isPresented: $importing,

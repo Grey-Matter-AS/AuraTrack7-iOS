@@ -249,11 +249,13 @@
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
+                        .keyboardShortcut(.cancelAction)
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") { Task { await save() } }
                         .disabled(mood == nil || answers.values.contains { $0.isNaN })
                         .accessibilityIdentifier("aura.checkIn.save")
+                        .keyboardShortcut(.defaultAction)
                 }
             }
             .onAppear {
@@ -749,11 +751,13 @@
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
+                        .keyboardShortcut(.cancelAction)
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Add") { Task { await add() } }
                         .disabled(!(1...60).contains(trimmed.count) || unit.count > 20)
                         .accessibilityIdentifier("aura.factor.save")
+                        .keyboardShortcut(.defaultAction)
                 }
             }
             .alert("This could not be saved. Nothing was changed. Try again.", isPresented: $failed)

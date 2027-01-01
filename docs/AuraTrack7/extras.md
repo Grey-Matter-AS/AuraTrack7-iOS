@@ -35,11 +35,11 @@ Columns: **ID · extra · N · needs · otherwise · privacy note · state**
 ## iPad (minimum iPadOS 26)
 | ID | Extra | N | Needs | Otherwise | Privacy note | State |
 |---|---|---|---|---|---|---|
-| X-201 | Split view everywhere it helps | N10, N19 | Regular width | One column, like the iPhone | | planned (N19, `N19.md`) |
-| X-202 | Multiple windows and Stage Manager | N19 | Stage Manager on supported iPads; the newer window system on iPadOS 26 | Split View and Slide Over | App-switcher cover per window | planned (N19, `N19.md`) |
-| X-203 | Keyboard shortcuts and menu commands | N19 | A hardware keyboard; the menu bar on iPadOS 26 | Touch | | planned (N19, `N19.md`) |
-| X-204 | Apple Pencil on the body map | N8, N19 | An Apple Pencil | Finger | | planned (N19, `N19.md`) |
-| X-205 | Drag and drop of reports | N19 | | Share sheet | Only when the user drags | planned (N19, `N19.md`) |
+| X-201 | Split view everywhere it helps | N10, N19 | Regular width | One column, like the iPhone | | built (N10, N19); audits in N19b |
+| X-202 | Multiple windows and Stage Manager | N19 | Stage Manager on supported iPads; the newer window system on iPadOS 26 | Split View and Slide Over | App-switcher cover per window | built (N19); device check in N19b |
+| X-203 | Keyboard shortcuts and menu commands | N19 | A hardware keyboard; the menu bar on iPadOS 26 | Touch | | built (N19); device check in N19b |
+| X-204 | Apple Pencil on the body map | N8, N19 | An Apple Pencil | Finger | | built (N19: tap, hover highlight); Pencil hover device check in N19b |
+| X-205 | Drag and drop of reports | N19 | | Share sheet | Only when the user drags | built (N19: reports, CSV out; video in); device check in N19b |
 
 ## Apple Watch (minimum watchOS 26)
 | ID | Extra | N | Needs | Otherwise | Privacy note | State |

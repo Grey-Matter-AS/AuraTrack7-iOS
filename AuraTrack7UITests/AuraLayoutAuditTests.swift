@@ -16,13 +16,14 @@ final class AuraLayoutAuditTests: XCTestCase {
         MainActor.assumeIsolated { XCUIDevice.shared.orientation = .portrait }
     }
 
+    /// `extra`: more launch arguments, such as the iPad window sizes (`-aura-window half`).
     @MainActor
-    private func launch(
-        screen: String, size: String? = nil, dark: Bool = false
+    func launch(
+        screen: String, size: String? = nil, dark: Bool = false, extra: [String] = []
     ) -> XCUIApplication {
         XCUIDevice.shared.appearance = dark ? .dark : .light
         let app = XCUIApplication()
-        app.launchArguments += ["-aura-screen", screen]
+        app.launchArguments += ["-aura-screen", screen] + extra
         if let size { app.launchArguments += ["-UIPreferredContentSizeCategoryName", size] }
         app.launch()
         return app
@@ -30,7 +31,7 @@ final class AuraLayoutAuditTests: XCTestCase {
 
     /// The platform audit, with each issue named so a failure says which element and what.
     @MainActor
-    private func audit(_ app: XCUIApplication, formRows: Bool = false, context: String = "")
+    func audit(_ app: XCUIApplication, formRows: Bool = false, context: String = "")
         throws
     {
         let bars = LayoutAudit.barFrames(in: app)

@@ -63,10 +63,14 @@
                 .navigationTitle("Log a Past Seizure")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
-                    ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Cancel") { dismiss() }
+                            .keyboardShortcut(.cancelAction)
+                    }
                     ToolbarItem(placement: .confirmationAction) {
                         Button("Save") { Task { await save() } }.disabled(saving)
                             .accessibilityIdentifier("aura.logPast.save")
+                            .keyboardShortcut(.defaultAction)
                     }
                 }
             }

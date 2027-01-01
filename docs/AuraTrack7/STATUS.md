@@ -7,7 +7,7 @@
 - **Last updated:** 2027-01-01 (Mac).
 
 ## Where things stand (2027-01-01)
-- **Now: N19, the full iPad experience** (plan `N19.md`, approved 2027-01-01; S1 navigation, S2 Home and recording, S3 editing beside History built; S4 next), **then N19b, the full test round** on iPhone, iPad and Watch. **N18 (health data) is deferred** at your request. Your concern about stability and usability is what N19b answers: every test and audit run and fixed, real-life stories walked with screenshots, warnings as errors in the packages, a crash and data-loss review, and your device checklist.
+- **N19, the full iPad experience, is built** (plan `N19.md`, approved 2027-01-01; S1 to S6 built, sign-off `N19-signoff.md`; not committed). **Next: N19b, the full test round** on iPhone, iPad and Watch. **N18 (health data) is deferred** at your request. Your concern about stability and usability is what N19b answers: every test and audit run and fixed, real-life stories walked with screenshots, warnings as errors in the packages, a crash and data-loss review, and your device checklist.
 - **Committed through `591d432`** ("N16 F - texts updated"): Part 0, N16b, N16c (the Care Circle, the first-launch review, Recording Mode), the steadier unit tests and the English text review.
 - **Everything up to N17 is built and committed** (last commit `a8d8258`, "N17 Complete"): N1–N12, N12d, N8c, N12.13–N12.15, N11b, N9 part 1, N13–N15, N16, N17 (app side) and the rest of N9. Details and open checks in each `N<n>-signoff.md`.
 - **Automatic Recording (D-30):** the Watch's movement feature in every build, opt-in, off by default, a "not a medical device" notice the first time; never called detection on screen. Not yet tried on a watch.
@@ -38,7 +38,7 @@
 | Part 0 | The watch's wearer and the explicit send to iPhone (D-32) | built, committed; Watch UI test target and device check in N19b |
 | N16b | Who sees what: filtered sync, videos (D-32); keepers and grants replaced by N16c | built, committed: `N16b-signoff.md` |
 | N16c | The Care Circle: people, roles, links (D-33); first-launch review; English text review | built, committed: `N16c-signoff.md`, `text-review.md` |
-| **N19** | The full iPad experience | **in progress**: S1 (navigation), S2 (Home, recording, camera), S3 (editor beside History, readable widths, Pencil) built; S4 next |
+| **N19** | The full iPad experience | **built** (S1 to S6, `N19-signoff.md`); its UI tests and audits run in N19b |
 | **N19b** | The full test round: every test and audit on iPhone, iPad and Watch; stability and usability fixes | after N19 |
 | Family Setup watch | A watch with no iPhone of its own (D-32) | not started (after N19b) |
 | N20–N24 | Accessibility and languages; security review; regulatory file; beta; release | not started |
@@ -46,9 +46,8 @@
 | N25+ | After the first release | later |
 
 ## Next step
-1. **You (optional):** try S1 and S2 on your iPad: More's pages in the sidebar; Settings, Medications, Wellbeing and EEG Diary open their pages on the right; Home in two columns; a recording with the plan beside the timer; Video in landscape (the saved video should play upright); editing a seizure beside History; the body map with a pointer or Pencil.
-2. **Claude:** continue N19 at S4 (prepared: read "S4 prepared" in `N19.md` first; windows with one recording across them, menu bar, shortcuts, keyboard, pointer), then S5–S6; UI tests and audits are written as it goes and run in N19b.
-3. **Then N19b:** the full test round (ROADMAP); your device checklist comes out of it.
+1. **You:** commit N19 S4 to S6. Optional: try them on your iPad (list in `N19-signoff.md`, "To look at"): two windows with one recording, the menu bar and shortcuts, dragging a report to Files, a video onto a seizure.
+2. **Claude, with your go: N19b**, the full test round (ROADMAP): every unit, UI and audit test on iPhone, iPad and Watch, including N19's new `AuraIPadAuditTests`, `AuraIPadUITests` and the iPad rows of `scripts/audit-matrix.sh --all`; your device checklist comes out of it.
 4. **You, any time:** read `text-review.md` (222 changed strings) and say which to change back or reword; approve the D-32 screen terms in `glossary.md`; commit and publish `../AuraTrack7-Relay`.
 5. **Open, after N19b:** signed deletions of patients (rule 12), per-recipient names in alerts, "For which device?" on updates; the Family Setup watch.
 
@@ -96,6 +95,7 @@
 ## Session log (from 2026-12-29)
 | Date | Machine | What |
 |---|---|---|
+| 2027-01-01 | Mac | **N19 S4 to S6 built** (your "complete S4–S6 in one shot"): per-window state (`AuraWindowState`), one recording across windows, the menu bar and shortcuts (`AuraCommands`, only Start Timer has a recording shortcut), Return and Escape on every sheet (not on the recording screen), timeline hover; drag out of reports and the CSV, a video dragged onto a seizure; iPad audits (orientations, the largest text, a third, a half, two thirds through a debug-only emulation), iPad UI tests (five stories, two windows, shortcuts), window unit tests. Unit tests 101 of 101, lint, iPhone, iPad and Watch builds pass; UI tests and audits not run (N19b). Multiple windows were already on; no Xcode change needed. `N19-signoff.md` |
 | 2027-01-01 | Mac | N19 approved ("lets go"); **S1 navigation built**: More's pages in the iPad sidebar, split views for Settings, Medications, Wellbeing and EEG Diary (new `AuraSplitOrStack.swift`), People and Reports as single readable-width pages (changed from the plan, see `N19.md`). Unit tests 95 of 95, lint, iPhone, iPad and Watch builds pass; UI tests not run (N19b). **S2 built**: Home in two columns, the recording screen at arm's length with the plan beside the timer (no buttons added), the camera level in every orientation; new audit screen `recording-plan`. **S3 built**: the editor beside History (asks before another seizure is chosen with unsaved changes), readable widths, body-map hover; new audit screen `history-editing`. At your request **N19's layouts are iPad only**; the iPhone keeps today's layout (`N19.md`, "iPad only"), except a full-width Stop and the plan (text only) below Quick Notes while recording |
 | 2027-01-01 | Mac | At your request after the stability concerns: **N19, the full iPad experience, is next** (plan `N19.md` for your approval), then **N19b, the full test round**; **N18 health data deferred**; the Family Setup watch after N19b. ROADMAP (order, N18, N19, N19b, built list, log), `extras.md` (X-201–X-205 planned, X-701 and X-704 deferred), `ios-requirements.md` and this file updated |
 | 2026-12-31 | Mac | The two unsteady app tests fixed (a fixed clock; tests wait for the preview's set-up instead of polling; 95 of 95 pass three times running). Whole-app English text review: style guide `text-style.md` (approved), 222 strings changed across every screen plus the Watch, listed old and new in `text-review.md` for you to read; facts corrected on the way (Help on reports and recording, What's New, the widget's setting, the emergency phone). Unit tests, lint, iPhone and Watch builds pass; UI tests not run |
