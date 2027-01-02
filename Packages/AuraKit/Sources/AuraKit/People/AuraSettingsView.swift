@@ -19,10 +19,10 @@
 
         var body: some View {
             List {
-                if let household = model.household {
+                if let careCircle = model.careCircle {
                     Section {
                         AuraSplitLink(id: "careCircle") {
-                            AuraCareCircleView(model: model, household: household)
+                            AuraCareCircleView(model: model, careCircle: careCircle)
                         } label: {
                             HStack(spacing: 12) {
                                 Image(systemName: "person.crop.circle.fill")

@@ -15,17 +15,17 @@ struct DataVersionTests {
         let name: String
         let store: RecordStore
         let vault: MemoryVaultStorage
-        let household: Household
+        let careCircle: CareCircle
 
-        var device: HouseholdTests.Device {
-            HouseholdTests.Device(name: name, store: store, household: household)
+        var device: CircleMembershipTests.Device {
+            CircleMembershipTests.Device(name: name, store: store, careCircle: careCircle)
         }
 
         /// The same device after an update of the app to another data version.
         func updated(to version: Int) async throws -> Kept {
             Kept(
                 name: name, store: store, vault: vault,
-                household: try await Household(store: store, vault: vault, dataVersion: version))
+                careCircle: try await CareCircle(store: store, vault: vault, dataVersion: version))
         }
     }
 
@@ -35,23 +35,23 @@ struct DataVersionTests {
         let vault = MemoryVaultStorage()
         return Kept(
             name: name, store: store, vault: vault,
-            household: try await Household(store: store, vault: vault))
+            careCircle: try await CareCircle(store: store, vault: vault))
     }
 
     /// Two devices of one Care Circle that have met once, with push addresses for relay alerts.
     private func circle() async throws -> (Kept, Kept) {
         let a = try await kept("Fake A")
         let b = try await kept("Fake B")
-        try await a.household.create(name: a.name, platform: "iphone")
-        try await HouseholdTests.join(b.device, sponsor: a.device)
-        try await HouseholdTests.meet(a.device, b.device)
+        try await a.careCircle.create(name: a.name, platform: "iphone")
+        try await CircleMembershipTests.join(b.device, sponsor: a.device)
+        try await CircleMembershipTests.meet(a.device, b.device)
         for device in [a, b] {
-            try await device.household.updateDevice(device.household.deviceId) {
+            try await device.careCircle.updateDevice(device.careCircle.deviceId) {
                 $0.pushAddress = "fake-address-\($0.name)"
                 $0.pushSecret = Relay.makeSecret()
             }
         }
-        try await HouseholdTests.meet(a.device, b.device)
+        try await CircleMembershipTests.meet(a.device, b.device)
         return (a, b)
     }
 
@@ -64,9 +64,9 @@ struct DataVersionTests {
 
     @Test func theSameVersionSyncsAndHasNoPause() async throws {
         let (a, b) = try await circle()
-        #expect(await a.household.versionPauses.isEmpty)
-        #expect(await b.household.versionPauses.isEmpty)
-        let kit = try #require(await AlertKit.make(household: a.household))
+        #expect(await a.careCircle.versionPauses.isEmpty)
+        #expect(await b.careCircle.versionPauses.isEmpty)
+        let kit = try #require(await AlertKit.make(careCircle: a.careCircle))
         #expect(try Relay.requests(for: alert(from: kit), kit: kit).first?.items.count == 1)
     }
 
@@ -77,10 +77,10 @@ struct DataVersionTests {
 
         let (one, two) = MemoryChannel.pair()
         async let first = Result {
-            try await SyncSession.run(household: a.household, channel: one, initiator: true)
+            try await SyncSession.run(careCircle: a.careCircle, channel: one, initiator: true)
         }
         async let second = Result {
-            try await SyncSession.run(household: b.household, channel: two, initiator: false)
+            try await SyncSession.run(careCircle: b.careCircle, channel: two, initiator: false)
         }
         let (x, y) = await (first, second)
         #expect(throws: SyncError.dataVersionDiffers(peerIsNewer: true)) { try x.get() }
@@ -90,10 +90,10 @@ struct DataVersionTests {
         #expect(await a.store.records(ofType: "patient").isEmpty)
 
         // The older device knows it needs the update; the newer one names the older device.
-        #expect(await a.household.needsUpdate)
-        #expect(await a.household.versionPauses.first?.deviceId == b.household.deviceId)
-        #expect(await !b.household.needsUpdate)
-        #expect(await b.household.versionPauses.first?.name == "Fake A")
+        #expect(await a.careCircle.needsUpdate)
+        #expect(await a.careCircle.versionPauses.first?.deviceId == b.careCircle.deviceId)
+        #expect(await !b.careCircle.needsUpdate)
+        #expect(await b.careCircle.versionPauses.first?.name == "Fake A")
     }
 
     @Test func relayAlertsStopBothWaysWhileVersionsDiffer() async throws {
@@ -101,19 +101,19 @@ struct DataVersionTests {
         let b = try await oldB.updated(to: AuraData.version + 1)
         let (one, two) = MemoryChannel.pair()
         async let first = Result {
-            try await SyncSession.run(household: a.household, channel: one, initiator: true)
+            try await SyncSession.run(careCircle: a.careCircle, channel: one, initiator: true)
         }
         async let second = Result {
-            try await SyncSession.run(household: b.household, channel: two, initiator: false)
+            try await SyncSession.run(careCircle: b.careCircle, channel: two, initiator: false)
         }
         _ = await (first, second)
 
         // The older device sends no relay alert at all; the newer one sends none to it.
-        let older = try #require(await AlertKit.make(household: a.household))
-        let newer = try #require(await AlertKit.make(household: b.household))
+        let older = try #require(await AlertKit.make(careCircle: a.careCircle))
+        let newer = try #require(await AlertKit.make(careCircle: b.careCircle))
         #expect(older.needsUpdate == true)
         #expect(try Relay.requests(for: alert(from: older), kit: older).isEmpty)
-        #expect(newer.paused == [a.household.deviceId])
+        #expect(newer.paused == [a.careCircle.deviceId])
         #expect(try Relay.requests(for: alert(from: newer), kit: newer).isEmpty)
     }
 
@@ -122,23 +122,23 @@ struct DataVersionTests {
         let b = try await oldB.updated(to: AuraData.version + 1)
         let (one, two) = MemoryChannel.pair()
         async let first = Result {
-            try await SyncSession.run(household: oldA.household, channel: one, initiator: true)
+            try await SyncSession.run(careCircle: oldA.careCircle, channel: one, initiator: true)
         }
         async let second = Result {
-            try await SyncSession.run(household: b.household, channel: two, initiator: false)
+            try await SyncSession.run(careCircle: b.careCircle, channel: two, initiator: false)
         }
         _ = await (first, second)
-        #expect(await oldA.household.needsUpdate)
+        #expect(await oldA.careCircle.needsUpdate)
 
         // The app on A is updated: its own pause ends at once, before the devices meet.
         let a = try await oldA.updated(to: AuraData.version + 1)
-        #expect(await !a.household.needsUpdate)
+        #expect(await !a.careCircle.needsUpdate)
         // B's pause ends when they meet with the same version, and records flow again.
         try await b.store.create(type: "patient", values: ["name": .string("Fake Person")])
-        try await HouseholdTests.meet(a.device, b.device)
-        #expect(await b.household.versionPauses.isEmpty)
+        try await CircleMembershipTests.meet(a.device, b.device)
+        #expect(await b.careCircle.versionPauses.isEmpty)
         #expect(await a.store.records(ofType: "patient").count == 1)
-        let kit = try #require(await AlertKit.make(household: b.household))
+        let kit = try #require(await AlertKit.make(careCircle: b.careCircle))
         #expect(try Relay.requests(for: alert(from: kit), kit: kit).first?.items.count == 1)
     }
 
@@ -147,16 +147,16 @@ struct DataVersionTests {
         let b = try await oldB.updated(to: AuraData.version + 1)
         let (one, two) = MemoryChannel.pair()
         async let first = Result {
-            try await SyncSession.run(household: a.household, channel: one, initiator: true)
+            try await SyncSession.run(careCircle: a.careCircle, channel: one, initiator: true)
         }
         async let second = Result {
-            try await SyncSession.run(household: b.household, channel: two, initiator: false)
+            try await SyncSession.run(careCircle: b.careCircle, channel: two, initiator: false)
         }
         _ = await (first, second)
         // Opened again without an update: still paused on both sides.
         let reopenedA = try await a.updated(to: AuraData.version)
         let reopenedB = try await b.updated(to: AuraData.version + 1)
-        #expect(await reopenedA.household.needsUpdate)
-        #expect(await reopenedB.household.versionPauses.count == 1)
+        #expect(await reopenedA.careCircle.needsUpdate)
+        #expect(await reopenedB.careCircle.versionPauses.count == 1)
     }
 }

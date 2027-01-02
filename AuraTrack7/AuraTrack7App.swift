@@ -16,7 +16,7 @@ final class AuraAppDelegate: NSObject, UIApplicationDelegate {
         extensionPointIdentifier != .keyboard
     }
 
-    /// A push token for alerts through the relay (N17); nothing is asked for until the household
+    /// A push token for alerts through the relay (N17); nothing is asked for until the Care Circle
     /// turns the relay on and a relay exists.
     func application(
         _ application: UIApplication,
@@ -38,7 +38,7 @@ struct AuraTrack7App: App {
         AuraNotificationDelegate.shared.install(model: model)
         // Before launch ends too: the night-time automatic backup (N15).
         AuraAutoBackupTask.register()
-        // And the household's background sync (N16).
+        // And the Care Circle's background sync (N16).
         AuraSyncTask.register()
     }
 

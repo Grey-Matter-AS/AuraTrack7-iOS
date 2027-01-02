@@ -213,7 +213,7 @@ struct BackupServiceTests {
     private func payload(records: [AuraJSON], counts: AuraJSON) -> AuraJSON {
         .object([
             "schema": .string("auratrack.backup"), "version": .int(1), "exportedAt": .int(1),
-            "catalogueVersion": .int(2), "householdId": .null, "deviceId": .string("d"),
+            "catalogueVersion": .int(2), "careCircleId": .null, "deviceId": .string("d"),
             "counts": counts, "records": .array(records), "changeLog": .array([]),
         ])
     }

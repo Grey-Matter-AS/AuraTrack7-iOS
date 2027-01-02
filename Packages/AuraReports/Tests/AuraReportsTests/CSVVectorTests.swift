@@ -188,7 +188,7 @@ struct CSVWritingVectorTests {
 
     private func plan(_ text: String, existing: CSVExisting = CSVExisting()) -> CSVImportPlan {
         CSVImport.plan(
-            text: text, order: .dmy, zone: oslo, householdId: "house-1", patientId: "p1",
+            text: text, order: .dmy, zone: oslo, careCircleId: "house-1", patientId: "p1",
             existing: existing)
     }
 

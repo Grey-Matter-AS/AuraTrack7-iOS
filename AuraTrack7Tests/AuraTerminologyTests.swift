@@ -51,7 +51,7 @@ struct AuraTerminologyTests {
 
     /// Proper names that keep their own spelling.
     /// Text that is never on screen: the licence name, and the UI tests' debug screen names.
-    private static let allowed = ["GNU General Public License", "household-member"]
+    private static let allowed = ["GNU General Public License"]
 
     /// Where on-screen text is written.
     private static let folders = [

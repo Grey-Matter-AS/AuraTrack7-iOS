@@ -52,7 +52,7 @@ whole change log. The native app's **own format** (D-25); the PWA's backups are 
 4. Sealed content (the payload text) uses AAD `auratrack.backup`. Vectors `crypto-backup-001` to `-003`.
 5. **A file asking for more than 2,000,000 rounds is refused as damaged before any key is derived** (a hostile or damaged
    file cannot freeze the app). Vector `crypto-backup-006`.
-6. **Payload** (`schema` = `auratrack.backup`, `version` 1): `exportedAt`, `catalogueVersion`, `householdId`, `deviceId`,
+6. **Payload** (`schema` = `auratrack.backup`, `version` 1): `exportedAt`, `catalogueVersion`, `careCircleId`, `deviceId`,
    `counts` (records per type, tombstones, change-log lines), `records`, `changeLog`.
 7. **Checked on making and on restoring:** counts per type must equal what is in the file; a file whose counts do not match
    is **refused**; records that do not validate are **kept, restored and listed**, never dropped; change-log lines that are

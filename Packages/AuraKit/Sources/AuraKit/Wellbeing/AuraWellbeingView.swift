@@ -725,7 +725,7 @@
         }
     }
 
-    /// Adds the household's own factor.
+    /// Adds the Care Circle's own factor.
     struct AuraAddFactorView: View {
         let model: AuraAppModel
         @Environment(\.dismiss) private var dismiss

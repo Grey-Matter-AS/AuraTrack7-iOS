@@ -7,8 +7,8 @@ import Foundation
 public enum SyncError: Error, Sendable, Equatable {
     /// Something did not open, did not check, or is not what it says.
     case damaged
-    case notInHousehold
-    case alreadyInHousehold
+    case notInCareCircle
+    case alreadyInCareCircle
     case inviteVoid
     case wrongPIN
     case removed
@@ -99,30 +99,31 @@ public enum SyncCrypto {
 
     /// The Bonjour TXT value that lets a Care Circle's devices find each other without revealing
     /// or linking them (sync.md rule 12): a fresh 8-byte nonce for each search, then the first 8
-    /// bytes of HMAC-SHA-256(household key, `auratrack bonjour v2` | nonce), both hex. A fixed
+    /// bytes of HMAC-SHA-256(Care Circle key, `auratrack bonjour v2` | nonce), both hex. A fixed
     /// value (v1) let anyone on the same Wi-Fi recognise the same family's devices over time.
-    public static func bonjourTag(householdKey: Data, nonce: Data) -> String {
+    public static func bonjourTag(careCircleKey: Data, nonce: Data) -> String {
         let mac = HMAC<SHA256>.authenticationCode(
-            for: Data("auratrack bonjour v2".utf8) + nonce, using: SymmetricKey(data: householdKey))
+            for: Data("auratrack bonjour v2".utf8) + nonce, using: SymmetricKey(data: careCircleKey)
+        )
         return nonce.hex + Data(mac).prefix(8).hex
     }
 
-    /// Whether a TXT value was made with this household key.
-    public static func isBonjourTag(_ tag: String, householdKey: Data) -> Bool {
+    /// Whether a TXT value was made with this Care Circle key.
+    public static func isBonjourTag(_ tag: String, careCircleKey: Data) -> Bool {
         guard tag.count == 32, let nonce = Data(hex: String(tag.prefix(16))) else { return false }
-        return bonjourTag(householdKey: householdKey, nonce: nonce) == tag
+        return bonjourTag(careCircleKey: careCircleKey, nonce: nonce) == tag
     }
 
     /// The TLS pre-shared key of an epoch (sync.md rule 12).
-    public static func psk(householdKey: Data) -> Data {
-        hkdf(householdKey, info: "auratrack sync psk v1").withUnsafeBytes { Data($0) }
+    public static func psk(careCircleKey: Data) -> Data {
+        hkdf(careCircleKey, info: "auratrack sync psk v1").withUnsafeBytes { Data($0) }
     }
 
-    /// The session key from the household key and both nonces, in byte order (rule 13).
-    public static func sessionKey(householdKey: Data, nonces: (Data, Data)) -> SymmetricKey {
+    /// The session key from the Care Circle key and both nonces, in byte order (rule 13).
+    public static func sessionKey(careCircleKey: Data, nonces: (Data, Data)) -> SymmetricKey {
         let (a, b) = nonces
         let salt = a.lexicographicallyPrecedes(b) ? a + b : b + a
-        return hkdf(householdKey, salt: salt, info: "auratrack sync session v1")
+        return hkdf(careCircleKey, salt: salt, info: "auratrack sync session v1")
     }
 
     public static func sign(_ message: Data, privateKey: Data) throws -> Data {

@@ -2,8 +2,8 @@
 
 The iPhone, iPad and Apple Watch app of AuraTrack7: a privacy-first app for people
 with epilepsy and their carers. It records and times seizures, reminds of the
-emergency plan, logs medicines, and shares alerts within a household. Records stay
-on the household's own devices; there are no ads, no analytics and no third-party
+emergency plan, logs medicines, and shares alerts within a Care Circle. Records stay
+on the Care Circle's own devices; there are no ads, no analytics and no third-party
 code in the app.
 
 **Status: in development, no release yet.** Today the repository holds the Apple

@@ -177,7 +177,7 @@ Your 17 answers are in `glossary.md` and logged in `ROADMAP.md`.
 1. **A device setting is this device's only** (decision 2); the PWA reads any device's.
 2. **Theme defaults to System** (decision 3); the PWA's default is Dark. Text size, language and formats follow the
    system; the PWA's stored values for them are kept untouched.
-3. **The emergency plan is read as the household's** whoever wrote it, also when the PWA wrote it as a device setting.
+3. **The emergency plan is read as the Care Circle's** whoever wrote it, also when the PWA wrote it as a device setting.
 4. **The newest stored value counts even when it is not allowed** (the default is used, not an older value).
 5. **Colour names and screen strings are English** for now (decision 8); moods, factors and activities come in the 9
    languages.

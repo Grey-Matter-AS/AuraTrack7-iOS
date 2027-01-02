@@ -5,12 +5,12 @@ committed. You approved it for build; the choices marked **(D)** were made so th
 you may change any of them.
 
 ## What was built
-- **The model** (`AuraSync/CareCircle.swift`): signed `careState` and `personDevices` chains (one record
+- **The model** (`AuraSync/CareCircleRules.swift`): signed `careState` and `personDevices` chains (one record
   per change, `<id>:<seq>`), checked by every device from its pins (trust on first use); `CareRules` for
   every change (rules 6–17); `SharingPolicy` on the new rules: a device holds a patient when one of its
   people is the patient or a linked caregiver, whole (no categories); who decides; exports; deleting
   (rule 12); alerts. A patient no one has set up is shared as before, with a notice (rule 24).
-- **Actions** (`Household+Care.swift`): link, unlink (or a request a second caregiver agrees to), agree,
+- **Actions** (`CareCircle+Care.swift`): link, unlink (or a request a second caregiver agrees to), agree,
   decline, consent (switch, handover, Undo), Caregivers May Share Reports, agreed in person, device lists,
   caregivers, the care log. Joining signs the new device's person link.
 - **Kept from N16b:** filtered sync (protocol 2), tidying after sync, videos home, update files, backups.
@@ -24,7 +24,7 @@ you may change any of them.
   also asked in the set-up wizard); outside a circle **Who Uses This Device**. `recordedBy` is `self` when the recording's patient
   uses this device. The per-person Who Records setting is gone.
 - **Removed:** keepers, grants, the ten categories, `sharing.json`, the Keeper and Who Can See What
-  screens, `household-person` (now `care-person`).
+  screens, `care-circle-person` (now `care-person`).
 - Docs: `care-circle.md` (rules 14 and 17 sharpened, below), D-33, `data-model.md`, the glossary's Care
   Circle terms, `sharing.md`'s note.
 
@@ -96,7 +96,7 @@ you may change any of them.
   Setting Up" after Not Now; "this device" instead of "this iPhone"; the join footer names the welcome.
 - Tests: app unit tests 94 pass (5 new) but the clock-bound one; AuraStore 128, AuraSync 77 pass;
   iPhone and Watch build; lint clean. **UI tests updated, not run:** `AuraPeopleUITests` and
-  `AuraWellbeingUITests` (the new first page), `AuraHouseholdUITests` (the guided page, Who Will Use
+  `AuraWellbeingUITests` (the new first page), `AuraCareCircleUITests` (the guided page, Who Will Use
   It), `AuraCareUITests` (consent Yes or No).
 
 ## Second look (2026-12-31, your remarks after the first-launch review)
@@ -115,7 +115,7 @@ you may change any of them.
   - Start From General First Aid sits on the first-aid page and asks before replacing anything;
   - Emergency Number is a labelled field; sections Calling for Help, Contacts, Checked With the Doctor,
     Show on the Lock Screen; footers rewritten.
-- Fixed on the way: the wizard's **Join a Care Circle** showed only when no household object existed
+- Fixed on the way: the wizard's **Join a Care Circle** showed only when no Care Circle object existed
   (`phase == .none` compared the optional, the compiler's warning); now it shows whenever this device
   is not in a circle.
 - **The two unsteady app tests are fixed:** `aDoseNotYetLoggedGetsOneLog` read the Mac's real clock;

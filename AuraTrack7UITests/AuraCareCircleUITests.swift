@@ -2,9 +2,9 @@
 
 import XCTest
 
-/// N16 on the preview store (no network, fake data): making a household, Add a Device showing
+/// N16 on the preview store (no network, fake data): making a Care Circle, Add a Device showing
 /// its code and PIN, and the Update screen's file and QR code actions.
-final class AuraHouseholdUITests: XCTestCase {
+final class AuraCareCircleUITests: XCTestCase {
     override func setUpWithError() throws {
         continueAfterFailure = false
     }
@@ -35,17 +35,17 @@ final class AuraHouseholdUITests: XCTestCase {
     /// Make a Care Circle step.
     @MainActor
     func testTheCareCirclePageListsThisDevice() throws {
-        let app = launch("household", anchor: "aura.household.sync")
+        let app = launch("careCircle", anchor: "aura.careCircle.sync")
         XCTAssertTrue(element(app, "aura.circle.summary").exists)
-        XCTAssertTrue(element(app, "aura.household.device").exists)
-        XCTAssertFalse(element(app, "aura.household.create").exists)
+        XCTAssertTrue(element(app, "aura.careCircle.device").exists)
+        XCTAssertFalse(element(app, "aura.careCircle.create").exists)
     }
 
     /// Add a Device shows a six-digit PIN with the code.
     @MainActor
     func testAddADeviceShowsAPin() throws {
-        let app = launch("household-member", anchor: "aura.household.sync")
-        tap(app, element(app, "aura.household.add"))
+        let app = launch("care-circle-member", anchor: "aura.careCircle.sync")
+        tap(app, element(app, "aura.careCircle.add"))
         // Who will use it comes first, then the code.
         tap(app, element(app, "aura.addDevice.person"))
         tap(app, app.buttons["Sam Example"].firstMatch)
@@ -58,8 +58,8 @@ final class AuraHouseholdUITests: XCTestCase {
     /// The Update screen makes a file to share and shows QR codes.
     @MainActor
     func testUpdateByFileAndCodes() throws {
-        let app = launch("household-member", anchor: "aura.household.sync")
-        tap(app, element(app, "aura.household.update"))
+        let app = launch("care-circle-member", anchor: "aura.careCircle.sync")
+        tap(app, element(app, "aura.careCircle.update"))
         tap(app, element(app, "aura.update.makeFile"))
         XCTAssertTrue(element(app, "aura.update.share").waitForExistence(timeout: 10))
         tap(app, element(app, "aura.update.showCodes"))
@@ -74,8 +74,8 @@ final class AuraHouseholdUITests: XCTestCase {
     /// A Care Circle of this device alone offers Join a Care Circle, and nothing to leave.
     @MainActor
     func testACircleOfOneOffersJoinNotLeave() throws {
-        let app = launch("household-member", anchor: "aura.household.sync")
-        tap(app, element(app, "aura.household.join"))
-        XCTAssertFalse(element(app, "aura.household.leave").exists)
+        let app = launch("care-circle-member", anchor: "aura.careCircle.sync")
+        tap(app, element(app, "aura.careCircle.join"))
+        XCTAssertFalse(element(app, "aura.careCircle.leave").exists)
     }
 }

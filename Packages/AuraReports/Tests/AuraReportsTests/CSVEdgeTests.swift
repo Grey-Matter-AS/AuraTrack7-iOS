@@ -11,7 +11,7 @@ struct CSVEdgeTests {
     private func plan(_ text: String) -> CSVImportPlan {
         CSVImport.plan(
             text: text, order: .ymd, zone: TimeZone(identifier: "Europe/Oslo")!,
-            householdId: "fake-circle", patientId: "p1",
+            careCircleId: "fake-circle", patientId: "p1",
             existing: CSVExisting(
                 keys: [], seizureMinutes: [], betweenMinutes: [],
                 wellbeingMinutes: []))

@@ -132,7 +132,7 @@
             await setSetting("wellbeingFactors", .array(factors.map(Wellbeing.json)))
         }
 
-        /// Adds the household's own factor name and returns its code.
+        /// Adds the Care Circle's own factor name and returns its code.
         func addOwnFactorCode(_ label: String) async -> String? {
             guard let store = recordStore,
                 let code = try? await store.addCustomCode(kind: "factor", label: label)

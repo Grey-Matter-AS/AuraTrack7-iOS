@@ -12,21 +12,21 @@
         /// patient, or its Caregivers) and who cares for the patients it holds, where those people
         /// are still on this device.
         func leaveCareCircle() async {
-            guard let household else { return }
-            let mine = household.myPeople
+            guard let careCircle else { return }
+            let mine = careCircle.myPeople
             let held = Set(patients.map(\.id))
             var cares: [String: CareState] = [:]
-            for id in held { if let state = household.care(of: id) { cares[id] = state } }
-            let known = Set(household.knownCaregivers.map(\.id))
-            await household.leave()
-            guard household.phase == .member else { return }
+            for id in held { if let state = careCircle.care(of: id) { cares[id] = state } }
+            let known = Set(careCircle.knownCaregivers.map(\.id))
+            await careCircle.leave()
+            guard careCircle.phase == .member else { return }
             for person in mine.sorted() where held.contains(person) || known.contains(person) {
-                _ = await household.useThisDevice(for: person)
+                _ = await careCircle.useThisDevice(for: person)
             }
             for (patient, state) in cares.sorted(by: { $0.key < $1.key }) {
                 let caregivers = state.caregivers.filter { known.contains($0) || held.contains($0) }
                 guard mine.contains(patient) || !mine.isDisjoint(with: caregivers) else { continue }
-                _ = await household.setUpCare(
+                _ = await careCircle.setUpCare(
                     for: patient, canConsent: state.canConsent, caregivers: caregivers)
             }
             await refresh()

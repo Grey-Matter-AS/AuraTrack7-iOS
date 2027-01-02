@@ -88,11 +88,11 @@ struct BelongsToTests {
     @Test func heartRateFromACaregiverDeviceIsRefusedAndListed() async throws {
         let devices = try await Sync.circle(["mum", "dad"])
         let (mum, dad) = (devices[0], devices[1])
-        try await mum.household.link([Sync.person(dad)], to: "p1")
-        try await HouseholdTests.meetFully(mum, dad)
+        try await mum.careCircle.link([Sync.person(dad)], to: "p1")
+        try await CircleMembershipTests.meetFully(mum, dad)
         let refused = try await Sync.addSeizure(mum, heartRate: true)
         let kept = try await Sync.addSeizure(mum)
-        let (_, atDad) = try await HouseholdTests.meet(mum, dad)
+        let (_, atDad) = try await CircleMembershipTests.meet(mum, dad)
         #expect(await !Sync.holds(dad, "seizure", refused))
         #expect(await Sync.holds(dad, "seizure", kept))
         #expect(atDad.refused.contains { $0.contains("heart rate") })
@@ -104,15 +104,15 @@ struct BelongsToTests {
         let devices = try await Sync.circle(["mum", "dad"])
         let (mum, dad) = (devices[0], devices[1])
         // The child's own iPhone joins and is put in the child's list only.
-        let kid = try await HouseholdTests.device("kid")
-        try await HouseholdTests.join(kid, sponsor: mum)
-        try await mum.household.addDevice(kid.household.deviceId, to: "p1")
-        try await mum.household.link([Sync.person(dad)], to: "p1")
-        try await HouseholdTests.meetFully(mum, kid)
-        try await HouseholdTests.meetFully(mum, dad)
+        let kid = try await CircleMembershipTests.device("kid")
+        try await CircleMembershipTests.join(kid, sponsor: mum)
+        try await mum.careCircle.addDevice(kid.careCircle.deviceId, to: "p1")
+        try await mum.careCircle.link([Sync.person(dad)], to: "p1")
+        try await CircleMembershipTests.meetFully(mum, kid)
+        try await CircleMembershipTests.meetFully(mum, dad)
         let seizure = try await Sync.addSeizure(kid, heartRate: true)
-        try await HouseholdTests.meetFully(kid, mum)
-        try await HouseholdTests.meetFully(mum, dad)
+        try await CircleMembershipTests.meetFully(kid, mum)
+        try await CircleMembershipTests.meetFully(mum, dad)
         // D-33: a link gives everything, heart rate included (story 2).
         #expect(await dad.store.record(type: "seizure", id: seizure)?.fields["heartRate"] != nil)
     }
@@ -120,36 +120,36 @@ struct BelongsToTests {
     // MARK: Always a circle (rule 19b)
 
     @Test func aCircleOfOneJoinsAnotherKeepingItsPeopleAndRecords() async throws {
-        let mum = try await HouseholdTests.device("mum")
-        try await mum.household.startOwnCircle(name: "mum", platform: "iphone")
-        let ana = try await HouseholdTests.device("ana")
-        try await ana.household.startOwnCircle(name: "ana", platform: "iphone")
+        let mum = try await CircleMembershipTests.device("mum")
+        try await mum.careCircle.startOwnCircle(name: "mum", platform: "iphone")
+        let ana = try await CircleMembershipTests.device("ana")
+        try await ana.careCircle.startOwnCircle(name: "ana", platform: "iphone")
         try await CareSyncTests.addPatient(ana, "ana")
-        try await ana.household.addDevice(ana.household.deviceId, to: "ana")
-        try await ana.household.changeCare(of: "ana") { $0.canConsent = true }
+        try await ana.careCircle.addDevice(ana.careCircle.deviceId, to: "ana")
+        try await ana.careCircle.changeCare(of: "ana") { $0.canConsent = true }
         let seizure = try await CareSyncTests.addSeizure(ana, person: "ana")
-        #expect(await ana.household.isAlone())
+        #expect(await ana.careCircle.isAlone())
 
-        try await ana.household.prepareToJoin()
-        try await HouseholdTests.join(ana, sponsor: mum)
-        try await HouseholdTests.meetFully(mum, ana)
+        try await ana.careCircle.prepareToJoin()
+        try await CircleMembershipTests.join(ana, sponsor: mum)
+        try await CircleMembershipTests.meetFully(mum, ana)
         // The old circle's running records are gone here; the person and the seizure stay.
-        let devices = await ana.household.devices().map(\.id).sorted()
-        #expect(devices == [ana.household.deviceId, mum.household.deviceId].sorted())
+        let devices = await ana.careCircle.devices().map(\.id).sorted()
+        #expect(devices == [ana.careCircle.deviceId, mum.careCircle.deviceId].sorted())
         #expect(await CareSyncTests.holds(ana, "patient", "ana"))
         #expect(await CareSyncTests.holds(ana, "seizure", seizure))
-        #expect(await ana.household.sharingPolicy().care["ana"] == nil)
+        #expect(await ana.careCircle.sharingPolicy().care["ana"] == nil)
     }
 
     @Test func aDeviceWithOthersInItsCircleCannotStartAnother() async throws {
-        let devices = try await HouseholdTests.household(["mum", "dad"])
+        let devices = try await CircleMembershipTests.careCircle(["mum", "dad"])
         await #expect(throws: SyncError.self) {
-            try await devices[1].household.startOwnCircle(name: "dad", platform: "iphone")
+            try await devices[1].careCircle.startOwnCircle(name: "dad", platform: "iphone")
         }
-        await #expect(throws: SyncError.self) { try await devices[1].household.prepareToJoin() }
+        await #expect(throws: SyncError.self) { try await devices[1].careCircle.prepareToJoin() }
         // After leaving, it starts its own.
-        try await devices[1].household.leave()
-        try await devices[1].household.startOwnCircle(name: "dad", platform: "iphone")
-        #expect(await devices[1].household.devices().count == 1)
+        try await devices[1].careCircle.leave()
+        try await devices[1].careCircle.startOwnCircle(name: "dad", platform: "iphone")
+        #expect(await devices[1].careCircle.devices().count == 1)
     }
 }

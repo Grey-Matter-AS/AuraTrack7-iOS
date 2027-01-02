@@ -6,7 +6,7 @@
 - **"Still Worn by [name]?" is never asked by itself.** watchOS tells an app nothing when the watch is
   taken off or moved to another wrist. The wearer is chosen in the watch's Settings; "Worn by [name]" is
   always shown under Start. Rule 13 reworded.
-- **The iPhone sends the household's people to the watch by id and name only**, kept on the watch in a
+- **The iPhone sends the Care Circle's people to the watch by id and name only**, kept on the watch in a
   protected file (it was "no names" before).
 - **A caregiver's watch runs no workout session**: no heart rate, and the alert and 12-minute stop come
   from the scheduled notifications only. Rule 14 notes it.
@@ -29,7 +29,7 @@
   are chosen, **Set Up This Watch**; **Settings** (Who Wears This Watch?, Send Recordings to iPhone?, Not
   Sent Yet); "Recording for [name]" on the recording screen; Automatic Recording only for the wearer,
   otherwise a one-line note, and it stops if the wearer changes.
-- **iPhone:** sends the people in the Watch context; `receiveWatchAlert` alerts the household and shows
+- **iPhone:** sends the people in the Watch context; `receiveWatchAlert` alerts the Care Circle and shows
   "Recording on Apple Watch" without saving anything; a Start is never alerted twice. Home's text: "The
   recording comes here when the Watch sends it."
 - Specs: `sharing.md` rules 13–15; glossary (wearer row); threat model T30.

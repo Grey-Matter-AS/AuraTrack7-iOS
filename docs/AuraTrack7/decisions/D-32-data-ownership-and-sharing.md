@@ -1,11 +1,11 @@
 # D-32: Whose data it is, where it lives and who may see it
 
-**Decided:** 2026-12-31, by you, after walking real households (a sister who cares, a child's watch on a
+**Decided:** 2026-12-31, by you, after walking real Care Circles (a sister who cares, a child's watch on a
 parent's iPhone, a cellular watch with no iPhone, constant care where the carer has the only phone) and a
 cross-check for failures. The rules are in `docs/spec/sharing.md`; this file records the choices.
 
 **Why:** the promise is that **a person's data stays on their own devices unless they, or whoever decides
-for them, explicitly send it somewhere.** The built app did not keep it: household sync sends every record
+for them, explicitly send it somewhere.** The built app did not keep it: Care Circle sync sends every record
 to every device (`sync.md` rule 18, threat model T8), a watch keeps heart rate and runs Automatic Recording
 on any wrist, a Family Setup watch cannot work, and several record types name no person.
 
@@ -19,7 +19,7 @@ on any wrist, a Family Setup watch cannot work, and several record types name no
    `wellbeing`, `healthSummaries`, `plan`, `videos`, `export`.
 3. **A new carer device sees nothing about a person until the keeper chooses.** The keeper is asked at once,
    per person; Alerts and Record for [name] are offered first, never pre-ticked. Recording never waits for
-   a grant: any household device can start for "someone in this household", and the record goes home.
+   a grant: any Care Circle device can start for "someone in this Care Circle", and the record goes home.
 4. **Two channels.** Alerts go through the relay, sealed (unchanged, D-31). Data moves only between devices
    near each other: iPhone and iPad on the same Wi-Fi (built), QR codes, a file. **No Bluetooth of our
    own.** Nothing about a person passes a server.
@@ -28,7 +28,7 @@ on any wrist, a Family Setup watch cannot work, and several record types name no
    "Send recordings to [iPhone]?", Send Automatically or Only When I Choose, nothing pre-selected. Alerts
    always go.
 6. **A Family Setup watch** (no iPhone of its own) sends its own alerts through the relay; its records leave
-   only by **explicit export** (Share on the watch, a file sealed with the household key, opened by the
+   only by **explicit export** (Share on the watch, a file sealed with the Care Circle key, opened by the
    keeper in AuraTrack7). Until exported the watch is the only copy, and it says so.
 7. **A body device measures only its wearer.** Each watch knows who wears it (a person, or a carer); heart
    rate and Automatic Recording only for the wearer. Apple Health is read live where it is the person's own,
@@ -53,7 +53,7 @@ on any wrist, a Family Setup watch cannot work, and several record types name no
 - Threat model: T5, T8 rewritten; T29, T30 added.
 
 ## For your lawyer and regulatory adviser (⚖)
-Consent for children (age per country; 13 in Norway) and for adults who can't decide; the household
+Consent for children (age per country; 13 in Norway) and for adults who can't decide; the Care Circle
 exemption; Grey-Matter AS as controller of relay metadata only; the privacy label ("Data Not Collected");
 who is keeper after a death; care homes (out of scope); the consent texts; a short DPIA; whether these
 rules change the classification (D-8).

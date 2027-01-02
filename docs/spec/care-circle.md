@@ -1,7 +1,7 @@
 # Care Circle: people, roles, devices and who decides
 
 **Approved 2026-12-31 for build** (D-33, N16c). Replaces `sharing.md` rules 1–12, 26 and 28–31 (keepers,
-per-device grants, the ten categories, "someone in this household"). The rest of `sharing.md` stands:
+per-device grants, the ten categories, "someone in this Care Circle"). The rest of `sharing.md` stands:
 the watch (13–17), moving data (18–24: filtered sync, flow home, videos, removal, exports), safety (25,
 27). Vectors: `care-circle.json` (`proposed`). Points marked ⚖ go to the lawyer and the regulatory adviser
 before beta.
@@ -12,7 +12,7 @@ or whoever decides for them, have linked. Grey-Matter AS never receives a record
 ## Terms
 | Term | Meaning |
 |---|---|
-| **Care Circle** | The people and devices that share care (in code: household). On screen "Care Circle" |
+| **Care Circle** | The people and devices that share care (in code: Care Circle). On screen "Care Circle" |
 | **Person** | Someone in the circle, with a name |
 | **Has Seizures** | Role: a person whose seizures are recorded (in code and documents: patient) |
 | **Caregiver** | Role: a person linked to one or more patients |
@@ -112,7 +112,7 @@ or whoever decides for them, have linked. Grey-Matter AS never receives a record
 
 ## Recording
 20. **Only linked people record:** a device records for the patients its people are or are linked to, chosen
-    in the app's person switcher. There is no "someone in this household" Start.
+    in the app's person switcher. There is no "someone in this Care Circle" Start.
 21. **Recording Mode:** each device has **Simple** (one Stop) or **Advanced** (a button for each phase).
     Simple is the default on every device (2026-12-31); Advanced is chosen per device in the set-up
     wizard or Settings → Recording Mode, for example by a caregiver who notes the phases.

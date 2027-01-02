@@ -128,8 +128,8 @@
         /// (D-35); a circle of this device alone works like a first launch: the reserved first
         /// person keeps Start working before set-up.
         var inCareCircle: Bool {
-            guard let household, household.phase == .member else { return false }
-            return !household.isAlone
+            guard let careCircle, careCircle.phase == .member else { return false }
+            return !careCircle.isAlone
         }
 
         /// Finds the people, picks the one this device recorded for last, copies the old
@@ -220,10 +220,10 @@
         /// (care-circle.md rule 12). Returns whether it was done or asked.
         func removeOrAsk(id: String) async -> Bool {
             #if os(iOS)
-                if let household {
-                    switch household.removal(of: id) {
+                if let careCircle {
+                    switch careCircle.removal(of: id) {
                     case .allowed: break
-                    case .needsAgreement: return await household.requestRemoval(of: id) == nil
+                    case .needsAgreement: return await careCircle.requestRemoval(of: id) == nil
                     case .notAllowed: return false
                     }
                 }
@@ -302,14 +302,14 @@
 
         /// Whether a patient uses this device, from the Care Circle's signed person links (rule 15).
         public func usesThisDevice(_ patient: String) -> Bool {
-            !patient.isEmpty && (household?.myPeople.contains(patient) ?? false)
+            !patient.isEmpty && (careCircle?.myPeople.contains(patient) ?? false)
         }
 
         /// The patient this device is the own device of, or nil for a Caregiver device (D-35,
         /// care-circle.md rule 15).
         public var ownPatientHere: String? {
-            guard let household else { return nil }
-            return household.sharing?.ownPatient(of: household.deviceId)
+            guard let careCircle else { return nil }
+            return careCircle.sharing?.ownPatient(of: careCircle.deviceId)
         }
 
         /// Stored on each seizure: `self` when the recording is for this device's own patient,

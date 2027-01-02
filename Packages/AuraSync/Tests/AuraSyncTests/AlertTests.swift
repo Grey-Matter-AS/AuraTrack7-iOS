@@ -14,17 +14,17 @@ import Testing
 /// removed device, for another device (docs/spec/relay.md). Fake data only.
 struct AlertTests {
     private func pair() async throws -> (sender: AlertKit, receiver: AlertKit) {
-        let devices = try await HouseholdTests.household(["Fake A", "Fake B"])
-        try await HouseholdTests.meet(devices[0], devices[1])
+        let devices = try await CircleMembershipTests.careCircle(["Fake A", "Fake B"])
+        try await CircleMembershipTests.meet(devices[0], devices[1])
         for device in devices {
-            try await device.household.updateDevice(device.household.deviceId) {
+            try await device.careCircle.updateDevice(device.careCircle.deviceId) {
                 $0.pushAddress = "fake-address-\($0.name)"
                 $0.pushSecret = Relay.makeSecret()
             }
         }
-        try await HouseholdTests.meet(devices[0], devices[1])
-        let sender = try #require(await AlertKit.make(household: devices[0].household))
-        let receiver = try #require(await AlertKit.make(household: devices[1].household))
+        try await CircleMembershipTests.meet(devices[0], devices[1])
+        let sender = try #require(await AlertKit.make(careCircle: devices[0].careCircle))
+        let receiver = try #require(await AlertKit.make(careCircle: devices[1].careCircle))
         return (sender, receiver)
     }
 

@@ -6,7 +6,7 @@ import Foundation
 
 /// The Care Circle as this device changes it (D-33, docs/spec/care-circle.md; N16c). Every change
 /// is signed here and checked by `CareRules` before it is written, as every other device will.
-extension Household {
+extension CareCircle {
     /// The rules as this device sees them now. New states accepted are pinned.
     public func sharingPolicy() async -> SharingPolicy {
         let policy = SharingPolicy(
@@ -29,7 +29,7 @@ extension Household {
         of patient: String, cosignFrom request: CareState? = nil,
         _ change: @Sendable (inout CareState) -> Void
     ) async throws -> CareState {
-        guard isMember else { throw SyncError.notInHousehold }
+        guard isMember else { throw SyncError.notInCareCircle }
         let policy = await sharingPolicy()
         let old = policy.care[patient]
         var next =
@@ -172,7 +172,7 @@ extension Household {
     public func setDevices(
         of person: String, _ change: (inout PersonDevices) -> Void
     ) async throws -> PersonDevices {
-        guard isMember else { throw SyncError.notInHousehold }
+        guard isMember else { throw SyncError.notInCareCircle }
         let policy = await sharingPolicy()
         let old = policy.personDevices[person]
         var next = old ?? PersonDevices(personId: person, seq: 0, devices: [])
@@ -373,7 +373,7 @@ public struct SharingTidy: Sendable, Equatable {
     public var waiting: [String: Int] = [:]
 }
 
-extension Household {
+extension CareCircle {
     /// Lets go of copies this device may no longer hold (a withdrawal, an expiry, a grant never
     /// given) once a home device of their person holds that very version (rules 20, 22). Run after
     /// each session and after a grant changes. Never on a home device; never the only copy.

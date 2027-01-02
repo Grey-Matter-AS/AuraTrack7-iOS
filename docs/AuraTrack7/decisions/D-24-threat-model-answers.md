@@ -10,14 +10,14 @@
 5. **Logging (T13):** record content may be logged in **debug builds only**, with fake data. A **release build must log no record content**, and a check proves it (N5, N21). System logging that could hold content is marked private. Never use real medical data while developing (`CONTRIBUTING.md`).
 6. **Bonjour service names are random or generic, never a patient or family name (T7).** Example: `AuraTrack7-3f9a`.
 7. **GitHub Actions stay (D-14), run on pull requests and by hand, and every action is pinned by full commit hash** with the version in a comment (T26). `apple.yml` is pinned.
-8. **The PWA is deprecated** ("consider PWA as deprecated"), and **Android is skipped completely for now** (D-21 stands; you considered bringing alerts forward and decided against it). The first release is for households of iPhone, iPad and Apple Watch.
+8. **The PWA is deprecated** ("consider PWA as deprecated"), and **Android is skipped completely for now** (D-21 stands; you considered bringing alerts forward and decided against it). The first release is for Care Circles of iPhone, iPad and Apple Watch.
 
 ## What follows from 8 (written down, not decided further)
-- A parent on Android has **no route** to household alerts in the first release: the PWA no longer counts as one, and Android waits for Phase A. The only route left for people without the app is the SMS that the iPhone prepares and the user sends (A5, route 4). The app, the listing and Set-up must say plainly who the first release is for.
-- D-11 (native to PWA through the hub or a file) and the roadmap lines about mixed households lose their purpose while the PWA is deprecated.
+- A parent on Android has **no route** to Care Circle alerts in the first release: the PWA no longer counts as one, and Android waits for Phase A. The only route left for people without the app is the SMS that the iPhone prepares and the user sends (A5, route 4). The app, the listing and Set-up must say plainly who the first release is for.
+- D-11 (native to PWA through the hub or a file) and the roadmap lines about mixed Care Circles lose their purpose while the PWA is deprecated.
 - The PWA's TypeScript packages remain the reference implementation for rules and test vectors (N2) until you say otherwise; "deprecated" is taken to mean no new users and no new features, not deleted.
 - N15 (restore from a PWA backup) stays so that existing PWA data can move over; the "Moving to the app" guide in the PWA (N15) stays optional.
-- **To decide later:** whether the hub still serves any purpose with no PWA and no Android (it still serves iPhone households for at-home alerts and sync, N16); and the shape of N27 ("the PWA's new role").
+- **To decide later:** whether the hub still serves any purpose with no PWA and no Android (it still serves iPhone Care Circles for at-home alerts and sync, N16); and the shape of N27 ("the PWA's new role").
 
 ## Why
-Each answer keeps data on the household's devices, keeps what a stranger or the network learns to a minimum, and keeps the first release small enough to finish and test properly.
+Each answer keeps data on the Care Circle's devices, keeps what a stranger or the network learns to a minimum, and keeps the first release small enough to finish and test properly.

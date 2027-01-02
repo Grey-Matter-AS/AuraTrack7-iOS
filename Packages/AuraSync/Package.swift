@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-AuraTrack7-AppStore-Exception
 import PackageDescription
 
-// AuraSync: the household (N16) and the sealed alerts (N17): household keys, the sync protocol
+// AuraSync: the Care Circle (N16) and the sealed alerts (N17): Care Circle keys, the sync protocol
 // (docs/spec/sync.md), updates by QR code or file, and the alert format the relay passes on
 // (docs/spec/relay.md). Apple frameworks only, no third-party code.
 let package = Package(

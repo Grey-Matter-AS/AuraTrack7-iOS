@@ -170,8 +170,8 @@
                     await model.seedQuestionsPreview()
                 }
                 // A member that has said who uses it (Sam, on their own device).
-                if screen == .householdMember {
-                    _ = await model.household?.useThisDevice(for: model.patientId)
+                if screen == .careCircleMember {
+                    _ = await model.careCircle?.useThisDevice(for: model.patientId)
                 }
                 if screen == .restore {
                     backupFile = try? await model.makeBackup(passphrase: "fake passphrase 123")
@@ -183,8 +183,8 @@
         @ViewBuilder private var content: some View {
             switch screen {
             case .people:
-                if let household = model.household {
-                    AuraCareCircleView(model: model, household: household)
+                if let careCircle = model.careCircle {
+                    AuraCareCircleView(model: model, careCircle: careCircle)
                 }
             case .personForm: AuraPersonForm(model: model, person: model.patient)
             case .settings: AuraSettingsView(model: model)
@@ -207,9 +207,9 @@
             case .trips: AuraTripsView(model: model)
             case .tripForm: AuraTripForm(model: model, trip: model.trips.first)
             case .carePerson: AuraPersonForm(model: model, person: model.patient)
-            case .household, .householdMember:
-                if let household = model.household {
-                    AuraCareCircleView(model: model, household: household)
+            case .careCircle, .careCircleMember:
+                if let careCircle = model.careCircle {
+                    AuraCareCircleView(model: model, careCircle: careCircle)
                 }
             default: EmptyView()
             }

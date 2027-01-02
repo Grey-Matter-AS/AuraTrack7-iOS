@@ -15,7 +15,7 @@ public enum VideoRules {
         /// Linked on this device, but the file is gone (deleted outside the app, or the app was
         /// moved to a new phone): said plainly, never hidden.
         case missing
-        /// Kept on another device of the household.
+        /// Kept on another device of the Care Circle.
         case otherDevice
     }
 

@@ -1,21 +1,21 @@
 # N16, N17 and N9 (the rest): sign-off
 
-**Built 2026-12-29 in one run** (`N16-N17-N9b.md`; D-28, D-29). Committed (`315e2b6`; finished in `a8d8258`). **Since then:** monitoring became Automatic Recording in every build, opt-in (D-30; `scripts/check-detection-flag.sh` removed); the relay code was written (D-31); D-32 changes the household to per-device grants (N16b). Long UI test runs were not part of
+**Built 2026-12-29 in one run** (`N16-N17-N9b.md`; D-28, D-29). Committed (`315e2b6`; finished in `a8d8258`). **Since then:** monitoring became Automatic Recording in every build, opt-in (D-30; `scripts/check-detection-flag.sh` removed); the relay code was written (D-31); D-32 changes the Care Circle to per-device grants (N16b). Long UI test runs were not part of
 this run (your rule): the UI tests and audits for the new screens are written and build, not run.
 
 ## What was built
-### N16 · Household sync (`docs/spec/sync.md`)
+### N16 · Care Circle sync (`docs/spec/sync.md`)
 - `AuraSync` package:
-  - household keys per epoch, device identity in a vault sealed under the device key, and joining (QR code and 6-digit PIN; 3 failures or 10 minutes void the invite)
+  - Care Circle keys per epoch, device identity in a vault sealed under the device key, and joining (QR code and 6-digit PIN; 3 failures or 10 minutes void the invite)
   - removal with new keys for the devices that remain
   - digest sync, records both ways, conflict notes, and peers
   - updates by file (`.atupd`) or by QR codes, which open at the current epoch only
   - TLS 1.2 pre-shared key over Bonjour `_hhsync._tcp`, with a random instance name
-- Settings → **Household**:
-  - make or join a household (scan or paste the code, PIN, name; over Wi-Fi, or QR codes both ways)
+- Settings → **Care Circle**:
+  - make or join a Care Circle (scan or paste the code, PIN, name; over Wi-Fi, or QR codes both ways)
   - this device, the devices, and a device's page (name, Alerts, whose alerts it follows, Remove with a question)
   - Add a Device (code and PIN, or scanning the new device's code)
-  - **Household Up to Date?**, Update by QR Code or File, and Leave (asks; every record stays)
+  - **Care Circle Up to Date?**, Update by QR Code or File, and Leave (asks; every record stays)
   - "How Syncing Works" (honest limits)
 - Syncing:
   - when the app opens (a minute) and after a recording ends (three minutes)
@@ -32,13 +32,13 @@ this run (your rule): the UI tests and audits for the new screens are written an
   - shows "AuraTrack7 received a message it could not check." for anything refused
 - Sending:
   - `started` at Start, `ended` at the end, also for a Watch recording reaching the iPhone
-  - the person's name and the place only when the household turned them on
+  - the person's name and the place only when the Care Circle turned them on
   - the location is never asked for during a recording
 - The Notification Service Extension target is written (see "Needs you" 1).
 - Relay settings:
   - `AuraRelayURL` and `AuraRelayPublicKey` are empty, so **alerts are off and nothing is sent** until the relay is deployed (D-29)
   - the push token is asked for only then
-- **Text Your Contacts** on the emergency screen opens Messages with every contact and a short text. It works without a household.
+- **Text Your Contacts** on the emergency screen opens Messages with every contact and a short text. It works without a Care Circle.
 - The notification filtering entitlement text is in `apple-requests.md` (section 4).
 
 ### N9, the rest (`docs/spec/detection.md`)
@@ -71,7 +71,7 @@ this run (your rule): the UI tests and audits for the new screens are written an
 | iPhone build, Watch build, build-for-testing | pass |
 | Lint (`swift-format --strict`) | clean |
 | Release check | passes |
-| UI tests and audits | written (`AuraHouseholdUITests`, 4 tests; `testHouseholdScreens` in the layout audit), **not run** |
+| UI tests and audits | written (`AuraCareCircleUITests`, 4 tests; `testCareCircleScreens` in the layout audit), **not run** |
 
 ## Needs you
 **Done 2026-12-29 with you:** item 1 (both products linked by you; flags `AURA_NOTIFY_LINKED` and `AURA_KIT_LINKED`
@@ -94,7 +94,7 @@ released). Item 2 is your first device build (signing registers the ids, app gro
    - the Local Network question
    - the Watch complications, Double Tap and heart rate on a recording
    - monitoring in a debug build, by hand only
-4. **The batched UI run** when the Mac is quiet: `AuraHouseholdUITests` and `testHouseholdScreens`.
+4. **The batched UI run** when the Mac is quiet: `AuraCareCircleUITests` and `testCareCircleScreens`.
 5. **After TestFlight (D-29):**
    - write and deploy the relay on Cloud Run
    - fill in `AuraRelayURL` and `AuraRelayPublicKey`
@@ -103,7 +103,7 @@ released). Item 2 is your first device build (signing registers the ids, app gro
 6. **Commit.**
 
 ## Not done, on purpose or for later
-- A Watch away from its iPhone sends `started` through the relay itself (9.9, cellular): waits for the relay. Today a Watch recording reaches the household through its iPhone.
+- A Watch away from its iPhone sends `started` through the relay itself (9.9, cellular): waits for the relay. Today a Watch recording reaches the Care Circle through its iPhone.
 - A Lock Screen Start sends `started` when the app next runs, not at once: the locked-start drop box is merged at launch.
 - The place is sealed in the alert but not yet written to the seizure's `place`.
 - Resuming the workout session after the Watch app is relaunched mid-recording: the recording itself resumes, without heart rate.
@@ -115,7 +115,7 @@ real Health data: delete those test recordings afterwards, and never put screens
 Tick each line; note anything unexpected with the step number.
 
 ### 0. Preparing the second device (signed in to another Apple ID)
-The Apple ID on the device does not matter for development builds. The household never uses iCloud or the Apple ID,
+The Apple ID on the device does not matter for development builds. The Care Circle never uses iCloud or the Apple ID,
 so a device on another Apple ID is the real case: a caregiver with their own phone.
 - [ ] 0.1 Settings → Privacy & Security → Developer Mode on (restarts the device).
 - [ ] 0.2 Connect it to the Mac, trust the Mac, pick it as the run destination, Run. Automatic signing adds it to your
@@ -125,8 +125,8 @@ so a device on another Apple ID is the real case: a caregiver with their own pho
 Below, **A** is your iPhone, **B** the second device.
 
 ### 1. One device (A)
-- [ ] 1.1 Settings → Household: "Make a Household" and "Join a Household"; "How Syncing Works" at the bottom.
-- [ ] 1.2 Make a Household, name "Test A", all three alert switches off, Make. The device is listed as "This
+- [ ] 1.1 Settings → Care Circle: "Make a Care Circle" and "Join a Care Circle"; "How Syncing Works" at the bottom.
+- [ ] 1.2 Make a Care Circle, name "Test A", all three alert switches off, Make. The device is listed as "This
       Device"; "Sync Now" shows.
 - [ ] 1.3 iOS asks once about **Local Network**. Allow. Settings → Permissions lists Local Network, with no status
       pill.
@@ -136,9 +136,9 @@ Below, **A** is your iPhone, **B** the second device.
 
 ### 2. Joining over Wi-Fi (A and B)
 - [ ] 2.1 A: Add a Device. A QR code and a 6-digit PIN.
-- [ ] 2.2 B: Settings → Household → Join a Household → scan A's code (or paste it) → type the PIN, name "Test B" →
+- [ ] 2.2 B: Settings → Care Circle → Join a Care Circle → scan A's code (or paste it) → type the PIN, name "Test B" →
       Join. B asks about Local Network; allow.
-- [ ] 2.3 Within about 30 seconds: A says "Test B joined the household."; B's Household lists both devices.
+- [ ] 2.3 Within about 30 seconds: A says "Test B joined the Care Circle."; B's Care Circle lists both devices.
 - [ ] 2.4 B now has A's person and seizures (Home and History), within a minute.
 - [ ] 2.5 Wrong PIN on a new invite: B says joining did not work; after 3 wrong tries A's code stops working.
 
@@ -149,7 +149,7 @@ Below, **A** is your iPhone, **B** the second device.
 - [ ] 3.3 Conflict: put both devices in Airplane Mode, change the **same** seizure's note differently on each, A
       first, then B. Wi-Fi back on, Sync Now. Both show B's note (the later one), and a line that details were
       changed on both devices.
-- [ ] 3.4 Household Up to Date? on A: B's last-met time and "Up to date".
+- [ ] 3.4 Care Circle Up to Date? on A: B's last-met time and "Up to date".
 - [ ] 3.5 Delete a test seizure on B. After a sync it is gone on A too (deletions are final).
 
 ### 4. Update by file and by QR codes, without Wi-Fi
@@ -160,14 +160,14 @@ Below, **A** is your iPhone, **B** the second device.
 - [ ] 4.3 Opening the same file or codes again: 0 changes, nothing doubled.
 
 ### 5. Joining without Wi-Fi (QR codes both ways)
-Only if you want to test it: Leave the Household on B first (its records stay).
+Only if you want to test it: Leave the Care Circle on B first (its records stay).
 - [ ] 5.1 A: Add a Device → turn on "No Shared Wi-Fi". B: Join → scan A's code → PIN → "No Shared Wi-Fi: Use QR
       Codes" shows B's code.
-- [ ] 5.2 A scans B's code and shows an answer code; B scans it. B is in the household.
+- [ ] 5.2 A scans B's code and shows an answer code; B scans it. B is in the Care Circle.
 
 ### 6. Removing a device
-- [ ] 6.1 A: Household → tap Test B → Remove This Device → Remove. B moves to "Removed" on A.
-- [ ] 6.2 Next time they meet (open B's app on the same Wi-Fi): B's Household says it was removed; it keeps its
+- [ ] 6.1 A: Care Circle → tap Test B → Remove This Device → Remove. B moves to "Removed" on A.
+- [ ] 6.2 Next time they meet (open B's app on the same Wi-Fi): B's Care Circle says it was removed; it keeps its
       records but gets nothing new. A new seizure on A does not reach B.
 - [ ] 6.3 An update file made on A after the removal does not open on B.
 

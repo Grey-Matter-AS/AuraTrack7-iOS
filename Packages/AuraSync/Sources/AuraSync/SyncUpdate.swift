@@ -17,7 +17,7 @@ public enum SyncUpdate {
     struct Content: Codable {
         var format: String
         var v: Int
-        var householdId: String
+        var careCircleId: String
         var epoch: Int
         var from: String
         var madeAt: Int64
@@ -42,54 +42,55 @@ public enum SyncUpdate {
         public var keysChanged: Bool
     }
 
-    static func aad(householdId: String, epoch: Int) -> Data {
-        Data("update:\(householdId):\(epoch)".utf8)
+    static func aad(careCircleId: String, epoch: Int) -> Data {
+        Data("update:\(careCircleId):\(epoch)".utf8)
     }
 
     /// The sealed bytes (`epoch` 4 bytes, `iv` 12, `ct`+tag) of an update holding these records.
-    static func seal(_ records: [VersionedRecord], household: Household) async throws -> (Data, Int)
-    {
-        guard let membership = await household.membership, let key = membership.currentKey else {
-            throw SyncError.notInHousehold
+    static func seal(_ records: [VersionedRecord], careCircle: CareCircle) async throws -> (
+        Data, Int
+    ) {
+        guard let membership = await careCircle.membership, let key = membership.currentKey else {
+            throw SyncError.notInCareCircle
         }
         let content = Content(
-            format: format, v: 1, householdId: membership.householdId, epoch: membership.epoch,
-            from: household.deviceId, madeAt: await household.nowMilliseconds, records: records)
+            format: format, v: 1, careCircleId: membership.careCircleId, epoch: membership.epoch,
+            from: careCircle.deviceId, madeAt: await careCircle.nowMilliseconds, records: records)
         let json = try JSONEncoder().encode(content)
         let packed = try (json as NSData).compressed(using: .lzfse) as Data
         let box = try AES.GCM.seal(
             packed, using: SymmetricKey(data: key),
-            authenticating: aad(householdId: membership.householdId, epoch: membership.epoch))
+            authenticating: aad(careCircleId: membership.careCircleId, epoch: membership.epoch))
         var epochBytes = UInt32(membership.epoch).bigEndian
         let header = Data(bytes: &epochBytes, count: 4)
         return (header + Data(box.nonce) + box.ciphertext + box.tag, records.count)
     }
 
-    /// What an update may hold (D-32, sharing.md rule 18): the household-wide records, and a
+    /// What an update may hold (D-32, sharing.md rule 18): the circle-wide records, and a
     /// person's records only where `target` may hold them; without a target, only what every
-    /// other active device may hold (anyone in the household can open it).
-    static func shareable(_ records: [VersionedRecord], household: Household, target: String?)
+    /// other active device may hold (anyone in the Care Circle can open it).
+    static func shareable(_ records: [VersionedRecord], careCircle: CareCircle, target: String?)
         async -> [VersionedRecord]
     {
-        let policy = await household.sharingPolicy()
-        let me = household.deviceId
+        let policy = await careCircle.sharingPolicy()
+        let me = careCircle.deviceId
         let targets =
             target.map { [$0] }
             ?? policy.devices.values.filter { !$0.removed && $0.id != me }.map(\.id)
         return records.compactMap { record in
-            if SharingPolicy.isHouseholdWide(record) { return record }
+            if SharingPolicy.isCareCircleWide(record) { return record }
             guard targets.allSatisfy({ policy.mayHold(record, device: $0) }) else { return nil }
             return targets.reduce(record) { policy.projected($0, for: $1) }
         }
     }
 
     /// An update file holding every record it may (tombstones too); `target` a device id.
-    public static func makeFile(household: Household, for target: String? = nil) async throws
+    public static func makeFile(careCircle: CareCircle, for target: String? = nil) async throws
         -> Data
     {
         let records = await shareable(
-            await household.store.allRecords(), household: household, target: target)
-        let (sealed, _) = try await seal(records, household: household)
+            await careCircle.store.allRecords(), careCircle: careCircle, target: target)
+        let (sealed, _) = try await seal(records, careCircle: careCircle)
         let epoch = Int(sealed.prefix(4).reduce(0) { $0 << 8 | UInt32($1) })
         let body = sealed.dropFirst(4)
         let form = FileForm(
@@ -101,14 +102,14 @@ public enum SyncUpdate {
     }
 
     /// QR code texts holding the records changed in the last 7 days.
-    public static func makeCodes(household: Household, for target: String? = nil) async throws
+    public static func makeCodes(careCircle: CareCircle, for target: String? = nil) async throws
         -> [String]
     {
-        let since = await household.nowMilliseconds - Int64(qrDays) * 86_400_000
+        let since = await careCircle.nowMilliseconds - Int64(qrDays) * 86_400_000
         let records = await shareable(
-            await household.store.allRecords().filter { ($0.latestStamp?.wall ?? 0) >= since },
-            household: household, target: target)
-        let (sealed, _) = try await seal(records, household: household)
+            await careCircle.store.allRecords().filter { ($0.latestStamp?.wall ?? 0) >= since },
+            careCircle: careCircle, target: target)
+        let (sealed, _) = try await seal(records, careCircle: careCircle)
         let id = SyncCrypto.random(4).hex
         let parts = stride(from: 0, to: sealed.count, by: qrPartBytes).map {
             sealed.subdata(in: $0..<min($0 + qrPartBytes, sealed.count))
@@ -153,18 +154,18 @@ public enum SyncUpdate {
     }
 
     /// Opens an update file and merges it.
-    public static func openFile(_ data: Data, household: Household) async throws -> Opened {
+    public static func openFile(_ data: Data, careCircle: CareCircle) async throws -> Opened {
         guard let form = try? JSONDecoder().decode(FileForm.self, from: data),
             form.format == format,
             form.v == 1, let iv = Base64URL.decode(form.iv), let ct = Base64URL.decode(form.ct)
         else { throw SyncError.damaged }
         var epochBytes = UInt32(form.epoch).bigEndian
-        return try await open(Data(bytes: &epochBytes, count: 4) + iv + ct, household: household)
+        return try await open(Data(bytes: &epochBytes, count: 4) + iv + ct, careCircle: careCircle)
     }
 
     /// Opens collected QR codes and merges them.
-    public static func open(_ sealed: Data, household: Household) async throws -> Opened {
-        guard let membership = await household.membership, sealed.count > 4 + 12 + 16 else {
+    public static func open(_ sealed: Data, careCircle: CareCircle) async throws -> Opened {
+        guard let membership = await careCircle.membership, sealed.count > 4 + 12 + 16 else {
             throw SyncError.damaged
         }
         let epoch = Int(sealed.prefix(4).reduce(0) { $0 << 8 | UInt32($1) })
@@ -180,24 +181,25 @@ public enum SyncUpdate {
                 tag: body.suffix(16)),
             let packed = try? AES.GCM.open(
                 box, using: SymmetricKey(data: key),
-                authenticating: aad(householdId: membership.householdId, epoch: epoch)),
+                authenticating: aad(careCircleId: membership.careCircleId, epoch: epoch)),
             let json = try? (packed as NSData).decompressed(using: .lzfse) as Data,
             let content = try? JSONDecoder().decode(Content.self, from: json),
-            content.format == format, content.v == 1, content.householdId == membership.householdId
+            content.format == format, content.v == 1,
+            content.careCircleId == membership.careCircleId
         else { throw SyncError.damaged }
-        // Household-wide records first, then only what this device may hold (sharing.md 19).
-        let wide = content.records.filter(SharingPolicy.isHouseholdWide)
+        // Circle-wide records first, then only what this device may hold (sharing.md 19).
+        let wide = content.records.filter(SharingPolicy.isCareCircleWide)
         var applied = await SyncSession.apply(
-            wide, refusedByMode: 0, to: household.store, myId: household.deviceId, since: nil)
-        let policy = await household.sharingPolicy()
+            wide, refusedByMode: 0, to: careCircle.store, myId: careCircle.deviceId, since: nil)
+        let policy = await careCircle.sharingPolicy()
         let mine = content.records.filter {
-            !SharingPolicy.isHouseholdWide($0) && policy.mayHold($0, device: household.deviceId)
+            !SharingPolicy.isCareCircleWide($0) && policy.mayHold($0, device: careCircle.deviceId)
         }
         applied.add(
             await SyncSession.apply(
-                mine.map { policy.projected($0, for: household.deviceId) }, refusedByMode: 0,
-                to: household.store, myId: household.deviceId, since: nil, policy: policy))
-        let keysChanged = try await household.adoptKeys()
+                mine.map { policy.projected($0, for: careCircle.deviceId) }, refusedByMode: 0,
+                to: careCircle.store, myId: careCircle.deviceId, since: nil, policy: policy))
+        let keysChanged = try await careCircle.adoptKeys()
         return Opened(
             from: content.from, madeAt: content.madeAt, records: content.records.count,
             changed: applied.changed, refused: applied.refused, keysChanged: keysChanged)

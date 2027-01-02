@@ -71,10 +71,10 @@ The fake data for the check-in and EEG session screens adds Keppra with a missed
   - The Home trip card's identifier hid its Call button's own (now a container).
   - "Between Seizures" and the trip card are made only once scrolled to; the tests scroll.
   - Home's audits use the same "partially unsupported" exemption as the other list screens; the title test now skips contrast where text meets the tab bar's glass, as the layout audit does.
-- The household update may need more than one QR code with the larger fake data; the test accepts "1 of n".
+- The Care Circle update may need more than one QR code with the larger fake data; the test accepts "1 of n".
 
 ## Audit findings left open (not N12d; your rule: no chasing contrast)
-- **"Contrast nearly passed"** on tinted buttons and section headers in the Household, Trips, Reports, Restore, Import, Automatic Backup, Clear All, Questions and Travel Card ("Country") screens. They vary from run to run, and the same items were listed in earlier sign-offs.
+- **"Contrast nearly passed"** on tinted buttons and section headers in the Care Circle, Trips, Reports, Restore, Import, Automatic Backup, Clear All, Questions and Travel Card ("Country") screens. They vary from run to run, and the same items were listed in earlier sign-offs.
 - **"Contrast failed"** on the Home trip card's "Emergency Number: 112" (a bordered button, dark mode). It is worth a look by eye.
 - **"Text clipped"** with no element named, on Questions for the Doctor and Automatic Backup. Already open since `N13-N15-signoff.md`.
 

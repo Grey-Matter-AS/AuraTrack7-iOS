@@ -122,9 +122,9 @@ Columns: **ID · feature · 6.1 behaviour · milestone**
 - **F-707 · Save via the system dialog, or a download.** v7: plus Share (the share sheet). M5
 
 ## Backup, sync, data safety (F-800)
-- **F-801 · Encrypted backup:** passphrase of at least 8 characters, every table and field, verified on restore. v7: new backup format, plus the printable recovery kit (QR of the household keys). M1 (format), M5 (screen)
+- **F-801 · Encrypted backup:** passphrase of at least 8 characters, every table and field, verified on restore. v7: new backup format, plus the printable recovery kit (QR of the Care Circle keys). M1 (format), M5 (screen)
 - **F-802 · Restore:** counts, skipped records explained, "copy everything" for a new phone, all-patients backups. M5
-- **F-803 · Device sync** (internet, or the same Wi-Fi with QR and PIN): edits and deletions carried, settings split between device and shared. v7: replaced by the household (F-1100). M6
+- **F-803 · Device sync** (internet, or the same Wi-Fi with QR and PIN): edits and deletions carried, settings split between device and shared. v7: replaced by the Care Circle (F-1100). M6
 - **F-804 · Medication conflict dialog** in sync. v7: replaced by per-record merge rules and a quiet note of what changed (F-1100). M6
 - **F-805 · Clear all data,** in one transaction. M4
 - **F-806 · Persistent storage request.** v7: plus an installed-app check and a clear warning about iOS deleting data of non-installed web apps after 7 days. M1
@@ -146,16 +146,16 @@ Columns: **ID · feature · 6.1 behaviour · milestone**
 - **F-1006 · 6.1 importer:** plain or encrypted, one or all patients; a review list for anything unmapped; a comparison report against 6.1's numbers. M1 **7.0.8: removed (D-18).**
 - **F-1007 · 7.0.8: records this device cannot show** (an unknown type or value from another device or a newer version) are kept, synced, backed up and counted on Home; never dropped. Records from before 7.0.8 (no `dataVersion`) are deleted at load, with a notice on Home (D-18). 7.0.8
 
-## Household (F-1100), new in v7
+## Care Circle (F-1100), new in v7
 - **F-1101 · Create and join:** the first device creates it; others join by QR code and PIN; device names. M6
 - **F-1102 · Follow patients** per device; remove a device (key replaced for future data). M6
 - **F-1103 · Sync by meeting:** internet (PeerJS broker) or the same Wi-Fi; devices pass on what they got from others; a search for about a minute on opening. M6
-- **F-1104 · "Household up to date?"** screen with each device's last sync. M6
+- **F-1104 · "Care Circle up to date?"** screen with each device's last sync. M6
 - **F-1105 · Update by QR code or file** as a last resort. M6
 - **F-1106 · Background sync** on installed Android. M6
 
-## Household hub (F-1200), 7.0.7
-- **F-1201 · AuraTrack Hub** on a household computer; Docker for a Pi or NAS; setup wizard. M7
+## Care Circle hub (F-1200), 7.0.7
+- **F-1201 · AuraTrack Hub** on a Care Circle computer; Docker for a Pi or NAS; setup wizard. M7
 - **F-1202 · Background sync** through the hub; it stores only sealed entries. M7
 - **F-1203 · Push alerts** (started, past the alert time, recorded), sealed end to end. M7
 - **F-1204 · Daily encrypted backups** on the hub. M7
@@ -163,5 +163,5 @@ Columns: **ID · feature · 6.1 behaviour · milestone**
 ## Not carried over (decided)
 - 6.x data formats and the 6.1 importer (removed in 7.0.8, D-18).
 - HelsaMi and Helsenorge integration: a distant idea, not planned.
-- Phone or tablet as a household hub.
+- Phone or tablet as a Care Circle hub.
 - The 6.x Cypress suite (replaced by Playwright).

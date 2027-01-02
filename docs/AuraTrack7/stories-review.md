@@ -24,7 +24,7 @@ becomes a fix or a plan item for your approval.
 7. Emergency plan, travel card, trips.
 8. Reports, questions for the doctor, export.
 9. Backup, restore, automatic backup, CSV import, Clear All Data.
-10. Household sync, joining, alerts to the household.
+10. Care Circle sync, joining, alerts to the Care Circle.
 11. Home and its cards; Help, About, What's New.
 12. Accessibility throughout: VoiceOver, large text, Assistive Access.
 

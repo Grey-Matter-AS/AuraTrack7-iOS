@@ -7,13 +7,13 @@
       "id": "sync-001",
       "rule": "sync.md#sessions",
       "title": "The TLS pre-shared key of an epoch",
-      "why": "HKDF-SHA-256 of the household key, empty salt, info 'auratrack sync psk v1'.",
+      "why": "HKDF-SHA-256 of the Care Circle key, empty salt, info 'auratrack sync psk v1'.",
       "source": "crosscheck",
       "status": "proposed",
       "tool": "Python 3 hashlib and hmac (HKDF per RFC 5869 written out)",
       "input": {
         "op": "psk",
-        "householdKeyHex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
+        "careCircleKeyHex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
       },
       "expected": {
         "pskHex": "a53c02d542c8cc2ae04b9a0e1bf1b2d0945697f72240b7b4262eff2ab3c04872"
@@ -22,14 +22,14 @@
     {
       "id": "sync-002",
       "rule": "sync.md#sessions",
-      "title": "Another household key gives another key",
-      "why": "The pre-shared key follows the household key.",
+      "title": "Another Care Circle key gives another key",
+      "why": "The pre-shared key follows the Care Circle key.",
       "source": "crosscheck",
       "status": "proposed",
       "tool": "Python 3 hashlib and hmac (HKDF per RFC 5869 written out)",
       "input": {
         "op": "psk",
-        "householdKeyHex": "202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f"
+        "careCircleKeyHex": "202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f"
       },
       "expected": {
         "pskHex": "f1c6d1aa8bea1d3cab8cf2de18134a484ce8f17c5d917c55a669f88daa2918c9"
@@ -38,14 +38,14 @@
     {
       "id": "sync-003",
       "rule": "sync.md#sessions",
-      "title": "The Bonjour tag names the household without revealing or linking it",
-      "why": "The nonce, then the first 8 bytes of HMAC-SHA-256(household key, 'auratrack bonjour v2' | nonce), both hex. A new nonce each search, so two adverts cannot be linked.",
+      "title": "The Bonjour tag names the Care Circle without revealing or linking it",
+      "why": "The nonce, then the first 8 bytes of HMAC-SHA-256(Care Circle key, 'auratrack bonjour v2' | nonce), both hex. A new nonce each search, so two adverts cannot be linked.",
       "source": "crosscheck",
       "status": "proposed",
       "tool": "Python 3 hashlib and hmac (HKDF per RFC 5869 written out)",
       "input": {
         "op": "bonjourTag",
-        "householdKeyHex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "careCircleKeyHex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
         "nonceHex": "a1b2c3d4e5f60718"
       },
       "expected": {
@@ -62,7 +62,7 @@
       "tool": "Python 3 hashlib and hmac (HKDF per RFC 5869 written out)",
       "input": {
         "op": "sessionKey",
-        "householdKeyHex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "careCircleKeyHex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
         "nonceAHex": "01010101010101010101010101010101",
         "nonceBHex": "02020202020202020202020202020202"
       },
@@ -80,7 +80,7 @@
       "tool": "Python 3 hashlib and hmac (HKDF per RFC 5869 written out)",
       "input": {
         "op": "sessionKey",
-        "householdKeyHex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "careCircleKeyHex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
         "nonceAHex": "02020202020202020202020202020202",
         "nonceBHex": "01010101010101010101010101010101"
       },
@@ -193,7 +193,7 @@
     },
     {
       "id": "sync-012",
-      "rule": "sync.md#the-household",
+      "rule": "sync.md#the-care-circle",
       "title": "A removal is final whatever the clocks say",
       "why": "state 'removed' ranks over 'active' (merge.md rule 5), even with an older stamp.",
       "source": "crosscheck",

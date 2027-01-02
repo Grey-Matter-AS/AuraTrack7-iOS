@@ -506,7 +506,7 @@
             return context
         }
 
-        /// The context holds the household's names, so it is a protected file, not a preference.
+        /// The context holds the Care Circle's names, so it is a protected file, not a preference.
         private static func saveContext(_ context: AuraWatchContext) {
             UserDefaults.standard.removeObject(forKey: AuraWatchContext.key)
             if let url = contextURL, let data = try? JSONEncoder().encode(context) {

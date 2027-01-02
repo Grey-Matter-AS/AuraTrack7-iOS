@@ -26,7 +26,7 @@
             else { return nil }
             await refresh()
             #if os(iOS)
-                await household?.search(for: 60)
+                await careCircle?.search(for: 60)
             #endif
             return kept
         }

@@ -57,24 +57,26 @@ struct CareVideoTests {
     static let film = Data((0..<(600 * 1024)).map { UInt8($0 % 251) })
 
     /// A seizure of p1 filmed on `device`, its file in that device's videos.
-    static func filmed(on device: HouseholdTests.Device, videos: MemoryVideos) async throws
+    static func filmed(on device: CircleMembershipTests.Device, videos: MemoryVideos) async throws
         -> String
     {
         let id = try await Sync.addSeizure(device)
         let video = SeizureVideo(
-            fileName: "film-\(id.prefix(8)).mov", deviceId: device.household.deviceId,
+            fileName: "film-\(id.prefix(8)).mov", deviceId: device.careCircle.deviceId,
             startMs: Sync.now, durationSec: 30)
         try await device.store.update(type: "seizure", id: id, changes: ["video": video.json])
         videos.files[video.fileName] = film
         return video.fileName
     }
 
-    static func setUp(_ names: [String]) async throws -> ([HouseholdTests.Device], [MemoryVideos]) {
+    static func setUp(_ names: [String]) async throws -> (
+        [CircleMembershipTests.Device], [MemoryVideos]
+    ) {
         let devices = try await Sync.circle(names)
         var stores: [MemoryVideos] = []
         for device in devices {
             let store = MemoryVideos()
-            await device.household.useVideos(store)
+            await device.careCircle.useVideos(store)
             stores.append(store)
         }
         return (devices, stores)
@@ -83,10 +85,10 @@ struct CareVideoTests {
     @Test func aLinkedCaregiversFilmGoesHomeAndStays() async throws {
         let (devices, videos) = try await Self.setUp(["mum", "dad"])
         let (mum, dad) = (devices[0], devices[1])
-        try await mum.household.link([Sync.person(dad)], to: "p1")
-        try await HouseholdTests.meetFully(mum, dad)
+        try await mum.careCircle.link([Sync.person(dad)], to: "p1")
+        try await CircleMembershipTests.meetFully(mum, dad)
         let name = try await Self.filmed(on: dad, videos: videos[1])
-        try await HouseholdTests.meetFully(dad, mum)
+        try await CircleMembershipTests.meetFully(dad, mum)
         #expect(videos[0].files[name] == Self.film)
         #expect(videos[1].files[name] == Self.film)
     }
@@ -94,12 +96,12 @@ struct CareVideoTests {
     @Test func afterSteppingDownTheFilmGoesHomeThenLeaves() async throws {
         let (devices, videos) = try await Self.setUp(["mum", "dad"])
         let (mum, dad) = (devices[0], devices[1])
-        try await mum.household.link([Sync.person(dad)], to: "p1")
-        try await HouseholdTests.meetFully(mum, dad)
+        try await mum.careCircle.link([Sync.person(dad)], to: "p1")
+        try await CircleMembershipTests.meetFully(mum, dad)
         let name = try await Self.filmed(on: dad, videos: videos[1])
-        try await dad.household.unlink(Sync.person(dad), from: "p1")
-        try await HouseholdTests.meetFully(dad, mum)
-        try await HouseholdTests.meetFully(dad, mum)
+        try await dad.careCircle.unlink(Sync.person(dad), from: "p1")
+        try await CircleMembershipTests.meetFully(dad, mum)
+        try await CircleMembershipTests.meetFully(dad, mum)
         #expect(videos[0].files[name] == Self.film)
         #expect(videos[1].files[name] == nil)
     }
@@ -107,10 +109,10 @@ struct CareVideoTests {
     @Test func anUnlinkedDeviceGetsNoVideos() async throws {
         let (devices, videos) = try await Self.setUp(["mum", "dad", "gran"])
         let (mum, dad, gran) = (devices[0], devices[1], devices[2])
-        try await mum.household.link([Sync.person(dad)], to: "p1")
+        try await mum.careCircle.link([Sync.person(dad)], to: "p1")
         let name = try await Self.filmed(on: mum, videos: videos[0])
-        try await HouseholdTests.meetFully(mum, dad)
-        try await HouseholdTests.meetFully(mum, gran)
+        try await CircleMembershipTests.meetFully(mum, dad)
+        try await CircleMembershipTests.meetFully(mum, gran)
         #expect(videos[1].files[name] == Self.film)
         #expect(videos[2].files[name] == nil)
     }
@@ -118,12 +120,12 @@ struct CareVideoTests {
     @Test func anInterruptedTransferResumesWhereItStopped() async throws {
         let (devices, videos) = try await Self.setUp(["mum", "dad"])
         let (mum, dad) = (devices[0], devices[1])
-        try await mum.household.link([Sync.person(dad)], to: "p1")
+        try await mum.careCircle.link([Sync.person(dad)], to: "p1")
         let name = try await Self.filmed(on: mum, videos: videos[0])
         let hash = Data(SHA256.hash(data: Self.film)).hex
         // The first 300 KB arrived before the connection broke.
         try videos[1].append(name, hash: hash, Self.film.prefix(300 * 1024))
-        try await HouseholdTests.meetFully(mum, dad)
+        try await CircleMembershipTests.meetFully(mum, dad)
         #expect(videos[1].files[name] == Self.film)
     }
 

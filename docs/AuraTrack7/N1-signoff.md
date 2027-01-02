@@ -33,7 +33,7 @@ acknowledgement within 7 days; write the CI workflow; no lawyer review.
 
 ## Open after D-24 (see the decision note)
 - Whether the hub is still needed with no PWA and no Android.
-- What N11/N15/N16/N27 lines about the PWA and mixed households become; `parity.md`, `extras.md` and `ios-requirements.md` still mention the PWA and Android and have not been edited.
+- What N11/N15/N16/N27 lines about the PWA and mixed Care Circles become; `parity.md`, `extras.md` and `ios-requirements.md` still mention the PWA and Android and have not been edited.
 - A technical guard for debug-only logging (proposed, N5).
 
 ## Yours to do

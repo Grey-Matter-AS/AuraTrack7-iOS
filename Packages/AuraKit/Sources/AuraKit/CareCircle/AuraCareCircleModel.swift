@@ -8,10 +8,10 @@
     import Observation
     import UIKit
 
-    /// The household as the screens see it (N16, docs/spec/sync.md): joining, the devices, syncing
+    /// The Care Circle as the screens see it (N16, docs/spec/sync.md): joining, the devices, syncing
     /// on the same Wi-Fi, updates by QR code or file.
     @MainActor @Observable
-    public final class AuraHouseholdModel {
+    public final class AuraCareCircleModel {
         public enum Phase: Equatable, Sendable {
             case loading, none, member, removed
         }
@@ -24,11 +24,11 @@
         }
 
         public private(set) var phase: Phase = .loading
-        public private(set) var devices: [HouseholdDevice] = []
+        public private(set) var devices: [CareCircleDevice] = []
         public private(set) var peers: [String: PeerState] = [:]
         /// Records changed here since this device last met each other device.
         public private(set) var changesSince: [String: Int] = [:]
-        public private(set) var choices = HouseholdChoices()
+        public private(set) var choices = CareCircleChoices()
         public private(set) var epoch = 0
         public private(set) var searching = false
         /// The last sync's result, for a quiet note.
@@ -59,7 +59,7 @@
             }
         }
 
-        @ObservationIgnored public let household: Household?
+        @ObservationIgnored public let careCircle: CareCircle?
         @ObservationIgnored private var network: SyncNetwork?
         @ObservationIgnored private let usesNetwork: Bool
         /// A Care Circle in memory (previews, UI tests) holds no one's data: changes are not
@@ -69,24 +69,26 @@
         /// Called after records changed, so the app reloads its screens and its alert kit.
         @ObservationIgnored var onChange: (@MainActor () async -> Void)?
 
-        public var deviceId: String { household?.deviceId ?? "" }
-        public var me: HouseholdDevice? { devices.first { $0.id == deviceId } }
-        public var others: [HouseholdDevice] { devices.filter { $0.id != deviceId && !$0.removed } }
-        public var removedDevices: [HouseholdDevice] { devices.filter { $0.removed } }
+        public var deviceId: String { careCircle?.deviceId ?? "" }
+        public var me: CareCircleDevice? { devices.first { $0.id == deviceId } }
+        public var others: [CareCircleDevice] {
+            devices.filter { $0.id != deviceId && !$0.removed }
+        }
+        public var removedDevices: [CareCircleDevice] { devices.filter { $0.removed } }
 
-        init(household: Household?, usesNetwork: Bool) {
-            self.household = household
+        init(careCircle: CareCircle?, usesNetwork: Bool) {
+            self.careCircle = careCircle
             self.usesNetwork = usesNetwork
-            if usesNetwork, let household {
-                network = SyncNetwork(household: household) { [weak self] event in
+            if usesNetwork, let careCircle {
+                network = SyncNetwork(careCircle: careCircle) { [weak self] event in
                     Task { @MainActor in await self?.handle(event) }
                 }
             }
         }
 
-        /// The household of this device: its vault sealed under the device key next to the store.
+        /// The Care Circle of this device: its vault sealed under the device key next to the store.
         static func live(store: RecordStore, keyProvider: any DeviceKeyProvider) async
-            -> AuraHouseholdModel
+            -> AuraCareCircleModel
         {
             do {
                 let folder = try FileManager.default.url(
@@ -94,15 +96,15 @@
                     create: true
                 ).appendingPathComponent("AuraTrack7", isDirectory: true)
                 let vault = FileVaultStorage(
-                    url: folder.appendingPathComponent("household.sealed"),
+                    url: folder.appendingPathComponent("careCircle.sealed"),
                     key: try keyProvider.loadOrCreate())
-                let household = try await Household(store: store, vault: vault)
-                let model = AuraHouseholdModel(household: household, usesNetwork: true)
+                let careCircle = try await CareCircle(store: store, vault: vault)
+                let model = AuraCareCircleModel(careCircle: careCircle, usesNetwork: true)
                 await model.reload()
                 await model.ensureCircle()
                 return model
             } catch {
-                let model = AuraHouseholdModel(household: nil, usesNetwork: false)
+                let model = AuraCareCircleModel(careCircle: nil, usesNetwork: false)
                 model.phase = .none
                 model.note = String(
                     localized: "The Care Circle could not be opened. Nothing was changed.")
@@ -111,9 +113,9 @@
         }
 
         /// For previews and tests: in memory, no network.
-        static func memory(store: RecordStore) async -> AuraHouseholdModel {
-            let household = try? await Household(store: store, vault: MemoryVaultStorage())
-            let model = AuraHouseholdModel(household: household, usesNetwork: false)
+        static func memory(store: RecordStore) async -> AuraCareCircleModel {
+            let careCircle = try? await CareCircle(store: store, vault: MemoryVaultStorage())
+            let model = AuraCareCircleModel(careCircle: careCircle, usesNetwork: false)
             model.inMemory = true
             await model.reload()
             await model.ensureCircle()
@@ -130,35 +132,35 @@
         }
 
         public func reload() async {
-            guard let household else {
+            guard let careCircle else {
                 phase = .none
                 return
             }
-            _ = try? await household.adoptKeys()
+            _ = try? await careCircle.adoptKeys()
             // Care log lines a full disk held back are saved now (N19b).
-            await household.saveCareLog()
-            let member = await household.membership != nil
-            let removed = await household.removedAtMs != nil
+            await careCircle.saveCareLog()
+            let member = await careCircle.membership != nil
+            let removed = await careCircle.removedAtMs != nil
             phase = !member ? .none : removed ? .removed : .member
-            devices = await household.devices()
-            versionPauses = await household.versionPauses
-            epoch = await household.membership?.epoch ?? 0
-            choices = await household.choices()
+            devices = await careCircle.devices()
+            versionPauses = await careCircle.versionPauses
+            epoch = await careCircle.membership?.epoch ?? 0
+            choices = await careCircle.choices()
             var known: [String: PeerState] = [:]
             var counts: [String: Int] = [:]
-            for peer in await household.peers {
+            for peer in await careCircle.peers {
                 known[peer.deviceId] = peer
-                counts[peer.deviceId] = await household.changesSinceMeeting(peer.deviceId)
+                counts[peer.deviceId] = await careCircle.changesSinceMeeting(peer.deviceId)
             }
             peers = known
             changesSince = counts
             if member, !removed {
-                let tidied = try? await household.tidy()
+                let tidied = try? await careCircle.tidy()
                 waitingToGoHome = tidied?.waiting ?? [:]
-                sharing = await household.sharingPolicy()
-                caregiverNames = await household.caregiverNames()
-                caregiverPhones = await household.caregiverPhones()
-                careRequests = await household.requests()
+                sharing = await careCircle.sharingPolicy()
+                caregiverNames = await careCircle.caregiverNames()
+                caregiverPhones = await careCircle.caregiverPhones()
+                careRequests = await careCircle.requests()
             } else {
                 sharing = nil
                 waitingToGoHome = [:]
@@ -178,18 +180,18 @@
         /// There is always a Care Circle (D-35): a device in none starts its own, of itself alone,
         /// without asking. A device removed from a circle keeps that notice until Start Again.
         func ensureCircle() async {
-            guard phase == .none, household != nil else { return }
+            guard phase == .none, careCircle != nil else { return }
             _ = await startOwnCircle()
         }
 
         /// A circle of this device alone: at first launch, after leaving, or after being removed.
         @discardableResult
-        public func startOwnCircle(choices: HouseholdChoices = HouseholdChoices()) async
+        public func startOwnCircle(choices: CareCircleChoices = CareCircleChoices()) async
             -> String?
         {
-            guard let household else { return note }
+            guard let careCircle else { return note }
             do {
-                try await household.startOwnCircle(
+                try await careCircle.startOwnCircle(
                     name: Self.defaultName, platform: Self.platform, choices: choices)
                 await changed()
                 return nil
@@ -208,8 +210,8 @@
         /// Shows a new invite (QR code and PIN) and waits for the new device on the network. The
         /// new device will be used by `person` (care-circle.md rule 16).
         public func startInvite(for person: String? = nil, emergency: Bool = false) async {
-            guard let household,
-                let made = try? await household.makeInvite(for: person, emergency: emergency)
+            guard let careCircle,
+                let made = try? await careCircle.makeInvite(for: person, emergency: emergency)
             else { return }
             joinedName = nil
             invite = ShownInvite(
@@ -222,12 +224,12 @@
 
         public func cancelInvite() async {
             invite = nil
-            await household?.cancelInvite()
+            await careCircle?.cancelInvite()
             network?.stop()
         }
 
         private func answer(_ request: JoinRequest) async -> JoinAccept? {
-            guard let household, let pair = try? await household.acceptJoin(request) else {
+            guard let careCircle, let pair = try? await careCircle.acceptJoin(request) else {
                 return nil
             }
             let (accept, device) = pair
@@ -261,16 +263,16 @@
 
         /// The new device's side, over the network.
         public func join(invite text: String, pin: String, name: String) async -> String? {
-            guard let household else { return note }
+            guard let careCircle else { return note }
             guard let invite = JoinInvite(text: text) else {
                 return String(localized: "This is not a Care Circle code from AuraTrack7.")
             }
             do {
-                try await household.prepareToJoin()
-                let request = try await household.requestJoin(
+                try await careCircle.prepareToJoin()
+                let request = try await careCircle.requestJoin(
                     invite: invite, pin: pin, name: Self.clean(name), platform: Self.platform)
                 let accept = try await SyncNetwork.sendJoin(request, tag: invite.tag)
-                try await household.completeJoin(
+                try await careCircle.completeJoin(
                     accept, name: Self.clean(name), platform: Self.platform)
                 await changed()
                 await search(for: 60)
@@ -291,20 +293,20 @@
         /// The new device's side without the network: the request to show as a QR code.
         public func joinRequestCode(invite text: String, pin: String, name: String) async -> String?
         {
-            guard let household, let invite = JoinInvite(text: text) else { return nil }
-            try? await household.prepareToJoin()
-            return try? await household.requestJoin(
+            guard let careCircle, let invite = JoinInvite(text: text) else { return nil }
+            try? await careCircle.prepareToJoin()
+            return try? await careCircle.requestJoin(
                 invite: invite, pin: pin, name: Self.clean(name), platform: Self.platform
             ).text
         }
 
         /// The new device's side without the network: the answer scanned from the member.
         public func completeJoin(scanned text: String, name: String) async -> String? {
-            guard let household, let accept = JoinAccept(text: text) else {
+            guard let careCircle, let accept = JoinAccept(text: text) else {
                 return String(localized: "This is not an answer code from AuraTrack7.")
             }
             do {
-                try await household.completeJoin(
+                try await careCircle.completeJoin(
                     accept, name: Self.clean(name), platform: Self.platform)
                 await changed()
                 return nil
@@ -318,7 +320,7 @@
         /// Leaves the Care Circle; this device then starts a circle of its own (D-35).
         public func leave() async {
             network?.stop()
-            try? await household?.leave()
+            try? await careCircle?.leave()
             await reload()
             await startOwnCircle()
         }
@@ -327,7 +329,7 @@
 
         public func remove(_ id: String) async -> String? {
             do {
-                try await household?.remove(id)
+                try await careCircle?.remove(id)
                 await changed()
                 await search(for: 60)
                 return nil
@@ -337,20 +339,20 @@
         }
 
         public func update(
-            _ id: String, _ change: @escaping @Sendable (inout HouseholdDevice) -> Void
+            _ id: String, _ change: @escaping @Sendable (inout CareCircleDevice) -> Void
         ) async {
-            try? await household?.updateDevice(id, change)
+            try? await careCircle?.updateDevice(id, change)
             await changed()
         }
 
-        public func setChoices(_ new: HouseholdChoices) async {
-            try? await household?.setChoices(new)
+        public func setChoices(_ new: CareCircleChoices) async {
+            try? await careCircle?.setChoices(new)
             await changed()
         }
 
         // MARK: Syncing
 
-        /// Looks for the household's devices on this network for a while (rule 23).
+        /// Looks for the Care Circle's devices on this network for a while (rule 23).
         public func search(for seconds: Double = 60) async {
             guard phase == .member || phase == .removed, let network else { return }
             searching = true
@@ -420,7 +422,7 @@
         // MARK: Updates by file and QR codes (rules 21, 22)
 
         public func makeUpdateFile() async -> URL? {
-            guard let household, let data = try? await SyncUpdate.makeFile(household: household)
+            guard let careCircle, let data = try? await SyncUpdate.makeFile(careCircle: careCircle)
             else {
                 return nil
             }
@@ -437,12 +439,12 @@
         }
 
         public func makeUpdateCodes() async -> [String] {
-            guard let household else { return [] }
-            return (try? await SyncUpdate.makeCodes(household: household)) ?? []
+            guard let careCircle else { return [] }
+            return (try? await SyncUpdate.makeCodes(careCircle: careCircle)) ?? []
         }
 
         public func openUpdate(file url: URL) async -> String {
-            guard let household else {
+            guard let careCircle else {
                 return String(localized: "There is no Care Circle on this device.")
             }
             let access = url.startAccessingSecurityScopedResource()
@@ -450,14 +452,14 @@
             guard let data = try? Data(contentsOf: url) else {
                 return String(localized: "The file could not be read.")
             }
-            return await describe(try? await SyncUpdate.openFile(data, household: household))
+            return await describe(try? await SyncUpdate.openFile(data, careCircle: careCircle))
         }
 
         public func openUpdate(codes: SyncUpdate.Collector) async -> String {
-            guard let household, let sealed = codes.sealed else {
+            guard let careCircle, let sealed = codes.sealed else {
                 return String(localized: "Some codes are still missing.")
             }
-            return await describe(try? await SyncUpdate.open(sealed, household: household))
+            return await describe(try? await SyncUpdate.open(sealed, careCircle: careCircle))
         }
 
         private func describe(_ opened: SyncUpdate.Opened?) async -> String {

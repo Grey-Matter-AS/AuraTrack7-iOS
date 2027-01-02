@@ -67,7 +67,7 @@ public enum CSVImport {
     ]
 
     public static func plan(
-        text: String, order: CSVReader.DateOrder, zone: TimeZone, householdId: String,
+        text: String, order: CSVReader.DateOrder, zone: TimeZone, careCircleId: String,
         patientId: String, existing: CSVExisting
     ) -> CSVImportPlan {
         let read = CSVReader.blocks(text)
@@ -112,15 +112,15 @@ public enum CSVImport {
                 switch block.section {
                 case "SEIZURES":
                     made = seizure(
-                        row, order: order, zone: zone, household: householdId,
+                        row, order: order, zone: zone, careCircle: careCircleId,
                         patient: patientId, problems: &problems)
                 case "BETWEEN_SEIZURES":
                     made = between(
-                        row, order: order, zone: zone, household: householdId,
+                        row, order: order, zone: zone, careCircle: careCircleId,
                         patient: patientId, problems: &problems)
                 default:
                     made = wellbeing(
-                        row, order: order, zone: zone, household: householdId,
+                        row, order: order, zone: zone, careCircle: careCircleId,
                         patient: patientId, problems: &problems)
                 }
                 guard problems.isEmpty, let (record, duplicateKey) = made else {
@@ -221,7 +221,7 @@ public enum CSVImport {
     // MARK: Blocks
 
     private static func seizure(
-        _ row: CSVBlockRow, order: CSVReader.DateOrder, zone: TimeZone, household: String,
+        _ row: CSVBlockRow, order: CSVReader.DateOrder, zone: TimeZone, careCircle: String,
         patient: String, problems: inout [String]
     ) -> (CSVImportRecord, String)? {
         let zoneName = row["timeZone"].isEmpty ? zone.identifier : row["timeZone"]
@@ -306,13 +306,13 @@ public enum CSVImport {
             row["profile"].isEmpty
             ? .null
             : ProfileSnapshot(
-                id: CSVFormat.derivedId([household, "csv", "profile", patient, row["profile"]]),
+                id: CSVFormat.derivedId([careCircle, "csv", "profile", patient, row["profile"]]),
                 name: row["profile"]
             ).json
         guard problems.isEmpty else { return nil }
 
         let minute = String(time.prefix(5))
-        let id = id(row, derived: [household, "csv", "seizure", patient, "\(day) \(minute)"])
+        let id = id(row, derived: [careCircle, "csv", "seizure", patient, "\(day) \(minute)"])
         let values: [String: AuraJSON] = [
             "patientId": .string(patient), "recordedBy": .string(by),
             "timeZone": .string(rowZone.identifier),
@@ -339,7 +339,7 @@ public enum CSVImport {
     }
 
     private static func between(
-        _ row: CSVBlockRow, order: CSVReader.DateOrder, zone: TimeZone, household: String,
+        _ row: CSVBlockRow, order: CSVReader.DateOrder, zone: TimeZone, careCircle: String,
         patient: String, problems: inout [String]
     ) -> (CSVImportRecord, String)? {
         let day = value(CSVReader.day(row["date"], order: order, column: "date"), &problems)
@@ -355,7 +355,7 @@ public enum CSVImport {
         let id = id(
             row,
             derived: [
-                household, "csv", InterictalEvent.type, patient, "\(day) \(time.prefix(5))", code,
+                careCircle, "csv", InterictalEvent.type, patient, "\(day) \(time.prefix(5))", code,
             ])
         var values = InterictalEvent(
             id: id, patientId: patient, occurredAtMs: at, timeZone: zone.identifier,
@@ -371,7 +371,7 @@ public enum CSVImport {
     }
 
     private static func wellbeing(
-        _ row: CSVBlockRow, order: CSVReader.DateOrder, zone: TimeZone, household: String,
+        _ row: CSVBlockRow, order: CSVReader.DateOrder, zone: TimeZone, careCircle: String,
         patient: String, problems: inout [String]
     ) -> (CSVImportRecord, String)? {
         let parts = row["recordedAt"].split(separator: " ", maxSplits: 1).map(String.init)
@@ -410,7 +410,7 @@ public enum CSVImport {
         let dayKey = row["day"].isEmpty ? day : row["day"]
         let id = id(
             row,
-            derived: [household, "csv", WellbeingEntry.type, patient, "\(day) \(time.prefix(5))"])
+            derived: [careCircle, "csv", WellbeingEntry.type, patient, "\(day) \(time.prefix(5))"])
         var values = WellbeingEntry(
             id: id, patientId: patient, recordedAtMs: at, dayKey: dayKey, moodCode: mood,
             feelings: feelings, factors: factors, notes: row["notes"], fromHealth: fromHealth

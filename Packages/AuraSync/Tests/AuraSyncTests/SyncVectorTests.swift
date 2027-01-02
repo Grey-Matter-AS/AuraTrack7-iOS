@@ -37,17 +37,17 @@ struct SyncVectorTests {
             switch try string(input["op"]) {
             case "psk":
                 #expect(
-                    SyncCrypto.psk(householdKey: try hex(input["householdKeyHex"])).hex
+                    SyncCrypto.psk(careCircleKey: try hex(input["careCircleKeyHex"])).hex
                         == (try string(expected["pskHex"])), "\(item.id)")
             case "bonjourTag":
                 #expect(
                     SyncCrypto.bonjourTag(
-                        householdKey: try hex(input["householdKeyHex"]),
+                        careCircleKey: try hex(input["careCircleKeyHex"]),
                         nonce: try hex(input["nonceHex"]))
                         == (try string(expected["tag"])), "\(item.id)")
             case "sessionKey":
                 let key = SyncCrypto.sessionKey(
-                    householdKey: try hex(input["householdKeyHex"]),
+                    careCircleKey: try hex(input["careCircleKeyHex"]),
                     nonces: (try hex(input["nonceAHex"]), try hex(input["nonceBHex"])))
                 #expect(keyHex(key) == (try string(expected["keyHex"])), "\(item.id)")
             case "joinKey":
@@ -97,10 +97,10 @@ struct SyncVectorTests {
                         stamp: try #require(Stamp(text: try string(o["stamp"]))))
                 }
                 let one = VersionedRecord(
-                    id: "d", type: "householdDevice", fields: ["state": try field(a)])
+                    id: "d", type: "careCircleDevice", fields: ["state": try field(a)])
                 let two = VersionedRecord(
-                    id: "d", type: "householdDevice", fields: ["state": try field(b)])
-                let rules = RecordMerge.rules(forType: "householdDevice")
+                    id: "d", type: "careCircleDevice", fields: ["state": try field(b)])
+                let rules = RecordMerge.rules(forType: "careCircleDevice")
                 #expect(
                     try RecordMerge.merge(one, two, rules: rules).fields["state"]?.value.stringValue
                         == (try string(expected["value"])), "\(item.id)")

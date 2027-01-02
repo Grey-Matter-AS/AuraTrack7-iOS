@@ -6,7 +6,7 @@ D-24 ("whether the hub still serves any purpose"). Narrows D-8 (Class I is pendi
 classification check, decision 15 of the terminology review, `../glossary.md`).
 
 ## 1. No home hub
-Household devices sync when they meet on the same Wi-Fi (Bonjour + TLS, random service names, D-24)
+Care Circle devices sync when they meet on the same Wi-Fi (Bonjour + TLS, random service names, D-24)
 or by QR code or file. Alerts go through each device's own alarms and the sealed relay (D-5). Nothing
 for a family to install or run. **Accepted limit:** two phones apart for days sync only when they
 meet again; alerts still reach them through the relay.
@@ -35,7 +35,7 @@ Phase A, where the settled Android design is kept whole; Class I stated as pendi
 | 7 | Emergency card when travelling: first aid and the plan in the local language (Translation framework, on the device, marked as machine translation; the 9 app languages reviewed) and the local emergency number | N12.14, after N12.13 |
 | 8 | Questions for the doctor: a list kept between visits, printed at the top of the report | N14 |
 | 9 | Medication supply: amount left, counted down by doses taken, "About N days left", a reminder before it runs out; a new box adds to it | N11b, with the box scan |
-| 10 | Where it happened: location sent sealed with the household alert **and** saved on the seizure for the diary. **Opt-in, off by default**; a new code in the spec, a clear permission text | N17 |
+| 10 | Where it happened: location sent sealed with the Care Circle alert **and** saved on the seizure for the diary. **Opt-in, off by default**; a new code in the spec, a clear permission text | N17 |
 
 Each gets its spec section and `proposed` cases before it is built where it stores something new
 (9, 10, and 2 and 7 through the emergency plan), and its `extras.md` row (D-20).

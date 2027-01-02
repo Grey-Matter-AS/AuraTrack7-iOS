@@ -223,11 +223,11 @@
                     .foregroundStyle(Color.primary)
                 }
             }
-            if let household = model.household, !household.versionPauses.isEmpty {
+            if let careCircle = model.careCircle, !careCircle.versionPauses.isEmpty {
                 // D-34: devices of different versions share nothing, not even seizure alerts,
                 // until the older one is updated. Shown until then, never dismissed.
                 Section {
-                    if household.needsUpdate {
+                    if careCircle.needsUpdate {
                         AuraRowLabel(
                             title:
                                 "Update AuraTrack7 to keep sharing with your Care Circle. Seizure alerts to your Care Circle are paused until then.",
@@ -239,7 +239,7 @@
                     } else {
                         AuraRowLabel(
                             title:
-                                "Seizure alerts to your Care Circle are paused until \(household.outdatedDevices.formatted(.list(type: .and))) is updated.",
+                                "Seizure alerts to your Care Circle are paused until \(careCircle.outdatedDevices.formatted(.list(type: .and))) is updated.",
                             systemImage: "exclamationmark.triangle.fill", iconTint: .orange)
                     }
                 }
@@ -420,9 +420,9 @@
         /// The Care Circle's notices (D-33, N16c): only in a circle, only when there is something
         /// to say.
         @ViewBuilder private var sharingSection: some View {
-            if let household = model.household, household.sharesInHousehold {
+            if let careCircle = model.careCircle, careCircle.sharesInCareCircle {
                 Section {
-                    AuraCareNotices(model: model, household: household)
+                    AuraCareNotices(model: model, careCircle: careCircle)
                 }
             }
         }

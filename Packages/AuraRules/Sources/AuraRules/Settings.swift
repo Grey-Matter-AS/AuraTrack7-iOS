@@ -11,8 +11,8 @@ public enum Settings {
         case device
         /// One person.
         case patient
-        /// Every person and device of the household.
-        case household
+        /// Every person and device of the Care Circle.
+        case careCircle
     }
 
     public struct Definition: Sendable {
@@ -167,7 +167,7 @@ public enum Settings {
                 switch scope {
                 case .patient: return record.patientId == patientId
                 case .device: return record.deviceId == deviceId
-                case .household: return true
+                case .careCircle: return true
                 }
             }
             .max { ($0.order, $0.id) < ($1.order, $1.id) }

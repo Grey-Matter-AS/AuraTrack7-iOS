@@ -22,7 +22,7 @@
     {
       "id": "codes-002",
       "rule": "codes.md#code-form",
-      "title": "A household's own code is valid",
+      "title": "A Care Circle's own code is valid",
       "why": "Own codes start with custom. and follow the same form.",
       "source": "hand",
       "status": "approved",
@@ -135,7 +135,7 @@
       "id": "codes-009",
       "rule": "codes.md#code-form",
       "title": "Custom prefix",
-      "why": "A code is the household's own when it starts with custom.",
+      "why": "A code is the Care Circle's own when it starts with custom.",
       "source": "hand",
       "status": "approved",
       "approvedOn": "2026-12-26",

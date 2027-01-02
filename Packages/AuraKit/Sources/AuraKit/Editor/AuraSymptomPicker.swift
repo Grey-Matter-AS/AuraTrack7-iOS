@@ -5,7 +5,7 @@
     import SwiftUI
 
     /// "+ Add Symptom" (F-302): the usual ones for this phase, search in any language, every
-    /// symptom by group, the household's own, and a field to add one in the person's own words.
+    /// symptom by group, the Care Circle's own, and a field to add one in the person's own words.
     struct AuraSymptomPicker: View {
         let phase: AuraPhase
         let catalogue: Catalogue

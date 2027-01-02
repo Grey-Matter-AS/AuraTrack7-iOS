@@ -97,7 +97,7 @@ struct JoinDeviceDetails: Codable {
 
 /// What the member gives, inside the answer.
 struct JoinGrant: Codable {
-    var householdId: String
+    var careCircleId: String
     var epoch: Int
     var key: String
     var member: String

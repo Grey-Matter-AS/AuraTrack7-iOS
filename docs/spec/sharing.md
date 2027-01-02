@@ -21,13 +21,13 @@ explicitly send it somewhere. Grey-Matter AS never receives a record.
   erasure (delete a person wherever their records went), withdrawal of consent.
 
 ## People, keepers, devices
-1. **Every record belongs to one person** (`personId`) or is **household-wide** (devices, keys, grants, the
-   household itself). The person is the record's `patientId` (the person record's own id for `patient`); every
-   person's record type carries it (`data-model.md`). Built in N16b: `customCode` stays household-wide (a code
+1. **Every record belongs to one person** (`personId`) or is **circle-wide** (devices, keys, grants, the
+   Care Circle itself). The person is the record's `patientId` (the person record's own id for `patient`); every
+   person's record type carries it (`data-model.md`). Built in N16b: `customCode` stays circle-wide (a code
    and its label, never anyone's entry); a `setting` belongs to a person only with `scope` `patient`; a record
    whose `patientId` is empty is **unassigned** (rule 26) and goes only to devices that decide for someone; a
    tombstone keeps its fields, so it goes where the record went.
-2. **Each person has a keeper**, stored in a household-wide `keeper` record (its id is the person's id) whose
+2. **Each person has a keeper**, stored in a circle-wide `keeper` record (its id is the person's id) whose
    one field `state` holds `keeper` = `self`, `parent`, `representative` or `selfAssisted` (the person decides,
    a carer enters it), `keeperDevices` (device ids allowed to decide), `homeDevices`, `signedBy`, `signedAt` and
    `signature` (ECDSA P-256 over `auratrack keeper v1|<personId>|` and the stable text of the rest, by a device
@@ -42,10 +42,10 @@ explicitly send it somewhere. Grey-Matter AS never receives a record.
 4. **Body device** of a person: a watch whose `wearer` is that person (set on the watch, rule 13), or an
    iPhone or iPad whose `healthPersonId` is that person (built, device scope). An iPad shared by a family is
    never a body device.
-5. **Carer device:** any other household device. It holds only what grants allow.
+5. **Carer device:** any other Care Circle device. It holds only what grants allow.
 
 ## Grants
-6. A **grant** is a household-wide record of three fields: `body` (`{ id, personId, deviceId, categories,
+6. A **grant** is a circle-wide record of three fields: `body` (`{ id, personId, deviceId, categories,
    from, until, givenBy, givenAt, signedBy }`), `signature` (over `auratrack grant v1|<id>|` and the body's
    stable text) and `withdrawal` (null, or `{at, by, signature}` over `auratrack withdraw v1|<id>|<at>|<by>`).
    The body never changes; a change is a withdrawal and a new grant. `from`/`until` bound which records (by the record's time) and
@@ -83,11 +83,11 @@ explicitly send it somewhere. Grey-Matter AS never receives a record.
 19 and 19a (a watch belongs to its iPhone's owner; Health only on own devices). Rules 15 and 16 stand.
 
 13. **Who Wears This Watch?** is offered from first launch (Set Up This Watch under Start, never in Start's
-    way) and in the watch's settings: a person in the household, or "a caregiver". watchOS tells an app
+    way) and in the watch's settings: a person in the Care Circle, or "a caregiver". watchOS tells an app
     nothing when a watch is taken off or moved to another wrist, so the watch never asks again by itself
     (Part 0, 2026-12-31, your choice): the wearer's name is always shown under Start ("Worn by [name]"), and
-    is changed in the watch's settings. A wearer who leaves the household is no longer the wearer, and the
-    question comes back. The watch knows the household's people by id and name only (sent by its iPhone,
+    is changed in the watch's settings. A wearer who leaves the Care Circle is no longer the wearer, and the
+    question comes back. The watch knows the Care Circle's people by id and name only (sent by its iPhone,
     kept in a protected file).
 14. Heart rate is kept, and Automatic Recording offered, **only when the recording's person is the wearer**.
     A carer's watch records seizures for others without heart rate, and without a workout session: its
@@ -102,7 +102,7 @@ explicitly send it somewhere. Grey-Matter AS never receives a record.
     on the watch; an Automatic Recording outcome waits with its recording.
 16. **A Family Setup watch** (no iPhone of its own) joins by a join file from the keeper (sealed, the PIN typed
     on the watch), sends its own alerts through the relay, and its records leave only by **explicit export**:
-    Share sends a file sealed with the household key; the keeper opens it in AuraTrack7. The watch shows
+    Share sends a file sealed with the Care Circle key; the keeper opens it in AuraTrack7. The watch shows
     "[n] recordings not exported yet"; the keeper's iPhone reminds after 7 days without an export.
 17. **Apple Health** is read live on the device whose Health it is, only into its `healthPersonId`, never
     stored except granted summaries (`healthSummaries`). For a watch on the person paired with a carer's
@@ -114,12 +114,12 @@ explicitly send it somewhere. Grey-Matter AS never receives a record.
     iPad on the same Wi-Fi (`sync.md`), QR codes, a file, and a watch to its own iPhone (rule 15). No
     Bluetooth of our own; nothing about a person through a server. An alert is kept in the device's alert
     list; it is not a seizure record.
-19. **Filtered sync (changes `sync.md` 17–18):** a session first exchanges household-wide records (devices,
+19. **Filtered sync (changes `sync.md` 17–18):** a session first exchanges circle-wide records (devices,
     grants), merges them, then each side computes **the subset the other may hold**: all records of persons
     it is home for, and for a carer device the granted categories within each grant's `from`–`until`.
     Digests and exchange run over that subset. Tombstones of a person go wherever that person's records may
     go. A newly granted category sends that history. Built as session protocol 2 (`sync.md` rules 16–18). An
-   update file (QR or file) holds the household-wide records and what every other device may hold, or what one
+   update file (QR or file) holds the circle-wide records and what every other device may hold, or what one
    chosen device may hold; opening one keeps only what this device may hold.
 20. **Flow home:** a record about a person made on any device goes to that person's home devices at the next
     session, whatever the grants. Each record notes, on the device that made it, whether a home device has
@@ -144,13 +144,13 @@ explicitly send it somewhere. Grey-Matter AS never receives a record.
     (`sync.md` rule 10) ends all its grants.
 23. **Exports** (PDF, CSV, backup) are each a deliberate act per person. A carer device exports a person only
     with `export`. A backup holds only what the device may hold; a restore applies the current grants once the
-    device meets the household. A report says whether Apple Health data is included.
+    device meets the Care Circle. A report says whether Apple Health data is included.
 24. **Doctors, nurses, schools** never sync: they get an exported report, CSV or travel card only.
 
 ## Safety
 25. **Alerts never wait for a sharing decision.** Every watch sends `started` through the relay itself (Wi-Fi
     or cellular), not only through its iPhone, because an iPhone hears only the watch being worn.
-26. Recording never needs a grant: any household device can Start for "someone in this household" (no name
+26. Recording never needs a grant: any Care Circle device can Start for "someone in this Care Circle" (no name
     shown); the record goes home (rule 20). Until a plan is granted it uses its own plan's alert time.
 27. Automatic Recording's countdown also shows on the iPhone the watch is paired with and on devices with
     `alerts` for the wearer, which can stop it (the wearer may be unable to).
@@ -162,7 +162,7 @@ explicitly send it somewhere. Grey-Matter AS never receives a record.
     18 the app asks: the person takes over, or a representative is recorded. Never automatic; no birth date,
     no prompt. ⚖ per country. Grants stay until the new keeper changes them. Built as two steps: a parent's device adds the teen's device as co-keeper, then the teen's device decides
     alone (a keeper device never signs itself out, rule 2).
-30. **All keeper devices lost:** the person's own backup, or the household recovery kit with the PIN, restores
+30. **All keeper devices lost:** the person's own backup, or the Care Circle recovery kit with the PIN, restores
     the keeper role.
 31. **After a death:** next of kin act as keeper to export or delete; nothing happens automatically ⚖.
 32. Entries a carer makes for someone who can't (check-ins, wellbeing) are marked `observedBy: carer`.
@@ -183,7 +183,7 @@ explicitly send it somewhere. Grey-Matter AS never receives a record.
 - Push timing tells the relay and Apple how often alerts happen (T9, T10).
 
 ## Scenarios the rules are tested against (N16b stories)
-| # | Household | Keeper | Home devices | What carers get |
+| # | Care Circle | Keeper | Home devices | What carers get |
 |---|---|---|---|---|
 | 1 | Adult alone, iPhone and Watch | self | own | — |
 | 2 | Adult, own iPhone and Watch; a sister cares | self | own | what the person ticks |

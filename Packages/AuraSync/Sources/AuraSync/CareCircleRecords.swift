@@ -6,11 +6,11 @@ import AuraStore
 import CryptoKit
 import Foundation
 
-/// The household's own record types (docs/spec/sync.md rule 3, data-model.md).
-public enum HouseholdTypes {
-    public static let household = "household"
-    public static let device = "householdDevice"
-    public static let key = "householdKey"
+/// The Care Circle's own record types (docs/spec/sync.md rule 3, data-model.md).
+public enum CareCircleTypes {
+    public static let careCircle = "careCircle"
+    public static let device = "careCircleDevice"
+    public static let key = "careCircleKey"
 }
 
 extension AuraJSON {
@@ -46,8 +46,8 @@ extension VersionedRecord {
     }
 }
 
-/// The household's choices (sync.md rule 3).
-public struct HouseholdChoices: Sendable, Equatable {
+/// The Care Circle's choices (sync.md rule 3).
+public struct CareCircleChoices: Sendable, Equatable {
     public var relayOn: Bool
     public var alertLocation: Bool
     public var namesInAlerts: Bool
@@ -73,8 +73,8 @@ public struct HouseholdChoices: Sendable, Equatable {
     }
 }
 
-/// A device of the household as its record says.
-public struct HouseholdDevice: Sendable, Equatable, Identifiable {
+/// A device of the Care Circle as its record says.
+public struct CareCircleDevice: Sendable, Equatable, Identifiable {
     public enum Platform: String, Sendable, CaseIterable {
         case iphone, ipad, watch
     }
@@ -115,7 +115,7 @@ public struct HouseholdDevice: Sendable, Equatable, Identifiable {
 
     /// Nil when the record lacks the keys a device needs.
     public init?(record: VersionedRecord) {
-        guard record.type == HouseholdTypes.device, !record.isDeleted else { return nil }
+        guard record.type == CareCircleTypes.device, !record.isDeleted else { return nil }
         self.init(id: record.id, fields: record.fields.mapValues(\.value))
     }
 
@@ -155,9 +155,9 @@ public struct HouseholdDevice: Sendable, Equatable, Identifiable {
     }
 }
 
-/// An epoch's household key sealed to one device (sync.md rule 9).
-public struct HouseholdKeyEnvelope: Sendable, Equatable {
-    public static let info = "auratrack household key v1"
+/// An epoch's Care Circle key sealed to one device (sync.md rule 9).
+public struct CareCircleKeyEnvelope: Sendable, Equatable {
+    public static let info = "auratrack care circle key v1"
 
     public var epoch: Int
     public var deviceId: String
@@ -166,7 +166,7 @@ public struct HouseholdKeyEnvelope: Sendable, Equatable {
     public var recordId: String { "\(epoch):\(deviceId)" }
 
     public static func aad(epoch: Int, deviceId: String) -> String {
-        "householdKey:\(epoch):\(deviceId)"
+        "careCircleKey:\(epoch):\(deviceId)"
     }
 
     public init(epoch: Int, deviceId: String, sealed: SealedToDevice) {
@@ -176,7 +176,7 @@ public struct HouseholdKeyEnvelope: Sendable, Equatable {
     }
 
     public init?(record: VersionedRecord) {
-        guard record.type == HouseholdTypes.key, !record.isDeleted,
+        guard record.type == CareCircleTypes.key, !record.isDeleted,
             let epoch = record.value("epoch")?.intValue,
             let deviceId = record.value("deviceId")?.stringValue,
             let box = record.value("sealed")?.objectValue,
@@ -196,12 +196,12 @@ public struct HouseholdKeyEnvelope: Sendable, Equatable {
         ]
     }
 
-    public static func make(key: Data, epoch: Int, for device: HouseholdDevice) throws
-        -> HouseholdKeyEnvelope
+    public static func make(key: Data, epoch: Int, for device: CareCircleDevice) throws
+        -> CareCircleKeyEnvelope
     {
         let sealed = try SyncCrypto.seal(
             key, to: device.agreementKey, info: info, aad: aad(epoch: epoch, deviceId: device.id))
-        return HouseholdKeyEnvelope(epoch: epoch, deviceId: device.id, sealed: sealed)
+        return CareCircleKeyEnvelope(epoch: epoch, deviceId: device.id, sealed: sealed)
     }
 
     public func open(privateKey: Data) throws -> Data {

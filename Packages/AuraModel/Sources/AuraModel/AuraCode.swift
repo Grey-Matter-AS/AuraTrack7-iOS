@@ -2,7 +2,7 @@
 
 /// Codes: what is stored in place of English text (docs/spec/codes.md).
 public enum AuraCode {
-    /// The prefix of a household's own code.
+    /// The prefix of a Care Circle's own code.
     public static let customPrefix = "custom."
 
     /// 1 to 120 characters: lower-case letters, digits, `.`, `_`, `:` and `-`, starting with a
@@ -13,7 +13,7 @@ public enum AuraCode {
         return scalars.allSatisfy { isLetterOrDigit($0) || "._:-".unicodeScalars.contains($0) }
     }
 
-    /// A household's own code: valid and starting with `custom.`.
+    /// A Care Circle's own code: valid and starting with `custom.`.
     public static func isCustom(_ code: String) -> Bool {
         isValid(code) && code.hasPrefix(customPrefix)
     }

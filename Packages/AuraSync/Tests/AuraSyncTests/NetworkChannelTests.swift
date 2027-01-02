@@ -6,10 +6,10 @@ import Testing
 
 @testable import AuraSync
 
-/// The TLS link with the household's pre-shared key, on this machine's loopback (no Bonjour):
+/// The TLS link with the Care Circle's pre-shared key, on this machine's loopback (no Bonjour):
 /// the same key connects and carries a session; another key does not connect.
 struct NetworkChannelTests {
-    private func listen(keys: [(epoch: Int, key: Data)], household: Household?) async throws -> (
+    private func listen(keys: [(epoch: Int, key: Data)], careCircle: CareCircle?) async throws -> (
         NWListener, UInt16
     ) {
         let queue = DispatchQueue(label: "test.listener")
@@ -19,9 +19,9 @@ struct NetworkChannelTests {
             Task {
                 do {
                     try await channel.open()
-                    if let household {
+                    if let careCircle {
                         _ = try await SyncSession.run(
-                            household: household, channel: channel, initiator: false)
+                            careCircle: careCircle, channel: channel, initiator: false)
                     }
                 } catch {
                     await channel.close()
@@ -43,11 +43,11 @@ struct NetworkChannelTests {
         return (listener, port)
     }
 
-    @Test(.timeLimit(.minutes(1))) func aSessionRunsOverTLSWithTheHouseholdKey() async throws {
-        let devices = try await HouseholdTests.household(["Fake A", "Fake B"])
+    @Test(.timeLimit(.minutes(1))) func aSessionRunsOverTLSWithTheCareCircleKey() async throws {
+        let devices = try await CircleMembershipTests.careCircle(["Fake A", "Fake B"])
         try await devices[0].store.create(type: "patient", values: ["name": .string("Fake")])
-        let key = try #require(await devices[0].household.membership?.currentKey)
-        let (listener, port) = try await listen(keys: [(0, key)], household: devices[0].household)
+        let key = try #require(await devices[0].careCircle.membership?.currentKey)
+        let (listener, port) = try await listen(keys: [(0, key)], careCircle: devices[0].careCircle)
         defer { listener.cancel() }
         let connection = NWConnection(
             host: "127.0.0.1", port: try #require(NWEndpoint.Port(rawValue: port)),
@@ -56,13 +56,13 @@ struct NetworkChannelTests {
             connection: connection, queue: DispatchQueue(label: "test.client"))
         try await channel.open()
         let result = try await SyncSession.run(
-            household: devices[1].household, channel: channel, initiator: true)
+            careCircle: devices[1].careCircle, channel: channel, initiator: true)
         #expect(result.mode == .full)
         #expect(await devices[1].store.records(ofType: "patient").count == 1)
     }
 
     @Test(.timeLimit(.minutes(1))) func anotherKeyDoesNotConnect() async throws {
-        let (listener, port) = try await listen(keys: [(0, SyncCrypto.random(32))], household: nil)
+        let (listener, port) = try await listen(keys: [(0, SyncCrypto.random(32))], careCircle: nil)
         defer { listener.cancel() }
         let connection = NWConnection(
             host: "127.0.0.1", port: try #require(NWEndpoint.Port(rawValue: port)),

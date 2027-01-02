@@ -8,10 +8,10 @@ import Testing
 
 @testable import AuraKit
 
-/// N16 and N9 on the app model: making a household in memory (no network), its choices, the
+/// N16 and N9 on the app model: making a Care Circle in memory (no network), its choices, the
 /// Watch's detection outcome and heart rate kept on the phone. Fake data only.
 @MainActor
-struct AuraHouseholdTests {
+struct AuraCareCircleTests {
     private func model() async throws -> AuraAppModel {
         let app = await AuraAppModel.ready(seeded: false)
         return app
@@ -21,11 +21,11 @@ struct AuraHouseholdTests {
     /// alone, without asking about sharing.
     @Test func theFirstLaunchMakesACircleOfThisDevice() async throws {
         let app = await AuraAppModel.ready(seeded: false, firstLaunch: true)
-        let household = try #require(app.household)
-        #expect(household.phase == .member)
-        #expect(household.devices.count == 1)
-        #expect(household.isAlone)
-        #expect(household.others.isEmpty)
+        let careCircle = try #require(app.careCircle)
+        #expect(careCircle.phase == .member)
+        #expect(careCircle.devices.count == 1)
+        #expect(careCircle.isAlone)
+        #expect(careCircle.others.isEmpty)
     }
 
     /// A circle of this device alone still records before set-up: Start works for the reserved
@@ -42,27 +42,27 @@ struct AuraHouseholdTests {
     /// own patient, so it still reads their Health and records as them.
     @Test func leavingKeepsWhoTheDeviceBelongsTo() async throws {
         let app = try await model()
-        let household = try #require(app.household)
+        let careCircle = try #require(app.careCircle)
         let sam = app.patientId
-        #expect(await household.useThisDevice(for: sam) == nil)
-        #expect(await household.setUpCare(for: sam, canConsent: true, caregivers: []) == nil)
+        #expect(await careCircle.useThisDevice(for: sam) == nil)
+        #expect(await careCircle.setUpCare(for: sam, canConsent: true, caregivers: []) == nil)
         #expect(app.ownPatientHere == sam)
         await app.leaveCareCircle()
-        #expect(household.phase == .member)
-        #expect(household.myPeople == [sam])
+        #expect(careCircle.phase == .member)
+        #expect(careCircle.myPeople == [sam])
         #expect(app.ownPatientHere == sam)
     }
 
     /// A Caregiver device never reads Health, even when the setting is on (D-35, rule 19a).
     @Test func aCaregiverDeviceNeverReadsHealth() async throws {
         let app = try await model()
-        let household = try #require(app.household)
+        let careCircle = try #require(app.careCircle)
         let sam = app.patientId
         #expect(
-            await household.addCaregiver(name: "Dad Example", caringFor: [], usesThisDevice: true)
+            await careCircle.addCaregiver(name: "Dad Example", caringFor: [], usesThisDevice: true)
                 == nil)
-        let dad = try #require(household.myPeople.first)
-        #expect(await household.setUpCare(for: sam, canConsent: false, caregivers: [dad]) == nil)
+        let dad = try #require(careCircle.myPeople.first)
+        #expect(await careCircle.setUpCare(for: sam, canConsent: false, caregivers: [dad]) == nil)
         #expect(await app.setSetting("readsHealth", .bool(true)))
         #expect(app.ownPatientHere == nil)
         #expect(!app.readsHealthForThisPerson)
@@ -71,25 +71,25 @@ struct AuraHouseholdTests {
 
     @Test func choicesAreOffUntilTurnedOn() async throws {
         let app = try await model()
-        let household = try #require(app.household)
-        #expect(!household.choices.relayOn)
-        #expect(!household.choices.namesInAlerts)
-        #expect(!household.choices.alertLocation)
-        var on = household.choices
+        let careCircle = try #require(app.careCircle)
+        #expect(!careCircle.choices.relayOn)
+        #expect(!careCircle.choices.namesInAlerts)
+        #expect(!careCircle.choices.alertLocation)
+        var on = careCircle.choices
         on.namesInAlerts = true
-        await household.setChoices(on)
-        #expect(household.choices.namesInAlerts)
+        await careCircle.setChoices(on)
+        #expect(careCircle.choices.namesInAlerts)
     }
 
     @Test func leavingKeepsEveryRecord() async throws {
         let app = try await model()
-        let household = try #require(app.household)
+        let careCircle = try #require(app.careCircle)
         let store = try #require(app.recordStore)
         let people = await store.patients().count
         let seizures = await store.records(ofType: "seizure").count
-        await household.leave()
+        await careCircle.leave()
         // A circle of its own starts at once; every person and record stays.
-        #expect(household.phase == .member)
+        #expect(careCircle.phase == .member)
         #expect(await store.patients().count == people)
         #expect(await store.records(ofType: "seizure").count == seizures)
     }

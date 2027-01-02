@@ -26,9 +26,9 @@ public struct DeviceIdentity: Sendable, Equatable, Codable {
     }
 }
 
-/// Membership: the household id and every epoch's key this device has held.
+/// Membership: the Care Circle id and every epoch's key this device has held.
 public struct Membership: Sendable, Equatable, Codable {
-    public var householdId: String
+    public var careCircleId: String
     public var epoch: Int
     /// Epoch (as text) to key.
     public var keys: [String: Data]
@@ -127,12 +127,12 @@ public final class MemoryVaultStorage: VaultStorage, @unchecked Sendable {
     }
 }
 
-/// A file sealed under the device key (AAD `secret:household`), protected until first unlock and
+/// A file sealed under the device key (AAD `secret:careCircle`), protected until first unlock and
 /// left out of device backups.
 public final class FileVaultStorage: VaultStorage, @unchecked Sendable {
     private let url: URL
     private let key: SymmetricKey
-    private static let aad = Data("secret:household".utf8)
+    private static let aad = Data("secret:careCircle".utf8)
 
     public init(url: URL, key: SymmetricKey) {
         self.url = url

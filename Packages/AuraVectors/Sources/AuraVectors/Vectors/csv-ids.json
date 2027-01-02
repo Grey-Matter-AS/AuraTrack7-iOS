@@ -7,7 +7,7 @@
       "id": "csv-ids-001",
       "rule": "csv.md#ids-and-duplicates",
       "title": "The same row always gets the same id",
-      "why": "The id comes from the household, the word csv, the record type, the person and the text that identifies the row, joined with a zero byte and hashed with SHA-256; the first 16 bytes become a version-5 UUID (the version nibble is 5 and the top two bits of the variant byte are 10). Importing the same file again finds the same ids and adds nothing.",
+      "why": "The id comes from the Care Circle, the word csv, the record type, the person and the text that identifies the row, joined with a zero byte and hashed with SHA-256; the first 16 bytes become a version-5 UUID (the version nibble is 5 and the top two bits of the variant byte are 10). Importing the same file again finds the same ids and adds nothing.",
       "source": "crosscheck",
       "status": "approved",
       "approvedOn": "2026-12-26",

@@ -331,7 +331,7 @@ through a box).* Records: `medicationSupply` (`data-model.md`).
    - **device**: this device's records only (`deviceId`): theme, page size, the widget, haptics, reminders, the
      backup reminder, the app lock, the recording screen (`recordingMode`) and who uses the device outside a Care
      Circle (`selfPatient`). *(A departure: the PWA reads any device's.)*
-   - **household**: any record, whoever and wherever it was written: no key uses it now.
+   - **Care Circle**: any record, whoever and wherever it was written: no key uses it now.
 
    The key decides, not the record's `scope` field, so a plan the PWA wrote as `device` still counts for its person.
    *(A departure: the PWA has one plan for everyone.)* The screens show and use the chosen person's plan.

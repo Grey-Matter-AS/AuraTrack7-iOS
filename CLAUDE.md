@@ -5,7 +5,7 @@ privacy-first seizure-tracking app for people with epilepsy and their carers. Th
 deprecated since 2026-12-26, D-24), the server and the shared packages live in the web repository
 (`Grey-Matter-AS/AuraTrack7`), which was also this app's home until 2026-12-24 (D-23). The push
 relay will be its own public repository, `AuraTrack7-Relay` (D-24). Android is skipped for now: the
-first release is for iPhone, iPad and Apple Watch households.
+first release is for iPhone, iPad and Apple Watch Care Circles.
 
 ## Start of every session
 
@@ -60,7 +60,7 @@ and what the data means, in `AuraTrack7-PWA/` and its `packages/`), never change
 - **Tests:** a feature isn't done until its unit, UI, audit and end-to-end tests pass, with the shared test vectors passing once they exist.
 - **Wording:** careful and neutral, never tone-deaf about seizures. Never "detects", "predicts", "prevents" or "life-saving" in listings.
 - **No third-party scripts, analytics, crash SDKs or ads.** Native apps ship only platform libraries (AndroidX on Android; Firebase Messaging only in the Play build).
-- **No records on any hosted server.** The only hosted part is the push relay: opt-in at household setup, it passes on sealed alerts it cannot read and keeps nothing.
+- **No records on any hosted server.** The only hosted part is the push relay: opt-in at Care Circle setup, it passes on sealed alerts it cannot read and keeps nothing.
 - **Health data:** read from HealthKit and Health Connect only; never write, except the Watch's workout session (D-28).
 - **Platform-only features** state what they need and what happens without it (`docs/AuraTrack7/extras.md`, D-20); safety never depends on one.
 - **Dates:** never use `toISOString()` for a calendar day; use the local-date helpers.

@@ -110,8 +110,8 @@
 
         /// Care in the Care Circle (D-33, N16c): who decides, the linked caregivers.
         @ViewBuilder private var sharingSection: some View {
-            if let person, let household = model.household, household.sharesInHousehold {
-                AuraCareSection(model: model, household: household, person: person)
+            if let person, let careCircle = model.careCircle, careCircle.sharesInCareCircle {
+                AuraCareSection(model: model, careCircle: careCircle, person: person)
             }
         }
 

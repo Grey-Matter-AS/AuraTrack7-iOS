@@ -88,7 +88,7 @@
                         Text("Call \(contact.name)"), number: contact.phone, prominent: false,
                         id: "aura.plan.callContact.\(index)")
                 }
-                // One message to every contact (N17): works without the relay or a household.
+                // One message to every contact (N17): works without the relay or a Care Circle.
                 if let url = textURL(people.map(\.phone)) {
                     Link(destination: url) {
                         Label("Text Your Contacts", systemImage: "message")

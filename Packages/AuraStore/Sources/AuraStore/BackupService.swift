@@ -53,7 +53,7 @@ public enum BackupService {
     /// made.
     public static func export(
         from store: RecordStore, passphrase: String, catalogueVersion: Int,
-        householdId: String? = nil, nowMs: Int64 = Int64(Date().timeIntervalSince1970 * 1000)
+        careCircleId: String? = nil, nowMs: Int64 = Int64(Date().timeIntervalSince1970 * 1000)
     ) async throws -> BackupFile {
         let records = await store.allRecords()
         let log = await store.changeLogEntries()
@@ -70,7 +70,8 @@ public enum BackupService {
         let payload: AuraJSON = .object([
             "schema": .string(payloadSchema), "version": .int(1), "exportedAt": .int(Int(nowMs)),
             "catalogueVersion": .int(catalogueVersion),
-            "householdId": householdId.map(AuraJSON.string) ?? .null, "deviceId": .string(deviceId),
+            "careCircleId": careCircleId.map(AuraJSON.string) ?? .null,
+            "deviceId": .string(deviceId),
             "counts": .object([
                 "records": .object(perType.mapValues { .int($0) }), "tombstones": .int(tombstones),
                 "changeLog": .int(log.count),

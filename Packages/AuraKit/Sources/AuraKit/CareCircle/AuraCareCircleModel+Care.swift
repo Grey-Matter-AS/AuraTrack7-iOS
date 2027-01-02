@@ -7,15 +7,15 @@
 
     /// The Care Circle as the screens read and change it (D-33, docs/spec/care-circle.md; N16c).
     /// Every change asks for the app lock first.
-    extension AuraHouseholdModel {
+    extension AuraCareCircleModel {
         /// Whether the Care Circle applies: this device is an active member.
-        public var sharesInHousehold: Bool { phase == .member && sharing != nil }
+        public var sharesInCareCircle: Bool { phase == .member && sharing != nil }
 
         public func care(of patient: String) -> CareState? { sharing?.care[patient] }
 
         /// No one has set up who cares for this patient yet (rule 24).
         public func isUndecided(_ patient: String) -> Bool {
-            sharesInHousehold && care(of: patient) == nil
+            sharesInCareCircle && care(of: patient) == nil
         }
 
         /// This device decides for the patient (rules 6, 7).
@@ -74,7 +74,7 @@
 
         /// What removing a patient takes here (rule 12).
         public func removal(of patient: String) -> CareRemoval {
-            guard sharesInHousehold, let sharing else { return .allowed }
+            guard sharesInCareCircle, let sharing else { return .allowed }
             return sharing.removal(of: patient, by: deviceId)
         }
 
@@ -103,12 +103,12 @@
         /// Runs a change after the app lock; returns a problem, or nil.
         private func change(
             _ reason: String, log: (kind: String, patient: String, detail: String)? = nil,
-            _ work: (Household) async throws -> Void
+            _ work: (CareCircle) async throws -> Void
         ) async -> String? {
-            guard let household else { return nil }
+            guard let careCircle else { return nil }
             guard await confirmChange(reason) else { return Self.notConfirmedText }
             do {
-                try await work(household)
+                try await work(careCircle)
             } catch SyncError.notAllowed {
                 return String(
                     localized: "The Care Circle does not allow this change from this device.")
@@ -116,7 +116,7 @@
                 return String(localized: "This could not be saved. Nothing was changed. Try again.")
             }
             if let log {
-                await household.logCare(log.kind, patient: log.patient, detail: log.detail)
+                await careCircle.logCare(log.kind, patient: log.patient, detail: log.detail)
             }
             await changed()
             return nil
@@ -130,8 +130,8 @@
             return await change(
                 String(localized: "Set up care"),
                 log: ("link", patient, caregivers.sorted().joined(separator: ","))
-            ) { household in
-                try await household.changeCare(of: patient) { state in
+            ) { careCircle in
+                try await careCircle.changeCare(of: patient) { state in
                     state.canConsent = canConsent
                     state.caregivers = caregivers
                     state.confirmed = confirmed
@@ -152,8 +152,8 @@
             var asked = false
             let problem = await change(
                 String(localized: "Unlink a caregiver"), log: ("unlink", patient, caregiver)
-            ) { household in
-                asked = try await household.unlink(caregiver, from: patient) != nil
+            ) { careCircle in
+                asked = try await careCircle.unlink(caregiver, from: patient) != nil
             }
             if problem == nil && asked {
                 return String(localized: "Another caregiver needs to agree before this counts.")
@@ -166,20 +166,20 @@
             var done: CareRequest?
             let problem = await change(
                 String(localized: "Agree"), log: (request.kind, request.patientId, request.target)
-            ) { household in
-                done = try await household.agree(toRequest: request.id)
+            ) { careCircle in
+                done = try await careCircle.agree(toRequest: request.id)
             }
             return (problem, done?.kind == "deletePatient" ? done?.patientId : nil)
         }
 
         public func decline(_ request: CareRequest) async {
-            try? await household?.decline(request: request.id)
+            try? await careCircle?.decline(request: request.id)
             await changed()
         }
 
         public func requestRemoval(of patient: String) async -> String? {
-            await change(String(localized: "Ask to remove")) { household in
-                _ = try await household.requestDelete(patient)
+            await change(String(localized: "Ask to remove")) { careCircle in
+                _ = try await careCircle.requestDelete(patient)
             }
         }
 
@@ -239,12 +239,12 @@
             let before = Set(sharing?.people(of: device) ?? [])
             guard people != before, !people.isEmpty else { return nil }
             return await change(String(localized: "Change who this device belongs to")) {
-                household in
+                careCircle in
                 for person in people.subtracting(before).sorted() {
-                    try await household.addDevice(device, to: person)
+                    try await careCircle.addDevice(device, to: person)
                 }
                 for person in before.subtracting(people).sorted() {
-                    try await household.removeDevice(device, from: person)
+                    try await careCircle.removeDevice(device, from: person)
                 }
             }
         }
@@ -252,8 +252,8 @@
         /// A patient's own phone kept for others to use (D-33's Emergency Phone).
         public func setEmergencyPhone(_ device: String, _ on: Bool) async -> String? {
             guard let patient = ownPatient(of: device) else { return nil }
-            return await change(String(localized: "Change the emergency phone")) { household in
-                try await household.setEmergencyPhone(device, of: patient, on)
+            return await change(String(localized: "Change the emergency phone")) { careCircle in
+                try await careCircle.setEmergencyPhone(device, of: patient, on)
             }
         }
 
@@ -263,8 +263,8 @@
         }
 
         public func updateCaregiver(_ id: String, name: String, phone: String) async -> String? {
-            await change(String(localized: "Change a Caregiver's details")) { household in
-                try await household.updateCaregiver(
+            await change(String(localized: "Change a Caregiver's details")) { careCircle in
+                try await careCircle.updateCaregiver(
                     id, name: Self.clean(name), phone: Self.cleanPhone(phone))
             }
         }
@@ -280,13 +280,13 @@
             name: String, phone: String = "", caringFor patients: [String], usesThisDevice: Bool
         ) async -> String? {
             let id = deviceId
-            return await change(String(localized: "Add a caregiver")) { household in
-                let person = try await household.addCaregiver(
+            return await change(String(localized: "Add a caregiver")) { careCircle in
+                let person = try await careCircle.addCaregiver(
                     name: Self.clean(name), phone: Self.cleanPhone(phone))
-                if usesThisDevice { try await household.addDevice(id, to: person) }
+                if usesThisDevice { try await careCircle.addDevice(id, to: person) }
                 for patient in patients {
-                    try await household.link([person], to: patient)
-                    await household.logCare("link", patient: patient, detail: person)
+                    try await careCircle.link([person], to: patient)
+                    await careCircle.logCare("link", patient: patient, detail: person)
                 }
             }
         }

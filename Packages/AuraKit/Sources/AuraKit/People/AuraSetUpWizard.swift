@@ -95,8 +95,8 @@
                 NavigationStack { AuraMedicationForm(model: model, before: nil) }
             }
             .sheet(isPresented: $joining, onDismiss: joined) {
-                if let household = model.household {
-                    NavigationStack { AuraHouseholdJoinView(model: model, household: household) }
+                if let careCircle = model.careCircle {
+                    NavigationStack { AuraCareCircleJoinView(model: model, careCircle: careCircle) }
                 }
             }
         }
@@ -134,7 +134,7 @@
                     .controlSize(.large)
                     .disabled(!filled)
                     .accessibilityIdentifier("aura.setUp.start")
-                    if model.household?.isAlone ?? false {
+                    if model.careCircle?.isAlone ?? false {
                         Button {
                             joining = true
                         } label: {
@@ -156,7 +156,7 @@
             .toolbar { closeButton("Not Now") }
         }
 
-        private var isPad: Bool { AuraHouseholdModel.platform == "ipad" }
+        private var isPad: Bool { AuraCareCircleModel.platform == "ipad" }
 
         /// Who this device belongs to (D-35): the one question about devices at first launch. A
         /// shared iPad is always a Caregiver device. Changed later on the Care Circle page only.
@@ -482,15 +482,17 @@
         /// first launch on a Caregiver's device, and for a person added later. A person's own
         /// device at first launch: they decide for themselves.
         private var asksConsent: Bool {
-            guard let household = model.household, household.phase == .member else { return false }
-            if let personId, household.care(of: personId) != nil { return false }
+            guard let careCircle = model.careCircle, careCircle.phase == .member else {
+                return false
+            }
+            if let personId, careCircle.care(of: personId) != nil { return false }
             return mode == .add || (mode == .first && forSelf == false)
         }
 
         /// After Join: the people and their plans come from the Care Circle, so the wizard goes on
         /// with what is this device's own: permissions, backup and the app lock.
         private func joined() {
-            guard model.household?.phase == .member else { return }
+            guard model.careCircle?.phase == .member else { return }
             path.append(.permissions)
         }
 
@@ -570,19 +572,19 @@
         /// by a listed caregiver, rule 14); with no one on this device yet, it waits for the Care
         /// Circle page, and Home's notice says so.
         private func setUpCare(for id: String) async {
-            guard let household = model.household, household.phase == .member else { return }
+            guard let careCircle = model.careCircle, careCircle.phase == .member else { return }
             if mode == .first && forSelf == true {
-                _ = await household.useThisDevice(for: id)
-                _ = await household.setUpCare(for: id, canConsent: true, caregivers: [])
+                _ = await careCircle.useThisDevice(for: id)
+                _ = await careCircle.setUpCare(for: id, canConsent: true, caregivers: [])
                 return
             }
-            if mode == .first && forSelf == false && household.myPeople.isEmpty {
-                _ = await household.addCaregiver(
+            if mode == .first && forSelf == false && careCircle.myPeople.isEmpty {
+                _ = await careCircle.addCaregiver(
                     name: ownName, caringFor: [], usesThisDevice: true)
             }
-            let caregivers = household.myPeople.subtracting([id]).sorted()
+            let caregivers = careCircle.myPeople.subtracting([id]).sorted()
             guard !caregivers.isEmpty, let canConsent else { return }
-            _ = await household.setUpCare(
+            _ = await careCircle.setUpCare(
                 for: id, canConsent: canConsent, caregivers: caregivers)
         }
 

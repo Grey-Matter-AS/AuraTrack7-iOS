@@ -9,7 +9,7 @@ import UserNotifications
 #endif
 
 /// Opens a sealed alert from the relay, checks who sent it against this device's own copy of the
-/// household, and shows it; anything it cannot check is never shown as an alert (relay.md 11 to 13).
+/// Care Circle, and shows it; anything it cannot check is never shown as an alert (relay.md 11 to 13).
 final class NotificationService: UNNotificationServiceExtension {
     private var contentHandler: ((UNNotificationContent) -> Void)?
     private var fallback: UNMutableNotificationContent?

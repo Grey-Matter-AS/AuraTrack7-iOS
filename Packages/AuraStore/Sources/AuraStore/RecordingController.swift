@@ -44,7 +44,7 @@ public final class RecordingController {
     /// `lockedVideo` on (D-27).
     @ObservationIgnored public private(set) var recordedWhileLocked = false
     /// Told when a recording starts here and when it ends (saved, cancelled or stopped by the
-    /// 12-minute rule): the household stays findable and carers are alerted (N16, N17).
+    /// 12-minute rule): the Care Circle stays findable and carers are alerted (N16, N17).
     @ObservationIgnored public var onLifecycle: @MainActor (RecordingLifecycle) -> Void = { _ in }
 
     public init(

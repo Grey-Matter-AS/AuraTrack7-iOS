@@ -159,7 +159,7 @@ public struct AuraWatchKeptRecording: Sendable, Equatable {
 }
 
 /// Watch → iPhone: only that a recording started or ended (sharing.md rules 15 and 25). It always
-/// goes, whatever the send choice, so the household is alerted; it carries no phases, notes or
+/// goes, whatever the send choice, so the Care Circle is alerted; it carries no phases, notes or
 /// heart rate, and the iPhone saves nothing from it.
 public struct AuraWatchAlertMessage: Sendable, Equatable {
     static let kind = "aura.watch.alert"

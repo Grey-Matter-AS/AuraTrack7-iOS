@@ -23,7 +23,7 @@
 - **Not checked:** the lint checks the *form* of the vectors, **not whether any expected value is right**. No Swift code reads these vectors yet (that starts in N4, N5 and N6), so none of them has been *run against an implementation*.
 
 ## Not done, and why (please read)
-1. **UI message strings (about 1,400 per language) are not converted.** The PWA's screen texts are in layered TypeScript files, many for PWA-only screens (install, household in a browser, Dropbox). Converting them wholesale would import text for screens the native app will not have. Decided 2026-12-26: bring each screen's strings, with their 9 translations, when that screen is built (N4 onwards). The 325 code labels, which are the clinical words, are converted now. This changes slice 10 of the plan.
+1. **UI message strings (about 1,400 per language) are not converted.** The PWA's screen texts are in layered TypeScript files, many for PWA-only screens (install, Care Circle in a browser, Dropbox). Converting them wholesale would import text for screens the native app will not have. Decided 2026-12-26: bring each screen's strings, with their 9 translations, when that screen is built (N4 onwards). The 325 code labels, which are the clinical words, are converted now. This changes slice 10 of the plan.
 2. **248 of 325 labels in each language other than English were drafted by a model and are marked `needs_review`.** A native-speaker check of the clinical terms is needed before release (open point C1 in `codes.md`).
 3. `data-model.md` has no vectors: it is record definitions and rules; the Swift types and the CSV/merge/backup vectors test it from N3.
 4. Crash recovery and Log past seizure (`data-model.md`) are written as proposals with no vectors; they are tested in N5.

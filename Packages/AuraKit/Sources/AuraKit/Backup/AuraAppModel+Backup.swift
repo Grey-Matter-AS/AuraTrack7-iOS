@@ -105,10 +105,10 @@
                 existing.wellbeingMinutes.insert(
                     "\(entry.patientId)|\(CSVExisting.minute(entry.recordedAtMs))")
             }
-            // There are no households yet (N16): the person's id stands in, so the same file
+            // There are no Care Circles yet (N16): the person's id stands in, so the same file
             // gives the same ids on every import, also after a restore on another iPhone.
             return CSVImport.plan(
-                text: text, order: order, zone: .current, householdId: patientId,
+                text: text, order: order, zone: .current, careCircleId: patientId,
                 patientId: patientId, existing: existing)
         }
 

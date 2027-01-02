@@ -12,7 +12,7 @@
     /// Caregiver with theirs, then shared devices.
     struct AuraCareCircleView: View {
         @Bindable var model: AuraAppModel
-        @Bindable var household: AuraHouseholdModel
+        @Bindable var careCircle: AuraCareCircleModel
         @State private var sheet: Sheet?
         @State private var addingPerson = false
         @State private var askLeave = false
@@ -24,11 +24,11 @@
 
         var body: some View {
             List {
-                switch household.phase {
+                switch careCircle.phase {
                 case .loading:
                     ProgressView()
                 case .none:
-                    if let note = household.note { Section { Text(note) } }
+                    if let note = careCircle.note { Section { Text(note) } }
                 case .removed:
                     removed
                 case .member:
@@ -43,10 +43,10 @@
             .sheet(item: $sheet) { which in
                 NavigationStack {
                     switch which {
-                    case .join: AuraHouseholdJoinView(model: model, household: household)
-                    case .add: AuraAddDeviceView(model: model, household: household)
-                    case .update: AuraHouseholdUpdateView(household: household)
-                    case .caregiver: AuraAddCaregiverView(model: model, household: household)
+                    case .join: AuraCareCircleJoinView(model: model, careCircle: careCircle)
+                    case .add: AuraAddDeviceView(model: model, careCircle: careCircle)
+                    case .update: AuraCareCircleUpdateView(careCircle: careCircle)
+                    case .caregiver: AuraAddCaregiverView(model: model, careCircle: careCircle)
                     }
                 }
             }
@@ -61,7 +61,7 @@
                 Button("Leave the Care Circle", role: .destructive) {
                     Task { await model.leaveCareCircle() }
                 }
-                .accessibilityIdentifier("aura.household.leaveConfirm")
+                .accessibilityIdentifier("aura.careCircle.leaveConfirm")
                 Button("Cancel", role: .cancel) {}
             } message: {
                 Text(
@@ -77,7 +77,7 @@
                 Label(
                     "This device was removed from the Care Circle. It keeps what it had but receives nothing new.",
                     systemImage: "person.crop.circle.badge.xmark")
-                Button("Start Again") { Task { await household.startOwnCircle() } }
+                Button("Start Again") { Task { await careCircle.startOwnCircle() } }
                     .accessibilityIdentifier("aura.circle.startAgain")
             } footer: {
                 Text("Starts a Care Circle of this device alone, with every record it has.")
@@ -102,8 +102,8 @@
                 String(localized: "\(auraDisplayName($0)) has seizures.")
             }
             for patient in model.patients {
-                let caregivers = (household.care(of: patient.id)?.caregivers ?? []).map {
-                    household.personName($0, patients: model.patients)
+                let caregivers = (careCircle.care(of: patient.id)?.caregivers ?? []).map {
+                    careCircle.personName($0, patients: model.patients)
                 }
                 guard !caregivers.isEmpty else { continue }
                 parts.append(
@@ -119,27 +119,27 @@
             ForEach(model.patients) { patient in
                 Section {
                     NavigationLink {
-                        AuraCirclePersonView(model: model, household: household, person: patient)
+                        AuraCirclePersonView(model: model, careCircle: careCircle, person: patient)
                     } label: {
                         AuraPersonBadge(person: patient)
                             .frame(minHeight: 44)
                     }
                     .accessibilityIdentifier("aura.circle.person.\(auraDisplayName(patient))")
-                    ForEach(devices { household.ownPatient(of: $0.id) == patient.id }) { device in
+                    ForEach(devices { careCircle.ownPatient(of: $0.id) == patient.id }) { device in
                         deviceLink(device)
                     }
                 } header: {
                     AuraSectionHeader(verbatim: patientHeader(patient))
                 }
             }
-            ForEach(household.knownCaregivers, id: \.id) { caregiver in
+            ForEach(careCircle.knownCaregivers, id: \.id) { caregiver in
                 Section {
                     NavigationLink {
-                        AuraCircleCaregiverView(household: household, caregiverId: caregiver.id)
+                        AuraCircleCaregiverView(careCircle: careCircle, caregiverId: caregiver.id)
                     } label: {
                         LabeledContent(
                             caregiver.name,
-                            value: household.caregiverPhones[caregiver.id].flatMap {
+                            value: careCircle.caregiverPhones[caregiver.id].flatMap {
                                 $0.isEmpty ? nil : $0
                             } ?? String(localized: "No phone"))
                     }
@@ -155,7 +155,7 @@
                 }
             }
             let shared = devices {
-                household.peopleUsing($0.id).count > 1 && household.ownPatient(of: $0.id) == nil
+                careCircle.peopleUsing($0.id).count > 1 && careCircle.ownPatient(of: $0.id) == nil
             }
             if !shared.isEmpty {
                 Section {
@@ -164,7 +164,7 @@
                     AuraSectionHeader("Shared")
                 }
             }
-            let notSet = devices { household.peopleUsing($0.id).isEmpty }
+            let notSet = devices { careCircle.peopleUsing($0.id).isEmpty }
             if !notSet.isEmpty {
                 Section {
                     ForEach(notSet) { deviceLink($0) }
@@ -182,31 +182,31 @@
         @ViewBuilder private var circle: some View {
             Section {
                 Button {
-                    Task { await household.search(for: 60) }
+                    Task { await careCircle.search(for: 60) }
                 } label: {
                     HStack {
                         Label("Sync Now", systemImage: "arrow.triangle.2.circlepath")
                         Spacer()
-                        if household.searching { ProgressView() }
+                        if careCircle.searching { ProgressView() }
                     }
                 }
-                .disabled(household.searching)
-                .accessibilityIdentifier("aura.household.sync")
-                if let note = household.note {
-                    Text(note).accessibilityIdentifier("aura.household.note")
+                .disabled(careCircle.searching)
+                .accessibilityIdentifier("aura.careCircle.sync")
+                if let note = careCircle.note {
+                    Text(note).accessibilityIdentifier("aura.careCircle.note")
                 }
                 NavigationLink {
-                    AuraHouseholdStatusView(household: household)
+                    AuraCareCircleStatusView(careCircle: careCircle)
                 } label: {
                     Label("Care Circle Up to Date?", systemImage: "checklist")
                 }
-                .accessibilityIdentifier("aura.household.status")
+                .accessibilityIdentifier("aura.careCircle.status")
                 Button {
                     sheet = .update
                 } label: {
                     Label("Update by QR Code or File", systemImage: "qrcode")
                 }
-                .accessibilityIdentifier("aura.household.update")
+                .accessibilityIdentifier("aura.careCircle.update")
             } header: {
                 AuraSectionHeader("Syncing")
             }
@@ -219,7 +219,7 @@
                 }
                 .disabled(model.isRecording)
                 .accessibilityIdentifier("aura.people.add")
-                if household.decidesForAnyone || household.myPeople.isEmpty {
+                if careCircle.decidesForAnyone || careCircle.myPeople.isEmpty {
                     Button {
                         sheet = .caregiver
                     } label: {
@@ -232,36 +232,36 @@
                 } label: {
                     AuraRowLabel(title: "Add a Device", systemImage: "iphone.badge.plus")
                 }
-                .accessibilityIdentifier("aura.household.add")
-                if household.isAlone {
+                .accessibilityIdentifier("aura.careCircle.add")
+                if careCircle.isAlone {
                     Button {
                         sheet = .join
                     } label: {
                         AuraRowLabel(title: "Join a Care Circle", systemImage: "person.3")
                     }
-                    .accessibilityIdentifier("aura.household.join")
+                    .accessibilityIdentifier("aura.careCircle.join")
                 }
             } header: {
                 AuraSectionHeader("Add")
             }
             Section {
-                AuraHouseholdChoicesView(model: model, household: household)
+                AuraCareCircleChoicesView(model: model, careCircle: careCircle)
             } header: {
                 AuraSectionHeader("Alerts to Other Devices")
             }
-            if !household.removedDevices.isEmpty {
+            if !careCircle.removedDevices.isEmpty {
                 Section {
-                    ForEach(household.removedDevices) { device in
-                        AuraHouseholdDeviceRow(device: device, isThis: false)
+                    ForEach(careCircle.removedDevices) { device in
+                        AuraCareCircleDeviceRow(device: device, isThis: false)
                     }
                 } header: {
                     AuraSectionHeader("Removed")
                 }
             }
-            if !household.isAlone {
+            if !careCircle.isAlone {
                 Section {
                     Button("Leave the Care Circle", role: .destructive) { askLeave = true }
-                        .accessibilityIdentifier("aura.household.leave")
+                        .accessibilityIdentifier("aura.careCircle.leave")
                 }
             }
         }
@@ -285,23 +285,23 @@
 
         // MARK: Rows
 
-        private func devices(_ include: (HouseholdDevice) -> Bool) -> [HouseholdDevice] {
-            household.devices.filter { !$0.removed && include($0) }
+        private func devices(_ include: (CareCircleDevice) -> Bool) -> [CareCircleDevice] {
+            careCircle.devices.filter { !$0.removed && include($0) }
                 .sorted {
-                    ($0.id != household.deviceId ? 1 : 0, $0.name)
-                        < ($1.id != household.deviceId ? 1 : 0, $1.name)
+                    ($0.id != careCircle.deviceId ? 1 : 0, $0.name)
+                        < ($1.id != careCircle.deviceId ? 1 : 0, $1.name)
                 }
         }
 
         /// The single person a device belongs to, when there is exactly one.
         private func onlyPerson(of device: String) -> String? {
-            let people = household.peopleUsing(device)
+            let people = careCircle.peopleUsing(device)
             return people.count == 1 ? people.first : nil
         }
 
         private func patientHeader(_ patient: Patient) -> String {
             let name = auraDisplayName(patient)
-            guard let state = household.care(of: patient.id) else {
+            guard let state = careCircle.care(of: patient.id) else {
                 return String(localized: "\(name) · Has Seizures · Care not set up")
             }
             if state.canConsent {
@@ -311,20 +311,20 @@
         }
 
         private func caregiverHeader(_ caregiver: (id: String, name: String)) -> String {
-            let cares = household.sharing?.patients(caredForBy: caregiver.id) ?? []
-            let names = cares.map { household.personName($0, patients: model.patients) }
+            let cares = careCircle.sharing?.patients(caredForBy: caregiver.id) ?? []
+            let names = cares.map { careCircle.personName($0, patients: model.patients) }
             if names.isEmpty { return String(localized: "\(caregiver.name) · Caregiver") }
             return String(
                 localized: "\(caregiver.name) · Caregiver of \(names.formatted(.list(type: .and)))")
         }
 
-        private func deviceLink(_ device: HouseholdDevice) -> some View {
+        private func deviceLink(_ device: CareCircleDevice) -> some View {
             NavigationLink {
-                AuraHouseholdDeviceView(model: model, household: household, deviceId: device.id)
+                AuraCareCircleDeviceView(model: model, careCircle: careCircle, deviceId: device.id)
             } label: {
-                AuraCircleDeviceRow(model: model, household: household, device: device)
+                AuraCircleDeviceRow(model: model, careCircle: careCircle, device: device)
             }
-            .accessibilityIdentifier("aura.household.device")
+            .accessibilityIdentifier("aura.careCircle.device")
         }
     }
 
@@ -332,15 +332,15 @@
     /// This iPhone's paired Apple Watch is listed under it (it belongs to the same person).
     struct AuraCircleDeviceRow: View {
         let model: AuraAppModel
-        let household: AuraHouseholdModel
-        let device: HouseholdDevice
+        let careCircle: AuraCareCircleModel
+        let device: CareCircleDevice
 
-        private var isThis: Bool { device.id == household.deviceId }
+        private var isThis: Bool { device.id == careCircle.deviceId }
 
         var body: some View {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 12) {
-                    Image(systemName: AuraHouseholdDeviceRow.symbol(device.platform))
+                    Image(systemName: AuraCareCircleDeviceRow.symbol(device.platform))
                         .font(.title2)
                         .frame(width: 32)
                         .accessibilityHidden(true)
@@ -348,7 +348,7 @@
                         Text(verbatim: name)
                         Text(
                             verbatim: AuraCircleWording.doing(
-                                device.id, model: model, household: household)
+                                device.id, model: model, careCircle: careCircle)
                         )
                         .font(.footnote)
                     }
@@ -363,7 +363,7 @@
                             Text("Paired Apple Watch")
                             Text(
                                 verbatim: AuraCircleWording.watch(
-                                    model: model, household: household)
+                                    model: model, careCircle: careCircle)
                             )
                             .font(.footnote)
                         }
@@ -383,38 +383,38 @@
     /// The plain lines the page shows for a device (D-35).
     enum AuraCircleWording {
         @MainActor
-        static func names(_ ids: [String], model: AuraAppModel, household: AuraHouseholdModel)
+        static func names(_ ids: [String], model: AuraAppModel, careCircle: AuraCareCircleModel)
             -> String
         {
-            ids.map { household.personName($0, patients: model.patients) }
+            ids.map { careCircle.personName($0, patients: model.patients) }
                 .formatted(.list(type: .and))
         }
 
         /// What a device does: whom it records for, whether it reads Health, the Emergency Phone
         /// and that it syncs with the circle.
         @MainActor
-        static func doing(_ device: String, model: AuraAppModel, household: AuraHouseholdModel)
+        static func doing(_ device: String, model: AuraAppModel, careCircle: AuraCareCircleModel)
             -> String
         {
             var parts: [String] = []
-            let records = household.recordsFor(device)
-            if household.peopleUsing(device).isEmpty {
+            let records = careCircle.recordsFor(device)
+            if careCircle.peopleUsing(device).isEmpty {
                 parts.append(String(localized: "Belongs To not set"))
             } else if records.isEmpty {
                 parts.append(String(localized: "Records for no one yet"))
             } else {
-                let shown = names(records, model: model, household: household)
+                let shown = names(records, model: model, careCircle: careCircle)
                 parts.append(String(localized: "Records for \(shown)"))
             }
-            if let own = household.ownPatient(of: device) {
-                if device == household.deviceId, model.settings.bool("readsHealth") {
+            if let own = careCircle.ownPatient(of: device) {
+                if device == careCircle.deviceId, model.settings.bool("readsHealth") {
                     parts.append(
                         String(
                             localized:
-                                "Reads \(household.personName(own, patients: model.patients))'s Apple Health"
+                                "Reads \(careCircle.personName(own, patients: model.patients))'s Apple Health"
                         ))
                 }
-                if household.isEmergencyPhone(device) {
+                if careCircle.isEmergencyPhone(device) {
                     parts.append(String(localized: "Emergency Phone"))
                 }
             } else {
@@ -427,17 +427,17 @@
         /// What this iPhone's paired watch does: an own watch measures its owner; a Caregiver
         /// watch starts recordings without heart rate (care-circle.md rule 19).
         @MainActor
-        static func watch(model: AuraAppModel, household: AuraHouseholdModel) -> String {
-            let records = household.recordsFor(household.deviceId)
-            if let own = household.ownPatient(of: household.deviceId) {
-                let name = household.personName(own, patients: model.patients)
+        static func watch(model: AuraAppModel, careCircle: AuraCareCircleModel) -> String {
+            let records = careCircle.recordsFor(careCircle.deviceId)
+            if let own = careCircle.ownPatient(of: careCircle.deviceId) {
+                let name = careCircle.personName(own, patients: model.patients)
                 return String(
                     localized: "Heart rate in \(name)'s recordings · Sends to this iPhone")
             }
             if records.isEmpty {
                 return String(localized: "Starts recordings once this iPhone belongs to someone")
             }
-            let shown = names(records, model: model, household: household)
+            let shown = names(records, model: model, careCircle: careCircle)
             return String(
                 localized: "Starts recordings for \(shown) · No heart rate · Sends to this iPhone")
         }
@@ -447,7 +447,7 @@
     /// requests, the Care Log), recording for them, and removing them.
     struct AuraCirclePersonView: View {
         let model: AuraAppModel
-        @Bindable var household: AuraHouseholdModel
+        @Bindable var careCircle: AuraCareCircleModel
         let person: Patient
         @Environment(\.dismiss) private var dismiss
         @State private var editing = false
@@ -475,7 +475,7 @@
                         }
                     }
                 }
-                AuraCareSection(model: model, household: household, person: person)
+                AuraCareSection(model: model, careCircle: careCircle, person: person)
                 if model.patients.count >= 2 && !model.isRecording {
                     Section {
                         Button {
@@ -524,7 +524,7 @@
     /// Caregiver device of one or more Caregivers. A shared iPad is always a Caregiver device.
     struct AuraBelongsToView: View {
         let model: AuraAppModel
-        @Bindable var household: AuraHouseholdModel
+        @Bindable var careCircle: AuraCareCircleModel
         let deviceId: String
         @Environment(\.dismiss) private var dismiss
         @State private var own: String?
@@ -532,7 +532,7 @@
         @State private var problem: String?
         @State private var adding = false
 
-        private var device: HouseholdDevice? { household.devices.first { $0.id == deviceId } }
+        private var device: CareCircleDevice? { careCircle.devices.first { $0.id == deviceId } }
         private var isPad: Bool { device?.platform == "ipad" }
 
         var body: some View {
@@ -568,7 +568,7 @@
                     }
                 }
                 Section {
-                    ForEach(household.knownCaregivers, id: \.id) { caregiver in
+                    ForEach(careCircle.knownCaregivers, id: \.id) { caregiver in
                         Toggle(
                             caregiver.name,
                             isOn: Binding(
@@ -604,7 +604,7 @@
                     Button("Save") {
                         Task {
                             let people = own.map { Set([$0]) } ?? caregivers
-                            problem = await household.setBelongsTo(deviceId, to: people)
+                            problem = await careCircle.setBelongsTo(deviceId, to: people)
                             if problem == nil { dismiss() }
                         }
                     }
@@ -614,11 +614,11 @@
                 }
             }
             .sheet(isPresented: $adding) {
-                NavigationStack { AuraAddCaregiverView(model: model, household: household) }
+                NavigationStack { AuraAddCaregiverView(model: model, careCircle: careCircle) }
             }
             .onAppear {
-                let people = Set(household.peopleUsing(deviceId))
-                if let patient = household.ownPatient(of: deviceId) {
+                let people = Set(careCircle.peopleUsing(deviceId))
+                if let patient = careCircle.ownPatient(of: deviceId) {
                     own = patient
                 } else {
                     caregivers = people
@@ -630,18 +630,18 @@
     /// A Caregiver on the Care Circle page: their name and phone (D-35). The phone is what an
     /// emergency plan that chose them from the Care Circle calls.
     struct AuraCircleCaregiverView: View {
-        @Bindable var household: AuraHouseholdModel
+        @Bindable var careCircle: AuraCareCircleModel
         let caregiverId: String
         @Environment(\.dismiss) private var dismiss
         @State private var name = ""
         @State private var phone = ""
         @State private var problem: String?
 
-        private var mayEdit: Bool { household.mayEditCaregiver(caregiverId) }
+        private var mayEdit: Bool { careCircle.mayEditCaregiver(caregiverId) }
 
         /// A name, and a phone that is empty or a number.
         private var isValid: Bool {
-            let phone = AuraHouseholdModel.cleanPhone(phone)
+            let phone = AuraCareCircleModel.cleanPhone(phone)
             return !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
                 && (phone.isEmpty || EmergencyPlanContent.isNumber(phone))
         }
@@ -666,14 +666,14 @@
                 }
                 if let problem { Section { Text(problem) } }
             }
-            .navigationTitle(household.caregiverName(caregiverId))
+            .navigationTitle(careCircle.caregiverName(caregiverId))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 if mayEdit {
                     ToolbarItem(placement: .confirmationAction) {
                         Button("Save") {
                             Task {
-                                problem = await household.updateCaregiver(
+                                problem = await careCircle.updateCaregiver(
                                     caregiverId, name: name, phone: phone)
                                 if problem == nil { dismiss() }
                             }
@@ -684,8 +684,8 @@
                 }
             }
             .onAppear {
-                name = household.caregiverNames[caregiverId] ?? ""
-                phone = household.caregiverPhones[caregiverId] ?? ""
+                name = careCircle.caregiverNames[caregiverId] ?? ""
+                phone = careCircle.caregiverPhones[caregiverId] ?? ""
             }
         }
     }

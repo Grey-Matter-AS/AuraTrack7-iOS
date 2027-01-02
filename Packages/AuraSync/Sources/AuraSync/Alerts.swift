@@ -122,7 +122,7 @@ public enum Alerts {
     }
 
     /// Opens a payload with this device's key and checks the sender against this device's own
-    /// copy of the household; never trusts what the alert says about itself.
+    /// copy of the Care Circle; never trusts what the alert says about itself.
     public static func open(
         payload: String, kit: AlertKit, seen: Set<String>, nowMs: Int64
     ) -> Result<(AlertContent, AlertKit.Member), RefusalError> {
@@ -181,7 +181,7 @@ public struct AlertKit: Sendable, Equatable, Codable {
         }
     }
 
-    public var householdId: String
+    public var careCircleId: String
     public var deviceId: String
     public var agreementPrivate: Data
     public var signingPrivate: Data
@@ -206,14 +206,14 @@ public struct AlertKit: Sendable, Equatable, Codable {
         }
     }
 
-    /// Made from the household as this device knows it.
-    public static func make(household: Household) async -> AlertKit? {
-        guard let membership = await household.membership else { return nil }
-        let identity = await household.identity
-        let choices = await household.choices()
-        let policy = await household.sharingPolicy()
+    /// Made from the Care Circle as this device knows it.
+    public static func make(careCircle: CareCircle) async -> AlertKit? {
+        guard let membership = await careCircle.membership else { return nil }
+        let identity = await careCircle.identity
+        let choices = await careCircle.choices()
+        let policy = await careCircle.sharingPolicy()
         let decided = policy.care.keys.sorted()
-        let members = await household.devices().map { device in
+        let members = await careCircle.devices().map { device in
             Member(
                 deviceId: device.id, name: device.name, platform: device.platform,
                 agreementKey: device.agreementKey,
@@ -223,12 +223,12 @@ public struct AlertKit: Sendable, Equatable, Codable {
                 withheld: decided.filter { !policy.receivesAlerts(device.id, about: $0) })
         }
         return AlertKit(
-            householdId: membership.householdId, deviceId: household.deviceId,
+            careCircleId: membership.careCircleId, deviceId: careCircle.deviceId,
             agreementPrivate: identity.agreementPrivate, signingPrivate: identity.signingPrivate,
             members: members, relayOn: choices.relayOn, alertLocation: choices.alertLocation,
             namesInAlerts: choices.namesInAlerts,
-            paused: await household.versionPauses.map(\.deviceId),
-            needsUpdate: await household.needsUpdate)
+            paused: await careCircle.versionPauses.map(\.deviceId),
+            needsUpdate: await careCircle.needsUpdate)
     }
 }
 

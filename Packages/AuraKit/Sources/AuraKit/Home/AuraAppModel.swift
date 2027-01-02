@@ -54,8 +54,8 @@
         public internal(set) var unreadableTrips = 0
         /// Seizures of the person, for the wellbeing overview (all, not only the recent ones).
         public internal(set) var seizureStartsMs: [Int64] = []
-        /// The household (N16): nil until the store is open.
-        public internal(set) var household: AuraHouseholdModel?
+        /// The Care Circle (N16): nil until the store is open.
+        public internal(set) var careCircle: AuraCareCircleModel?
 
         @ObservationIgnored private var store: RecordStore?
         /// This device's seizure videos (N13); nil only if the folder could not be made.
@@ -155,7 +155,7 @@
         private func loadOnce() async {
             guard let store else { return }
             // The Care Circle first: inside one, no first person is reserved.
-            await openHousehold(store)
+            await openCareCircle(store)
             await loadPeopleAndSettings(store)
             if usesDevicePreferences { AuraPhoneWatchLink.shared.attach(self) }
             await mergeLockedStart()
@@ -167,8 +167,8 @@
             if previewSetUp == nil { isReady = true }
             // The Lock Screen's copy: the number to call follows a trip that began meanwhile.
             publishLockedStart()
-            // The household's devices on this network, for a minute (N16, sync.md rule 23).
-            if usesDevicePreferences { await household?.search(for: 60) }
+            // The Care Circle's devices on this network, for a minute (N16, sync.md rule 23).
+            if usesDevicePreferences { await careCircle?.search(for: 60) }
             // The wizard once, on first launch; never over a recording.
             if usesDevicePreferences, !AuraDevicePreferences.setUpDone, !isRecording,
                 setUpWindows.isEmpty, !windowRequests.contains(.setUp(.first))
@@ -177,24 +177,24 @@
             }
         }
 
-        /// Opens the household once (N16); a sync or an update reloads everything.
-        private func openHousehold(_ store: RecordStore) async {
-            guard household == nil else { return }
+        /// Opens the Care Circle once (N16); a sync or an update reloads everything.
+        private func openCareCircle(_ store: RecordStore) async {
+            guard careCircle == nil else { return }
             let made =
                 usesDevicePreferences
-                ? await AuraHouseholdModel.live(store: store, keyProvider: KeychainDeviceKey())
-                : await AuraHouseholdModel.memory(store: store)
-            made.onChange = { [weak self] in await self?.householdChanged() }
+                ? await AuraCareCircleModel.live(store: store, keyProvider: KeychainDeviceKey())
+                : await AuraCareCircleModel.memory(store: store)
+            made.onChange = { [weak self] in await self?.careCircleChanged() }
             // Videos go home beside the session (D-32, sharing.md rule 21).
             if let files = videoFiles, let videos = try? FileVideoStore(files: files) {
-                await made.household?.useVideos(videos)
+                await made.careCircle?.useVideos(videos)
             }
-            household = made
-            await householdChanged()
+            careCircle = made
+            await careCircleChanged()
         }
 
-        /// Records came from another device (or the household changed): everything is read again.
-        func householdChanged() async {
+        /// Records came from another device (or the Care Circle changed): everything is read again.
+        func careCircleChanged() async {
             guard let store else { return }
             await loadPeopleAndSettings(store)
             await refresh()
@@ -490,7 +490,7 @@
         /// Off for previews and tests: they never copy or change this device's own preferences
         /// (the person recorded for, the one-time copy of the old preferences).
         @ObservationIgnored var usesDevicePreferences = true
-        /// Where the running recording happened, only when the household shares the place in
+        /// Where the running recording happened, only when the Care Circle shares the place in
         /// alerts (N17); never stored here, only sealed in the alert.
         @ObservationIgnored var alertPlace: AlertContent.Place?
 

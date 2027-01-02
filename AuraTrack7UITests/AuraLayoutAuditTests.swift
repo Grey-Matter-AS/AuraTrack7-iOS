@@ -322,12 +322,12 @@ final class AuraLayoutAuditTests: XCTestCase {
         ])
     }
 
-    /// The N16 screens: Settings → Household, not set and as a member.
+    /// The N16 screens: Settings → Care Circle, not set and as a member.
     @MainActor
-    func testHouseholdScreens() throws {
+    func testCareCircleScreens() throws {
         continueAfterFailure = true
         try auditScreens([
-            ("household", "aura.household.sync"), ("household-member", "aura.household.sync"),
+            ("careCircle", "aura.careCircle.sync"), ("care-circle-member", "aura.careCircle.sync"),
         ])
     }
 

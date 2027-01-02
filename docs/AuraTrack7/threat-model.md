@@ -18,7 +18,7 @@ Items marked **(proposed)** are my additions, not yet decided by you.
 | P3 | Who the patient is | names, emergency contacts, clinician details |
 | P4 | Video of a seizure | stays on the recording device (N13) |
 | P5 | Health-store reads | heart rate, sleep and so on, read only (N18) |
-| P6 | Keys | device key, household keys, backup password |
+| P6 | Keys | device key, Care Circle keys, backup password |
 | P7 | Alerts and push addresses | sealed; the relay holds no records |
 | P8 | Backup and export files | encrypted backup, CSV, PDF reports |
 
@@ -40,8 +40,8 @@ block the start.
 |---|---|
 | Someone with a lost or stolen locked phone | tries to read records |
 | Someone with the unlocked phone | a curious person, a child, a colleague |
-| A household member | curious, or an ex-member after a falling-out |
-| Someone on the same Wi-Fi | listens or tries to join the household |
+| A Care Circle member | curious, or an ex-member after a falling-out |
+| Someone on the same Wi-Fi | listens or tries to join the Care Circle |
 | The relay operator, or an attacker who takes over the relay | reads, forges, drops or replays alerts |
 | Apple, Google and the push path | sees metadata |
 | A malicious file | a backup, CSV or update file |
@@ -56,8 +56,8 @@ block the start.
 2. **The app and its extensions** (widgets, notification service, Live Activity,
    push provider) sharing the app group `group.eu.greymatter.auratrack7` (N3, N7).
 3. **Phone and Watch** (WatchConnectivity; a cellular Watch can record standalone, N9).
-4. **Household devices** meeting on the same Wi-Fi (Bonjour and TLS with the
-   household keys), or by QR code or file (N16; no hub, D-26). From N16b each device gets only
+4. **Care Circle devices** meeting on the same Wi-Fi (Bonjour and TLS with the
+   Care Circle keys), or by QR code or file (N16; no hub, D-26). From N16b each device gets only
    what the person's keeper allows (D-32).
 5. **The relay and the push services** (APNs now; FCM and UnifiedPush with Android).
 6. **Files in and out:** backup, CSV, PDF, video.
@@ -70,12 +70,12 @@ block the start.
 |---|---|---|---|---|
 | T1 | Lost or stolen locked phone: records read from storage | File protection `.complete`; each record sealed with AES-GCM; keys in the Secure Enclave and Keychain, `ThisDeviceOnly` | N5 | Locked Start (`docs/decisions/locked-start.md`, the PWA design the native app follows in N7): events posted while locked are sealed to a public key, so the locked app can only append, never read. Four things are readable without unlocking, by design: a recovery marker (recording id and timestamps), the alert card (rescue medicine and emergency contacts by default; `lockedAlertContent` can reduce it to nothing personal), the last patient's random id (no name; a setting can show the name, `lockedShowName`), and the seizure start times used for the cluster warning. Someone holding a locked phone can learn that seizures happened, when, and the emergency contacts by default. **Decided (D-24): this default stays**, so a helper can see what to give and who to call |
 | T2 | Someone uses the unlocked phone | App lock (PIN plus Face ID or Touch ID), locks after the time away you set, never during a recording; the OS limits attempts; the app-switcher snapshot is covered | N5 | While a recording runs there is no lock (safety); a person who knows the PIN |
-| T3 | Data leaves in iCloud Backup or a device transfer | Keys are `ThisDeviceOnly`, so anything backed up is unreadable without them; a new phone gets its data through the household or our backup file | N5 | Sealed records still exist in an iCloud backup, unreadable; users must be told that moving phones needs the household or a backup file |
+| T3 | Data leaves in iCloud Backup or a device transfer | Keys are `ThisDeviceOnly`, so anything backed up is unreadable without them; a new phone gets its data through the Care Circle or our backup file | N5 | Sealed records still exist in an iCloud backup, unreadable; users must be told that moving phones needs the Care Circle or a backup file |
 | T4 | System services learn the content | No Siri, Spotlight or suggestion donations with content; third-party keyboards refused; widgets and lock-screen surfaces show neutral text, no names by default | N5, N7 | Anything the user types into the OS elsewhere |
 | T5 | Video escapes | File protection, never in iCloud, device backups or our backup file; **from N16b (D-32):** moves only to the person's home devices and carers with the `videos` grant, sealed, over the same Wi-Fi; deleted from a carer device when its grant ends; exported only from a home device or with `export`, after a warning | N13, N16b | A user who shares a video themselves; a carer who saved a copy elsewhere |
 | T6 | Health-store data misused | Read only, never write (a test proves it); one permission per type; denial and partial data tested | N18 | The OS shows which app reads what |
-| T7 | Someone on the Wi-Fi reads or joins the household | TLS with household keys; pairing by QR and PIN; devices removed get their key replaced | N16 | Bonjour reveals that a service exists. **Decided (D-24):** service names are random or generic (for example `AuraTrack7-3f9a`), never a patient or family name |
-| T8 | A household member (or ex-member) reads more than intended | **D-32 (`sharing.md`):** a carer device holds only what the person's keeper granted, per category, signed by a keeper device and checked by the receiver; nothing before the keeper chooses; sync filtered per device; withdrawal, expiry or removal deletes confirmed copies; grant changes need the app lock; a watch measures only its wearer. Until N16b is built: every member sees every record | N16, N16b | What a device already showed, or a backup made before a withdrawal; a withdrawal missed in a chain of devices until they meet |
+| T7 | Someone on the Wi-Fi reads or joins the Care Circle | TLS with Care Circle keys; pairing by QR and PIN; devices removed get their key replaced | N16 | Bonjour reveals that a service exists. **Decided (D-24):** service names are random or generic (for example `AuraTrack7-3f9a`), never a patient or family name |
+| T8 | A Care Circle member (or ex-member) reads more than intended | **D-32 (`sharing.md`):** a carer device holds only what the person's keeper granted, per category, signed by a keeper device and checked by the receiver; nothing before the keeper chooses; sync filtered per device; withdrawal, expiry or removal deletes confirmed copies; grant changes need the app lock; a watch measures only its wearer. Until N16b is built: every member sees every record | N16, N16b | What a device already showed, or a backup made before a withdrawal; a withdrawal missed in a chain of devices until they meet |
 | T9 | The relay is compromised or malicious | Sealed addresses (a push token sealed to the relay's key plus a per-recipient secret); alerts signed by a member and sealed to the receiving device; constant size; no database, no logs; least-privilege keys; budget alert; maximum instances. Forged, replayed and unsigned alerts must be shown nowhere (tested). The relay's code is in its own public repository, `AuraTrack7-Relay`, with its own CI and deploy keys (D-24) | N17 | The relay sees timing, sizes and that an alert was sent; it can drop alerts, so alerts have other routes and the phone's own alarms never depend on it |
 | T10 | Apple or Google as a data path | Payload is sealed; the push envelope carries only generic fields. Apple can see that a push went to a device, and when | N17, N24 | The visible envelope fields (sound, interruption level) cannot be sealed; the store privacy-label wording ("data not collected") must be checked word for word |
 | T11 | The hub exposes data | **No hub (D-26):** this threat no longer applies; kept for its number | – | – |
@@ -111,10 +111,10 @@ block the start.
 1. A person who knows the PIN, or who holds an unlocked phone during a recording, can read records.
 2. The relay sees that an alert was sent, and when; it can drop alerts. The phone's own alarms are the guaranteed route.
 3. Apple (and later Google) see push metadata, not content.
-4. A removed household member, or a carer whose grant ended, keeps what their device already showed and any backup made before (D-32 deletes the synced copies where the device cooperates).
+4. A removed Care Circle member, or a carer whose grant ended, keeps what their device already showed and any backup made before (D-32 deletes the synced copies where the device cooperates).
 5. If Critical Alerts is refused, an alert may be silenced by a Focus or silent switch; the app says so in Set-up.
 6. A weak backup password weakens the backup file.
-7. **No route for an Android parent in the first release (D-24).** The PWA is deprecated and Android is skipped for now, so household alerts reach iPhone, iPad and Apple Watch members only. People without the app can get the SMS that the iPhone prepares and the user sends. The app, Set-up and the store listing say so plainly. This is a safety limit, not a privacy one: a family with an Android parent must know before they rely on it.
+7. **No route for an Android parent in the first release (D-24).** The PWA is deprecated and Android is skipped for now, so Care Circle alerts reach iPhone, iPad and Apple Watch members only. People without the app can get the SMS that the iPhone prepares and the user sends. The app, Set-up and the store listing say so plainly. This is a safety limit, not a privacy one: a family with an Android parent must know before they rely on it.
 
 ## 6. Questions, answered 2026-12-26 (decision D-24)
 | # | Question | Your answer |
@@ -126,7 +126,7 @@ block the start.
 | 5 | Logging record content (T13) | Allowed in debug builds only; release builds log none |
 | 6 | Bonjour service names (T7) | Random or generic, never a name |
 | 7 | CI actions (T26) | Keep GitHub Actions; pin by commit hash |
-| 8 | Mixed households (residual 7) | PWA deprecated; Android skipped for now; no route for an Android parent in the first release |
+| 8 | Mixed Care Circles (residual 7) | PWA deprecated; Android skipped for now; no route for an Android parent in the first release |
 
 **Still open** (the hub question is settled: no hub, D-26): whether the T13 debug-logging allowance needs a technical guard (for example a compile-time switch) in N5 **(proposed)**.
 

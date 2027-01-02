@@ -20,12 +20,12 @@ struct AuraPlanContactTests {
     /// page; the plan calls the new number without being changed.
     @Test func aCaregiverContactShowsTheirNewNumber() async throws {
         let app = await AuraAppModel.ready(seeded: false)
-        let household = try #require(app.household)
+        let careCircle = try #require(app.careCircle)
         #expect(
-            await household.addCaregiver(
+            await careCircle.addCaregiver(
                 name: "Dad Example", phone: "+47 400 00 001", caringFor: [],
                 usesThisDevice: true) == nil)
-        let dad = try #require(household.knownCaregivers.first?.id)
+        let dad = try #require(careCircle.knownCaregivers.first?.id)
         let choice = try #require(app.circleContactChoices.first)
         #expect(choice.caregiverId == dad)
         #expect(choice.phone == "+47 400 00 001")
@@ -33,7 +33,7 @@ struct AuraPlanContactTests {
         #expect(app.circleContactChoices.isEmpty)
 
         #expect(
-            await household.updateCaregiver(dad, name: "Dad Example", phone: "+47 400 00 002")
+            await careCircle.updateCaregiver(dad, name: "Dad Example", phone: "+47 400 00 002")
                 == nil)
         #expect(app.planContacts.first?.phone == "+47 400 00 002")
         #expect(app.planContent.contacts.first?.phone == "+47 400 00 001")
@@ -55,11 +55,11 @@ struct AuraPlanContactTests {
     /// the circle) is called, but gets no automatic alerts.
     @Test func aContactWithoutTheAppIsMarked() async throws {
         let app = await AuraAppModel.ready(seeded: false)
-        let household = try #require(app.household)
+        let careCircle = try #require(app.careCircle)
         let copied = EmergencyPlanContent.Contact(name: "Gran Example", phone: "+47 400 00 004")
         #expect(app.note(for: copied) == .noApp)
         #expect(
-            await household.addCaregiver(
+            await careCircle.addCaregiver(
                 name: "Neighbour Example", phone: "+47 400 00 005", caringFor: [],
                 usesThisDevice: false) == nil)
         let neighbour = try #require(app.circleContactChoices.first)
@@ -69,12 +69,12 @@ struct AuraPlanContactTests {
     /// A Caregiver without a phone is not offered as a plan contact.
     @Test func aCaregiverWithoutAPhoneIsNotOffered() async throws {
         let app = await AuraAppModel.ready(seeded: false)
-        let household = try #require(app.household)
+        let careCircle = try #require(app.careCircle)
         #expect(
-            await household.addCaregiver(
+            await careCircle.addCaregiver(
                 name: "Uncle Example", caringFor: [], usesThisDevice: true) == nil)
-        let uncle = try #require(household.knownCaregivers.first { $0.name == "Uncle Example" })
-        #expect(household.caregiverPhones[uncle.id, default: ""].isEmpty)
+        let uncle = try #require(careCircle.knownCaregivers.first { $0.name == "Uncle Example" })
+        #expect(careCircle.caregiverPhones[uncle.id, default: ""].isEmpty)
         #expect(!app.circleContactChoices.contains { $0.caregiverId == uncle.id })
     }
 }

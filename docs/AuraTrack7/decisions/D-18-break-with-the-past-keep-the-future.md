@@ -8,7 +8,7 @@
    - the CSV columns `seizureSeconds` and `totalSeconds` are gone; the CSV uses the app's own terms (`lengthSeconds`: start to end of the seizure, aura included; `recoverySeconds`: from the end of the seizure)
    - the M3 clickable prototype (`#/prototype`) is removed: it showed an editor and phases the app no longer has
    - the native apps read only the current format (the 7.0.8 backup and CSV); no legacy paths are specified in N2
-2. **Forward compatibility is kept, because the household will always mix versions** (iPhone, Android, PWA, hub, each updated on its own day):
+2. **Forward compatibility is kept, because the Care Circle will always mix versions** (iPhone, Android, PWA, hub, each updated on its own day):
    - a record of a type this version does not know is **kept**, sealed, passed on in sync and in backups (it used to be refused)
    - a record that does not fit this version's schema is never dropped and never edited away
    - the app **says how many records it cannot show** (Home: "Records this device cannot show yet: n …"), so nothing disappears without a word

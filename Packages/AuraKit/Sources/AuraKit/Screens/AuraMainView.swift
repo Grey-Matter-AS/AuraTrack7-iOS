@@ -206,8 +206,8 @@
             TabSection("More") {
                 Tab("Care Circle", systemImage: "person.2", value: TabId.people) {
                     NavigationStack {
-                        if let household = model.household {
-                            AuraCareCircleView(model: model, household: household)
+                        if let careCircle = model.careCircle {
+                            AuraCareCircleView(model: model, careCircle: careCircle)
                                 .auraReadableWidth()
                         }
                     }
@@ -287,9 +287,9 @@
             NavigationStack {
                 List {
                     Section {
-                        if let household = model.household {
+                        if let careCircle = model.careCircle {
                             link("Care Circle", "person.2", "aura.more.people") {
-                                AuraCareCircleView(model: model, household: household)
+                                AuraCareCircleView(model: model, careCircle: careCircle)
                             }
                         }
                         link("Settings", "gearshape", "aura.more.settings") {

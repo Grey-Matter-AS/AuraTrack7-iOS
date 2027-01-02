@@ -4,12 +4,12 @@ import AuraModel
 import Foundation
 
 /// Words for stored codes. Records hold codes, never text; the words come from `Labels.xcstrings`
-/// (9 languages) or, for the household's own codes, from their `customCode` record.
+/// (9 languages) or, for the Care Circle's own codes, from their `customCode` record.
 public enum AuraLabels {
     /// The languages of the labels (CLAUDE.md).
     public static let languages = ["en", "nb", "nn", "da", "sv", "fi", "de", "fr", "es"]
 
-    /// The label in the person's language. A household's own code shows its own words; a code this
+    /// The label in the person's language. A Care Circle's own code shows its own words; a code this
     /// version does not know shows itself, so nothing is hidden (D-18).
     public static func text(_ code: String, custom: [CustomCode] = []) -> String {
         if AuraCode.isCustom(code) {

@@ -1,25 +1,25 @@
-# Sync: the household, its keys, sessions, updates by QR code or file
+# Sync: the Care Circle, its keys, sessions, updates by QR code or file
 
 **Draft, 2026-12-29.** N16. Vectors: `sync.json` (`proposed`). Builds on `merge.md` (stamps, field-level merge)
 and `crypto.md` (sealing). No hub and no server (D-26): devices sync when they meet on the same Wi-Fi, or by an
 update passed as QR codes or a file. CryptoKit and Network.framework only.
 
-## The household
-1. A household has an id (`householdId`, a random UUID) and a **household key** per **epoch**: 32 random bytes;
-   epoch 0 when the household is made, one more each time a device is removed.
-2. Each device keeps, sealed under its device key (AAD `secret:household`), the household id, every epoch's key
+## The Care Circle
+1. A Care Circle has an id (`careCircleId`, a random UUID) and a **Care Circle key** per **epoch**: 32 random bytes;
+   epoch 0 when the Care Circle is made, one more each time a device is removed.
+2. Each device keeps, sealed under its device key (AAD `secret:careCircle`), the Care Circle id, every epoch's key
    it has held (older ones only to tell old devices about the new key, rule 10), and its own two P-256 key
    pairs: **agreement** (sealing to this device) and **signing** (proving who it is). They never leave it.
-3. Synced records describe the household (`data-model.md`):
-   - `household` (id = `householdId`): `relayOn` (alerts through the relay, opt-in, off), `alertLocation`
+3. Synced records describe the Care Circle (`data-model.md`):
+   - `careCircle` (id = `careCircleId`): `relayOn` (alerts through the relay, opt-in, off), `alertLocation`
      (the place in the alert, opt-in, off), `namesInAlerts` (the person's name in alerts, off).
-   - `householdDevice` (id = the device's store id): `name`, `platform` (`iphone`, `ipad`, `watch`),
+   - `careCircleDevice` (id = the device's store id): `name`, `platform` (`iphone`, `ipad`, `watch`),
      `agreementKey`, `signingKey` (raw public keys, base64url), `state` (`active` or `removed`), `follows`
      (person ids whose alerts it receives; `["*"]` for all), `alerts` (on or off), `pushAddress` and
      `pushSecret` (N17, `relay.md`; null without the relay), `criticalAlerts`, `addedBy`.
-   - `householdKey` (id = `<epoch>:<deviceId>`): `epoch`, `deviceId`, `sealed` (the epoch's key sealed to that
+   - `careCircleKey` (id = `<epoch>:<deviceId>`): `epoch`, `deviceId`, `sealed` (the epoch's key sealed to that
      device, rule 9).
-4. **Merge rule:** `householdDevice.state` ranks `removed` over `active` (`merge.md` rule 5): a removal is final
+4. **Merge rule:** `careCircleDevice.state` ranks `removed` over `active` (`merge.md` rule 5): a removal is final
    whatever the clocks say.
 
 ## Joining (F-1101)
@@ -30,10 +30,10 @@ update passed as QR codes or a file. CryptoKit and Network.framework only.
    `K` = HKDF-SHA-256(ECDH x coordinate, salt = `joinId`, info = `auratrack join v1|<PIN>`), 32 bytes.
    - **Request** `{ v, joinId, key (the new device's one-time public key), sealed }`: its device details (id,
      name, platform, agreement and signing public keys) sealed with `K`, AAD `join:request:<joinId>`.
-   - **Answer** sealed with `K`, AAD `join:accept:<joinId>`: `householdId`, `epoch`, the key, the member's
+   - **Answer** sealed with `K`, AAD `join:accept:<joinId>`: `careCircleId`, `epoch`, the key, the member's
      device id.
 7. A request that does not open (a wrong PIN) counts as a failure; **after 3 failures or 10 minutes the invite
-   is void.** A request opened once voids the invite. The member writes the new device's `householdDevice`
+   is void.** A request opened once voids the invite. The member writes the new device's `careCircleDevice`
    record (`addedBy` = itself) before answering; the new device then syncs in full.
 8. The two messages travel over the local network (Bonjour, the invite's `tag`; protected by `K`), or as QR
    codes shown and scanned the other way (`AT7R1:` request, `AT7A1:` answer) when there is no shared Wi-Fi or no
@@ -41,11 +41,11 @@ update passed as QR codes or a file. CryptoKit and Network.framework only.
 
 ## Removing a device (F-1102)
 9. Any active member can remove another. It sets that device's `state` to `removed`, makes the next epoch's key,
-   and writes a `householdKey` for **every remaining active device** (itself included): one-time P-256 key, ECDH
-   with the device's agreement key, HKDF-SHA-256(x, salt = the one-time public key, info = `auratrack household
-   key v1`), AES-256-GCM, AAD `householdKey:<epoch>:<deviceId>`; stored `{ epk, iv, ct }`. It moves to the new
+   and writes a `careCircleKey` for **every remaining active device** (itself included): one-time P-256 key, ECDH
+   with the device's agreement key, HKDF-SHA-256(x, salt = the one-time public key, info = `auratrack careCircle
+   key v1`), AES-256-GCM, AAD `careCircleKey:<epoch>:<deviceId>`; stored `{ epk, iv, ct }`. It moves to the new
    epoch at once.
-10. A device that receives a `householdKey` for itself at a newer epoch opens it and moves on. If two members
+10. A device that receives a `careCircleKey` for itself at a newer epoch opens it and moves on. If two members
     remove at the same epoch, the merged record wins (`merge.md`) and every device follows the winning key.
 11. A removed device keeps everything it already had (nothing is deleted, D-24) but gets nothing new: sessions
     at the new epoch need the new key, and sessions at an old epoch carry only device and key records (rule 17).
@@ -54,15 +54,15 @@ update passed as QR codes or a file. CryptoKit and Network.framework only.
 ## Sessions (F-1103)
 12. **Finding each other:** Bonjour service type `_hhsync._tcp` (generic, D-24); instance name random hex,
     changed at each start; TXT `h` = a fresh 8-byte nonce at each start, then the first 8 bytes of
-    HMAC-SHA-256(household key, `auratrack bonjour v2` | nonce), both hex (32 characters), so a device only
-    connects to its own household and no one else can link two adverts (v1's fixed value could be followed
+    HMAC-SHA-256(Care Circle key, `auratrack bonjour v2` | nonce), both hex (32 characters), so a device only
+    connects to its own Care Circle and no one else can link two adverts (v1's fixed value could be followed
     from place to place; changed 2027-01-01). The connection is TLS 1.2 with a pre-shared key:
-    PSK = HKDF-SHA-256(household key, salt = empty, info = `auratrack sync psk v1`), identity
+    PSK = HKDF-SHA-256(Care Circle key, salt = empty, info = `auratrack sync psk v1`), identity
     `auratrack-<epoch>`, cipher suite `TLS_PSK_WITH_AES_128_GCM_SHA256`.
 13. **Frames:** a 4-byte big-endian length, then the frame. The **hello** is `{ epoch }` in the clear followed by
-    `{ proto, minProto, deviceId, nonce (16 random bytes), device (its `householdDevice` fields) }` sealed with
-    the epoch's household key, AAD `sync:hello:<epoch>`. Every later frame is sealed with the **session key**:
-    HKDF-SHA-256(household key, salt = the two nonces in byte order, info = `auratrack sync session v1`), AAD
+    `{ proto, minProto, deviceId, nonce (16 random bytes), device (its `careCircleDevice` fields) }` sealed with
+    the epoch's Care Circle key, AAD `sync:hello:<epoch>`. Every later frame is sealed with the **session key**:
+    HKDF-SHA-256(Care Circle key, salt = the two nonces in byte order, info = `auratrack sync session v1`), AAD
     `sync:<sender deviceId>:<sequence>`, sequences counting from 0 per sender; a frame out of order ends the
     session.
 14. A listener without the hello's epoch answers `{ "unknownEpoch": <its epoch> }` in the clear; a device that
@@ -76,10 +76,10 @@ update passed as QR codes or a file. CryptoKit and Network.framework only.
     ends with "update needed" on the older side (IOS-HH-01). Records of types a device does not know pass
     through untouched and are counted on Home (D-18).
 17. **Full or limited:** a session is **full** when both are at the same, current epoch and neither is removed.
-    Otherwise it is **limited**: only `householdDevice` and `householdKey` records cross, and from the older or
+    Otherwise it is **limited**: only `careCircleDevice` and `careCircleKey` records cross, and from the older or
     removed side only its own device record.
 18. **Exchange** (N16b, D-32, `sharing.md` rules 19–22): a full session runs in three parts. First the
-    household-wide records (devices, keys, the household, `keeper` and `grant` records) are exchanged and merged;
+    circle-wide records (devices, keys, the Care Circle, `keeper` and `grant` records) are exchanged and merged;
     then each side works out from them what the other may hold and both exchange that **subset**, as it may hold
     it (a seizure without `heartRate` for a carer without that category); a record received that this device
     may not hold is not taken in. Third, videos (`sharing.md` rule 21). Each part works as follows: the record set (all records, tombstones included; limited: the types above) is hashed per
@@ -96,13 +96,13 @@ update passed as QR codes or a file. CryptoKit and Network.framework only.
     stamp then, and any **conflict notes**: a field both devices changed since they last met, with which value
     was kept (IOS-HH-02). No record content goes into the note's text beyond the record type and field name.
 
-## Household up to date? (F-1104)
+## Care Circle up to date? (F-1104)
 20. Per other device: its name, when this device last met it, and **how many records changed here since then**
     (records with any stamp later than the noted one). "Up to date" when none. A removed device is listed apart.
 
 ## Updates by QR code or file (F-1105)
-21. An **update** is `{ format: auratrack.update, v: 1, householdId, epoch, from, madeAt, records }`, compressed
-    (LZFSE) and sealed with the epoch's household key, AAD `update:<householdId>:<epoch>`. As a file:
+21. An **update** is `{ format: auratrack.update, v: 1, careCircleId, epoch, from, madeAt, records }`, compressed
+    (LZFSE) and sealed with the epoch's Care Circle key, AAD `update:<careCircleId>:<epoch>`. As a file:
     `.atupd`, JSON `{ format, v, epoch, iv, ct }`. As QR codes: the sealed bytes in parts of at most 900 bytes,
     each `AT7U1/<part>/<parts>/<id>/<base64url>`; the scanner collects them in any order.
 22. A file holds every record; QR codes hold the records changed in the last 7 days (the screen says how many
@@ -110,7 +110,7 @@ update passed as QR codes or a file. CryptoKit and Network.framework only.
     the receiver's current epoch opens**: an older key may be held by a removed device.
 
 ## Background (F-1106)
-23. The app looks for its household for about a minute when it opens, and stays findable for 3 minutes after a
+23. The app looks for its Care Circle for about a minute when it opens, and stays findable for 3 minutes after a
     recording is saved. A background task tries again when iOS allows. **A closed app cannot be woken** except by
     an alert; Settings says so. Devices catch up when they meet.
 

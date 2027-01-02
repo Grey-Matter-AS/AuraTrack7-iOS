@@ -33,7 +33,7 @@ public struct SyncResult: Sendable, Equatable {
 /// The session protocol over any channel. Both sides run the same steps; the initiator speaks
 /// first.
 public enum SyncSession {
-    /// 2: N16b, household-wide records first, then each side's allowed subset (sharing.md 19).
+    /// 2: N16b, circle-wide records first, then each side's allowed subset (sharing.md 19).
     public static let proto = 2
     public static let minProto = 2
     static let batch = 100
@@ -71,11 +71,11 @@ public enum SyncSession {
     /// Runs one session. Throws when the other side is not a member, fails to prove who it is, or
     /// breaks the protocol; nothing is taken in then.
     public static func run(
-        household: Household, channel: any SyncChannel, initiator: Bool
+        careCircle: CareCircle, channel: any SyncChannel, initiator: Bool
     ) async throws -> SyncResult {
         do {
             let result = try await runInner(
-                household: household, channel: channel, initiator: initiator)
+                careCircle: careCircle, channel: channel, initiator: initiator)
             await channel.close()
             return result
         } catch {
@@ -85,13 +85,13 @@ public enum SyncSession {
     }
 
     private static func runInner(
-        household: Household, channel: any SyncChannel, initiator: Bool
+        careCircle: CareCircle, channel: any SyncChannel, initiator: Bool
     ) async throws -> SyncResult {
-        guard let membership = await household.membership else { throw SyncError.notInHousehold }
-        let store = household.store
-        let myId = household.deviceId
-        let identity = await household.identity
-        guard let myRecord = await store.record(type: HouseholdTypes.device, id: myId) else {
+        guard let membership = await careCircle.membership else { throw SyncError.notInCareCircle }
+        let store = careCircle.store
+        let myId = careCircle.deviceId
+        let identity = await careCircle.identity
+        guard let myRecord = await store.record(type: CareCircleTypes.device, id: myId) else {
             throw SyncError.unknownDevice
         }
         let myNonce = SyncCrypto.random(16)
@@ -102,7 +102,7 @@ public enum SyncSession {
                 nonce: Base64URL.encode(myNonce), current: membership.epoch,
                 device: myRecord.fields.mapValues(\.value).filter {
                     ["name", "platform", "agreementKey", "signingKey", "state"].contains($0.key)
-                }, dataVersion: household.dataVersion)
+                }, dataVersion: careCircle.dataVersion)
             let sealed = try Sealing.seal(
                 try JSONEncoder().encode(body), key: SymmetricKey(data: key),
                 aad: Data("sync:hello:\(epoch)".utf8))
@@ -166,18 +166,18 @@ public enum SyncSession {
         // Both devices must hold the same data version (D-34): an older device could misread
         // what a newer one wrote, and a report from it would be wrong. Both sides note it, so
         // both stop the relay alerts between them and say which device needs the update.
-        try await household.noteDataVersion(
+        try await careCircle.noteDataVersion(
             peer: peer.deviceId, name: peer.device["name"]?.stringValue ?? "",
             version: peer.dataVersion)
-        guard peer.dataVersion == household.dataVersion else {
+        guard peer.dataVersion == careCircle.dataVersion else {
             throw SyncError.dataVersionDiffers(
-                peerIsNewer: (peer.dataVersion ?? 0) > household.dataVersion)
+                peerIsNewer: (peer.dataVersion ?? 0) > careCircle.dataVersion)
         }
 
         // The session key and sealed messages (rule 13).
-        guard let householdKey = membership.key(epoch: epoch) else { throw SyncError.damaged }
+        guard let careCircleKey = membership.key(epoch: epoch) else { throw SyncError.damaged }
         let sessionKey = SyncCrypto.sessionKey(
-            householdKey: householdKey, nonces: (myNonce, peerNonce))
+            careCircleKey: careCircleKey, nonces: (myNonce, peerNonce))
         let counters = Counters()
         func send(_ message: Message) async throws {
             let seq = await counters.nextSend()
@@ -208,8 +208,8 @@ public enum SyncSession {
             authText(epoch, myNonce, peerNonce, myId), privateKey: identity.signingPrivate)
         try await send(Message(t: "auth", sig: Base64URL.encode(signature)))
         let auth = try await receive()
-        let known = await household.device(peer.deviceId)
-        let claimed = HouseholdDevice(id: peer.deviceId, fields: peer.device)
+        let known = await careCircle.device(peer.deviceId)
+        let claimed = CareCircleDevice(id: peer.deviceId, fields: peer.device)
         guard auth.t == "auth", let sig = auth.sig.flatMap(Base64URL.decode),
             let signingKey = known?.signingKey ?? claimed?.signingKey,
             SyncCrypto.verify(
@@ -220,12 +220,12 @@ public enum SyncSession {
         // Full or limited (rule 17).
         let peerRemoved = (known?.removed ?? false) || (claimed?.removed ?? false)
         let selfRemoved =
-            await household.removedAtMs != nil
-            || HouseholdDevice(record: myRecord)?.removed == true
+            await careCircle.removedAtMs != nil
+            || CareCircleDevice(record: myRecord)?.removed == true
         let full =
             epoch == membership.epoch && peer.current == epoch && !peerRemoved && !selfRemoved
         let behind = selfRemoved || membership.epoch < peer.current
-        let householdTypes: Set<String> = [HouseholdTypes.device, HouseholdTypes.key]
+        let careCircleTypes: Set<String> = [CareCircleTypes.device, CareCircleTypes.key]
 
         /// Sends `set` (only what differs when `digest`) and takes the other side's records.
         func exchange(_ set: [VersionedRecord], digest useDigest: Bool) async throws -> (
@@ -383,28 +383,28 @@ public enum SyncSession {
             return confirmed
         }
 
-        let previous = await household.peer(peer.deviceId)
+        let previous = await careCircle.peer(peer.deviceId)
         var applied = Applied()
         var sentCount = 0
         if full {
-            // 1. Household-wide records first: devices, keys, keepers, grants (sharing.md rule 19).
-            let wide = await store.allRecords().filter(SharingPolicy.isHouseholdWide)
+            // 1. Circle-wide records first: devices, keys, keepers, grants (sharing.md rule 19).
+            let wide = await store.allRecords().filter(SharingPolicy.isCareCircleWide)
             let first = try await exchange(wide, digest: true)
             sentCount += first.sent
             let firstApplied = await apply(
-                first.received.filter(SharingPolicy.isHouseholdWide),
-                refusedByMode: first.received.filter { !SharingPolicy.isHouseholdWide($0) }.count,
+                first.received.filter(SharingPolicy.isCareCircleWide),
+                refusedByMode: first.received.filter { !SharingPolicy.isCareCircleWide($0) }.count,
                 to: store, myId: myId, since: previous?.syncedThrough)
             applied.add(firstApplied)
 
             // 2. Each side sends what the other may hold, and takes what it may hold itself.
-            let policy = await household.sharingPolicy()
-            let personal = await store.allRecords().filter { !SharingPolicy.isHouseholdWide($0) }
+            let policy = await careCircle.sharingPolicy()
+            let personal = await store.allRecords().filter { !SharingPolicy.isCareCircleWide($0) }
             let offered = policy.subset(personal, for: peer.deviceId)
             let second = try await exchange(offered, digest: true)
             sentCount += second.sent
             let mine = second.received.filter {
-                !SharingPolicy.isHouseholdWide($0) && policy.mayHold($0, device: myId)
+                !SharingPolicy.isCareCircleWide($0) && policy.mayHold($0, device: myId)
             }
             let secondApplied = await apply(
                 mine.map { policy.projected($0, for: myId) }, refusedByMode: 0, to: store,
@@ -414,8 +414,8 @@ public enum SyncSession {
 
             // 3. Videos (rule 21).
             let videoConfirmed = try await exchangeVideos(
-                policy: policy, peerId: peer.deviceId, videos: await household.videoStore)
-            try await household.noteConfirmedHome(videoConfirmed)
+                policy: policy, peerId: peer.deviceId, videos: await careCircle.videoStore)
+            try await careCircle.noteConfirmedHome(videoConfirmed)
 
             // What the peer now holds as a home device of its person (rule 20).
             let held = await store.allRecords().filter { record in
@@ -423,23 +423,23 @@ public enum SyncSession {
                 return policy.isHome(peer.deviceId, of: person)
                     && policy.mayHold(record, device: peer.deviceId)
             }
-            try await household.noteConfirmedHome(Set(held.map(RecordDigest.confirmedKey)))
+            try await careCircle.noteConfirmedHome(Set(held.map(RecordDigest.confirmedKey)))
         } else {
             let all = await store.allRecords()
             let sendSet: [VersionedRecord]
             if behind {
-                sendSet = all.filter { $0.type == HouseholdTypes.device && $0.id == myId }
+                sendSet = all.filter { $0.type == CareCircleTypes.device && $0.id == myId }
             } else if peerRemoved {
                 // A removed device learns only that it was removed (rule 11).
                 sendSet = all.filter {
-                    $0.type == HouseholdTypes.device && $0.id == peer.deviceId
+                    $0.type == CareCircleTypes.device && $0.id == peer.deviceId
                 }
             } else {
-                sendSet = all.filter { householdTypes.contains($0.type) }
+                sendSet = all.filter { careCircleTypes.contains($0.type) }
             }
             let accepts: @Sendable (VersionedRecord) -> Bool = { record in
-                if behind { return householdTypes.contains(record.type) }
-                return record.type == HouseholdTypes.device && record.id == peer.deviceId
+                if behind { return careCircleTypes.contains(record.type) }
+                return record.type == CareCircleTypes.device && record.id == peer.deviceId
             }
             let only = try await exchange(sendSet, digest: false)
             sentCount = only.sent
@@ -450,14 +450,14 @@ public enum SyncSession {
         }
 
         let through = await store.allRecords().compactMap(\.latestStamp).max()?.text
-        try await household.notePeer(
+        try await careCircle.notePeer(
             PeerState(
-                deviceId: peer.deviceId, lastMetMs: await household.nowMilliseconds,
+                deviceId: peer.deviceId, lastMetMs: await careCircle.nowMilliseconds,
                 syncedThrough: through, conflicts: applied.conflicts, refused: applied.refused.count
             ))
-        let keysChanged = try await household.adoptKeys()
+        let keysChanged = try await careCircle.adoptKeys()
         // Copies this device may no longer hold go once home has them (sharing.md rule 22).
-        let tidied = full ? try await household.tidy() : SharingTidy()
+        let tidied = full ? try await careCircle.tidy() : SharingTidy()
         return SyncResult(
             peerId: peer.deviceId,
             peerName: (known ?? claimed)?.name ?? "",

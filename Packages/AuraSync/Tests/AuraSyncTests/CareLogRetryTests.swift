@@ -30,37 +30,37 @@ struct CareLogRetryTests {
     @Test func aLineTheDiskRefusedIsSavedLaterOnceAndInOrder() async throws {
         let disk = FullDisk()
         let store = try RecordStore.open(storage: disk, keyProvider: MemoryDeviceKey())
-        let household = try await Household(store: store, vault: MemoryVaultStorage())
+        let careCircle = try await CareCircle(store: store, vault: MemoryVaultStorage())
         disk.full = true
-        await household.logCare("export", patient: "p1")
-        await household.logCare("consent", patient: "p1")
-        #expect(await household.careLogWaiting == 2)
-        #expect(await household.careLog(of: "p1").isEmpty)
+        await careCircle.logCare("export", patient: "p1")
+        await careCircle.logCare("consent", patient: "p1")
+        #expect(await careCircle.careLogWaiting == 2)
+        #expect(await careCircle.careLog(of: "p1").isEmpty)
 
         disk.full = false
-        await household.logCare("inPerson", patient: "p1")
-        #expect(await household.careLogWaiting == 0)
-        let log = await household.careLog(of: "p1")
+        await careCircle.logCare("inPerson", patient: "p1")
+        #expect(await careCircle.careLogWaiting == 0)
+        let log = await careCircle.careLog(of: "p1")
         #expect(log.count == 3)
         // Each line keeps the time of its change: oldest last in the newest-first log.
         #expect(Set(log.map(\.kind)) == ["export", "consent", "inPerson"])
 
         // A reload with nothing waiting writes nothing more.
-        await household.saveCareLog()
-        #expect(await household.careLog(of: "p1").count == 3)
+        await careCircle.saveCareLog()
+        #expect(await careCircle.careLog(of: "p1").count == 3)
     }
 
     @Test func linesLoggedTogetherAreEachSavedOnce() async throws {
         let store = try RecordStore.open(
             storage: MemoryRecordStorage(), keyProvider: MemoryDeviceKey())
-        let household = try await Household(store: store, vault: MemoryVaultStorage())
+        let careCircle = try await CareCircle(store: store, vault: MemoryVaultStorage())
         await withTaskGroup(of: Void.self) { group in
             for n in 0..<5 {
-                group.addTask { await household.logCare("export", patient: "p1", detail: "\(n)") }
+                group.addTask { await careCircle.logCare("export", patient: "p1", detail: "\(n)") }
             }
         }
-        await household.saveCareLog()
-        let details = await household.careLog(of: "p1").map(\.detail).sorted()
+        await careCircle.saveCareLog()
+        let details = await careCircle.careLog(of: "p1").map(\.detail).sorted()
         #expect(details == ["0", "1", "2", "3", "4"])
     }
 }

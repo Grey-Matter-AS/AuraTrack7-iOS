@@ -12,16 +12,16 @@
 | Tag | Meaning |
 |---|---|
 | **P0 (MVP)** | Feature parity with the web app (the PWA at 7.0.8) plus the safety and security minimums the app cannot ship without. The MVP is done when every P0 row passes. |
-| **P1** | Additions that are already in the roadmap and planned before the first store release (watch app, lock-screen entry points, widgets, real background alerts, household alerts through the relay, and so on). |
+| **P1** | Additions that are already in the roadmap and planned before the first store release (watch app, lock-screen entry points, widgets, real background alerts, Care Circle alerts through the relay, and so on). |
 | **P2** | After the first release, or opt-in and still to be clinically validated (Automatic Recording, D-30), or optional depth (health data, iPad depth, FHIR). |
 
 **Columns:** ID · requirement · priority · milestone (`N<n>`, from `ROADMAP.md` Part C) · how it is verified. IDs `F-…` and `X-…` are the PWA's and the extras' IDs; `IOS-…` IDs are new in this file. "Vectors" means the shared test vectors from N2 must pass byte for byte.
 
-**MVP and first release.** **MVP = every P0 row in sections 1 to 20:** every PWA feature that is not dropped, household sync included (D-22). **The first App Store release = P0 + P1 (the Watch app included) + the release rows of section 21.**
+**MVP and first release.** **MVP = every P0 row in sections 1 to 20:** every PWA feature that is not dropped, Care Circle sync included (D-22). **The first App Store release = P0 + P1 (the Watch app included) + the release rows of section 21.**
 
 **Out of scope here:** the Android extras X-401 to X-408, X-501 to X-503 and the Wear OS extras X-601 to X-604 belong to the Android list. Every other F- and X- ID in `parity.md` and `extras.md` is covered below.
 
-**Not carried over** (so nobody builds them): install banner F-108 and update bar F-109 (the App Store does both), persistent-storage request F-806 (native storage is persistent), the 6.1 importer F-1006 and every 6.x data shape (D-18), ILAE 2017 and the plain-language seizure type (D-17, D-18), a phone or tablet acting as the household hub, HelsaMi and Helsenorge integration.
+**Not carried over** (so nobody builds them): install banner F-108 and update bar F-109 (the App Store does both), persistent-storage request F-806 (native storage is persistent), the 6.1 importer F-1006 and every 6.x data shape (D-18), ILAE 2017 and the plain-language seizure type (D-17, D-18), a phone or tablet acting as the Care Circle hub, HelsaMi and Helsenorge integration.
 
 ---
 
@@ -37,7 +37,7 @@
 | IOS-P-06 | Local Swift packages: `AuraModel`, `AuraRules`, `AuraCrypto`, `AuraStore`, `AuraSync`, `AuraKit` (UI), `AuraReports`, `AuraDetect`. | P0 | N3+ | Package tests |
 | IOS-P-07 | **No third-party code** in the shipped app. Only Apple frameworks. | P0 | all | Dependency check in CI; SBOM per release (N21) |
 | IOS-P-08 | Licence GPL-3.0-or-later with the app-store exception and the name policy (D-7). | P0 | N1 | Files present |
-| IOS-P-09 | Runs fully **offline**. Nothing needs a network except optional household sync and the relay (F-904). | P0 | all | UI test in airplane mode |
+| IOS-P-09 | Runs fully **offline**. Nothing needs a network except optional Care Circle sync and the relay (F-904). | P0 | all | UI test in airplane mode |
 | IOS-P-10 | Version **7.0.x**, continuing the PWA's numbering (D-22); three parts, always. Build number counts up automatically. | P0 | N0 | Project settings |
 
 ## 2. Clinical rules (settled; never change without asking)
@@ -62,9 +62,9 @@
 
 | ID | Requirement | Pri | N | Verified by |
 |---|---|---|---|---|
-| IOS-D-01 | **Records:** household, device, patient, seizure, interictal ("between seizures") event, symptom set, seizure profile, medication, medication change, dose log, wellbeing entry, EEG session, EEG activity, setting, custom code, change-log entry, tombstone. Every record has `id`, `householdId`, `patientId`, `deviceId`, `dataVersion` (2). | P0 | N2, N4 | Vectors; schema tests |
+| IOS-D-01 | **Records:** Care Circle, device, patient, seizure, interictal ("between seizures") event, symptom set, seizure profile, medication, medication change, dose log, wellbeing entry, EEG session, EEG activity, setting, custom code, change-log entry, tombstone. Every record has `id`, `careCircleId`, `patientId`, `deviceId`, `dataVersion` (2). | P0 | N2, N4 | Vectors; schema tests |
 | IOS-D-02 | **One shape per record**: every field present (null or empty when not given). | P0 | N4 | Schema tests |
-| IOS-D-03 | **Codes, not English text** in stored data; labels from the shared i18n (en, nb, nn, da, sv, fi, de, fr, es). Medicine forms are codes. Catalogue version 2 (symptoms by group, body regions with sub-regions and parts, triggers, after-seizure findings by group, moods, wellbeing factors, EEG activities, medicine forms). The person's own items are codes in a per-household custom catalogue. | P0 | N2, N4 | Catalogue vectors |
+| IOS-D-03 | **Codes, not English text** in stored data; labels from the shared i18n (en, nb, nn, da, sv, fi, de, fr, es). Medicine forms are codes. Catalogue version 2 (symptoms by group, body regions with sub-regions and parts, triggers, after-seizure findings by group, moods, wellbeing factors, EEG activities, medicine forms). The person's own items are codes in a per-care-circle custom catalogue. | P0 | N2, N4 | Catalogue vectors |
 | IOS-D-04 | **Forward compatibility** (F-1007, D-18): a record of an unknown type, or with a value this version does not know, is kept, synced, backed up and counted on Home ("Records this device cannot show yet"); never dropped. | P0 | N5 | Vectors; UI test |
 | IOS-D-05 | **No compatibility before 7.0.8:** data without `dataVersion` (before 7.0.8) is refused with a clear message before anything is written; the native app never deletes records on load (D-24). Nothing is hidden without a notice. | P0 | N5 | Vectors |
 | IOS-D-06 | **Storage:** SwiftData with file protection `.complete`; only non-sensitive fields indexed (timestamps, record type). | P0 | N5 | Storage test; file-protection check |
@@ -81,10 +81,10 @@
 |---|---|---|---|---|
 | IOS-S-01 | **App lock (F-1002):** PIN, plus Face ID / Touch ID (LocalAuthentication). Lock after a set time away (default 60 s, 0 locks at once), never during a recording. Biometric failure falls back to the PIN; the OS limits attempts. | P0 | N5 | UI tests |
 | IOS-S-02 | **App-switcher snapshot covered**; third-party keyboards refused; secure text fields where needed. | P0 | N5 | UI test; review |
-| IOS-S-03 | **Keys `ThisDeviceOnly`**; backups of the app's storage hold only unreadable data; moving to a new phone goes through the household or the backup file. | P0 | N5 | Review |
+| IOS-S-03 | **Keys `ThisDeviceOnly`**; backups of the app's storage hold only unreadable data; moving to a new phone goes through the Care Circle or the backup file. | P0 | N5 | Review |
 | IOS-S-04 | **No analytics, crash SDKs, ads, tracking or third-party scripts.** Privacy manifest (`PrivacyInfo.xcprivacy`) declares nothing collected; App Privacy label "Data Not Collected" (checked word for word against Apple's rules on end-to-end encrypted data). | P0 | N24 | Manifest check |
 | IOS-S-05 | **No Siri, Spotlight or suggestion donations with content.** Lock-screen and watch-face surfaces show neutral text; no names by default. | P0 | N7 | Review |
-| IOS-S-06 | **No records on any hosted server.** The only hosted part is the sealed push relay, opt-in at household setup. | P0 | N16, N17 | Design review |
+| IOS-S-06 | **No records on any hosted server.** The only hosted part is the sealed push relay, opt-in at Care Circle setup. | P0 | N16, N17 | Design review |
 | IOS-S-07 | **Health data read only** (HealthKit); never written. | P1 | N18 | Test that writes are impossible |
 | IOS-S-08 | **Privacy of text input:** free-text notes use the standard text editor; no personalised learning data leaves the device. | P0 | N8 | Review |
 | IOS-S-09 | Threat model checked before release; SBOM; independent review if possible (N21). | P0 | N21 | Written sign-off |
@@ -250,28 +250,28 @@ Layouts follow `docs/plan/report-inventory.md` (the 6.1 baseline) plus the PWA's
 | ID | Requirement | Pri | N | Verified by |
 |---|---|---|---|---|
 | F-801 | **Encrypted backup file** in the v7 format, compatible with the PWA both ways: passphrase of at least 8 characters, PBKDF2-SHA256 with 600,000 rounds plus AES-GCM (CommonCrypto / CryptoKit); every table and field; verified on restore. No Argon2id natively (D-10). | P0 | N5, N15 | Backup vectors; PWA-made backup restores natively and the reverse |
-| IOS-B-01 | **Recovery kit:** a printable sheet with a QR code holding the household keys, to keep safe; shown at setup. | P0 | N15 | UI test |
+| IOS-B-01 | **Recovery kit:** a printable sheet with a QR code holding the Care Circle keys, to keep safe; shown at setup. | P0 | N15 | UI test |
 | F-802 | **Restore** from a v7 backup (Files app, share sheet, "Open in AuraTrack7" document type), with counts, skipped records explained, and a **comparison report** against the source; "copy everything" for a new phone; all-patients backups; restore by change-log replay. | P0 | N15 | Vectors; real-data check by you |
 | IOS-B-02 | **CSV import** in the v7 format with the same checks as the PWA: problems listed, nothing written until confirmed, duplicates skipped, a value it cannot read listed as a problem (never dropped), the original row kept as `importedFrom`. | P0 | N15 | CSV vectors |
 | F-805 | **Clear all data** in one transaction, with confirmation. | P0 | N15 | Test |
 | IOS-B-03 | **Backup reminder** (F-110) uses a local notification and a Home card. | P0 | N12 | Test |
 | IOS-B-04 | In the PWA (separate small change): a "Moving to the app" guide that makes the backup and explains the steps. | P0 | N15 | Your move test |
 
-## 13. Household (F-1100; the hub F-1200 dropped, D-26)
+## 13. Care Circle (F-1100; the hub F-1200 dropped, D-26)
 
 | ID | Requirement | Pri | N | Verified by |
 |---|---|---|---|---|
-| F-803 | **Device sync** of the PWA is replaced by the household (F-1101 to F-1106 below); nothing is built under this ID. | P0 | N16 | See below |
-| F-1101 | **Create and join** a household: the first device creates it; others join by **QR code scan** (AVFoundation) and **PIN**; device names. | P0 | N16 | Multi-device tests |
+| F-803 | **Device sync** of the PWA is replaced by the Care Circle (F-1101 to F-1106 below); nothing is built under this ID. | P0 | N16 | See below |
+| F-1101 | **Create and join** a Care Circle: the first device creates it; others join by **QR code scan** (AVFoundation) and **PIN**; device names. | P0 | N16 | Multi-device tests |
 | F-1102 | **Follow patients** per device; **remove a device** (its key replaced for future data). | P0 | N16 | Test |
-| F-1103 | **Sync by meeting** on the same Wi-Fi: Bonjour discovery plus TLS with the household keys (Network.framework); devices pass on what they got from others; field-level merge; a search for about a minute on opening; the recording device stays reachable a little after a seizure is saved. | P0 | N16 | Multi-device tests (simulators meeting in different orders) |
-| F-1104 | **"Household up to date?"** screen: each device's last sync and what it has not received. | P0 | N16 | UI test |
+| F-1103 | **Sync by meeting** on the same Wi-Fi: Bonjour discovery plus TLS with the Care Circle keys (Network.framework); devices pass on what they got from others; field-level merge; a search for about a minute on opening; the recording device stays reachable a little after a seizure is saved. | P0 | N16 | Multi-device tests (simulators meeting in different orders) |
+| F-1104 | **"Care Circle up to date?"** screen: each device's last sync and what it has not received. | P0 | N16 | UI test |
 | F-1105 | **Update by QR code or file** as a last resort (sealed). | P0 | N16 | Test |
 | F-1106 | **Background sync** (BackgroundTasks) where iOS allows it; the honest limit is explained in Settings: a closed app cannot be woken except by the relay's alerts; devices catch up when they meet (no hub, D-26). | P0 | N16 | Test |
 | F-1201 | ~~AuraTrack Hub client~~ **Dropped (D-26):** no home hub. | – | – | – |
 | F-1202 | ~~Background sync through the hub~~ **Dropped (D-26).** | – | – | – |
 | F-1204 | ~~Daily encrypted backups on the hub~~ **Dropped (D-26);** replaced by the automatic encrypted backup to iCloud Drive or Files (N15). | P0 | N15 | Test |
-| IOS-HH-01 | **Devices on different versions** in one household (records an older version cannot show are kept and counted). Native ↔ PWA (D-11) dropped (D-26). | P0 | N16 | Multi-version test |
+| IOS-HH-01 | **Devices on different versions** in one Care Circle (records an older version cannot show are kept and counted). Native ↔ PWA (D-11) dropped (D-26). | P0 | N16 | Multi-version test |
 | IOS-HH-02 | **Conflict handling (F-804):** per-record merge rules and a quiet note of what changed. | P0 | N16 | Vectors |
 | IOS-HH-03 | **Local Network permission** explained before Bonjour is used; the app works without it (manual join by file/QR). | P0 | N16 | Test with permission denied |
 | IOS-LPC-01 | ~~Local Push Connectivity~~ **Dropped (D-26):** it needed the hub. | – | – | – |
@@ -280,8 +280,8 @@ Layouts follow `docs/plan/report-inventory.md` (the 6.1 baseline) plus the PWA's
 
 | ID | Requirement | Pri | N | Verified by |
 |---|---|---|---|---|
-| F-1203 | **Push alerts sealed end to end** (seizure started, past the alert time, recorded) to other household devices: APNs through the **sealed relay**, with a **Notification Service Extension** that opens the sealed alert on device. | P0 | N17 | Every sender/receiver pair |
-| IOS-A-01 | **Relay opt-in** is asked during household setup, with a plain statement of what passes through Apple, Google and the relay. The relay keeps nothing, reads nothing and cannot forge alerts; forged, replayed and unsigned alerts are shown nowhere. | P0 | N17 | Relay compromise tests |
+| F-1203 | **Push alerts sealed end to end** (seizure started, past the alert time, recorded) to other Care Circle devices: APNs through the **sealed relay**, with a **Notification Service Extension** that opens the sealed alert on device. | P0 | N17 | Every sender/receiver pair |
+| IOS-A-01 | **Relay opt-in** is asked during Care Circle setup, with a plain statement of what passes through Apple, Google and the relay. The relay keeps nothing, reads nothing and cannot forge alerts; forged, replayed and unsigned alerts are shown nowhere. | P0 | N17 | Relay compromise tests |
 | IOS-A-02 | **Per-device and per-patient choices:** alerts on/off; which events (started, alert, recorded); for whom (none chosen means everyone). | P0 | N17 | Test |
 | IOS-A-03 | **Alert-only token** kept in the clear so a recording started from the lock screen alerts at once. | P0 | N17 | Test |
 | IOS-A-04 | **SMS:** iPhone prepares a message to chosen contacts; the user taps Send; never on the recording screen. | P1 | N17 | UI test |
@@ -389,7 +389,7 @@ The roadmap's milestone order, with what you can try on your iPhone at each step
 | 8 | N12.13–N12.14, N11b | The emergency plan's content and the opt-in first-aid card, the travel card; medication supply and scanning a box (D-26) |
 | 9 | N9 part 1 | Recording on the Apple Watch; hands-free phases by voice |
 | 10 | N13–N15 | Video, reports with questions for the doctor, restore and automatic backup (**the "use it daily" checkpoint**) |
-| 11 | N16–N17 | Household sync (no hub), alerts through the relay (**MVP reached**) |
+| 11 | N16–N17 | Care Circle sync (no hub), alerts through the relay (**MVP reached**) |
 | 11b | N9, the rest | Watch depth (Automatic Recording, opt-in, D-30) |
 | 11c | Part 0, N16b | Whose data and who may see it (D-32, `docs/spec/sharing.md`) |
 | 11c | N19, N19b | The full iPad experience; the full test round on iPhone, iPad and Watch |
@@ -397,13 +397,13 @@ The roadmap's milestone order, with what you can try on your iPhone at each step
 | — | N18 | Health data (with medications from Health): **deferred** (2026-12-31) |
 | 12 | N21–N24 | Security review, regulatory file, beta, store release |
 
-**MVP gate:** all P0 rows of sections 1 to 20 pass, on iPhone and iPad, with a backup restored on another device and the comparison report matching (no PWA import, D-25); reached at the end of N17. The end of N15 is the "use it daily" checkpoint, without household sync. Section 21 rows apply at release.
+**MVP gate:** all P0 rows of sections 1 to 20 pass, on iPhone and iPad, with a backup restored on another device and the comparison report matching (no PWA import, D-25); reached at the end of N17. The end of N15 is the "use it daily" checkpoint, without Care Circle sync. Section 21 rows apply at release.
 
 ## 23. Decisions (answered 2026-12-24)
 
 | # | Question | Your answer |
 |---|---|---|
-| 1 | Household sync in the first release? | Yes |
+| 1 | Care Circle sync in the first release? | Yes |
 | 2 | Apple Watch app in the first release? | Yes |
 | 3 | Oldest OS | iPhone 15 and newer must be supported; minimum iOS 26 |
 | 4 | First release version | 7.0.x |

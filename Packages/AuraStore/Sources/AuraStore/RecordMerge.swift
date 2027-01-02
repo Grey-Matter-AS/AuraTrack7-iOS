@@ -46,14 +46,14 @@ public enum RecordMerge {
         "status": ["taken", "early", "late", "assumed", "missed"]
     ]
 
-    /// A household device's removal is final whatever the clocks say (docs/spec/sync.md rule 4).
-    public static let householdDeviceRules: [String: [String]] = ["state": ["removed", "active"]]
+    /// A Care Circle device's removal is final whatever the clocks say (docs/spec/sync.md rule 4).
+    public static let careCircleDeviceRules: [String: [String]] = ["state": ["removed", "active"]]
 
     /// The rank rules of a record type.
     public static func rules(forType type: String) -> [String: [String]] {
         switch type {
         case "doseLog": doseLogRules
-        case "householdDevice": householdDeviceRules
+        case "careCircleDevice": careCircleDeviceRules
         default: [:]
         }
     }

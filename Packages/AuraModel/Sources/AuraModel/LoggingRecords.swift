@@ -126,7 +126,7 @@ public struct SymptomSet: Sendable, Equatable, Identifiable {
     }
 }
 
-/// A household's own code: an own symptom, finding or trigger, shown as "added by you".
+/// A Care Circle's own code: an own symptom, finding or trigger, shown as "added by you".
 public struct CustomCode: Sendable, Equatable, Identifiable {
     public static let type = "customCode"
 

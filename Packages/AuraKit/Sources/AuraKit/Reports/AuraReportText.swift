@@ -41,7 +41,7 @@ public struct AuraReportText: Sendable {
         return text
     }
 
-    /// A code's words in the report's language. A household's own code shows its own words; a code
+    /// A code's words in the report's language. A Care Circle's own code shows its own words; a code
     /// this version does not know shows itself, so nothing is hidden (D-18).
     public func label(_ code: String, custom: [CustomCode] = []) -> String {
         if AuraCode.isCustom(code) {

@@ -62,9 +62,9 @@
         case trips
         case tripForm = "trip-form"
         case homeTrip = "home-trip"
-        /// Settings → Household (N16): not set, and a member with one device.
-        case household
-        case householdMember = "household-member"
+        /// Settings → Care Circle (N16): not set, and a member with one device.
+        case careCircle
+        case careCircleMember = "care-circle-member"
         /// A person's form in a Care Circle: Care (Set Up Care, Who Uses This Device), N16c.
         case carePerson = "care-person"
         /// The main view opened on a page of More (N19): on iPad its own place in the sidebar,
@@ -208,7 +208,8 @@
             case .people, .personForm, .settings, .wellbeing, .checkIn, .wellbeingOverview,
                 .eegDiary, .eegSession, .help, .about, .homeCards, .setUp, .permissions,
                 .emergencyPlan, .travelCard, .reports, .doctorQuestions, .restore, .importCSV,
-                .autoBackup, .clearAll, .trips, .tripForm, .homeTrip, .household, .householdMember,
+                .autoBackup, .clearAll, .trips, .tripForm, .homeTrip, .careCircle,
+                .careCircleMember,
                 .carePerson:
                 AuraPeopleAuditScreen(screen: screen)
             case .mainPeople:

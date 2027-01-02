@@ -52,7 +52,7 @@ Also settled in the conversation:
 9. **The neurologist appointment.** The parent makes report R-1 for the last 6 months; it has a front and back
    picture coloured by how often each part was marked, a second picture for where seizures started, and "Left
    side: 14 of 18 seizures with a side marked".
-10. **A second person in the household.** Their figure was picked in the set-up wizard; it can be changed on
+10. **A second person in the Care Circle.** Their figure was picked in the set-up wizard; it can be changed on
     their page, and every earlier seizure shows the same places on the new figure.
 
 ## What the person gets

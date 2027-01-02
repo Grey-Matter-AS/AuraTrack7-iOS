@@ -45,7 +45,7 @@ Video (D-27)".
    side, started, stopped, takenPercent, triggers, unknown, withAura` (all `rep.n.*`). The Reports page's own words
    are English, like the other screens.
 8. **CSV import takes seizures, symptoms between seizures and check-ins**; the other blocks are listed row by row as
-   not imported (medications and the EEG diary move with a backup). Until households exist, a derived id uses the
+   not imported (medications and the EEG diary move with a backup). Until Care Circles exist, a derived id uses the
    person's id.
 9. **A restore is not one transaction:** records merge one by one; merging is safe to repeat, so a restore that stops
    keeps what it did and can be run again (the screen says so). Nothing on the iPhone is ever deleted by a restore.

@@ -42,7 +42,7 @@ own spelling ("GNU General Public License"). Apple's own names follow Apple's en
 
 | Meaning | On screen | Stored code | Note |
 |---|---|---|---|
-| The people and devices that share care | **Care Circle** (Join a Care Circle, Make a Care Circle, Leave the Care Circle) | `household` | Never "household" on screen; identifiers keep `aura.household.*` |
+| The people and devices that share care | **Care Circle** (Join a Care Circle, Make a Care Circle, Leave the Care Circle) | `careCircle` | Identifiers `aura.careCircle.*`. The older word for it is retired everywhere: on screen, in code, stored codes and docs (2027-01-02) |
 | A person whose seizures are recorded | **Has Seizures** (section and role) | `patient` | "Patient" stays in code and documents only; the doctor's report (`Reports.xcstrings`) uses "Patient" (2027-01-01) |
 | A person linked to patients | **Caregiver** | `caregiver` | Term 13 |
 | A caregiver given all of a patient's data | **Linked**; **Link a Caregiver**, **Unlink** | `careState.caregivers` | |

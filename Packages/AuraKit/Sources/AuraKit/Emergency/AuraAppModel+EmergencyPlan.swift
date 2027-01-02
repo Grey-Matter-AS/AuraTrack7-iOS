@@ -39,10 +39,10 @@ import Foundation
 
         /// A plan contact as it is now: a Caregiver's details come from the Care Circle.
         func resolved(_ contact: EmergencyPlanContent.Contact) -> EmergencyPlanContent.Contact {
-            guard let id = contact.caregiverId, let household,
-                let name = household.caregiverNames[id]
+            guard let id = contact.caregiverId, let careCircle,
+                let name = careCircle.caregiverNames[id]
             else { return contact }
-            let phone = household.caregiverPhones[id] ?? ""
+            let phone = careCircle.caregiverPhones[id] ?? ""
             return .init(
                 name: name.isEmpty ? contact.name : name,
                 phone: phone.isEmpty ? contact.phone : phone, caregiverId: id)
@@ -60,16 +60,16 @@ import Foundation
 
         func note(for contact: EmergencyPlanContent.Contact) -> PlanContactNote {
             guard let id = contact.caregiverId else { return .noApp }
-            guard let household, household.caregiverNames[id] != nil else { return .leftCircle }
-            return household.hasDevice(id) ? .alerted : .noApp
+            guard let careCircle, careCircle.caregiverNames[id] != nil else { return .leftCircle }
+            return careCircle.hasDevice(id) ? .alerted : .noApp
         }
 
         /// Caregivers of the Care Circle with a phone number, not yet on this plan.
         var circleContactChoices: [EmergencyPlanContent.Contact] {
-            guard let household else { return [] }
+            guard let careCircle else { return [] }
             let chosen = Set(planContent.contacts.compactMap(\.caregiverId))
-            return household.knownCaregivers.compactMap { caregiver in
-                let phone = household.caregiverPhones[caregiver.id] ?? ""
+            return careCircle.knownCaregivers.compactMap { caregiver in
+                let phone = careCircle.caregiverPhones[caregiver.id] ?? ""
                 guard !phone.isEmpty, !chosen.contains(caregiver.id) else { return nil }
                 return .init(name: caregiver.name, phone: phone, caregiverId: caregiver.id)
             }

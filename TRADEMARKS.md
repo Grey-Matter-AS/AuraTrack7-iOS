@@ -29,7 +29,7 @@ registration may come later.
   for anything other than the official app.
 
 ## Why
-People who record seizures and alert their household must be able to trust that
+People who record seizures and alert their Care Circle must be able to trust that
 an app called AuraTrack7 is the official one: the same code, the same privacy
 promises, the same clinical rules. The licence cannot stop copies, but the name
 policy can stop copies from borrowing that trust. This is also why the licence

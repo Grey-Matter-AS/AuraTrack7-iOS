@@ -11,8 +11,8 @@ struct BonjourTagTests {
     private let key = Data((0..<32).map { UInt8($0) })
 
     @Test func twoSearchesGiveTagsThatCannotBeLinked() {
-        let first = SyncCrypto.bonjourTag(householdKey: key, nonce: SyncCrypto.random(8))
-        let second = SyncCrypto.bonjourTag(householdKey: key, nonce: SyncCrypto.random(8))
+        let first = SyncCrypto.bonjourTag(careCircleKey: key, nonce: SyncCrypto.random(8))
+        let second = SyncCrypto.bonjourTag(careCircleKey: key, nonce: SyncCrypto.random(8))
         #expect(first != second)
         #expect(first.count == 32 && second.count == 32)
         // Nothing in common beyond chance: the keyed halves differ too.
@@ -20,19 +20,19 @@ struct BonjourTagTests {
     }
 
     @Test func onlyTheSameCircleRecognisesATag() {
-        let tag = SyncCrypto.bonjourTag(householdKey: key, nonce: SyncCrypto.random(8))
-        #expect(SyncCrypto.isBonjourTag(tag, householdKey: key))
-        #expect(!SyncCrypto.isBonjourTag(tag, householdKey: Data(repeating: 9, count: 32)))
+        let tag = SyncCrypto.bonjourTag(careCircleKey: key, nonce: SyncCrypto.random(8))
+        #expect(SyncCrypto.isBonjourTag(tag, careCircleKey: key))
+        #expect(!SyncCrypto.isBonjourTag(tag, careCircleKey: Data(repeating: 9, count: 32)))
     }
 
     @Test func aChangedShortOrForeignTagIsRefused() {
-        let tag = SyncCrypto.bonjourTag(householdKey: key, nonce: SyncCrypto.random(8))
+        let tag = SyncCrypto.bonjourTag(careCircleKey: key, nonce: SyncCrypto.random(8))
         var changed = Array(tag)
         changed[31] = changed[31] == "0" ? "1" : "0"
         for text in [
             String(changed), String(tag.dropLast()), "", "zz" + tag.dropFirst(2), tag + "00",
         ] {
-            #expect(!SyncCrypto.isBonjourTag(text, householdKey: key), "\(text)")
+            #expect(!SyncCrypto.isBonjourTag(text, careCircleKey: key), "\(text)")
         }
     }
 }

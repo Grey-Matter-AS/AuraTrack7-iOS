@@ -8,7 +8,7 @@ AuraTrack7 is a privacy-first seizure diary and timer for people with epilepsy a
 This is the **permanent roadmap**: the base document every session works from. No milestone starts until you approve its own `N<n>.md`. Current state: `STATUS.md`. Screen terms: `glossary.md`.
 
 ## Current direction (D-21, D-24, D-26, D-30, D-32)
-- **iOS first:** iPhone, iPad and Apple Watch until the first App Store release (N24). The first release is for iPhone, iPad and Apple Watch households. A household member on Android has no app until Phase A; people without the app get the SMS that the iPhone prepares.
+- **iOS first:** iPhone, iPad and Apple Watch until the first App Store release (N24). The first release is for iPhone, iPad and Apple Watch Care Circles. A Care Circle member on Android has no app until Phase A; people without the app get the SMS that the iPhone prepares.
 - **Android, Wear OS and F-Droid are deferred, not cancelled.** Their settled design is kept whole in **Phase A** at the end of Part C; no milestone above it carries Android work.
 - **The specification and test vectors are owned here** (`docs/spec/`, `Packages/AuraVectors`, D-25), so Android can catch up later without guessing.
 - **No home hub (D-26):** devices sync when they meet on the same Wi-Fi or by QR code or file; alerts go through each device's own alarms and the sealed relay.
@@ -44,9 +44,9 @@ This is the **permanent roadmap**: the base document every session works from. N
 - **`AuraTrack7-Relay`** (public, D-24): the push relay, built in N17.
 
 ## A3. Privacy and security (binding)
-- **No data collection by us or by anyone we let in.** Medical data and user ids stay on the household's devices. No analytics, no crash SDKs, no ads, no tracking, ever.
-- **The hosted-server rule:** "No records on any hosted server. The only hosted part is the push relay: opt-in at household setup, it passes on sealed alerts it cannot read and keeps nothing."
-- iCloud Backup and iCloud Drive only ever hold unreadable data (keys are `ThisDeviceOnly`; backup files are encrypted). Moving to a new phone goes through the household or our backup file.
+- **No data collection by us or by anyone we let in.** Medical data and user ids stay on the Care Circle's devices. No analytics, no crash SDKs, no ads, no tracking, ever.
+- **The hosted-server rule:** "No records on any hosted server. The only hosted part is the push relay: opt-in at Care Circle setup, it passes on sealed alerts it cannot read and keeps nothing."
+- iCloud Backup and iCloud Drive only ever hold unreadable data (keys are `ThisDeviceOnly`; backup files are encrypted). Moving to a new phone goes through the Care Circle or our backup file.
 - **HealthKit: read only, never write**, except the workout session on the Apple Watch (D-28).
 - No Siri, Spotlight or suggestion donations with content; lock-screen surfaces show neutral text, no names by default. Anything more on the Lock Screen (the first-aid card, N12.13) is opt-in and shows exactly what will appear.
 - Third-party keyboards refused; app-switcher snapshot covered.
@@ -59,18 +59,18 @@ This is the **permanent roadmap**: the base document every session works from. N
 - **Only the current format is read** (7.0.8 onwards): no legacy paths, aliases or guesses (D-18). Data from before 7.0.8 is refused with a clear message before anything is written; the app never deletes records on load (D-24).
 - Stored data uses codes, not text; labels come from the shared i18n copy in 9 languages.
 
-## A5. Household and alerts (D-26)
-- One household of iPhones, iPads and Apple Watches.
-- **Sync:** devices meet on the same Wi-Fi (Network.framework, Bonjour + TLS with the household keys; service names random or generic, D-24), or exchange an update by QR code or file. **No hub.** Two devices apart sync when they meet again.
+## A5. Care Circle and alerts (D-26)
+- One Care Circle of iPhones, iPads and Apple Watches.
+- **Sync:** devices meet on the same Wi-Fi (Network.framework, Bonjour + TLS with the Care Circle keys; service names random or generic, D-24), or exchange an update by QR code or file. **No hub.** Two devices apart sync when they meet again.
 - **Alert routes, layered:**
   1. the recording phone or Watch: its own alarms (notifications and AlarmKit, scheduled at Start)
-  2. anywhere: the **sealed relay** (one shared relay for all households, opt-in at household setup), with the location sealed in the alert when the household has turned that on (N17)
+  2. anywhere: the **sealed relay** (one shared relay for all Care Circles, opt-in at Care Circle setup), with the location sealed in the alert when the Care Circle has turned that on (N17)
   3. people without the app: an SMS the iPhone prepares and the user sends (never on the recording screen)
 - **Who sees what (D-32):** every record belongs to one person; the person's keeper (the person, a parent, a representative) grants each caregiver's device categories (Alerts, Record, Seizures, Videos …), never pre-ticked; sync sends each device only what it may hold; a watch sends only to its own iPhone, as the keeper chose, and measures only its wearer; no Bluetooth of our own; nothing about a person through a server.
-- **Relay design:** sealed addresses (push token sealed to the relay's key, plus a per-recipient household secret, so only household members can send to a phone); alerts signed by a household member and sealed to the receiving device; constant size; no database, no logs; least-privilege keys; GitHub Actions deploy with OIDC; budget alert; max instances. Hosted on **Google Cloud Run, `europe-north1`** (the relay's only Google part). **Code written (D-31):** `AuraTrack7-Relay`, TypeScript on Node with no packages; deploying it is yours.
+- **Relay design:** sealed addresses (push token sealed to the relay's key, plus a per-recipient Care Circle secret, so only Care Circle members can send to a phone); alerts signed by a Care Circle member and sealed to the receiving device; constant size; no database, no logs; least-privilege keys; GitHub Actions deploy with OIDC; budget alert; max instances. Hosted on **Google Cloud Run, `europe-north1`** (the relay's only Google part). **Code written (D-31):** `AuraTrack7-Relay`, TypeScript on Node with no packages; deploying it is yours.
 
 ## A6. Watch, health data, Automatic Recording
-- **The Apple Watch is in the first release.** A standalone recording on the Watch comes right after N12 (N9 part 1); Watch depth after household sync (N9, the rest).
+- **The Apple Watch is in the first release.** A standalone recording on the Watch comes right after N12 (N9 part 1); Watch depth after Care Circle sync (N9, the rest).
 - **No general health data (D-35, 2027-01-02):** N18 is dropped (no heart rate read from Health afterwards, no night-before data, no live measuring, no statistics, no medications from Health). Kept: heart rate during recordings on the person's own watch (D-28) and State of Mind and Cycle Tracking in the check-in (N12d), on the person's own devices only.
 - **Automatic Recording (D-30, replaces "detection, hidden"):** monitoring whenever the wearer chooses; strong, rhythmic movement noticed starts a 20-second countdown with I'm OK on the wrist; if not stopped, **a recording starts automatically, counting from the estimated onset** (marked approximate). In every build, **opt-in, off by default**, with a "not a medical device; does not replace supervision" notice; never called detection on screen. Your regulatory adviser confirms the wording before the App Store release (D-8).
 - **Only the owner (D-35, replaces D-32's wearer):** a watch belongs to whoever owns the iPhone it is paired with (or is a Family Setup watch of its own); heart rate and Automatic Recording only on a person's own watch, for that person. Caregiver devices never measure or read Health. Apple Health is read live only on a person's own device, never copied.
@@ -141,7 +141,7 @@ State on 2026-12-31: everything up to N17 is built and committed (device checks 
 | 10 | **N9 part 1** | Recording on the Apple Watch, hands-free phases by voice | built |
 | 11 | **N13**, **N14**, **N15** | Video; reports with questions for the doctor; restore and automatic backup. **Checkpoint: you use it daily with your own data** | built |
 | 11b | **N12.15** | Trips on the travel card | built |
-| 12 | **N16**, **N17** | Household sync without a hub; alerts through the relay. **Checkpoint: the household works** | built (app side); relay code written (D-31), not deployed |
+| 12 | **N16**, **N17** | Care Circle sync without a hub; alerts through the relay. **Checkpoint: the Care Circle works** | built (app side); relay code written (D-31), not deployed |
 | 13 | **N9**, the rest | Watch depth; Automatic Recording, opt-in (D-30) | built |
 | 13b | **Part 0** | The watch's wearer; heart rate and Automatic Recording only for the wearer; the explicit send to iPhone (D-32) | built |
 | 13c | **N16b** | Who sees what: keepers, grants, filtered sync, videos home, a person on every record (D-32) | built; its keepers and grants replaced by N16c |
@@ -176,7 +176,7 @@ State on 2026-12-31: everything up to N17 is built and committed (device checks 
 | N12.15 | Trips on the travel card (`N12c.md`, `N12c-signoff.md`). |
 | N12d | The wellbeing check-in and the EEG diary rebuilt; Apple Health read for State of Mind and cycle (`N12d.md`, `N12d-signoff.md`). |
 | N8c | The 3D body map, start and spread, the heat map and R-1's body page (`N8c.md`, `N8c-signoff.md`). |
-| N16, N17, N9 (the rest) | Household sync (same Wi-Fi, QR, file); sealed alerts and the Notification Service Extension (relay off until deployed); complications, Double Tap, heart rate, `AuraDetect` and Automatic Recording (`N16-N17-N9b.md`, `N16-N17-N9b-signoff.md`; D-30 since). |
+| N16, N17, N9 (the rest) | Care Circle sync (same Wi-Fi, QR, file); sealed alerts and the Notification Service Extension (relay off until deployed); complications, Double Tap, heart rate, `AuraDetect` and Automatic Recording (`N16-N17-N9b.md`, `N16-N17-N9b-signoff.md`; D-30 since). |
 | Part 0 | The watch's wearer; heart rate and Automatic Recording only for the wearer; the explicit send to iPhone (`Part0-signoff.md`). |
 | N16b | Filtered sync (protocol 2), tidying, videos home, export and backup limits, signing (`N16b-signoff.md`); its keepers and grants replaced by N16c. |
 | N16c | The Care Circle (D-33): people with roles, links, who decides, requests, the care log, Who Uses This Device, emergency phones, Recording Mode; the first-launch review; the English text review (`N16c-signoff.md`, `text-style.md`, `text-review.md`). |
@@ -226,21 +226,21 @@ The sections for built milestones are kept for reference; their sign-offs say wh
 - **During the trip:** a small card on Home with the local emergency number and the travel card; the emergency screen calls the local number and opens the travel card in the trip's language. The location, when allowed, wins over a planned trip.
 - **Local emergency numbers for every country** (the medical number where it differs, 112 where mobile phones take it), `proposed` until checked against an official source. No printable card.
 
-### N16 · Household sync (XL)
-- Create and join by QR code (camera) and PIN; device names; follow people; remove a device (keys replaced); sync by meeting on the same Wi-Fi (Bonjour + TLS); update by QR code or file; "Household up to date?"; conflict notes. **No hub (D-26).** The sync protocol is written in `docs/spec/` first, with vectors.
+### N16 · Care Circle sync (XL)
+- Create and join by QR code (camera) and PIN; device names; follow people; remove a device (keys replaced); sync by meeting on the same Wi-Fi (Bonjour + TLS); update by QR code or file; "Care Circle up to date?"; conflict notes. **No hub (D-26).** The sync protocol is written in `docs/spec/` first, with vectors.
 - Multi-device tests: simulators meeting in different orders; deletions; removal; devices on different versions (records the older one can't show are kept and counted).
-- **Done when:** F-803, F-804, F-1101–F-1106 pass in a household of iPhones, an iPad and a Watch. (F-1201, F-1202 and F-1204 were the hub's: dropped, D-26; the daily backup comes from N15's automatic backup.)
+- **Done when:** F-803, F-804, F-1101–F-1106 pass in a Care Circle of iPhones, an iPad and a Watch. (F-1201, F-1202 and F-1204 were the hub's: dropped, D-26; the daily backup comes from N15's automatic backup.)
 
 ### N17 · Alerts through the relay (L; app side built; relay code written, D-31; deploying is yours)
 - `AuraTrack7-Relay` built (D-31) and deployed (A5, yours); APNs sender; the Notification Service Extension opens the sealed alert; Critical Alerts where granted.
-- The opt-in question during household setup; per-device and per-person alert choices; plain statement of what passes through Apple and the relay.
+- The opt-in question during Care Circle setup; per-device and per-person alert choices; plain statement of what passes through Apple and the relay.
 - **Alert-only token** kept so a recording started from the Lock Screen alerts at once.
 - **Where it happened (D-26):** opt-in, off by default: the location sealed in the alert so a caregiver knows where to go, and saved on the seizure for the diary. A new code in the spec, a clear permission text.
 - SMS: a message the iPhone prepares from the emergency screen.
 - **Done when:** F-1203 passes for every sender and receiver (iPhone, iPad, Watch); relay compromise tests (forged, replayed and unsigned alerts are shown nowhere).
 
 ### N9, the rest · Watch depth and Automatic Recording (XL; built; D-30)
-- Complications and Smart Stack; Double Tap and the Action Button on Ultra; standalone recording on a cellular Watch; the Watch in household sync; heart rate at a high rate during a recording.
+- Complications and Smart Stack; Double Tap and the Action Button on Ultra; standalone recording on a cellular Watch; the Watch in Care Circle sync; heart rate at a high rate during a recording.
 - **Automatic Recording (`AuraDetect`; D-30: opt-in in every build, off by default, a notice first; was "hidden behind a release flag"):** monitoring sessions the wearer starts and stops (workout session if App Review agrees); rule-based detector for generalised tonic-clonic seizures (rhythmic movement + heart-rate rise) on the Watch; a countdown on the wrist (15–30 s) to cancel; then a recording starts automatically from the **estimated onset**, marked "detected" and "approximate"; caregivers alerted; cancelled detections kept and counted as false alarms; a **replay bench** in CI with recorded sensor traces.
 - **Done when:** the detector passes the replay bench on synthetic traces (done); since D-30 the opt-in and notice are tested instead of the release flag.
 
@@ -251,7 +251,7 @@ The sections for built milestones are kept for reference; their sign-offs say wh
 - **Done when:** unit tests for the wearer and send rules, a Watch UI test, the Watch build; your device check.
 
 ### N16b · Who sees what (XL; plan `N16b.md` for your approval first, D-32)
-- A person on every record (`personId` or household-wide), the keeper on the person, co-keepers, handover.
+- A person on every record (`personId` or circle-wide), the keeper on the person, co-keepers, handover.
 - Grants per device and category, signed by a keeper device; Who Can See What; the question when a device joins; the app lock for changes.
 - Sync filtered per device (grants first, then digests over what the other may hold); flow home; deletion on withdrawal, expiry and removal.
 - Videos: a caregiver's film goes home over the same Wi-Fi (sealed, resumable, confirmed); the Videos grant.
@@ -328,14 +328,14 @@ The sections for built milestones are kept for reference; their sign-offs say wh
 - **Done when:** a few families have used it for at least two weeks with no data loss.
 
 ### N24 · First App Store release (S)
-- Store listings in 9 languages (records and times seizures, reminds of the emergency plan, shares within the household; never "detects", "predicts", "prevents", "life-saving"; not a replacement for emergency services); privacy labels ("Data not collected", checked word for word against Apple's rules on end-to-end encrypted data); medical device status as the classification says; screenshots per device family and language; phased release.
+- Store listings in 9 languages (records and times seizures, reminds of the emergency plan, shares within the Care Circle; never "detects", "predicts", "prevents", "life-saving"; not a replacement for emergency services); privacy labels ("Data not collected", checked word for word against Apple's rules on end-to-end encrypted data); medical device status as the classification says; screenshots per device family and language; phased release.
 - **Done when:** AuraTrack7 is live on the App Store; tagged.
 
 ## After the first release (ordered, each a milestone when its time comes)
 | # | Milestone | Content |
 |---|---|---|
 | N25 | Automatic Recording validated | Clinical traces in the replay bench and results stated; any claim only after your regulatory confirmation; onboarding and limits text reviewed |
-| N26 | Watch depth | Watch-only households, more complications, Smart Stack relevance |
+| N26 | Watch depth | Watch-only Care Circles, more complications, Smart Stack relevance |
 | N28 | Mac | Native macOS app (SwiftUI) for reports and desktop use |
 | N29 | Structured export | FHIR export of reports (prepared by the coded model), for a possible Helsenorge route later |
 | N30+ | Feature requests | From families and doctors, each through the normal milestone process |
@@ -360,7 +360,7 @@ Planned in detail when it starts, from the specification, the vectors, `parity.m
 | A0 | Google Play (organisation account) and Firebase (Messaging only, Analytics never; €1 budget alert, `europe-north1`) accounts; Android Studio and the WSL toolchain (JDK 21, SDK); the Android project and its CI |
 | A1 | Foundations: design system, model and rules, secure store and lock |
 | A2 | Core features: recording to import |
-| A3 | Household (sync with iPhones on the same Wi-Fi), alerts (FCM, UnifiedPush for F-Droid, automatic SMS), Wear OS |
+| A3 | Care Circle (sync with iPhones on the same Wi-Fi), alerts (FCM, UnifiedPush for F-Droid, automatic SMS), Wear OS |
 | A4 | Tablets and foldables, accessibility, security review, Play and F-Droid release |
 
 - **Platform:** phone, tablet, foldable, Wear OS watch; Android 12 (API 31), Wear OS 4 (API 33); newest stable Android Studio, AGP, Kotlin 2.x (K2), compile/target SDK latest; Jetpack Compose, Material 3, Compose for Wear OS; one-way data flow, ViewModel, Hilt, coroutines and Flow, version catalogs; Room and DataStore with our per-record AES-GCM sealing; Android Keystore (StrongBox where available), BiometricPrompt; `javax.crypto` (AES-GCM, ECDH P-256, PBKDF2WithHmacSHA256), HKDF over HmacSHA256; foreground service (`health`/`specialUse`), notification channels, exact alarms, WorkManager; JUnit, Compose UI tests, Robolectric, Accessibility Test Framework, screenshot tests; Android Lint, warnings as errors. **Shipped code: AndroidX/Jetpack only; Firebase Messaging only in the Play build.**
@@ -368,7 +368,7 @@ Planned in detail when it starts, from the specification, the vectors, `parity.m
 - **Privacy:** cloud backup and device transfer switched off (`dataExtractionRules`); `IME_FLAG_NO_PERSONALIZED_LEARNING` on all text; screenshot blocking (`FLAG_SECURE`) as a setting; Firebase automatic collection off (FCM's installation id documented, no medical data); reproducible F-Droid builds.
 - **Recording and lock screen:** foreground service with an ongoing timer notification (Live Updates on Android 16); Quick Settings tile; lock-screen shortcut; activity shown over the lock screen; Glance widgets; alarm channel that may bypass Do Not Disturb; full-screen alerts; `keepScreenOn`.
 - **Wear OS:** Start, phases, Stop, timers, haptics, quick notes, Tiles and complications, heart rate during a recording, detection hidden (foreground health service); Play build only (the Wearable Data Layer needs Play Services).
-- **Household and alerts:** NsdManager + TLS on the same Wi-Fi; QR by CameraX (the F-Droid build's decoder decided then); FCM, UnifiedPush (ntfy) for F-Droid; automatic SMS to chosen contacts at Start and/or 5 min (Play SMS declaration; F-Droid without restriction).
+- **Care Circle and alerts:** NsdManager + TLS on the same Wi-Fi; QR by CameraX (the F-Droid build's decoder decided then); FCM, UnifiedPush (ntfy) for F-Droid; automatic SMS to chosen contacts at Start and/or 5 min (Play SMS declaration; F-Droid without restriction).
 - **Tablets and foldables:** window size classes, list-detail and supporting-pane scaffolds, foldable postures, keyboard and mouse, drag and drop, multi-window.
 - **Accessibility:** TalkBack, Voice Access, Switch Access; font scale 0.85 to 2.0 and display size.
 - **Release:** Play health apps declaration, staged rollout, F-Droid metadata.
@@ -393,7 +393,7 @@ Planned in detail when it starts, from the specification, the vectors, `parity.m
 | F-801–F-802, F-805 restore and CSV import | N15 (built) | Files app, share sheet, document types |
 | F-111, F-601–F-607 people and settings | N12 (built) | System text size and theme first |
 | F-701–F-707, F-408 reports and CSV | N14 (built) | PDFKit, `ImageRenderer` |
-| F-803–F-804, F-1101–F-1106 household | N16 (built); N16b (D-32) | Network.framework, Bonjour, QR scan; no hub |
+| F-803–F-804, F-1101–F-1106 Care Circle | N16 (built); N16b (D-32) | Network.framework, Bonjour, QR scan; no hub |
 | F-806 persistent storage | not needed | Native storage is persistent |
 | F-901–F-906 help, about, languages, offline, a11y, toasts | N12 (built), N20 | Native alerts and banners in place of toasts |
 | F-1001–F-1002 encryption, app lock | N5 (built) | Secure Enclave, Keychain, LocalAuthentication |
@@ -411,7 +411,7 @@ Each extra states what it needs and what happens without it (D-20; `extras.md`).
 - **Android and Wear OS (Phase A):** X-401–X-408, X-501–X-503, X-601–X-604.
 
 # Decisions recorded (one note each in `decisions/`)
-D-1 native apps named AuraTrack7, PWA paused · D-2 tools and minimum OS · D-3 monorepo in six folders and spec-with-vectors · D-4 privacy rules (A3) · D-5 hosted-server rule wording and the sealed relay (Cloud Run, europe-north1) · D-6 generic hub (**superseded by D-26**) · D-7 GPL-3.0 + app-store exception + name policy · D-8 Class I self-declared (**pending the classification check, D-26**) · D-9 Play + F-Droid builds (Phase A) · D-10 v7 backup main import (superseded by D-25) · D-11 native ↔ PWA through the hub or file (**superseded by D-26**) · D-12 watches with the phones; detection early, hidden; auto-start from estimated onset · D-13 health data read-only, views + simple statistics · D-14 GitHub Actions only · D-15 parallel platforms (replaced by D-21) · D-16 type fills in ILAE answers (replaced) · D-17 ILAE 2025 and seizure profiles · D-18 break with the past, keep the future · D-19 cluster rule inside one window · D-20 platform-only features state their needs and fallbacks · D-21 iOS first, Android deferred · D-22 first iOS release: household and Watch in, minimum OS 26, version 7.0.x · D-23 Apple app in its own repository with copied shared files · D-24 answers to the threat-model questions · D-25 native-only specification owned here, no PWA import · D-26 no home hub; the roadmap cleaned of its history; ten native additions · D-27 a Video button on the recording screen; prolonged = the plan's alert minutes; automatic backup passphrase in the Keychain; reports in 9 languages · D-28 the Watch's workout session, the one exception to never writing to Health · D-29 household sync now, relay on Cloud Run after TestFlight (timing replaced by D-31) · D-30 Automatic Recording on in every build, opt-in · D-31 the relay built now, TypeScript on Node with no packages · D-32 whose data it is, where it lives and who may see it.
+D-1 native apps named AuraTrack7, PWA paused · D-2 tools and minimum OS · D-3 monorepo in six folders and spec-with-vectors · D-4 privacy rules (A3) · D-5 hosted-server rule wording and the sealed relay (Cloud Run, europe-north1) · D-6 generic hub (**superseded by D-26**) · D-7 GPL-3.0 + app-store exception + name policy · D-8 Class I self-declared (**pending the classification check, D-26**) · D-9 Play + F-Droid builds (Phase A) · D-10 v7 backup main import (superseded by D-25) · D-11 native ↔ PWA through the hub or file (**superseded by D-26**) · D-12 watches with the phones; detection early, hidden; auto-start from estimated onset · D-13 health data read-only, views + simple statistics · D-14 GitHub Actions only · D-15 parallel platforms (replaced by D-21) · D-16 type fills in ILAE answers (replaced) · D-17 ILAE 2025 and seizure profiles · D-18 break with the past, keep the future · D-19 cluster rule inside one window · D-20 platform-only features state their needs and fallbacks · D-21 iOS first, Android deferred · D-22 first iOS release: Care Circle and Watch in, minimum OS 26, version 7.0.x · D-23 Apple app in its own repository with copied shared files · D-24 answers to the threat-model questions · D-25 native-only specification owned here, no PWA import · D-26 no home hub; the roadmap cleaned of its history; ten native additions · D-27 a Video button on the recording screen; prolonged = the plan's alert minutes; automatic backup passphrase in the Keychain; reports in 9 languages · D-28 the Watch's workout session, the one exception to never writing to Health · D-29 Care Circle sync now, relay on Cloud Run after TestFlight (timing replaced by D-31) · D-30 Automatic Recording on in every build, opt-in · D-31 the relay built now, TypeScript on Node with no packages · D-32 whose data it is, where it lives and who may see it.
 
 # How sessions carry on (multi-session, two machines)
 - Every native session starts by reading `docs/AuraTrack7/STATUS.md`, then the current `N<n>.md`.
@@ -433,8 +433,8 @@ The roadmap changes only with your approval. Each change is logged here with its
 | 2026-12-15 | N0 slice 6a (throwaway Apple hello app) dropped at your request: `AuraTrack7-Apple` starts as the real project with the N3 structure growing from it |
 | 2026-12-24 | **iOS first (D-21), at your request:** Android, Wear OS, F-Droid and the Google accounts deferred to a new Phase A after N24; milestones close on Apple alone (replaces D-15); new build order (N9 Watch after N16–N17; N2 and N3 side by side); N0, N23, N24 done-when lines are Apple-only; `ios-requirements.md` named as the iOS acceptance list (draft); Xcode 27.x |
 | 2026-12-26 | **D-25, at your answers to the N2 questions:** the specification and vectors are written and owned in this repository (`docs/spec/`, JSON vectors read by the Swift tests), no TypeScript reference and no Node until the relay; no PWA backup or CSV import (own formats; own CSV import and export stay); sync and hub protocol move from N2 to N16; N2's "done when" no longer includes the TypeScript reference; N5 and N15 lines about PWA backups are superseded (A4 marked) |
-| 2026-12-26 | **D-24, at your answers to the threat-model questions:** PWA deprecated, Android skipped for now (the first release is for iPhone, iPad and Watch households; no route for an Android parent); hub sees sealed data only; the native app refuses data older than 7.0.8 and never deletes on load; the relay is its own public repository `AuraTrack7-Relay`; record content may be logged in debug builds only; Bonjour names never contain names; actions pinned by commit hash; locked-card default unchanged |
-| 2026-12-24 | D-22, at your answers: minimum iOS/iPadOS/watchOS 26 (was 18/11); version 7.0.x; household sync and Watch in the first release; alert fallbacks accepted. D-23: Apple app to move to `AuraTrack7-iOS` with copied shared files |
+| 2026-12-26 | **D-24, at your answers to the threat-model questions:** PWA deprecated, Android skipped for now (the first release is for iPhone, iPad and Watch Care Circles; no route for an Android parent); hub sees sealed data only; the native app refuses data older than 7.0.8 and never deletes on load; the relay is its own public repository `AuraTrack7-Relay`; record content may be logged in debug builds only; Bonjour names never contain names; actions pinned by commit hash; locked-card default unchanged |
+| 2026-12-24 | D-22, at your answers: minimum iOS/iPadOS/watchOS 26 (was 18/11); version 7.0.x; Care Circle sync and Watch in the first release; alert fallbacks accepted. D-23: Apple app to move to `AuraTrack7-iOS` with copied shared files |
 | 2026-12-26 | **At your request:** no accent colours (F-602 keeps theme, text size and language); while building, the layout audit runs on iPhone 18 Pro and iPhone 17e only (`scripts/audit-matrix.sh --all` for the full matrix, run when a major component is finished and before a release) |
 | 2026-12-26 | **At your request:** the design follows Apple's own controls: system glass button styles, one `AccentColor` (slate blue, light #4A6A8A, dark #55799D), no hand-made colours; the contrast audit skips the one Save-label issue the glass triggers. **N4 built:** model, codes, rules and recording engine in Swift against the approved vectors; "replay the TS seeds" and "Kotlin" in N4 dropped (D-25, D-24), replaced by fixed-seed property tests |
 | 2026-12-26 | **N5 built, at your request ("go for n5 + execute"):** sealing, recovery kit, backup file and drop box (CryptoKit, all crypto vectors pass), hybrid clock and field-level merge (merge vectors pass), the sealed record store with change log and tombstones, the encrypted backup service, the app lock (device passcode or biometrics, no separate PIN, K1), app-switcher cover and keyboard refusal. N5's lines about a PIN and PWA-compatible backups stay superseded (K1, D-25) |

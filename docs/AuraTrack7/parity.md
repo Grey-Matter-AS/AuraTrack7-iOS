@@ -2,7 +2,7 @@
 
 Every feature of the PWA (IDs from `docs/plan/feature-checklist.md`) with the native milestone that rebuilds it and how each platform does it. **This is the acceptance list:** a feature is done when its tests pass on Apple and the shared vectors pass. Android is deferred (D-21): its column is the plan for Phase A. "Dropped" means the platform makes it unnecessary (reason given).
 
-**States updated 2026-12-31** to the built milestones (details and open device checks in each `N<n>-signoff.md`; the household now follows D-32, `docs/spec/sharing.md`). **Updated 2026-11-06** to the PWA as it is after M8 (all of `docs/plan/STATUS.md` up to that day), D-18 (no compatibility before 7.0.8; records from newer versions kept and counted) and D-19 (cluster rule). When the PWA changes, this list changes in the same session.
+**States updated 2026-12-31** to the built milestones (details and open device checks in each `N<n>-signoff.md`; the Care Circle now follows D-32, `docs/spec/sharing.md`). **Updated 2026-11-06** to the PWA as it is after M8 (all of `docs/plan/STATUS.md` up to that day), D-18 (no compatibility before 7.0.8; records from newer versions kept and counted) and D-19 (cluster rule). When the PWA changes, this list changes in the same session.
 
 ## Definitions both apps take from the PWA (spec in N2, with vectors)
 - **Four phases** for times and symptoms: `prodrome` (warning signs; before the seizure, not part of it), `aura` (part of the seizure), `seizure`, `recovery` (until back to usual self). Nothing else is read (D-18).
@@ -141,7 +141,7 @@ Columns: **ID · feature · milestone · Apple · Android · state**
 |---|---|---|---|---|---|
 | F-801 | Encrypted backup (v7 format, PWA-compatible) | N5, N15 | CommonCrypto PBKDF2 + CryptoKit AES-GCM | JCA PBKDF2 + AES-GCM | manual backup built in N12; automatic backup and CSV import built in N15 (2026-12-28), tests not run yet |
 | F-802 | Restore (incl. from the PWA; comparison report) | N15 | Document type, "Open in AuraTrack7" | Intent filter, Storage Access Framework | built in N15 (2026-12-28) for native backups; a PWA 7.0.8 backup is not checked yet; tests not run yet |
-| F-803 | Device sync (replaced by the household) | N16 | see F-1101–F-1106 | see F-1101–F-1106 | Apple: built (N16); Android: Phase A |
+| F-803 | Device sync (replaced by the Care Circle) | N16 | see F-1101–F-1106 | see F-1101–F-1106 | Apple: built (N16); Android: Phase A |
 | F-804 | Conflict handling (merge rules, quiet note) | N16 | Vectors | Vectors | Apple: built (N16); Android: Phase A |
 | F-805 | Clear all data | N15 | | | built in N15 (2026-12-28), tests not run yet |
 | F-806 | Persistent storage request | dropped | Native storage is persistent | Native storage is persistent | dropped |
@@ -167,17 +167,17 @@ Columns: **ID · feature · milestone · Apple · Android · state**
 | F-1007 | Records this device cannot show (from a newer version) are kept, synced, backed up and counted on Home; records from before 7.0.8 (no `dataVersion`) are refused before anything is written and never deleted on load (D-24) | N5, N12 | Store keeps unknown types and values | Store keeps unknown types and values | built in N5 (store, merge, backup, lock; lock UI needs your device check) |
 | F-1006 | 6.1 importer | removed (D-18) | | | removed |
 
-## Household (F-1100)
+## Care Circle (F-1100)
 | ID | Feature | N | Apple | Android | State |
 |---|---|---|---|---|---|
 | F-1101 | Create and join (QR and PIN) | N16 | AVFoundation QR scan | CameraX QR scan | Apple: built (N16); Android: Phase A |
 | F-1102 | Follow patients; remove a device | N16 | | | Apple: built (N16); Android: Phase A |
 | F-1103 | Sync by meeting | N16 | Network.framework + Bonjour + TLS | NsdManager + TLS | Apple: built (N16); Android: Phase A |
-| F-1104 | "Household up to date?" | N16 | | | Apple: built (N16); Android: Phase A |
+| F-1104 | "Care Circle up to date?" | N16 | | | Apple: built (N16); Android: Phase A |
 | F-1105 | Update by QR code or file | N16 | | | Apple: built (N16); Android: Phase A |
 | F-1106 | Background sync | N16 | BackgroundTasks (no hub, D-26) | WorkManager (Phase A) | Apple: built (N16); Android: Phase A |
 
-## Household hub (F-1200): dropped, D-26
+## Care Circle hub (F-1200): dropped, D-26
 | ID | Feature | N | Apple | Android | State |
 |---|---|---|---|---|---|
 | F-1201 | AuraTrack Hub (generic, `AuraTrack7-Server`) | dropped (D-26) | No hub: same-Wi-Fi sync, QR or file | No hub | dropped |

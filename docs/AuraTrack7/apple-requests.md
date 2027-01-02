@@ -9,7 +9,7 @@
 - Wording rules: careful and neutral. The app records and alerts; it does not "detect", "predict" or "prevent" anything, and never "life-saving". The first release has no seizure detection (it is hidden, D-12), so none of these texts mention it except the App Review question, which is about the later feature and is clearly labelled as such.
 
 **What the app is (used in all three texts)**
-AuraTrack7 is a privacy-first app for people with epilepsy and their carers. It lets them time and record a seizure, log medicines, and alert the household. It keeps all records on the household's own devices. It has no ads, no analytics and no third-party code. Grey-Matter AS (Norway) publishes it; the source is open.
+AuraTrack7 is a privacy-first app for people with epilepsy and their carers. It lets them time and record a seizure, log medicines, and alert the Care Circle. It keeps all records on the Care Circle's own devices. It has no ads, no analytics and no third-party code. Grey-Matter AS (Norway) publishes it; the source is open.
 
 ---
 
@@ -19,14 +19,14 @@ AuraTrack7 is a privacy-first app for people with epilepsy and their carers. It 
 
 **Why the app needs Critical Alerts** (paste into the "describe how your app uses Critical Alerts" field):
 
-> AuraTrack7 helps carers of people with epilepsy time a seizure and alert the household. When a recording is running, a family member or carer must hear and feel the alert at the moments that matter even if their iPhone is on silent, or a Focus such as Sleep or Do Not Disturb is on.
+> AuraTrack7 helps carers of people with epilepsy time a seizure and alert the Care Circle. When a recording is running, a family member or carer must hear and feel the alert at the moments that matter even if their iPhone is on silent, or a Focus such as Sleep or Do Not Disturb is on.
 >
 > The app sends a critical alert only in these situations, all started by a person who pressed Start on a recording:
-> 1. The seizure has lasted five minutes (the length is the person's emergency plan; five minutes is the default). The alert reaches the recording person's devices and the other members of the household who chose to receive alerts.
+> 1. The seizure has lasted five minutes (the length is the person's emergency plan; five minutes is the default). The alert reaches the recording person's devices and the other members of the Care Circle who chose to receive alerts.
 > 2. The recording has been running for a minute short of the app's twelve-minute limit, and when it reaches the limit.
 > 3. Several seizures were recorded within a short window set in the person's emergency plan.
 >
-> Alerts are never used for marketing, reminders, news or general updates. Medicine reminders and all other notifications use ordinary or time-sensitive notifications. Alerts carry neutral text on the lock screen; names and details are shown only if the household has chosen that.
+> Alerts are never used for marketing, reminders, news or general updates. Medicine reminders and all other notifications use ordinary or time-sensitive notifications. Alerts carry neutral text on the lock screen; names and details are shown only if the Care Circle has chosen that.
 >
 > Critical alerts are optional for the user: the app asks for permission only in its set-up, explains what it is for, and keeps working without it. Without the entitlement or permission, the app falls back to time-sensitive notifications and a full-screen alert in the app, and tells the user plainly in Set-up that the alert may not sound through silent mode or Focus.
 
@@ -46,11 +46,11 @@ AuraTrack7 is a privacy-first app for people with epilepsy and their carers. It 
 
 **Why the app needs it** (paste into the request form):
 
-> AuraTrack7 lets the members of one household alert each other during a seizure, with no records and no readable messages on any server. At home, the household's devices already talk to a small program the household runs on its own computer (a "hub") over the home Wi-Fi network.
+> AuraTrack7 lets the members of one Care Circle alert each other during a seizure, with no records and no readable messages on any server. At home, the Care Circle's devices already talk to a small program the Care Circle runs on its own computer (a "hub") over the home Wi-Fi network.
 >
-> We ask for Local Push Connectivity so that an iPhone on the household's named home Wi-Fi network can receive an alert from that hub directly over the local network, without depending on an internet connection or on a cloud service being reachable. The alert is the same emergency-plan alert described in our Critical Alerts request: it is started by a person who began a recording, and it is end-to-end sealed with keys that only the household's devices hold.
+> We ask for Local Push Connectivity so that an iPhone on the Care Circle's named home Wi-Fi network can receive an alert from that hub directly over the local network, without depending on an internet connection or on a cloud service being reachable. The alert is the same emergency-plan alert described in our Critical Alerts request: it is started by a person who began a recording, and it is end-to-end sealed with keys that only the Care Circle's devices hold.
 >
-> The extension connects only to the household's own hub, only on the network names the user has chosen in the app, and only when the household has set up a hub. It sends no data to us or any third party and reads no content other than the sealed alert, which the app opens.
+> The extension connects only to the Care Circle's own hub, only on the network names the user has chosen in the app, and only when the Care Circle has set up a hub. It sends no data to us or any third party and reads no content other than the sealed alert, which the app opens.
 >
 > Away from home, the app uses Apple's standard push notifications through an opt-in relay that passes on sealed alerts it cannot read and keeps nothing. Local Push Connectivity is an additional, optional route for homes with poor or no internet access.
 
@@ -68,7 +68,7 @@ AuraTrack7 is a privacy-first app for people with epilepsy and their carers. It 
 
 > We are building AuraTrack7, an app for people with epilepsy and their carers (Grey-Matter AS, Norway), with an Apple Watch app. Before we build a feature, we would like to ask whether it is acceptable under the App Review Guidelines.
 >
-> **The feature.** The wearer can choose to start a monitoring session on their Apple Watch, for example overnight or during the day, and stop it whenever they want. While the session runs, the watch analyses its motion and heart-rate sensors on the watch itself. If it sees a pattern that may be a generalised tonic-clonic seizure, the watch shows a countdown of 15 to 30 seconds. If the wearer does not cancel, the app starts a recording of the event and alerts the household. A cancelled countdown is kept in the app as a false alarm. The feature is intended as an aid and does not replace supervision or medical care. The sensor data stays on the user's devices and is never sent to us.
+> **The feature.** The wearer can choose to start a monitoring session on their Apple Watch, for example overnight or during the day, and stop it whenever they want. While the session runs, the watch analyses its motion and heart-rate sensors on the watch itself. If it sees a pattern that may be a generalised tonic-clonic seizure, the watch shows a countdown of 15 to 30 seconds. If the wearer does not cancel, the app starts a recording of the event and alerts the Care Circle. A cancelled countdown is kept in the app as a false alarm. The feature is intended as an aid and does not replace supervision or medical care. The sensor data stays on the user's devices and is never sent to us.
 >
 > **Our question.** To keep the app running and read the sensors at a high rate while the screen is off, we would like to use an `HKWorkoutSession` that the wearer starts and stops themselves, in the app's own monitoring session. Is it acceptable to use a workout session for this purpose, which is not exercise? If not, which approach does Apple recommend for a user-started, long-running health-monitoring session on Apple Watch?
 >
@@ -84,9 +84,9 @@ AuraTrack7 is a privacy-first app for people with epilepsy and their carers. It 
 
 Ask when the relay is deployed (D-29), from the same request form, in English.
 
-> **What the app does.** AuraTrack7 lets a household's devices alert each other when a seizure recording starts. Each alert is sealed and signed on the sending device; our relay and Apple's push service pass it on without being able to read it. The receiving device's notification service extension opens it and checks, against the household's own keys stored on that device, who sent it and that it is new.
+> **What the app does.** AuraTrack7 lets a Care Circle's devices alert each other when a seizure recording starts. Each alert is sealed and signed on the sending device; our relay and Apple's push service pass it on without being able to read it. The receiving device's notification service extension opens it and checks, against the Care Circle's own keys stored on that device, who sent it and that it is new.
 >
-> **Why we ask.** If a push cannot be checked (damaged, from a device that was removed from the household, a replay, or forged), we must not show it as a seizure alert, because a false alert frightens carers and a wrong one could send them to the wrong place. Without filtering, iOS still shows something; today we replace the text with "AuraTrack7 received a message it could not check." With the filtering entitlement, the extension would show nothing for such a push. Pushes that check out are always shown.
+> **Why we ask.** If a push cannot be checked (damaged, from a device that was removed from the Care Circle, a replay, or forged), we must not show it as a seizure alert, because a false alert frightens carers and a wrong one could send them to the wrong place. Without filtering, iOS still shows something; today we replace the text with "AuraTrack7 received a message it could not check." With the filtering entitlement, the extension would show nothing for such a push. Pushes that check out are always shown.
 
 **Notes for you**
 - Without it, nothing breaks: the neutral text is shown for a refused push (relay.md rule 11).

@@ -143,7 +143,7 @@
             watchItemsNotSaved = still
         }
 
-        /// A Watch recording started or ended (D-32, sharing.md rules 15 and 25): the household is
+        /// A Watch recording started or ended (D-32, sharing.md rules 15 and 25): the Care Circle is
         /// alerted and Home shows it running, whether or not the recording itself is sent here.
         /// Nothing is saved from it. A message that comes twice, or after the recording itself,
         /// alerts nobody twice.
@@ -167,7 +167,7 @@
                 guard wasRunning else { return }
                 watchSession = nil
                 await sendAlert(.ended, session: session)
-                await household?.search(for: 180)
+                await careCircle?.search(for: 180)
             }
         }
 
@@ -191,7 +191,7 @@
                         id: message.recordingId, events: message.events, patientId: patientId,
                         heartRate: heartRate)
                 else { return }
-                // The household hears of a Watch recording through this iPhone (N9.9, N17).
+                // The Care Circle hears of a Watch recording through this iPhone (N9.9, N17).
                 let wasRunning = watchSession?.seizureId == message.recordingId
                 let alerted = (UserDefaults.standard.stringArray(forKey: Self.alertedKey) ?? [])
                     .contains(message.recordingId)
@@ -205,7 +205,7 @@
                 } else if result.session.status != .running, wasRunning {
                     Task {
                         await sendAlert(.ended, session: result.session)
-                        await household?.search(for: 180)
+                        await careCircle?.search(for: 180)
                     }
                 }
                 watchSession = result.session.status == .running ? result.session : nil
@@ -227,7 +227,7 @@
         func publishWatchContext() {
             guard usesDevicePreferences else { return }
             let owner = ownPatientHere
-            var ids = household.map { $0.recordsFor($0.deviceId) } ?? []
+            var ids = careCircle.map { $0.recordsFor($0.deviceId) } ?? []
             ids = ids.filter { id in patients.contains { $0.id == id } }
             if ids.isEmpty { ids = patients.map(\.id) }
             let running = controller?.isRecording == true ? controller?.session?.startMs : nil

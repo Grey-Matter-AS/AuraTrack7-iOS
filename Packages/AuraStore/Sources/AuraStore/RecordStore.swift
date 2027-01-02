@@ -22,8 +22,8 @@ public enum KnownRecordTypes {
     public static let all: Set<String> = [
         "seizure", "interictalEvent", "symptomSet", "seizureProfile", "medication",
         "medicationChange", "doseLog", "patient", "wellbeingEntry", "eegSession", "eegActivity",
-        "setting", "customCode", "medicationSupply", "doctorQuestion", "trip", "household",
-        "householdDevice", "householdKey", "detectionEvent", "careState", "personDevices",
+        "setting", "customCode", "medicationSupply", "doctorQuestion", "trip", "careCircle",
+        "careCircleDevice", "careCircleKey", "detectionEvent", "careState", "personDevices",
         "caregiver", "careRequest", "careLog",
     ]
 }

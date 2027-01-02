@@ -190,7 +190,7 @@ struct CareCircleTests {
     }
 }
 
-/// A device with its own signing key and its `householdDevice` record, for tests.
+/// A device with its own signing key and its `careCircleDevice` record, for tests.
 struct SharingFake {
     let id: String
     let identity = DeviceIdentity.make()
@@ -200,8 +200,8 @@ struct SharingFake {
 
     var record: VersionedRecord {
         Self.record(
-            HouseholdTypes.device, id,
-            HouseholdDevice(
+            CareCircleTypes.device, id,
+            CareCircleDevice(
                 id: id, name: id, platform: "iphone", agreementKey: identity.agreementPublic,
                 signingKey: identity.signingPublic, removed: removed, addedBy: id
             ).fields, wall: removed ? removedAtMs : CareCircleTests.now)

@@ -30,19 +30,19 @@
         /// Exports are made by those who decide, or by caregivers the patient allowed
         /// (care-circle.md rule 10). Outside a Care Circle, always.
         private var mayExport: Bool {
-            guard let household = model.household, household.sharesInHousehold,
-                let sharing = household.sharing
+            guard let careCircle = model.careCircle, careCircle.sharesInCareCircle,
+                let sharing = careCircle.sharing
             else { return true }
-            return sharing.mayExport(household.deviceId, model.patientId)
+            return sharing.mayExport(careCircle.deviceId, model.patientId)
         }
 
         /// An export made on a device that is not the patient's own goes in the care log, for the
         /// patient to see (rule 8).
         private func noteExport() async {
-            guard let household = model.household, household.sharesInHousehold,
-                !household.myPeople.contains(model.patientId)
+            guard let careCircle = model.careCircle, careCircle.sharesInCareCircle,
+                !careCircle.myPeople.contains(model.patientId)
             else { return }
-            await household.household?.logCare("export", patient: model.patientId)
+            await careCircle.careCircle?.logCare("export", patient: model.patientId)
         }
 
         enum Span: String, CaseIterable, Identifiable {

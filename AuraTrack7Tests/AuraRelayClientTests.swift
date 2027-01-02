@@ -73,7 +73,7 @@ struct AuraRelayClientTests {
             ]
         }
         let json: [String: Any] = [
-            "householdId": "fake-circle", "deviceId": "me",
+            "careCircleId": "fake-circle", "deviceId": "me",
             "agreementPrivate": me.agreementPrivate.base64EncodedString(),
             "signingPrivate": me.signingPrivate.base64EncodedString(),
             "members": [

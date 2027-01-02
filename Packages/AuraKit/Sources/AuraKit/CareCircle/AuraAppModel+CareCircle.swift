@@ -29,13 +29,13 @@
             case .ended(let session):
                 Task {
                     await sendAlert(.ended, session: session)
-                    await household?.search(for: 180)
+                    await careCircle?.search(for: 180)
                 }
             }
         }
 
-        /// Seals and sends one alert to the household's devices that follow this person (relay.md
-        /// rules 8, 9). Does nothing without a relay, without a household or with the choice off.
+        /// Seals and sends one alert to the Care Circle's devices that follow this person (relay.md
+        /// rules 8, 9). Does nothing without a relay, without a Care Circle or with the choice off.
         func sendAlert(_ kind: AlertContent.Kind, session: RecordingSession) async {
             guard AuraRelayConfig.isAvailable, let kit = AlertKitStore.load(), kit.relayOn else {
                 return
@@ -56,11 +56,11 @@
             await AuraRelayConfig.send(content, kit: kit)
         }
 
-        /// Keeps the alert kit in the shared Keychain in step with the household (relay.md rule 14).
+        /// Keeps the alert kit in the shared Keychain in step with the Care Circle (relay.md rule 14).
         func publishAlertKit() async {
             guard usesDevicePreferences else { return }
-            guard let household = household?.household,
-                let kit = await AlertKit.make(household: household)
+            guard let careCircle = careCircle?.careCircle,
+                let kit = await AlertKit.make(careCircle: careCircle)
             else {
                 AlertKitStore.delete()
                 alertKitNotSaved = false
@@ -68,8 +68,8 @@
             }
             // A refusal (a full or locked Keychain) is shown on Home and tried again next time.
             alertKitNotSaved = !AlertKitStore.save(kit)
-            // A push token is asked for only when a relay exists and the household uses it.
-            if AuraRelayConfig.isAvailable, kit.relayOn, household.deviceId == kit.deviceId,
+            // A push token is asked for only when a relay exists and the Care Circle uses it.
+            if AuraRelayConfig.isAvailable, kit.relayOn, careCircle.deviceId == kit.deviceId,
                 kit.members.contains(where: { $0.deviceId == kit.deviceId && $0.alerts })
             {
                 UIApplication.shared.registerForRemoteNotifications()
@@ -77,10 +77,10 @@
         }
 
         /// A new push token (N17): when the relay exists and this device takes alerts, its sealed
-        /// address and push secret go into its own device record, which only the household syncs.
+        /// address and push secret go into its own device record, which only the Care Circle syncs.
         public func pushTokenArrived(_ token: Data) async {
-            guard let relayKey = AuraRelayConfig.publicKey, let household,
-                let me = household.me, me.alerts
+            guard let relayKey = AuraRelayConfig.publicKey, let careCircle,
+                let me = careCircle.me, me.alerts
             else { return }
             let secret = me.pushSecret ?? Relay.makeSecret()
             #if DEBUG
@@ -95,14 +95,14 @@
                     secret: secret,
                     critical: me.criticalAlerts, relayPublicKey: relayKey)
             else { return }
-            await household.update(me.id) { device in
+            await careCircle.update(me.id) { device in
                 device.pushAddress = address
                 device.pushSecret = secret
             }
         }
     }
 
-    /// One location fix for an alert, only when the household chose to share the place and the
+    /// One location fix for an alert, only when the Care Circle chose to share the place and the
     /// person already allowed location: a recording never asks for a permission. Gives up after a
     /// few seconds, so the alert is never held back for it.
     enum AuraAlertLocation {
@@ -135,7 +135,7 @@
     }
 
     /// Background sync (N16, sync.md rule 23): when iOS gives the app a moment, it looks for the
-    /// household's devices for half a minute. iOS decides when, and never for a closed app.
+    /// Care Circle's devices for half a minute. iOS decides when, and never for a closed app.
     public enum AuraSyncTask {
         public static let identifier = "eu.greymatter.auratrack7.sync"
 
@@ -144,8 +144,8 @@
                 task in
                 MainActor.assumeIsolated {
                     let work = Task { @MainActor in
-                        if let household = AuraAppModel.current?.household {
-                            await household.search(for: 25)
+                        if let careCircle = AuraAppModel.current?.careCircle {
+                            await careCircle.search(for: 25)
                             try? await Task.sleep(for: .seconds(26))
                         }
                         task.setTaskCompleted(success: true)
@@ -157,7 +157,7 @@
         }
 
         @MainActor public static func schedule() {
-            guard AuraAppModel.current?.household?.phase == .member else { return }
+            guard AuraAppModel.current?.careCircle?.phase == .member else { return }
             let request = BGAppRefreshTaskRequest(identifier: identifier)
             request.earliestBeginDate = Date().addingTimeInterval(30 * 60)
             try? BGTaskScheduler.shared.submit(request)

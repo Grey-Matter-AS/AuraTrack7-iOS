@@ -43,7 +43,7 @@ struct AuraPeopleModelTests {
             values: SeizureRecordMapper.manualFields(
                 patientId: app.patientId, timeZone: "UTC", startMs: app.currentMs,
                 phases: SeizurePhases(startMs: app.currentMs)))
-        await app.householdChanged()
+        await app.careCircleChanged()
         #expect(app.patients.map(\.id) == [app.reservedPersonId])
         #expect(await store.recordsOwned(by: app.patientId).seizures == 1)
     }
@@ -122,8 +122,8 @@ struct AuraPeopleModelTests {
         // (care-circle.md rules 21, 22).
         #expect(app.simpleRecording(for: app.patientId))
         #expect(app.recordedBy == .carer)
-        let household = try #require(app.household)
-        #expect(await household.useThisDevice(for: app.patientId) == nil)
+        let careCircle = try #require(app.careCircle)
+        #expect(await careCircle.useThisDevice(for: app.patientId) == nil)
         #expect(app.recordedBy == .person)
         // Advanced is this device's own choice; who records stays the patient.
         await app.setSetting("recordingMode", .string("advanced"))

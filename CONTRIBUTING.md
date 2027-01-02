@@ -31,7 +31,7 @@ unsigned commits cannot be merged. New source files start with the line
 - **Never lose or silently change a record.** Medical data integrity comes first.
 - **No third-party code in the shipped app**: no packages, SDKs, analytics, crash
   reporting or ads. Apple's own frameworks and the local `AuraKit` package only.
-- **No records on any server.** Data stays on the household's devices.
+- **No records on any server.** Data stays on the Care Circle's devices.
 - **Codes, not English text, in stored data.** Labels come from the shared
   translations (9 languages).
 - **Careful, neutral wording** about seizures. Never "detects", "predicts",

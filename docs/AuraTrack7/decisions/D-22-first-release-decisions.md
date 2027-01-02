@@ -3,7 +3,7 @@
 **Decided:** 2026-12-24, by you (the seven questions of `ios-requirements.md`). Amends D-2 and D-20.
 
 ## Decision
-1. **Household sync and the hub client are in the first release** (N16, N17).
+1. **Care Circle sync and the hub client are in the first release** (N16, N17).
 2. **The Apple Watch app is in the first release** (N9). Detection stays hidden (D-12).
 3. **Minimum iOS 26, iPadOS 26, watchOS 26.** You need iPhone 15 and newer supported; the App Store limits by OS version, not model, so older devices that run iOS 26 can also install. iPhone 15 and newer are the iPhones we test and answer for first; small screens stay in the layout audit.
 4. **Version 7.0.x**, continuing the PWA's numbering. The project stays at 7.0.8 until release.

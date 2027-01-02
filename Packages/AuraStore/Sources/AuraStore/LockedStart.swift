@@ -9,7 +9,7 @@ import Foundation
 /// the public key to seal to, the last patient's random id (no name), the person's alert time and
 /// whether locked Start is on (docs/decisions/locked-start.md, part D). It holds no record. The
 /// person's first-aid text is here only when this device turned on "First Aid on the Lock Screen"
-/// (D-26): text the household chose to show to anyone holding the phone.
+/// (D-26): text the Care Circle chose to show to anyone holding the phone.
 public struct LockedStartConfig: Codable, Sendable, Equatable {
     public var enabled: Bool
     /// The drop box public key, base64url (65 bytes uncompressed).
