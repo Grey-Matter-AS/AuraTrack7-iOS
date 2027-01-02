@@ -124,8 +124,13 @@
         /// In a Care Circle, this device holds no one yet: nothing to record for.
         public var holdsNoOne: Bool { inCareCircle && patients.isEmpty }
 
-        /// Whether this device is an active member of a Care Circle.
-        var inCareCircle: Bool { household?.phase == .member }
+        /// Whether this device shares a Care Circle with other devices. There is always a circle
+        /// (D-35); a circle of this device alone works like a first launch: the reserved first
+        /// person keeps Start working before set-up.
+        var inCareCircle: Bool {
+            guard let household, household.phase == .member else { return false }
+            return !household.isAlone
+        }
 
         /// Finds the people, picks the one this device recorded for last, copies the old
         /// preferences once, and reads the settings. Outside a Care Circle with no one yet, the
@@ -295,18 +300,21 @@
             AuraRecordingMode(rawValue: settings.string("recordingMode")) ?? .simple
         }
 
-        /// Whether a patient uses this device: in a Care Circle from its signed person links,
-        /// else from Settings → Recording (rule 15).
+        /// Whether a patient uses this device, from the Care Circle's signed person links (rule 15).
         public func usesThisDevice(_ patient: String) -> Bool {
-            if let household, household.sharesInHousehold {
-                return household.myPeople.contains(patient)
-            }
-            return !patient.isEmpty && settings.string("selfPatient") == patient
+            !patient.isEmpty && (household?.myPeople.contains(patient) ?? false)
         }
 
-        /// Stored on each seizure: `self` when the recording's patient uses this device, else
-        /// `carer` (rule 22).
-        public var recordedBy: RecordedBy { usesThisDevice(patientId) ? .person : .carer }
+        /// The patient this device is the own device of, or nil for a Caregiver device (D-35,
+        /// care-circle.md rule 15).
+        public var ownPatientHere: String? {
+            guard let household else { return nil }
+            return household.sharing?.ownPatient(of: household.deviceId)
+        }
+
+        /// Stored on each seizure: `self` when the recording is for this device's own patient,
+        /// else `carer` (rule 22).
+        public var recordedBy: RecordedBy { ownPatientHere == patientId ? .person : .carer }
 
         /// Simple (one Stop) or Advanced (a button for each phase) on this device's recording
         /// screen (rule 21): Simple unless Advanced was chosen, for whoever is recorded for.

@@ -88,15 +88,16 @@ final class AuraWatchUITests: XCTestCase {
         XCTAssertTrue(start.waitForExistence(timeout: 5))
     }
 
-    /// The start screen always says who the Watch is worn by, and Settings opens.
+    /// The start screen says whom Start records for, and Settings says who the watch belongs
+    /// to (D-35; set on the iPhone).
     @MainActor
-    func testTheStartScreenSaysWhoWearsItAndOpensSettings() throws {
+    func testTheStartScreenSaysForWhomAndSettingsSaysWhoItBelongsTo() throws {
         let app = launch()
         XCTAssertTrue(element(app, "aura.watch.start").waitForExistence(timeout: 10))
-        XCTAssertTrue(element(app, "aura.watch.wornBy").exists)
+        XCTAssertTrue(element(app, "aura.watch.forWhom").exists)
         let settings = element(app, "aura.watch.settings")
         for _ in 0..<4 where !settings.isHittable { app.swipeUp() }
         settings.tap()
-        XCTAssertTrue(element(app, "aura.watch.settings.wearer").waitForExistence(timeout: 5))
+        XCTAssertTrue(element(app, "aura.watch.settings.belongs").waitForExistence(timeout: 5))
     }
 }

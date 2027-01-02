@@ -4,9 +4,26 @@
 
 - **Repository:** `AuraTrack7-iOS` (this one), split from the web repository on 2026-12-24 (D-23). This copy of the plan is the live one. `AuraTrack7-Apple/` in these documents means the root here.
 - **Direction: iOS first (D-21).** Android deferred to Phase A. The PWA is deprecated (D-24), version 7.0.8; its open checks are in `docs/plan/STATUS.md`.
-- **Last updated:** 2027-01-01 (Mac).
+- **Last updated:** 2027-01-02 (Mac).
 
-## Where things stand (2027-01-01)
+## Where things stand (2027-01-02)
+- **N16d stages 1 to 6 built (2027-01-02, not committed; `N16d-signoff.md`).** Always a Care Circle;
+  Belongs To (own device or Caregiver device, derived from the signed device lists); one Care Circle page
+  (the People screen, Who Uses This Device?, Who Wears This Watch? and the Health switch removed); only
+  the patient's own device reads Health, and heart rate from any other device is refused on receipt;
+  Start for [name] on a Caregiver's watch; Recorded Twice with Combine; overlapping records count once in
+  the cluster rule; plan contacts chosen from the Care Circle, with a Caregiver name and phone page.
+  All package and app unit tests pass; iPhone and Watch build; lint clean. UI tests and audits not run
+  (N19b). **Next:** (1) your device tests for the Family Setup watch (`N16d-device-tests.md`), then 7b;
+  (2) **the rename you asked for**: the old word for the Care Circle replaced everywhere (types, files,
+  tests, identifiers, stored codes, sync format, vectors, spec, docs) in one mechanical step; (3) the
+  rest of N19b on the final screens.
+- **N18 discussion closed (2027-01-02): D-35, new milestone N16d next (documents only, not committed).**
+  N18 is dropped. One Care Circle page holds all admin data; every device belongs to a person with
+  seizures or to Caregivers; a watch belongs to its iPhone's owner; Caregiver devices never read Health.
+  The Family Setup watch is built inside N16d. **Next: you approve `N16d.md`; then N16d; then the rest of
+  N19b** on the final screens. Files: `decisions/D-35-one-care-circle-page.md`, `N16d.md`,
+  `N18-discussion.md` (closed), ROADMAP order table, A6, N18 and N16d sections, log.
 - **N19b, the full test round, in progress (not committed; `N19b-signoff.md`).** The web repository is
   retired: `AuraTrack7-Shared/` and its sync scripts are removed, the catalogues are AuraKit's own and
   their retired terms fixed. Clipped text fixed by your rules (Settings rows, the recording on a narrow
@@ -54,17 +71,20 @@
 | N16b | Who sees what: filtered sync, videos (D-32); keepers and grants replaced by N16c | built, committed: `N16b-signoff.md` |
 | N16c | The Care Circle: people, roles, links (D-33); first-launch review; English text review | built, committed: `N16c-signoff.md`, `text-review.md` |
 | **N19** | The full iPad experience | **built** (S1 to S6, `N19-signoff.md`); its UI tests and audits run in N19b |
-| **N19b** | The full test round: every test and audit on iPhone, iPad and Watch; stability and usability fixes | after N19 |
-| Family Setup watch | A watch with no iPhone of its own (D-32) | not started (after N19b) |
+| **N16d** | One Care Circle page; every device belongs to someone; the Family Setup watch (D-35) | **stages 1–6 built** (`N16d-signoff.md`, not committed); 7 waits for your device tests |
+| **N19b** | The full test round: every test and audit on iPhone, iPad and Watch; stability and usability fixes | started (iPhone 17e); the rest after N16d |
+| Family Setup watch | A watch with no iPhone of its own (D-32) | inside N16d (stage 7, D-35) |
 | N20–N24 | Accessibility and languages; security review; regulatory file; beta; release | not started |
-| N18 | Health data | **deferred** (2026-12-31, your choice) |
+| N18 | Health data | **dropped** (D-35) |
 | N25+ | After the first release | later |
 
 ## Next step
-1. **You:** commit N19 S4 to S6. Optional: try them on your iPad (list in `N19-signoff.md`, "To look at"): two windows with one recording, the menu bar and shortcuts, dragging a report to Files, a video onto a seizure.
-2. **Claude, with your go: N19b**, the full test round (ROADMAP): every unit, UI and audit test on iPhone, iPad and Watch, including N19's new `AuraIPadAuditTests`, `AuraIPadUITests` and the iPad rows of `scripts/audit-matrix.sh --all`; your device checklist comes out of it.
-4. **You, any time:** read `text-review.md` (222 changed strings) and say which to change back or reword; approve the D-32 screen terms in `glossary.md`; commit and publish `../AuraTrack7-Relay`.
-5. **Open, after N19b:** signed deletions of patients (rule 12), per-recipient names in alerts, "For which device?" on updates; the Family Setup watch.
+1. **You:** review N16d (`N16d-signoff.md`, "Changes from the plan") and commit it when happy.
+2. **You:** the Family Setup watch device tests (`N16d-device-tests.md`); tell Claude the results, then 7b is built from them.
+3. **Claude, next:** the rename you asked for: the old word for the Care Circle replaced everywhere in one mechanical step (types, files, tests, identifiers, stored codes, the sync format, vectors, spec and docs).
+4. **Claude, with your go: the rest of N19b**, the full test round on the final screens (every UI test and audit on iPhone, iPad and Watch, including N16d's new screens).
+5. **You, any time:** read `text-review.md` and say which to change back or reword; approve the *proposed* glossary terms (D-32, D-35); commit and publish `../AuraTrack7-Relay`.
+6. **Open:** signed deletions of patients (rule 12), per-recipient names in alerts, "For which device?" on updates.
 
 ## Waiting on you
 | Item | Where |

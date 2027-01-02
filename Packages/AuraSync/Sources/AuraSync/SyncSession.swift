@@ -408,7 +408,7 @@ public enum SyncSession {
             }
             let secondApplied = await apply(
                 mine.map { policy.projected($0, for: myId) }, refusedByMode: 0, to: store,
-                myId: myId, since: previous?.syncedThrough)
+                myId: myId, since: previous?.syncedThrough, policy: policy)
             applied.add(secondApplied)
             applied.notForThisDevice = second.received.count - mine.count
 
@@ -484,7 +484,7 @@ public enum SyncSession {
     /// Merges records from another device; refusals are listed, never written (rule 18).
     static func apply(
         _ records: [VersionedRecord], refusedByMode: Int, to store: RecordStore, myId: String,
-        since: String?
+        since: String?, policy: SharingPolicy? = nil
     ) async -> Applied {
         var result = Applied()
         if refusedByMode > 0 {
@@ -492,6 +492,10 @@ public enum SyncSession {
         }
         let sinceStamp = since.flatMap(Stamp.init(text:))
         for record in records {
+            if let reason = policy?.refusal(of: record) {
+                result.refused.append(reason)
+                continue
+            }
             let local = await store.record(type: record.type, id: record.id)
             do {
                 let merged = try await store.merge(record)

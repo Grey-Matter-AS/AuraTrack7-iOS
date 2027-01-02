@@ -17,8 +17,6 @@
             let minute: Int64 = 60_000
             let now = currentMs
             sam.name = "Sam Example"
-            sam.emergencyContact = "Alex Example"
-            sam.emergencyPhone = "555 0100"
             _ = await updatePatient(sam)
             _ = await addPatient(
                 Patient(name: "Kim Example", color: PatientColor.all[1].hex))
@@ -171,10 +169,6 @@
                 if screen == .reports || screen == .doctorQuestions {
                     await model.seedQuestionsPreview()
                 }
-                if screen == .householdMember || screen == .carePerson {
-                    _ = await model.household?.create(
-                        name: "Test iPhone", choices: HouseholdChoices())
-                }
                 // A member that has said who uses it (Sam, on their own device).
                 if screen == .householdMember {
                     _ = await model.household?.useThisDevice(for: model.patientId)
@@ -188,7 +182,10 @@
 
         @ViewBuilder private var content: some View {
             switch screen {
-            case .people: AuraPeopleView(model: model)
+            case .people:
+                if let household = model.household {
+                    AuraCareCircleView(model: model, household: household)
+                }
             case .personForm: AuraPersonForm(model: model, person: model.patient)
             case .settings: AuraSettingsView(model: model)
             case .wellbeing: AuraWellbeingView(model: model)
@@ -212,7 +209,7 @@
             case .carePerson: AuraPersonForm(model: model, person: model.patient)
             case .household, .householdMember:
                 if let household = model.household {
-                    AuraHouseholdView(model: model, household: household)
+                    AuraCareCircleView(model: model, household: household)
                 }
             default: EmptyView()
             }

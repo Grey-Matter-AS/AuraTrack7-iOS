@@ -31,17 +31,14 @@ final class AuraHouseholdUITests: XCTestCase {
         item.tap()
     }
 
-    /// Make a Household, then this device is listed and Sync Now is there.
+    /// There is always a Care Circle (D-35): the page lists this device and Sync Now, with no
+    /// Make a Care Circle step.
     @MainActor
-    func testMakingAHousehold() throws {
-        let app = launch("household", anchor: "aura.household.create")
-        tap(app, element(app, "aura.household.create"))
-        tap(app, element(app, "aura.household.make"))
-        // The guided set-up follows: who uses this device, who has seizures, who cares for them.
-        XCTAssertTrue(element(app, "aura.circleSetUp.whoUses").waitForExistence(timeout: 10))
-        tap(app, element(app, "aura.circleSetUp.done"))
-        XCTAssertTrue(element(app, "aura.household.sync").waitForExistence(timeout: 10))
+    func testTheCareCirclePageListsThisDevice() throws {
+        let app = launch("household", anchor: "aura.household.sync")
+        XCTAssertTrue(element(app, "aura.circle.summary").exists)
         XCTAssertTrue(element(app, "aura.household.device").exists)
+        XCTAssertFalse(element(app, "aura.household.create").exists)
     }
 
     /// Add a Device shows a six-digit PIN with the code.
@@ -74,12 +71,11 @@ final class AuraHouseholdUITests: XCTestCase {
         XCTAssertTrue(first.waitForExistence(timeout: 10))
     }
 
-    /// Leave asks first, and every record stays.
+    /// A Care Circle of this device alone offers Join a Care Circle, and nothing to leave.
     @MainActor
-    func testLeavingAsksFirst() throws {
+    func testACircleOfOneOffersJoinNotLeave() throws {
         let app = launch("household-member", anchor: "aura.household.sync")
-        tap(app, element(app, "aura.household.leave"))
-        tap(app, element(app, "aura.household.leaveConfirm"))
-        XCTAssertTrue(element(app, "aura.household.create").waitForExistence(timeout: 10))
+        tap(app, element(app, "aura.household.join"))
+        XCTAssertFalse(element(app, "aura.household.leave").exists)
     }
 }

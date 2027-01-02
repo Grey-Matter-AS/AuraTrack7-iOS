@@ -63,8 +63,7 @@
 
         private var calls: some View {
             let number = model.emergencyNumber.number
-            var people = model.planContacts
-            if let caregiver = model.planCaregiver { people.append(caregiver) }
+            let people = model.planContacts
             let abroad = model.emergencyAbroad
             return VStack(alignment: .leading, spacing: 10) {
                 // During a trip, the local number with the country's name (rules.md#trips 8).
@@ -244,12 +243,17 @@
             }
             Section {
                 ForEach(Array(model.planContent.contacts.enumerated()), id: \.offset) {
-                    index, contact in
-                    LabeledContent {
-                        Text(verbatim: contact.phone)
-                    } label: {
-                        Text(verbatim: contact.name)
+                    index, stored in
+                    let contact = model.resolved(stored)
+                    VStack(alignment: .leading, spacing: 2) {
+                        LabeledContent {
+                            Text(verbatim: contact.phone)
+                        } label: {
+                            Text(verbatim: contact.name)
+                        }
+                        Text(noteText(model.note(for: stored))).font(.footnote)
                     }
+                    .accessibilityElement(children: .combine)
                     .accessibilityIdentifier("aura.plan.contact.\(index)")
                 }
                 .onDelete(perform: removeContacts)
@@ -263,6 +267,18 @@
                     }
                     .accessibilityIdentifier("aura.plan.addContact")
                     .background(AuraContactPicker(isPresented: $picking, onPick: addContact))
+                    let circle = model.circleContactChoices
+                    if !circle.isEmpty {
+                        Menu {
+                            ForEach(circle, id: \.caregiverId) { choice in
+                                Button(choice.name) { addContact(choice) }
+                            }
+                        } label: {
+                            AuraRowLabel(
+                                title: "Choose From Care Circle", systemImage: "person.2")
+                        }
+                        .accessibilityIdentifier("aura.plan.addCircleContact")
+                    }
                 }
             } header: {
                 AuraSectionHeader("Contacts")
@@ -278,13 +294,10 @@
                     .foregroundStyle(Color.primary)
             }
             Section {
-                Toggle(
+                LabeledContent(
                     "Show on the Lock Screen",
-                    isOn: Binding(
-                        get: { model.settings.bool("planOnLockScreen") },
-                        set: { model.set("planOnLockScreen", .bool($0)) })
-                )
-                .accessibilityIdentifier("aura.plan.lockScreen")
+                    value: model.settings.bool("planOnLockScreen")
+                        ? String(localized: "On") : String(localized: "Off"))
                 if model.settings.bool("planOnLockScreen"), let text = model.lockScreenText {
                     VStack(alignment: .leading, spacing: 4) {
                         Text("Anyone holding this device will see:").bold()
@@ -295,7 +308,7 @@
                 }
             } footer: {
                 Text(
-                    "During a recording, the plan appears on the Lock Screen and in the alert, so someone can help without unlocking the device. Off by default, and applies to this device only."
+                    "During a recording, the plan appears on the Lock Screen and in the alert, so someone can help without unlocking the device. Off by default. Turned on or off for each device on the Care Circle page."
                 )
                 .foregroundStyle(Color.primary)
             }
@@ -339,16 +352,23 @@
         }
 
         private var contactsFooter: LocalizedStringKey {
-            if model.planContent.contacts.isEmpty, let old = model.planContacts.first {
-                return "Until you choose contacts, \(old.name) is shown. Up to 3 people."
+            "Up to 3 people to call, from Contacts or from the Care Circle. Anyone with a phone number can be a contact. A Caregiver chosen from the Care Circle keeps their current number."
+        }
+
+        private func noteText(_ note: AuraAppModel.PlanContactNote) -> LocalizedStringKey {
+            switch note {
+            case .alerted: "In the Care Circle: alerted automatically."
+            case .noApp: "No app: no automatic alerts."
+            case .leftCircle:
+                "No longer in the Care Circle: the last name and number are kept. No automatic alerts."
             }
-            return
-                "Up to 3 people to call. Choose them from Contacts. Their name and number are copied into the plan."
         }
 
         private func addContact(_ contact: EmergencyPlanContent.Contact) {
             var contacts = model.planContent.contacts
-            guard contacts.count < EmergencyPlanContent.maxContacts, !contacts.contains(contact)
+            guard contacts.count < EmergencyPlanContent.maxContacts, !contacts.contains(contact),
+                contact.caregiverId == nil
+                    || !contacts.contains(where: { $0.caregiverId == contact.caregiverId })
             else { return }
             contacts.append(contact)
             model.set("planContacts", .array(contacts.map(\.json)))

@@ -30,7 +30,7 @@
         var available: Bool { motion.isDeviceMotionAvailable }
 
         func start() async {
-            // Only for the wearer's own recordings (D-32, sharing.md rule 14).
+            // Only on an own watch, for its owner (D-35, care-circle.md rule 19).
             guard !isMonitoring, available, AuraWatchRecorder.shared.offersAutomaticRecording
             else { return }
             _ = await AuraWatchWorkout.shared.requestPermission()
@@ -88,7 +88,8 @@
             pending = nil
             countdownEnds = nil
             let recorder = AuraWatchRecorder.shared
-            recorder.start(atMs: found.onsetMs, detected: true)
+            recorder.start(
+                for: recorder.context.owner ?? "", atMs: found.onsetMs, detected: true)
             send(found, outcome: "recorded", recordingId: recorder.session?.seizureId)
         }
 
@@ -96,7 +97,7 @@
             let message = AuraWatchDetectionMessage(
                 id: UUID().uuidString.lowercased(), atMs: found.atMs, onsetMs: found.onsetMs,
                 outcome: outcome, recordingId: recordingId,
-                patientId: AuraWatchRecorder.shared.context.patientId, detector: found.detector)
+                patientId: AuraWatchRecorder.shared.context.owner ?? "", detector: found.detector)
             // Follows the send choice, like the recordings (D-32, sharing.md rule 15).
             AuraWatchRecorder.shared.sendDetection(message)
         }
@@ -104,7 +105,7 @@
 
     /// Automatic Recording on or off, under Start. Off by default; the first time it is turned on
     /// the wearer reads and accepts the notice (detection.md rule 11).
-    /// Offered only when the watch's wearer is the person it records for (D-32, rule 14).
+    /// Offered only on an own watch (D-35, care-circle.md rule 19).
     struct AuraWatchMonitorRow: View {
         @Bindable var monitor = AuraWatchMonitor.shared
         var recorder = AuraWatchRecorder.shared
@@ -113,7 +114,7 @@
 
         var body: some View {
             if monitor.available, !recorder.offersAutomaticRecording {
-                Text("Automatic Recording is only for the person who wears this watch.")
+                Text("Automatic Recording is only on the own watch of someone with seizures.")
                     .font(.footnote)
                     .accessibilityIdentifier("aura.watch.monitor.notWearer")
             } else if monitor.available {

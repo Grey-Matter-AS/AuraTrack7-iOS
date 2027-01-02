@@ -194,11 +194,12 @@
             Form {
                 if household.myPeople.isEmpty {
                     Section {
-                        Text("First choose who uses this device: \(name) or a caregiver.")
+                        Text("First choose who this device belongs to: \(name) or a Caregiver.")
                         NavigationLink {
-                            AuraWhoUsesView(model: model, household: household)
+                            AuraBelongsToView(
+                                model: model, household: household, deviceId: household.deviceId)
                         } label: {
-                            AuraRowLabel(title: "Who Uses This Device?", systemImage: "iphone")
+                            AuraRowLabel(title: "Belongs To", systemImage: "iphone")
                         }
                         .accessibilityIdentifier("aura.care.setUp.whoUses")
                     }
@@ -231,7 +232,9 @@
                                 }))
                     }
                     if household.knownCaregivers.isEmpty {
-                        Text("No caregivers in the Care Circle yet. Add one in People.")
+                        Text(
+                            "No caregivers in the Care Circle yet. Add one on the Care Circle page."
+                        )
                     }
                 } header: {
                     AuraSectionHeader("Caregivers")
@@ -293,7 +296,9 @@
                         }
                     }
                     if candidates.isEmpty {
-                        Text("Every caregiver in the Care Circle is linked. Add another in People.")
+                        Text(
+                            "Every caregiver in the Care Circle is linked. Add another on the Care Circle page."
+                        )
                     }
                 } footer: {
                     Text(
@@ -317,6 +322,7 @@
         @State private var chosen: Set<String> = []
         @State private var usesThisDevice: Bool
         @State private var problem: String?
+        @State private var phone = ""
 
         /// `usesThisDevice` starts on when opened from "Who uses this device?".
         init(
@@ -340,6 +346,15 @@
                 Section {
                     TextField("Name", text: $name).textContentType(.name)
                         .accessibilityIdentifier("aura.caregiver.name")
+                    TextField("Phone (Optional)", text: $phone)
+                        .keyboardType(.phonePad)
+                        .textContentType(.telephoneNumber)
+                        .accessibilityIdentifier("aura.caregiver.phone")
+                } footer: {
+                    Text(
+                        "An emergency plan can call this Caregiver when it chooses them from the Care Circle."
+                    )
+                    .foregroundStyle(Color.primary)
                 }
                 if !patients.isEmpty {
                     Section {
@@ -370,8 +385,8 @@
                     Button("Add") {
                         Task {
                             problem = await household.addCaregiver(
-                                name: name, caringFor: Array(chosen), usesThisDevice: usesThisDevice
-                            )
+                                name: name, phone: phone, caringFor: Array(chosen),
+                                usesThisDevice: usesThisDevice)
                             if problem == nil { dismiss() }
                         }
                     }
@@ -381,66 +396,6 @@
             }
             .navigationTitle("Add a Caregiver")
             .navigationBarTitleDisplayMode(.inline)
-        }
-    }
-
-    /// Who uses this device (rule 15): asked once the device is in a circle without a person.
-    struct AuraWhoUsesView: View {
-        let model: AuraAppModel
-        @Bindable var household: AuraHouseholdModel
-        @Environment(\.dismiss) private var dismiss
-        @State private var problem: String?
-        @State private var adding = false
-
-        var body: some View {
-            Form {
-                if !model.patients.isEmpty {
-                    Section {
-                        ForEach(model.patients) { patient in
-                            Button("Yes, \(auraDisplayName(patient))'s Own") { choose(patient.id) }
-                        }
-                    } header: {
-                        AuraSectionHeader("Is This the Own Device of Someone With Seizures?")
-                    } footer: {
-                        Text(
-                            "Choose this only if that person uses it themselves, or it is their emergency phone. A parent's or partner's phone counts as a caregiver's."
-                        )
-                        .foregroundStyle(Color.primary)
-                    }
-                }
-                Section {
-                    ForEach(household.knownCaregivers, id: \.id) { caregiver in
-                        Button("I Am \(caregiver.name)") { choose(caregiver.id) }
-                    }
-                    Button("I Am a Caregiver Not Listed Yet") { adding = true }
-                        .accessibilityIdentifier("aura.whoUses.newCaregiver")
-                } header: {
-                    AuraSectionHeader("Or a Caregiver's Device?")
-                } footer: {
-                    Text(
-                        "This device then holds the records that person may see. A device used by several people holds everything any of them may see."
-                    )
-                    .foregroundStyle(Color.primary)
-                }
-                if let problem { Section { Text(problem) } }
-            }
-            .navigationTitle("Who Uses This Device?")
-            .navigationBarTitleDisplayMode(.inline)
-            .sheet(isPresented: $adding) {
-                NavigationStack {
-                    // The wizard's main caregiver is offered as the name; it can be changed.
-                    AuraAddCaregiverView(
-                        model: model, household: household, usesThisDevice: true,
-                        name: model.settings.string("carerName"))
-                }
-            }
-        }
-
-        private func choose(_ person: String) {
-            Task {
-                problem = await household.useThisDevice(for: person)
-                if problem == nil { dismiss() }
-            }
         }
     }
 
@@ -498,10 +453,11 @@
             if household.sharesInHousehold {
                 if household.myPeople.isEmpty {
                     NavigationLink {
-                        AuraWhoUsesView(model: model, household: household)
+                        AuraBelongsToView(
+                            model: model, household: household, deviceId: household.deviceId)
                     } label: {
                         AuraRowLabel(
-                            title: "Who Uses This Device?",
+                            title: "Who Does This Device Belong To?",
                             systemImage: "person.crop.circle.badge.questionmark")
                     }
                     .accessibilityIdentifier("aura.home.care.whoUses")
@@ -535,8 +491,8 @@
                 if !asks.isEmpty {
                     Text(
                         asks.count == 1
-                            ? "1 change is waiting for your agreement, in People."
-                            : "\(asks.count) changes are waiting for your agreement, in People."
+                            ? "1 change is waiting for your agreement, on the Care Circle page."
+                            : "\(asks.count) changes are waiting for your agreement, on the Care Circle page."
                     )
                     .accessibilityIdentifier("aura.home.care.requests")
                 }

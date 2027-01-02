@@ -240,6 +240,10 @@ public struct SeizureSummary: Sendable, Equatable, Identifiable {
     public let isManualEntry: Bool
     /// The person has saved the details (status `complete`).
     public let isComplete: Bool
+    /// Whose seizure it is (empty when the record names no one).
+    public let patientId: String
+    /// Its span for the cluster rule's overlap (D-35).
+    public let span: ClusterSpan
 
     public init?(record: VersionedRecord) {
         guard record.type == SeizureRecordMapper.recordType, !record.isDeleted,
@@ -258,6 +262,8 @@ public struct SeizureSummary: Sendable, Equatable, Identifiable {
         recordedWhileLocked = flag("recordedWhileLocked")
         isManualEntry = flag("isManualEntry")
         isComplete = record.fields["status"]?.value.stringValue == "complete"
+        patientId = record.fields["patientId"]?.value.stringValue ?? ""
+        span = ClusterSpan(phases: phases, inProgress: inProgress)
     }
 }
 
@@ -267,12 +273,19 @@ extension RecordStore {
     public func recentSeizures(limit: Int, plan: EmergencyPlan) -> [(SeizureSummary, DangerFlags)] {
         let all = records(ofType: SeizureRecordMapper.recordType).compactMap(
             SeizureSummary.init(record:))
-        let flags = Cluster.flags(
-            for: all.filter { !$0.cancelled }.map {
-                ClusterInput(
-                    id: $0.id, startMs: $0.startMs, seizureLengthSec: $0.seizureLengthSec,
-                    isEmergencyStop: $0.isEmergencyStop)
-            }, plan: plan)
+        // Clusters are counted per person: one person's seizures never count toward another's.
+        var flags: [String: DangerFlags] = [:]
+        let byPerson = Dictionary(grouping: all.filter { !$0.cancelled }, by: \.patientId)
+        for seizures in byPerson.values {
+            flags.merge(
+                Cluster.flags(
+                    for: seizures.map {
+                        ClusterInput(
+                            id: $0.id, startMs: $0.startMs, seizureLengthSec: $0.seizureLengthSec,
+                            isEmergencyStop: $0.isEmergencyStop, endMs: $0.span.endMs)
+                    }, plan: plan)
+            ) { first, _ in first }
+        }
         return all.sorted { $0.startMs > $1.startMs }.prefix(limit).map {
             ($0, flags[$0.id] ?? DangerFlags(flags: [], clusterCount: 0))
         }

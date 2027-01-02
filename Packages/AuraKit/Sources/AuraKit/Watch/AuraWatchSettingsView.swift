@@ -4,24 +4,17 @@
     import AuraModel
     import SwiftUI
 
-    /// The watch's own settings (D-32 Part 0, sharing.md rules 13–15): who wears it, and how its
-    /// recordings reach the iPhone. Nothing is chosen until someone chooses.
+    /// The watch's own settings: who it belongs to (shown, set on the iPhone, D-35) and how its
+    /// recordings reach the iPhone (sharing.md rule 15). Nothing is chosen until someone chooses.
     struct AuraWatchSettingsView: View {
         @Bindable var recorder: AuraWatchRecorder
 
         var body: some View {
             List {
                 Section {
-                    NavigationLink {
-                        AuraWatchWearerView(recorder: recorder)
-                    } label: {
-                        VStack(alignment: .leading) {
-                            Text("Who Wears This Watch?")
-                            Text(wornByText)
-                                .font(.footnote)
-                        }
-                    }
-                    .accessibilityIdentifier("aura.watch.settings.wearer")
+                    Text(belongsText)
+                        .font(.footnote)
+                        .accessibilityIdentifier("aura.watch.settings.belongs")
                 }
                 Section {
                     NavigationLink {
@@ -49,14 +42,25 @@
             .navigationTitle("Settings")
         }
 
-        private var wornByText: String {
-            switch recorder.wearer {
-            case .person(let id):
-                AuraWatchSharing.name(of: id, in: recorder.context.people)
-                    ?? String(localized: "The Person")
-            case .caregiver: String(localized: "A Caregiver")
-            case nil: String(localized: "Not Chosen Yet")
+        /// Who this watch belongs to (D-35): set by its iPhone on the Care Circle page.
+        private var belongsText: String {
+            if let owner = recorder.context.owner,
+                let name = AuraWatchSharing.name(of: owner, in: recorder.context.people)
+            {
+                return String(
+                    localized:
+                        "\(name)'s own watch: heart rate is kept in \(name)'s recordings. Who it belongs to is set on the iPhone, on the Care Circle page."
+                )
             }
+            if recorder.context.people.isEmpty {
+                return String(
+                    localized:
+                        "Open AuraTrack7 on the iPhone to see the people in your Care Circle.")
+            }
+            return String(
+                localized:
+                    "A Caregiver's watch: it starts recordings but takes no heart rate. To measure someone's heart rate, pair a watch with their own iPhone or use Family Setup."
+            )
         }
 
         private var sendChoiceText: String {
@@ -64,51 +68,6 @@
             case .automatic: String(localized: "Send Automatically")
             case .whenIChoose: String(localized: "Only When I Choose")
             case nil: String(localized: "Not Chosen Yet")
-            }
-        }
-    }
-
-    /// Who Wears This Watch? A person in the household, or a caregiver (rule 13). It is asked
-    /// here only: watchOS doesn't tell an app when the watch moves to another wrist.
-    struct AuraWatchWearerView: View {
-        @Bindable var recorder: AuraWatchRecorder
-        @Environment(\.dismiss) private var dismiss
-
-        var body: some View {
-            List {
-                Section {
-                    ForEach(recorder.context.people, id: \.id) { person in
-                        choice(person.name, .person(person.id))
-                            .accessibilityIdentifier("aura.watch.wearer.\(person.id)")
-                    }
-                    choice(String(localized: "A Caregiver"), .caregiver)
-                        .accessibilityIdentifier("aura.watch.wearer.carer")
-                } footer: {
-                    Text(
-                        "Heart rate is saved, and Automatic Recording is offered, only for the person who wears this watch."
-                    )
-                }
-                if recorder.context.people.isEmpty {
-                    Text("Open AuraTrack7 on the iPhone to see the people in your Care Circle.")
-                        .font(.footnote)
-                }
-            }
-            .navigationTitle("Who Wears This Watch?")
-        }
-
-        private func choice(_ title: String, _ wearer: AuraWatchWearer) -> some View {
-            Button {
-                recorder.setWearer(wearer)
-                dismiss()
-            } label: {
-                HStack {
-                    Text(title)
-                    Spacer()
-                    if recorder.wearer == wearer {
-                        Image(systemName: "checkmark")
-                            .accessibilityLabel("Chosen")
-                    }
-                }
             }
         }
     }

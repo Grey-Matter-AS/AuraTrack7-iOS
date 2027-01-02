@@ -518,6 +518,50 @@ public struct SharingPolicy: Sendable {
         care.filter { $0.value.caregivers.contains(person) }.keys.sorted()
     }
 
+    // MARK: Belongs To (D-35)
+
+    /// The patient a device is the own device of (care-circle.md rule 15): it is in that patient's
+    /// device list and in no one else's. Nil for a Caregiver device, a shared device, or a device
+    /// no one uses.
+    public func ownPatient(of deviceId: String) -> String? {
+        if isRemoved(deviceId) { return nil }
+        let mine = people(of: deviceId)
+        guard mine.count == 1, let only = mine.first, patients.contains(only) else { return nil }
+        return only
+    }
+
+    /// A device in use that is not a patient's own (rule 15): never reads Health, never measures.
+    public func isCaregiverDevice(_ deviceId: String) -> Bool {
+        ownPatient(of: deviceId) == nil
+    }
+
+    /// The people a device may start a recording for, its own patient first, then the patients
+    /// its people care for, by id (rule 15; a watch gets this list from its iPhone, rule 19).
+    public func recordsFor(_ deviceId: String) -> [String] {
+        if isRemoved(deviceId) { return [] }
+        let mine = people(of: deviceId)
+        var result: [String] = []
+        if let own = ownPatient(of: deviceId) { result.append(own) }
+        let cared = mine.flatMap { patients(caredForBy: $0) }
+        for patient in Set(cared).sorted() where !result.contains(patient) {
+            result.append(patient)
+        }
+        return result
+    }
+
+    /// Why a received record is refused (rule 19a), or nil: heart rate on a seizure is set only by
+    /// the patient's own device. A device not yet in any list (a circle before its device lists
+    /// were signed) is not refused, so nothing from set-up is lost.
+    public func refusal(of record: VersionedRecord) -> String? {
+        guard record.type == "seizure", let field = record.fields["heartRate"],
+            field.value != .null, let patient = Self.person(of: record)
+        else { return nil }
+        let node = field.stamp.node
+        if people(of: node).isEmpty { return nil }
+        if ownPatient(of: node) == patient { return nil }
+        return "\(record.type)/\(record.id): heart rate from a Caregiver device"
+    }
+
     /// Removed now; or, while a change is checked, removed before it was signed.
     private func isRemoved(_ deviceId: String) -> Bool {
         guard devices[deviceId]?.removed == true else { return false }

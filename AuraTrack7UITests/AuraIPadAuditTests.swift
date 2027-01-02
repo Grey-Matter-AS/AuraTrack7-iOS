@@ -26,7 +26,7 @@ extension AuraLayoutAuditTests {
     /// narrow window) the system puts some under its own More, and the page is there by its
     /// navigation bar rather than its tab.
     private static let pageTitles = [
-        "aura.tab.people": "People", "aura.tab.settings": "Settings",
+        "aura.tab.people": "Care Circle", "aura.tab.settings": "Settings",
         "aura.tab.reports": "Reports", "aura.tab.medications": "Medications",
         // At compact width the system's tab bar gives its tabs no identifier.
         "aura.tab.more": "More",

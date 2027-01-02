@@ -79,6 +79,9 @@ explicitly send it somewhere. Grey-Matter AS never receives a record.
 12. A time-limited grant (a babysitter, a weekend) ends by itself at `until`; it is handled as a withdrawal.
 
 ## Body devices and the watch
+**Replaced by D-35 (2027-01-02):** rules 13, 14 and 17 below are superseded by `care-circle.md` rules 15,
+19 and 19a (a watch belongs to its iPhone's owner; Health only on own devices). Rules 15 and 16 stand.
+
 13. **Who Wears This Watch?** is offered from first launch (Set Up This Watch under Start, never in Start's
     way) and in the watch's settings: a person in the household, or "a caregiver". watchOS tells an app
     nothing when a watch is taken off or moved to another wrist, so the watch never asks again by itself

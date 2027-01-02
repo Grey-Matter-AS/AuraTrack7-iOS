@@ -74,15 +74,14 @@ struct AuraPeopleModelTests {
         #expect(app.wellbeingOn)
     }
 
-    /// Each person has their own caregiver: set from the other person's page, it is theirs alone.
-    @Test func aCaregiverBelongsToOnePerson() async throws {
+    /// The typed caregiver and "who uses this device" settings are gone (D-35): they are
+    /// refused, so nothing can set them again.
+    @Test func theRemovedKeysAreRefused() async throws {
         let app = try await model(seeded: true)
-        let sam = app.patientId
-        let kim = try #require(app.patients.first { $0.id != sam })
-        #expect(await app.setSetting("carerName", .string("Robin Example"), for: kim.id))
-        #expect(await app.settings(of: kim.id).string("carerName") == "Robin Example")
-        #expect(app.settings.string("carerName") != "Robin Example")
-        #expect(await app.settings(of: sam).string("carerName") != "Robin Example")
+        for key in ["carerName", "carerPhone", "selfPatient", "healthPersonId"] {
+            #expect(await app.setSetting(key, .string("x")) == false, "\(key)")
+        }
+        #expect(await app.setSetting("carerIsContact", .bool(true)) == false)
     }
 
     /// Each person has their own emergency plan; the one shown and used is the chosen person's.
@@ -123,7 +122,8 @@ struct AuraPeopleModelTests {
         // (care-circle.md rules 21, 22).
         #expect(app.simpleRecording(for: app.patientId))
         #expect(app.recordedBy == .carer)
-        await app.setSetting("selfPatient", .string(app.patientId))
+        let household = try #require(app.household)
+        #expect(await household.useThisDevice(for: app.patientId) == nil)
         #expect(app.recordedBy == .person)
         // Advanced is this device's own choice; who records stays the patient.
         await app.setSetting("recordingMode", .string("advanced"))

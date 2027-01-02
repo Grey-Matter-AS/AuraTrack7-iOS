@@ -215,14 +215,74 @@
             }
         }
 
+        // MARK: Belongs To (D-35)
+
+        /// The patient a device is the own device of, or nil for a Caregiver device.
+        public func ownPatient(of device: String) -> String? { sharing?.ownPatient(of: device) }
+
+        /// The people a device may record for, its own patient first.
+        public func recordsFor(_ device: String) -> [String] { sharing?.recordsFor(device) ?? [] }
+
+        public func isEmergencyPhone(_ device: String) -> Bool {
+            guard let patient = ownPatient(of: device) else { return false }
+            return sharing?.isEmergencyPhone(device, of: patient) ?? false
+        }
+
+        /// Whether this device may change who a device belongs to: it decides for someone in
+        /// the circle (the signed lists check each person, rules 16, 17).
+        public var mayChangeBelongsTo: Bool { decidesForAnyone }
+
+        /// Belongs To (care-circle.md rule 15): the people a device belongs to, written as their
+        /// signed device lists. Added first, then taken out of the others, so the device is never
+        /// without a person in between.
+        public func setBelongsTo(_ device: String, to people: Set<String>) async -> String? {
+            let before = Set(sharing?.people(of: device) ?? [])
+            guard people != before, !people.isEmpty else { return nil }
+            return await change(String(localized: "Change who this device belongs to")) {
+                household in
+                for person in people.subtracting(before).sorted() {
+                    try await household.addDevice(device, to: person)
+                }
+                for person in before.subtracting(people).sorted() {
+                    try await household.removeDevice(device, from: person)
+                }
+            }
+        }
+
+        /// A patient's own phone kept for others to use (D-33's Emergency Phone).
+        public func setEmergencyPhone(_ device: String, _ on: Bool) async -> String? {
+            guard let patient = ownPatient(of: device) else { return nil }
+            return await change(String(localized: "Change the emergency phone")) { household in
+                try await household.setEmergencyPhone(device, of: patient, on)
+            }
+        }
+
+        /// A Caregiver's name and phone (D-35): their own device, or one that decides for anyone.
+        public func mayEditCaregiver(_ id: String) -> Bool {
+            myPeople.contains(id) || decidesForAnyone
+        }
+
+        public func updateCaregiver(_ id: String, name: String, phone: String) async -> String? {
+            await change(String(localized: "Change a Caregiver's details")) { household in
+                try await household.updateCaregiver(
+                    id, name: Self.clean(name), phone: Self.cleanPhone(phone))
+            }
+        }
+
+        /// Whether a Caregiver has a device in the circle (so they can receive its alerts).
+        public func hasDevice(_ person: String) -> Bool {
+            !(sharing?.activeDevices(of: person).isEmpty ?? true)
+        }
+
         /// A new caregiver: their name, the patients they are linked to, and whether they use
         /// this device. Returns a problem, or nil.
-        public func addCaregiver(name: String, caringFor patients: [String], usesThisDevice: Bool)
-            async -> String?
-        {
+        public func addCaregiver(
+            name: String, phone: String = "", caringFor patients: [String], usesThisDevice: Bool
+        ) async -> String? {
             let id = deviceId
             return await change(String(localized: "Add a caregiver")) { household in
-                let person = try await household.addCaregiver(name: Self.clean(name))
+                let person = try await household.addCaregiver(
+                    name: Self.clean(name), phone: Self.cleanPhone(phone))
                 if usesThisDevice { try await household.addDevice(id, to: person) }
                 for patient in patients {
                     try await household.link([person], to: patient)

@@ -50,41 +50,34 @@ public struct AuraWatchRecordingMessage: Sendable, Equatable {
     }
 }
 
-/// iPhone → Watch: whom the Watch records for, the plan's numbers, the phone's own running
-/// recording (so the Watch shows it instead of a second Start), and the Watch recordings the
-/// phone has saved (so the Watch can let go of its copy). The household's people by id and name
-/// only, so the watch can ask who wears it (D-32, sharing.md rule 13); no records.
+/// iPhone → Watch: who the watch belongs to and whom it may record for (D-35, care-circle.md
+/// rule 19), each with their plan's numbers; the phone's own running recording (so the Watch
+/// shows it instead of a second Start), and the Watch recordings the phone has saved (so the
+/// Watch can let go of its copy). Ids, names and numbers only; no records.
 public struct AuraWatchContext: Codable, Sendable, Equatable {
-    public var patientId: String
-    /// `self` or `carer`.
-    public var recordedBy: String
-    public var alertMinutes: Int
-    public var clusterMinCount: Int
-    public var clusterWindowMinutes: Int
+    /// The patient whose own iPhone this watch is paired with: it measures them. Nil on a
+    /// Caregiver's iPhone (a Caregiver watch: no heart rate, no Automatic Recording).
+    public var owner: String?
     /// The phone's own recording: its Start, or nil when none is running.
     public var phoneRecordingStartMs: Int64?
     /// Watch recordings saved on the phone, newest last (at most 20).
     public var saved: [String]
-    /// The person's running EEG session, for quick diary entries on the Watch (N12d D11); nil
-    /// when none runs.
+    /// A running EEG session, for quick diary entries on the Watch (N12d D11), and whose it is;
+    /// nil when none runs.
     public var eegSessionId: String?
-    /// The household's people, by id and the name shown (D-32 Part 0).
+    public var eegPatientId: String
+    /// The people this watch may record for, the owner first (D-35).
     public var people: [AuraWatchPerson]
 
     public init(
-        patientId: String = "", recordedBy: String = "carer", alertMinutes: Int = 5,
-        clusterMinCount: Int = 3, clusterWindowMinutes: Int = 8,
-        phoneRecordingStartMs: Int64? = nil, saved: [String] = [], eegSessionId: String? = nil,
-        people: [AuraWatchPerson] = []
+        owner: String? = nil, phoneRecordingStartMs: Int64? = nil, saved: [String] = [],
+        eegSessionId: String? = nil, eegPatientId: String = "", people: [AuraWatchPerson] = []
     ) {
-        self.patientId = patientId
-        self.recordedBy = recordedBy
-        self.alertMinutes = alertMinutes
-        self.clusterMinCount = clusterMinCount
-        self.clusterWindowMinutes = clusterWindowMinutes
+        self.owner = owner
         self.phoneRecordingStartMs = phoneRecordingStartMs
         self.saved = saved
         self.eegSessionId = eegSessionId
+        self.eegPatientId = eegPatientId
         self.people = people
     }
 
@@ -104,10 +97,9 @@ public struct AuraWatchContext: Codable, Sendable, Equatable {
         self = value
     }
 
-    public var settings: EmergencySettings {
-        EmergencySettings(
-            emergencyAlertMinutes: alertMinutes, clusterMinCount: clusterMinCount,
-            clusterWindowMinutes: clusterWindowMinutes)
+    /// A person's plan numbers; the standard plan for someone the watch has not heard of.
+    public func settings(for patientId: String) -> EmergencySettings {
+        people.first { $0.id == patientId }?.settings ?? AuraWatchPerson(id: "", name: "").settings
     }
 
     /// The phone's recording is still running: started under 12 minutes ago.

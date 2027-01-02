@@ -94,152 +94,6 @@
 
     /// More → People (F-601): everyone recorded here, with their colour. Add, change, record for,
     /// remove (from two people on, never during a recording, after a question).
-    struct AuraPeopleView: View {
-        let model: AuraAppModel
-        @State private var editing: Patient?
-        @State private var adding = false
-        @State private var removing: Patient?
-        @State private var removingCounts: (total: Int, seizures: Int) = (0, 0)
-        @State private var failed = false
-        @State private var addingCaregiver = false
-
-        /// The Care Circle's caregivers this device may know (D-33, care-circle.md rule 5).
-        @ViewBuilder private var caregiversSection: some View {
-            if let household = model.household, household.sharesInHousehold {
-                Section {
-                    ForEach(household.knownCaregivers, id: \.id) { caregiver in
-                        Text(
-                            caregiver.name
-                                + (household.myPeople.contains(caregiver.id)
-                                    ? String(localized: " (You)") : ""))
-                    }
-                    if household.decidesForAnyone || household.myPeople.isEmpty {
-                        Button {
-                            addingCaregiver = true
-                        } label: {
-                            AuraRowLabel(title: "Add a Caregiver", systemImage: "person.badge.plus")
-                        }
-                        .accessibilityIdentifier("aura.people.addCaregiver")
-                    }
-                } header: {
-                    AuraSectionHeader("Caregivers")
-                } footer: {
-                    Text(
-                        "A caregiver sees all the records of the people they are linked to, receives their alerts and can record for them. Link caregivers on each person's page."
-                    )
-                    .foregroundStyle(Color.primary)
-                }
-            }
-        }
-
-        var body: some View {
-            List {
-                Section {
-                    ForEach(model.patients) { person in
-                        row(person)
-                    }
-                } footer: {
-                    Text(
-                        "Each person's seizures, medications and notes are kept separate. Their colour tells them apart on Home, in History and while recording."
-                    )
-                    .foregroundStyle(Color.primary)
-                }
-                Section {
-                    Button {
-                        adding = true
-                    } label: {
-                        AuraRowLabel(title: "Add a Person", systemImage: "person.badge.plus")
-                    }
-                    .accessibilityIdentifier("aura.people.add")
-                }
-                caregiversSection
-            }
-            .navigationTitle("People")
-            .navigationBarTitleDisplayMode(.inline)
-            .sheet(isPresented: $adding) {
-                NavigationStack { AuraPersonForm(model: model, person: nil) }
-            }
-            .sheet(isPresented: $addingCaregiver) {
-                if let household = model.household {
-                    NavigationStack { AuraAddCaregiverView(model: model, household: household) }
-                }
-            }
-            .sheet(item: $editing) { person in
-                NavigationStack { AuraPersonForm(model: model, person: person) }
-            }
-            .alert(
-                removing.map { "Remove \(auraDisplayName($0))?" } ?? "",
-                isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
-                presenting: removing
-            ) { person in
-                Button("Remove for Good", role: .destructive) {
-                    Task {
-                        if !(await model.removeOrAsk(id: person.id)) { failed = true }
-                        removing = nil
-                    }
-                }
-                .accessibilityIdentifier("aura.people.removeConfirm")
-                Button("Cancel", role: .cancel) { removing = nil }
-            } message: { _ in
-                Text(
-                    "\(removingCounts.seizures) seizures and \(removingCounts.total - removingCounts.seizures) other records of this person will be deleted from this device and will not be in the next backup. This cannot be undone."
-                )
-            }
-            .alert("This could not be done. Nothing was changed. Try again.", isPresented: $failed)
-            {
-                Button("OK", role: .cancel) {}
-            }
-        }
-
-        private func row(_ person: Patient) -> some View {
-            HStack {
-                Button {
-                    editing = person
-                } label: {
-                    HStack(spacing: 12) {
-                        AuraPersonBadge(person: person)
-                        Spacer()
-                        if person.id == model.patientId {
-                            Text("Recording For").font(.callout)
-                        }
-                    }
-                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityHint(Text("Changes this person."))
-                .accessibilityIdentifier("aura.people.person.\(auraDisplayName(person))")
-            }
-            .swipeActions(edge: .trailing) {
-                if model.patients.count >= 2 && !model.isRecording {
-                    Button("Remove", systemImage: "trash", role: .destructive) {
-                        Task { await askToRemove(person) }
-                    }
-                }
-            }
-            .contextMenu {
-                if person.id != model.patientId && !model.isRecording {
-                    Button(
-                        "Record for This Person", systemImage: "person.crop.circle.badge.checkmark"
-                    ) {
-                        Task { await model.switchPatient(to: person.id) }
-                    }
-                }
-                Button("Edit", systemImage: "square.and.pencil") { editing = person }
-                if model.patients.count >= 2 && !model.isRecording {
-                    Button("Remove", systemImage: "trash", role: .destructive) {
-                        Task { await askToRemove(person) }
-                    }
-                }
-            }
-        }
-
-        private func askToRemove(_ person: Patient) async {
-            removingCounts = await model.recordsOwned(by: person.id)
-            removing = person
-        }
-    }
-
     /// Adds or changes a person: name, date of birth, emergency contact and phone, colour.
     struct AuraPersonForm: View {
         let model: AuraAppModel
@@ -248,15 +102,8 @@
         @State private var name = ""
         @State private var hasBirthDate = false
         @State private var birthDate = Date()
-        @State private var contact = ""
-        @State private var phone = ""
         @State private var color = PatientColor.all[0].hex
         @State private var bodyFigure = Patient.figures[0]
-        @State private var caregiverName = ""
-        @State private var caregiverPhone = ""
-        @State private var caregiverIsContact = false
-        /// The caregiver's details as stored, so only a change is written.
-        @State private var storedCaregiver: [String: AuraJSON] = [:]
         @State private var askRemove = false
         @State private var removeCounts: (total: Int, seizures: Int) = (0, 0)
         @State private var failed = false
@@ -281,37 +128,6 @@
                         DatePicker(
                             "Date", selection: $birthDate, in: ...Date(),
                             displayedComponents: .date)
-                    }
-                }
-                Section {
-                    TextField("Name", text: $caregiverName, axis: .vertical)
-                        .textContentType(.name)
-                        .accessibilityIdentifier("aura.person.caregiverName")
-                    TextField("Phone", text: $caregiverPhone, axis: .vertical)
-                        .keyboardType(.phonePad)
-                        .textContentType(.telephoneNumber)
-                        .accessibilityIdentifier("aura.person.caregiverPhone")
-                    Toggle("Also the Emergency Contact", isOn: $caregiverIsContact.animation())
-                        .accessibilityIdentifier("aura.person.caregiverIsContact")
-                } header: {
-                    AuraSectionHeader("Main Caregiver")
-                } footer: {
-                    Text(
-                        "Shown with the contacts on the emergency screen. Caregivers who share the records in a Care Circle are added in People."
-                    )
-                    .foregroundStyle(Color.primary)
-                }
-                // The caregiver can be the emergency contact; otherwise someone else is named.
-                if !caregiverIsContact {
-                    Section {
-                        TextField("Name", text: $contact, axis: .vertical)
-                            .accessibilityIdentifier("aura.person.contact")
-                        TextField("Phone", text: $phone, axis: .vertical)
-                            .keyboardType(.phonePad)
-                            .textContentType(.telephoneNumber)
-                            .accessibilityIdentifier("aura.person.phone")
-                    } header: {
-                        AuraSectionHeader("Emergency Contact")
                     }
                 }
                 Section {
@@ -364,7 +180,6 @@
                 }
             }
             .onAppear(perform: fill)
-            .task { await fillCaregiver() }
             .alert("Remove \(auraDisplayName(person))?", isPresented: $askRemove) {
                 Button("Remove for Good", role: .destructive) {
                     Task {
@@ -390,8 +205,6 @@
         private func fill() {
             guard let person else { return }
             name = person.name
-            contact = person.emergencyContact
-            phone = person.emergencyPhone
             color = PatientColor.of(hex: person.color).hex
             bodyFigure = person.bodyFigure
             if let day = person.dateOfBirth, let date = Self.dayFormatter.date(from: day) {
@@ -399,23 +212,6 @@
                 birthDate = date
             }
         }
-
-        private func fillCaregiver() async {
-            guard let person else { return }
-            let theirs = await model.settings(of: person.id)
-            caregiverName = theirs.string("carerName")
-            caregiverPhone = theirs.string("carerPhone")
-            caregiverIsContact = theirs.bool("carerIsContact")
-            storedCaregiver = [
-                "carerName": .string(caregiverName), "carerPhone": .string(caregiverPhone),
-                "carerIsContact": .bool(caregiverIsContact),
-            ]
-        }
-
-        /// The caregiver's details before any are given.
-        private static let unset: [String: AuraJSON] = [
-            "carerName": .string(""), "carerPhone": .string(""), "carerIsContact": .bool(false),
-        ]
 
         private static var dayFormatter: DateFormatter {
             let formatter = DateFormatter()
@@ -434,8 +230,6 @@
         private func save() async {
             var changed = person ?? Patient(name: "")
             changed.name = Self.oneLine(name)
-            changed.emergencyContact = Self.oneLine(contact)
-            changed.emergencyPhone = Self.oneLine(phone)
             // An unknown colour the record held stays unless another was picked.
             if person == nil || PatientColor.of(hex: person?.color ?? "").hex != color {
                 changed.color = color
@@ -446,18 +240,7 @@
                 person == nil
                 ? await model.addPatient(changed)
                 : (await model.updatePatient(changed) ? changed.id : nil)
-            var ok = savedId != nil
-            if let savedId {
-                // The caregiver's details are this person's settings.
-                for (key, value) in [
-                    ("carerName", AuraJSON.string(Self.oneLine(caregiverName))),
-                    ("carerPhone", .string(Self.oneLine(caregiverPhone))),
-                    ("carerIsContact", .bool(caregiverIsContact)),
-                ] where value != (storedCaregiver[key] ?? Self.unset[key]) {
-                    ok = await model.setSetting(key, value, for: savedId) && ok
-                }
-            }
-            if ok {
+            if savedId != nil {
                 AccessibilityNotification.Announcement(String(localized: "Saved")).post()
                 dismiss()
             } else {

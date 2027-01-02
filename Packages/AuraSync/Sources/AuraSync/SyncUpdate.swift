@@ -196,7 +196,7 @@ public enum SyncUpdate {
         applied.add(
             await SyncSession.apply(
                 mine.map { policy.projected($0, for: household.deviceId) }, refusedByMode: 0,
-                to: household.store, myId: household.deviceId, since: nil))
+                to: household.store, myId: household.deviceId, since: nil, policy: policy))
         let keysChanged = try await household.adoptKeys()
         return Opened(
             from: content.from, madeAt: content.madeAt, records: content.records.count,

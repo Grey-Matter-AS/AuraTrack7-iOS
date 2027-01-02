@@ -21,7 +21,8 @@
                     Spacer(minLength: 8)
                     length.layoutPriority(1)
                 }
-                let badges = AuraSeizureBadges.titles(seizure, flags: flags)
+                let badges = AuraSeizureBadges.titles(
+                    seizure, flags: flags, recordedTwice: model.recordedTwice[seizure.id] != nil)
                 if !badges.isEmpty {
                     Text(badges.joined(separator: " · ")).font(.callout)
                 }
@@ -43,8 +44,11 @@
 
     /// The badges of a seizure, the same on Home, in History and on its detail screen.
     enum AuraSeizureBadges {
-        static func titles(_ seizure: SeizureRecord, flags: DangerFlags?) -> [String] {
+        static func titles(
+            _ seizure: SeizureRecord, flags: DangerFlags?, recordedTwice: Bool = false
+        ) -> [String] {
             var titles: [String] = []
+            if recordedTwice { titles.append(String(localized: "Recorded Twice")) }
             if seizure.status == "in_progress" {
                 titles.append(String(localized: "Still Recording"))
             }

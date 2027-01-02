@@ -38,17 +38,20 @@ final class AuraPeopleUITests: XCTestCase {
         item.tap()
     }
 
-    /// Add a person; they are listed (F-601).
+    /// Add a person from the Care Circle page; they are listed under their own heading (F-601,
+    /// D-35). The wizard asks Can Consent with no default.
     @MainActor
     func testAddAPerson() throws {
         let app = launch("people", anchor: "aura.people.add")
-        element(app, "aura.people.add").tap()
-        let name = element(app, "aura.person.name")
+        tap(app, element(app, "aura.people.add"))
+        let name = element(app, "aura.setUp.name")
         XCTAssertTrue(name.waitForExistence(timeout: 5))
         name.tap()
         name.typeText("Robin Example")
-        element(app, "aura.person.save").tap()
-        XCTAssertTrue(element(app, "aura.people.person.Robin Example").waitForExistence(timeout: 5))
+        tap(app, app.buttons["Yes"].firstMatch)
+        tap(app, element(app, "aura.setUp.next"))
+        tap(app, element(app, "aura.setUp.close"))
+        XCTAssertTrue(element(app, "aura.circle.person.Robin Example").waitForExistence(timeout: 5))
     }
 
     /// Switch the person on Home; the switcher names them (F-111).
@@ -125,7 +128,7 @@ final class AuraPeopleUITests: XCTestCase {
     /// Settings → Set Up Again asks first: change this person's set-up, or add a new person.
     @MainActor
     func testSetUpAgainAsksFirst() throws {
-        let app = launch("settings", anchor: "aura.settings.people")
+        let app = launch("settings", anchor: "aura.settings.careCircle")
         tap(app, element(app, "aura.settings.setUp"))
         XCTAssertTrue(element(app, "aura.settings.setUpChange").waitForExistence(timeout: 5))
         XCTAssertTrue(element(app, "aura.settings.setUpAdd").exists)

@@ -50,11 +50,13 @@ own spelling ("GNU General Public License"). Apple's own names follow Apple's en
 | The undo of a switch to "can't consent" | "[caregiver] now decides about your information.", **Not Right? Undo** | `undoable` | |
 | A change agreed with the patient present | **[name] Agreed in Person**; "Not yet confirmed by [name]." | `inPerson`, `confirmed` | |
 | A change waiting for a second caregiver | "Another caregiver needs to agree before this counts."; **Agree**, **Decline** | `careRequest` | |
-| Who uses a device | **Who Uses This Device?**; Add a Device: **Who Will Use It?** | `personDevices` | |
+| Who a device belongs to | **Belongs To**: **[name]'s Own** or **Caregiver Device** ([names]); first launch: **This iPhone Belongs To** | `personDevices` | Replaces Who Uses This Device? (D-35, *proposed 2027-01-02*) |
 | A patient's phone kept for others to use | **Emergency Phone** | `emergency` | For babysitters and schools; they are never in the circle |
 | Caregivers allowed to export | **Caregivers May Share Reports** | `sharesReports` | |
 | The recording screen | **Recording Mode**: **Simple** (one Stop, the default), **Advanced** (a button for each phase) | `recordingMode` | Replaces Who Records; device setting |
-| The watch's wearer | **Who Wears This Watch?**; under Start "Worn by [name]", "Worn by a caregiver"; **Set Up This Watch** | `wearer` | "Still Worn by [name]?" dropped at Part 0: watchOS gives no wrist signal |
+| A Caregiver watch's Start | **Start for [name]**, one per person; "To measure [name]'s heart rate, pair this watch with [name]'s own iPhone or use Family Setup." | | Replaces Who Wears This Watch? (D-35, *proposed 2027-01-02*) |
+| One seizure saved twice | **Recorded Twice**; **Combine** | `combinedInto` | D-35, *proposed 2027-01-02* |
+| A plan contact without the app | "No app: no automatic alerts" | | D-35, *proposed 2027-01-02* |
 | Watch to iPhone | **Send Automatically**, **Only When I Choose**, **Send to iPhone**, "Not Sent Yet" | | |
 | Family Setup watch export | **Share**, "[n] Recordings Not Exported Yet" | | |
 

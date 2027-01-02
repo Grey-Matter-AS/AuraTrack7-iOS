@@ -96,9 +96,10 @@
             Wellbeing.entries(on: todayKey, wellbeingEntries).first
         }
 
-        /// This device's Apple Health belongs to the current person (N12d D5).
+        /// This device reads the current person's Apple Health: it is their own device and Read
+        /// From Apple Health is on (D-35; a Caregiver device never reads Health).
         var readsHealthForThisPerson: Bool {
-            !patientId.isEmpty && settings.string("healthPersonId") == patientId
+            !patientId.isEmpty && ownPatientHere == patientId && settings.bool("readsHealth")
         }
 
         /// Saves a check-in, cleaned (rules 2). Returns whether it was saved.

@@ -7,155 +7,6 @@
     import SwiftUI
     import UniformTypeIdentifiers
 
-    /// Settings → Household (N16, F-1101 to F-1106): make or join a household, its devices, syncing,
-    /// updates by QR code or file, and what syncing can and cannot do.
-    struct AuraHouseholdView: View {
-        @Bindable var model: AuraAppModel
-        @Bindable var household: AuraHouseholdModel
-        @State private var sheet: Sheet?
-        @State private var askLeave = false
-
-        enum Sheet: String, Identifiable {
-            case create, join, add, update
-            var id: String { rawValue }
-        }
-
-        var body: some View {
-            List {
-                switch household.phase {
-                case .loading:
-                    ProgressView()
-                case .none:
-                    notSet
-                case .removed:
-                    removed
-                case .member:
-                    member
-                }
-                Section("How Syncing Works") {
-                    Text(
-                        "Your Care Circle's devices share their records directly when they are on the same Wi-Fi, sealed with keys only your Care Circle has. Nothing goes to a server. AuraTrack7 looks for them for about a minute when you open it, and after a recording is saved."
-                    )
-                    Text(
-                        "A closed app cannot be woken to sync. Devices that have been apart catch up when they meet again, or with an update by QR code or file."
-                    )
-                    Text(
-                        "This device asks once for permission to find devices on your local network. AuraTrack7 uses it only to reach your Care Circle's devices. Without it, use QR codes and files."
-                    )
-                }
-                .font(.callout)
-            }
-            .navigationTitle("Care Circle")
-            .navigationBarTitleDisplayMode(.inline)
-            .sheet(item: $sheet) { which in
-                NavigationStack {
-                    switch which {
-                    case .create: AuraHouseholdCreateView(model: model, household: household)
-                    case .join: AuraHouseholdJoinView(model: model, household: household)
-                    case .add: AuraAddDeviceView(model: model, household: household)
-                    case .update: AuraHouseholdUpdateView(household: household)
-                    }
-                }
-            }
-            .confirmationDialog(
-                "Leave the Care Circle on This Device?", isPresented: $askLeave,
-                titleVisibility: .visible
-            ) {
-                Button("Leave the Care Circle", role: .destructive) {
-                    Task { await model.leaveCareCircle() }
-                }
-                .accessibilityIdentifier("aura.household.leaveConfirm")
-                Button("Cancel", role: .cancel) {}
-            } message: {
-                Text(
-                    "This device forgets the Care Circle's keys and stops syncing. Every record on it stays. The other devices still list it until one of them removes it."
-                )
-            }
-        }
-
-        @ViewBuilder private var notSet: some View {
-            Section {
-                Text(
-                    "A Care Circle is the iPhones, iPads and Apple Watches that record for the same people. Their records stay the same on every device."
-                )
-                Button("Make a Care Circle") { sheet = .create }
-                    .accessibilityIdentifier("aura.household.create")
-                Button("Join a Care Circle") { sheet = .join }
-                    .accessibilityIdentifier("aura.household.join")
-            }
-            if let note = household.note { Section { Text(note) } }
-        }
-
-        @ViewBuilder private var removed: some View {
-            Section {
-                Label(
-                    "This device was removed from the Care Circle. It keeps what it had but receives nothing new.",
-                    systemImage: "person.crop.circle.badge.xmark")
-                Button("Leave the Care Circle", role: .destructive) { askLeave = true }
-                    .accessibilityIdentifier("aura.household.leave")
-            }
-        }
-
-        @ViewBuilder private var member: some View {
-            Section {
-                Button {
-                    Task { await household.search(for: 60) }
-                } label: {
-                    HStack {
-                        Label("Sync Now", systemImage: "arrow.triangle.2.circlepath")
-                        Spacer()
-                        if household.searching { ProgressView() }
-                    }
-                }
-                .disabled(household.searching)
-                .accessibilityIdentifier("aura.household.sync")
-                if let note = household.note {
-                    Text(note).accessibilityIdentifier("aura.household.note")
-                }
-                NavigationLink {
-                    AuraHouseholdStatusView(household: household)
-                } label: {
-                    Label("Care Circle Up to Date?", systemImage: "checklist")
-                }
-                .accessibilityIdentifier("aura.household.status")
-            }
-            Section("Devices") {
-                ForEach(household.devices.filter { !$0.removed }) { device in
-                    NavigationLink {
-                        AuraHouseholdDeviceView(
-                            model: model, household: household, deviceId: device.id)
-                    } label: {
-                        AuraHouseholdDeviceRow(
-                            device: device, isThis: device.id == household.deviceId)
-                    }
-                    .accessibilityIdentifier("aura.household.device")
-                }
-                Button("Add a Device") { sheet = .add }
-                    .accessibilityIdentifier("aura.household.add")
-            }
-            if !household.removedDevices.isEmpty {
-                Section("Removed") {
-                    ForEach(household.removedDevices) { device in
-                        AuraHouseholdDeviceRow(device: device, isThis: false)
-                    }
-                }
-            }
-            Section("Alerts to Other Devices") {
-                AuraHouseholdChoicesView(model: model, household: household)
-            }
-            Section {
-                Button("Update by QR Code or File") { sheet = .update }
-                    .accessibilityIdentifier("aura.household.update")
-            } footer: {
-                Text("For devices that cannot meet on the same Wi-Fi.")
-            }
-            Section {
-                Button("Leave the Care Circle", role: .destructive) { askLeave = true }
-                    .accessibilityIdentifier("aura.household.leave")
-            }
-        }
-    }
-
     struct AuraHouseholdDeviceRow: View {
         let device: HouseholdDevice
         let isThis: Bool
@@ -183,57 +34,6 @@
             case "ipad": "ipad"
             case "watch": "applewatch"
             default: "iphone"
-            }
-        }
-    }
-
-    /// Making a household: this device's name and the household's choices, asked once.
-    struct AuraHouseholdCreateView: View {
-        let model: AuraAppModel
-        @Bindable var household: AuraHouseholdModel
-        @Environment(\.dismiss) private var dismiss
-        @State private var name = AuraHouseholdModel.defaultName
-        @State private var choices = HouseholdChoices()
-        @State private var problem: String?
-        /// Made: the guided set-up follows on the same sheet.
-        @State private var made = false
-
-        var body: some View {
-            if made {
-                AuraCircleSetUpView(model: model, household: household) { dismiss() }
-            } else {
-                form
-            }
-        }
-
-        private var form: some View {
-            Form {
-                Section("This Device") {
-                    TextField("Name", text: $name)
-                        .accessibilityIdentifier("aura.household.name")
-                }
-                Section("Alerts to Caregivers Away From Home") {
-                    AuraRelayChoices(choices: $choices)
-                }
-                if let problem { Section { Text(problem) } }
-            }
-            .navigationTitle("Make a Care Circle")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
-                        .keyboardShortcut(.cancelAction)
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Make") {
-                        Task {
-                            problem = await household.create(name: name, choices: choices)
-                            if problem == nil { made = true }
-                        }
-                    }
-                    .accessibilityIdentifier("aura.household.make")
-                    .keyboardShortcut(.defaultAction)
-                }
             }
         }
     }
@@ -309,6 +109,8 @@
                                     .formatted(date: .abbreviated, time: .shortened))
                         }
                     }
+                    belongsTo
+                    if isThis { thisDeviceSettings }
                     Section("Alerts on This Device") {
                         Toggle(
                             "Alerts",
@@ -359,6 +161,105 @@
                 Button("Cancel", role: .cancel) {}
             } message: {
                 Text("This cannot be undone. To use the device again, it must join again.")
+            }
+        }
+
+        /// Belongs To (D-35): changed here only, by a device that decides.
+        @ViewBuilder private var belongsTo: some View {
+            Section {
+                if household.mayChangeBelongsTo {
+                    NavigationLink {
+                        AuraBelongsToView(model: model, household: household, deviceId: deviceId)
+                    } label: {
+                        LabeledContent("Belongs To", value: belongsToText)
+                    }
+                    .accessibilityIdentifier("aura.householdDevice.belongsTo")
+                } else {
+                    LabeledContent("Belongs To", value: belongsToText)
+                }
+                if household.ownPatient(of: deviceId) != nil {
+                    Toggle(
+                        "Emergency Phone",
+                        isOn: Binding(
+                            get: { household.isEmergencyPhone(deviceId) },
+                            set: { on in
+                                Task { problem = await household.setEmergencyPhone(deviceId, on) }
+                            })
+                    )
+                    .disabled(!household.mayChangeBelongsTo)
+                    .accessibilityIdentifier("aura.householdDevice.emergency")
+                }
+                Text(
+                    verbatim: AuraCircleWording.doing(deviceId, model: model, household: household)
+                )
+                .font(.footnote)
+            } footer: {
+                Text(
+                    "An emergency phone stays with the person for others to use, such as a babysitter. It holds all of the person's records."
+                )
+                .foregroundStyle(Color.primary)
+            }
+        }
+
+        private var belongsToText: String {
+            if let own = household.ownPatient(of: deviceId) {
+                return String(
+                    localized: "\(household.personName(own, patients: model.patients))'s Own")
+            }
+            let people = household.peopleUsing(deviceId)
+            if people.isEmpty { return String(localized: "Not Set") }
+            let names = AuraCircleWording.names(people, model: model, household: household)
+            return String(localized: "Caregiver Device (\(names))")
+        }
+
+        /// This device's own settings, moved here from Settings (D-35): Recording Mode, reading
+        /// Apple Health (own devices only) and what shows without unlocking.
+        @ViewBuilder private var thisDeviceSettings: some View {
+            AuraRecordingModeSection(
+                selection: Binding(
+                    get: { model.settings.string("recordingMode") },
+                    set: { model.set("recordingMode", .string($0)) }),
+                identifier: "aura.settings.recordingMode")
+            if let own = household.ownPatient(of: deviceId) {
+                let name = household.personName(own, patients: model.patients)
+                Section {
+                    Toggle(
+                        "Read From Apple Health",
+                        isOn: Binding(
+                            get: { model.settings.bool("readsHealth") },
+                            set: { on in
+                                Task {
+                                    if on { await AuraHealthReader.request() }
+                                    await model.setSetting("readsHealth", .bool(on))
+                                }
+                            })
+                    )
+                    .disabled(!AuraHealthReader.isAvailable)
+                    .accessibilityIdentifier("aura.settings.health")
+                } footer: {
+                    Text(
+                        "Fills in \(name)'s check-in from State of Mind and, if used, Cycle Tracking. Only on \(name)'s own device. The app only reads from Health and never writes to it."
+                    )
+                    .foregroundStyle(Color.primary)
+                }
+            }
+            Section {
+                Toggle(
+                    "First-Aid Card on the Lock Screen",
+                    isOn: Binding(
+                        get: { model.settings.bool("planOnLockScreen") },
+                        set: { model.set("planOnLockScreen", .bool($0)) })
+                )
+                .accessibilityIdentifier("aura.plan.lockScreen")
+                Toggle("Show the Last Entry in Widgets", isOn: $model.showInWidgets)
+                    .accessibilityIdentifier("aura.settings.widgets")
+            } header: {
+                AuraSectionHeader("Without Unlocking")
+            } footer: {
+                Text(
+                    "The first-aid card shows the emergency plan to anyone who picks up this device. Widgets show only when the last seizure was and how long it lasted, and are hidden while this device is locked."
+                )
+                .foregroundStyle(Color.primary)
             }
         }
 
@@ -472,23 +373,24 @@
         var body: some View {
             Form {
                 if !started && household.myPeople.isEmpty {
-                    // Who uses this device comes first: it decides whom it may add a device for.
+                    // Belongs To comes first: it decides whom it may add a device for.
                     Section {
                         NavigationLink {
-                            AuraWhoUsesView(model: model, household: household)
+                            AuraBelongsToView(
+                                model: model, household: household, deviceId: household.deviceId)
                         } label: {
-                            AuraRowLabel(title: "Who Uses This Device?", systemImage: "iphone")
+                            AuraRowLabel(title: "Belongs To", systemImage: "iphone")
                         }
                         .accessibilityIdentifier("aura.addDevice.whoUses")
                     } footer: {
                         Text(
-                            "First choose who uses this device, then who will use the new one."
+                            "First choose who this device belongs to, then who the new one belongs to."
                         )
                         .foregroundStyle(Color.primary)
                     }
                 } else if !started {
                     Section {
-                        Picker("Who Will Use It?", selection: $person) {
+                        Picker("Belongs To", selection: $person) {
                             Text("Choose").tag(String?.none)
                             ForEach(choices, id: \.id) { choice in
                                 Text(choice.name).tag(String?.some(choice.id))
@@ -503,7 +405,7 @@
                         Text(
                             isPatient && emergency
                                 ? "An emergency phone stays with the person for others to use, such as a babysitter. It holds all of the person's records."
-                                : "The new device holds what this person may see. Add a caregiver in People first if they are not listed."
+                                : "The new device holds what this person may see. Add a Caregiver on the Care Circle page first if they are not listed."
                         )
                         .foregroundStyle(Color.primary)
                     }

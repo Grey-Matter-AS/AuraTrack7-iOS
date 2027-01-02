@@ -60,9 +60,6 @@ public enum Settings {
         // The Recording Mode on this device (care-circle.md rule 21): Simple (one Stop) unless
         // Advanced (a button for each phase) is chosen.
         "recordingMode": choice(.device, "simple", ["simple", "advanced"]),
-        // Outside a Care Circle: the person who uses this device themselves, or "" (a caregiver's
-        // device). In a circle, who uses a device comes from its signed person links instead.
-        "selfPatient": text(.device, max: 64),
         "quickNoteLabels": Definition(scope: .patient, defaultValue: .array([])) {
             guard let items = $0.arrayValue, items.count <= 8 else { return false }
             return items.allSatisfy {
@@ -108,9 +105,9 @@ public enum Settings {
         // The menstrual cycle in the check-in, per person, off by default; the app never asks or
         // stores sex or gender (N12d D4).
         "trackMenstrualCycle": bool(.patient, false),
-        // Whose Apple Health data is on this device: one person's id, or "" for nobody. Read only
-        // (State of Mind, Cycle Tracking) and only into that person's check-ins (N12d D5).
-        "healthPersonId": text(.device, max: 120),
+        // Read From Apple Health (D-35): only a patient's own device reads Health, for its owner,
+        // when this is on. Read only (State of Mind, Cycle Tracking) into their check-ins (N12d).
+        "readsHealth": bool(.device, false),
         // Medications (N11).
         "assumeDosesTaken": bool(.device, false),
         "assumeDosesTakenSince": text(.device, max: 40),
@@ -119,9 +116,6 @@ public enum Settings {
         // Medication supply (N11b): a reminder when about this many days are left; 0 is off.
         "supplyReminderDays": int(.patient, 7, 0...60),
         // People and the clinician.
-        "carerName": text(.patient, max: 120),
-        "carerPhone": text(.patient, max: 120),
-        "carerIsContact": bool(.patient, false),
         "neurologistName": text(.patient, max: 120),
         "neurologistInstitution": text(.patient, max: 120),
         "neurologistContact": text(.patient, max: 120),

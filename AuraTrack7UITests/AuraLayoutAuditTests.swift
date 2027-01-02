@@ -287,8 +287,8 @@ final class AuraLayoutAuditTests: XCTestCase {
     func testPeopleAndModuleScreens() throws {
         continueAfterFailure = true
         let screens = [
-            ("home-cards", "aura.home.person"), ("people", "aura.people.person.Sam Example"),
-            ("person-form", "aura.person.name"), ("settings", "aura.settings.people"),
+            ("home-cards", "aura.home.person"), ("people", "aura.circle.person.Sam Example"),
+            ("person-form", "aura.person.name"), ("settings", "aura.settings.careCircle"),
             ("wellbeing", "aura.wellbeing.checkIn"),
             ("check-in", "aura.checkIn.scale.mood.scale.very_pleasant"),
             ("wellbeing-overview", "Overview"), ("eeg-diary", "aura.eeg.running"),
@@ -327,7 +327,7 @@ final class AuraLayoutAuditTests: XCTestCase {
     func testHouseholdScreens() throws {
         continueAfterFailure = true
         try auditScreens([
-            ("household", "aura.household.create"), ("household-member", "aura.household.sync"),
+            ("household", "aura.household.sync"), ("household-member", "aura.household.sync"),
         ])
     }
 

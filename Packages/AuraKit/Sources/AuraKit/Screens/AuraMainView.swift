@@ -204,9 +204,13 @@
         /// show it beside them; Help and About are single pages.
         @TabContentBuilder<TabId> fileprivate var morePages: some TabContent<TabId> {
             TabSection("More") {
-                Tab("People", systemImage: "person.2", value: TabId.people) {
-                    // People's rows open sheets, so there is nothing to show beside them.
-                    NavigationStack { AuraPeopleView(model: model).auraReadableWidth() }
+                Tab("Care Circle", systemImage: "person.2", value: TabId.people) {
+                    NavigationStack {
+                        if let household = model.household {
+                            AuraCareCircleView(model: model, household: household)
+                                .auraReadableWidth()
+                        }
+                    }
                 }
                 .accessibilityIdentifier("aura.tab.people")
                 Tab("Settings", systemImage: "gearshape", value: TabId.settings) {
@@ -283,8 +287,10 @@
             NavigationStack {
                 List {
                     Section {
-                        link("People", "person.2", "aura.more.people") {
-                            AuraPeopleView(model: model)
+                        if let household = model.household {
+                            link("Care Circle", "person.2", "aura.more.people") {
+                                AuraCareCircleView(model: model, household: household)
+                            }
                         }
                         link("Settings", "gearshape", "aura.more.settings") {
                             AuraSettingsView(model: model)

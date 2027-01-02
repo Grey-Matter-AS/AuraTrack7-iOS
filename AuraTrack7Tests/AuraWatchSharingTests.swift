@@ -6,9 +6,9 @@ import Testing
 
 @testable import AuraKit
 
-/// The watch's wearer and the explicit send to iPhone (D-32 Part 0, docs/spec/sharing.md rules
-/// 13–15). Fake recordings and names only.
-@Suite("Watch wearer and send")
+/// Who the watch belongs to (D-35, care-circle.md rule 19) and the explicit send to iPhone
+/// (sharing.md rule 15). Fake recordings and names only.
+@Suite("Watch owner and send")
 struct AuraWatchSharingTests {
     private let people = [
         AuraWatchPerson(id: "p1", name: "Test Person"),
@@ -32,43 +32,52 @@ struct AuraWatchSharingTests {
             released: released)
     }
 
-    // MARK: Rule 13: the wearer
+    // MARK: D-35: the watch belongs to its iPhone's person (care-circle.md rule 19)
 
-    @Test func theWearerIsStoredAsACode() {
-        #expect(AuraWatchWearer(code: "carer") == .caregiver)
-        #expect(AuraWatchWearer(code: "p1") == .person("p1"))
-        #expect(AuraWatchWearer(code: "") == nil)
-        var settings = AuraWatchSettings()
-        #expect(settings.wearer == nil)
-        #expect(settings.sendChoice == nil)
-        settings.wearer = .person("p2")
-        #expect(settings.wearerCode == "p2")
+    @Test func heartRateIsKeptOnlyOnAnOwnWatchForItsOwner() {
+        #expect(AuraWatchSharing.keepsHeartRate(owner: "p1", patientId: "p1"))
+        // Story 7: the owner's watch recording her child keeps none.
+        #expect(!AuraWatchSharing.keepsHeartRate(owner: "p1", patientId: "p2"))
+        // Story 3 and 4: a Caregiver watch keeps none.
+        #expect(!AuraWatchSharing.keepsHeartRate(owner: nil, patientId: "p1"))
+        #expect(!AuraWatchSharing.keepsHeartRate(owner: "", patientId: ""))
+        #expect(AuraWatchSharing.recordedBy(owner: "p1", patientId: "p1") == .person)
+        #expect(AuraWatchSharing.recordedBy(owner: nil, patientId: "p1") == .carer)
     }
 
-    @Test func aWearerWhoLeftTheHouseholdIsAskedForAgain() {
-        #expect(AuraWatchSharing.wearer(.person("p1"), in: people) == .person("p1"))
-        #expect(AuraWatchSharing.wearer(.person("gone"), in: people) == nil)
-        #expect(AuraWatchSharing.wearer(.caregiver, in: people) == .caregiver)
-        // Before the iPhone has told the watch who is in the household, the choice stays.
-        #expect(AuraWatchSharing.wearer(.person("p1"), in: []) == .person("p1"))
+    @Test func automaticRecordingIsOfferedOnlyOnAnOwnWatch() {
+        #expect(AuraWatchSharing.offersAutomaticRecording(owner: "p1"))
+        #expect(!AuraWatchSharing.offersAutomaticRecording(owner: nil))
+        #expect(!AuraWatchSharing.offersAutomaticRecording(owner: ""))
     }
 
-    // MARK: Rule 14: heart rate and Automatic Recording only for the wearer
-
-    @Test func heartRateIsKeptOnlyOnTheWearersOwnRecordings() {
-        #expect(AuraWatchSharing.keepsHeartRate(wearer: .person("p1"), patientId: "p1"))
-        #expect(!AuraWatchSharing.keepsHeartRate(wearer: .person("p2"), patientId: "p1"))
-        #expect(!AuraWatchSharing.keepsHeartRate(wearer: .caregiver, patientId: "p1"))
-        #expect(!AuraWatchSharing.keepsHeartRate(wearer: nil, patientId: "p1"))
-        #expect(!AuraWatchSharing.keepsHeartRate(wearer: .person(""), patientId: ""))
+    /// Story 3: one Start per person on a Caregiver's watch; story 7: the owner first.
+    @Test func startsArePerPersonWithTheOwnerFirst() {
+        let caregiver = AuraWatchContext(people: people)
+        #expect(AuraWatchSharing.starts(caregiver).map(\.id) == ["p1", "p2"])
+        let lena = AuraWatchContext(owner: "p2", people: people)
+        #expect(AuraWatchSharing.starts(lena).map(\.id) == ["p2", "p1"])
+        #expect(AuraWatchSharing.starts(AuraWatchContext()).isEmpty)
     }
 
-    @Test func automaticRecordingIsOfferedOnlyToTheWearer() {
-        #expect(AuraWatchSharing.offersAutomaticRecording(wearer: .person("p1"), patientId: "p1"))
-        #expect(!AuraWatchSharing.offersAutomaticRecording(wearer: .caregiver, patientId: "p1"))
-        #expect(!AuraWatchSharing.offersAutomaticRecording(wearer: nil, patientId: "p1"))
-        #expect(
-            !AuraWatchSharing.offersAutomaticRecording(wearer: .person("p2"), patientId: "p1"))
+    /// A Start from outside the app always starts (D-20): for the owner, the only person, or
+    /// (with several to choose from) whoever the iPhone records for.
+    @Test func aQuickStartAlwaysStarts() {
+        let owned = AuraWatchContext(owner: "p2", people: people)
+        #expect(AuraWatchSharing.quickStartPerson(owned) == "p2")
+        #expect(AuraWatchSharing.quickStartPerson(AuraWatchContext(people: [people[0]])) == "p1")
+        #expect(AuraWatchSharing.quickStartPerson(AuraWatchContext(people: people)) == "")
+    }
+
+    /// Each person's own plan goes to the watch; someone it has not heard of gets the standard one.
+    @Test func eachPersonHasTheirPlanOnTheWatch() {
+        let context = AuraWatchContext(
+            people: [AuraWatchPerson(id: "p1", name: "A", alertMinutes: 3), people[1]])
+        #expect(context.settings(for: "p1").emergencyAlertMinutes == 3)
+        #expect(context.settings(for: "p2").emergencyAlertMinutes == 5)
+        #expect(context.settings(for: "nobody").emergencyAlertMinutes == 5)
+        let back = AuraWatchContext(applicationContext: context.applicationContext)
+        #expect(back == context)
     }
 
     // MARK: Rule 15: the send choice

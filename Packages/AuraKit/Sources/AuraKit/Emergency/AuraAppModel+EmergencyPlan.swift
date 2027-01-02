@@ -31,23 +31,48 @@ import Foundation
             return (Self.countryName(trip.country), number.listed, number.also112)
         }
 
-        /// The contacts to show: those chosen for the plan, else the person's older typed
-        /// emergency contact (never deleted, rules.md#emergency-plan-content 3).
+        /// The contacts to call (D-35): those chosen for the plan. A Caregiver chosen from the Care
+        /// Circle shows their current name and number; one no longer in the circle keeps the last.
         var planContacts: [EmergencyPlanContent.Contact] {
-            let chosen = planContent.contacts
-            if !chosen.isEmpty { return chosen }
-            guard let person = patient, !person.emergencyPhone.isEmpty else { return [] }
-            let name =
-                person.emergencyContact.isEmpty ? person.emergencyPhone : person.emergencyContact
-            return [.init(name: name, phone: person.emergencyPhone)]
+            planContent.contacts.map(resolved)
         }
 
-        /// The caregiver, shown with the contacts when a phone number is there.
-        var planCaregiver: EmergencyPlanContent.Contact? {
-            let phone = settings.string("carerPhone")
-            guard !phone.isEmpty, !settings.bool("carerIsContact") else { return nil }
-            let name = settings.string("carerName")
-            return .init(name: name.isEmpty ? phone : name, phone: phone)
+        /// A plan contact as it is now: a Caregiver's details come from the Care Circle.
+        func resolved(_ contact: EmergencyPlanContent.Contact) -> EmergencyPlanContent.Contact {
+            guard let id = contact.caregiverId, let household,
+                let name = household.caregiverNames[id]
+            else { return contact }
+            let phone = household.caregiverPhones[id] ?? ""
+            return .init(
+                name: name.isEmpty ? contact.name : name,
+                phone: phone.isEmpty ? contact.phone : phone, caregiverId: id)
+        }
+
+        /// What the plan says next to a contact (D-35): whether they get the Care Circle's alerts.
+        enum PlanContactNote: Equatable {
+            /// In the Care Circle with a device: alerted automatically.
+            case alerted
+            /// No AuraTrack7 in the Care Circle (Android, a landline, anyone outside it).
+            case noApp
+            /// Chosen from the Care Circle, no longer in it: the last name and number are kept.
+            case leftCircle
+        }
+
+        func note(for contact: EmergencyPlanContent.Contact) -> PlanContactNote {
+            guard let id = contact.caregiverId else { return .noApp }
+            guard let household, household.caregiverNames[id] != nil else { return .leftCircle }
+            return household.hasDevice(id) ? .alerted : .noApp
+        }
+
+        /// Caregivers of the Care Circle with a phone number, not yet on this plan.
+        var circleContactChoices: [EmergencyPlanContent.Contact] {
+            guard let household else { return [] }
+            let chosen = Set(planContent.contacts.compactMap(\.caregiverId))
+            return household.knownCaregivers.compactMap { caregiver in
+                let phone = household.caregiverPhones[caregiver.id] ?? ""
+                guard !phone.isEmpty, !chosen.contains(caregiver.id) else { return nil }
+                return .init(name: caregiver.name, phone: phone, caregiverId: caregiver.id)
+            }
         }
 
         /// The plan as text for the Lock Screen, only when this device shows it (D-26).

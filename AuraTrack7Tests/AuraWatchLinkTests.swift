@@ -32,18 +32,19 @@ struct AuraWatchLinkTests {
         #expect(AuraWatchRecordingMessage(userInfo: info) == nil)
     }
 
-    @Test func theContextComesBackTheSameWithPeopleByIdAndNameOnly() throws {
+    @Test func theContextComesBackTheSameWithPeopleByIdNameAndPlanOnly() throws {
         let context = AuraWatchContext(
-            patientId: "p1", recordedBy: "self", alertMinutes: 4, clusterMinCount: 3,
-            clusterWindowMinutes: 8, phoneRecordingStartMs: 1_780_000_000_000, saved: ["r1"],
-            people: [AuraWatchPerson(id: "p1", name: "Test Person")])
+            owner: "p1", phoneRecordingStartMs: 1_780_000_000_000, saved: ["r1"],
+            people: [AuraWatchPerson(id: "p1", name: "Test Person", alertMinutes: 4)])
         let back = try #require(AuraWatchContext(applicationContext: context.applicationContext))
         #expect(back == context)
-        // A person is an id and a name (D-32 Part 0); no other field of the person goes.
+        // A person is an id, a name and their plan's numbers (D-35); no other field goes.
         let text = try #require(context.applicationContext.values.first as? String)
         let json = try JSONDecoder().decode(AuraJSON.self, from: Data(text.utf8))
         let person = try #require(json.objectValue?["people"]?.arrayValue?.first?.objectValue)
-        #expect(Set(person.keys) == ["id", "name"])
+        #expect(
+            Set(person.keys)
+                == ["id", "name", "alertMinutes", "clusterMinCount", "clusterWindowMinutes"])
     }
 
     @Test func thePhonesRecordingCountsForTwelveMinutesOnly() {

@@ -5,36 +5,33 @@ import AuraRules
 import AuraStore
 import Foundation
 
-// The watch's wearer and the explicit send to iPhone (D-32, docs/spec/sharing.md rules 13–15, Part 0).
-// Plain values and rules, so they are tested on the iPhone too.
+// Who the watch belongs to and the explicit send to iPhone (D-35, care-circle.md rule 19; D-32,
+// sharing.md rules 15, 16). Plain values and rules, so they are tested on the iPhone too.
 
-/// A person the watch may record for or be worn by: the id and the name shown, nothing else.
+/// A person the watch may record for: the id, the name shown and their plan's numbers, nothing
+/// else (each person has their own plan).
 public struct AuraWatchPerson: Codable, Sendable, Equatable, Hashable {
     public var id: String
     public var name: String
+    public var alertMinutes: Int
+    public var clusterMinCount: Int
+    public var clusterWindowMinutes: Int
 
-    public init(id: String, name: String) {
+    public init(
+        id: String, name: String, alertMinutes: Int = 5, clusterMinCount: Int = 3,
+        clusterWindowMinutes: Int = 8
+    ) {
         self.id = id
         self.name = name
-    }
-}
-
-/// Who wears this watch (sharing.md rule 13): a person in the household, or a caregiver.
-public enum AuraWatchWearer: Sendable, Equatable, Hashable {
-    case person(String)
-    case caregiver
-
-    /// Stored as `carer` or the person's id (ids are UUIDs, never `carer`).
-    public var code: String {
-        switch self {
-        case .person(let id): id
-        case .caregiver: "carer"
-        }
+        self.alertMinutes = alertMinutes
+        self.clusterMinCount = clusterMinCount
+        self.clusterWindowMinutes = clusterWindowMinutes
     }
 
-    public init?(code: String) {
-        guard !code.isEmpty else { return nil }
-        self = code == "carer" ? .caregiver : .person(code)
+    public var settings: EmergencySettings {
+        EmergencySettings(
+            emergencyAlertMinutes: alertMinutes, clusterMinCount: clusterMinCount,
+            clusterWindowMinutes: clusterWindowMinutes)
     }
 }
 
@@ -48,35 +45,30 @@ public enum AuraWatchSendChoice: String, Codable, Sendable, CaseIterable {
 
 /// What is chosen on the watch itself; kept on the watch only.
 public struct AuraWatchSettings: Codable, Sendable, Equatable {
-    /// `carer`, a person's id, or nil before anyone chose.
-    public var wearerCode: String?
     public var sendChoice: AuraWatchSendChoice?
 
-    public init(wearer: AuraWatchWearer? = nil, sendChoice: AuraWatchSendChoice? = nil) {
-        self.wearerCode = wearer?.code
+    public init(sendChoice: AuraWatchSendChoice? = nil) {
         self.sendChoice = sendChoice
-    }
-
-    public var wearer: AuraWatchWearer? {
-        get { wearerCode.flatMap(AuraWatchWearer.init(code:)) }
-        set { wearerCode = newValue?.code }
     }
 }
 
-/// The rules of rules 13–15, in one place.
+/// The rules of care-circle.md rule 19 and sharing.md rule 15, in one place.
 public enum AuraWatchSharing {
-    /// Heart rate is read and kept only when the recording's person wears the watch (rule 14).
-    /// A caregiver's watch, or one whose wearer nobody chose, reads none.
-    public static func keepsHeartRate(wearer: AuraWatchWearer?, patientId: String) -> Bool {
-        !patientId.isEmpty && wearer == .person(patientId)
+    /// Heart rate is read and kept only on an own watch, for its owner's recordings (D-35): a
+    /// Caregiver watch, or an owner's watch recording someone they care for, reads none.
+    public static func keepsHeartRate(owner: String?, patientId: String) -> Bool {
+        guard let owner, !owner.isEmpty else { return false }
+        return owner == patientId
     }
 
-    /// Automatic Recording is offered only for the wearer's own recordings (rule 14): it
-    /// measures the wrist it is on.
-    public static func offersAutomaticRecording(wearer: AuraWatchWearer?, patientId: String)
-        -> Bool
-    {
-        keepsHeartRate(wearer: wearer, patientId: patientId)
+    /// Automatic Recording is offered only on an own watch (it measures the wrist it is on).
+    public static func offersAutomaticRecording(owner: String?) -> Bool {
+        !(owner ?? "").isEmpty
+    }
+
+    /// Stored on the seizure: `self` for the owner's own recording, else `carer` (rule 22).
+    public static func recordedBy(owner: String?, patientId: String) -> RecordedBy {
+        keepsHeartRate(owner: owner, patientId: patientId) ? .person : .carer
     }
 
     /// A new recording leaves at once only with Send Automatically (rule 15); before anyone
@@ -85,19 +77,28 @@ public enum AuraWatchSharing {
         choice == .automatic
     }
 
-    /// The wearer as it still counts: a person who has left the household is no longer the
-    /// wearer, so the question comes back. Before the iPhone has told the watch who is in the
-    /// household (an empty list), the choice stays.
-    public static func wearer(_ wearer: AuraWatchWearer?, in people: [AuraWatchPerson])
-        -> AuraWatchWearer?
-    {
-        guard case .person(let id) = wearer, !people.isEmpty else { return wearer }
-        return people.contains { $0.id == id } ? wearer : nil
-    }
-
     /// The name shown for a person id, or nil when the watch has not heard it.
     public static func name(of id: String, in people: [AuraWatchPerson]) -> String? {
         people.first { $0.id == id }?.name
+    }
+
+    /// The Start buttons: one per person the watch may record for, the owner first; a single
+    /// Start (for whoever the iPhone fills in) before the iPhone has told the watch anyone.
+    public static func starts(_ context: AuraWatchContext) -> [AuraWatchPerson] {
+        var people = context.people
+        if let owner = context.owner, let index = people.firstIndex(where: { $0.id == owner }) {
+            people.insert(people.remove(at: index), at: 0)
+        }
+        return people
+    }
+
+    /// The person a Start from outside the app (the Action button, a complication, Siri) records
+    /// for: the owner, or the only person. With several to choose from it still starts at once
+    /// (safety first, D-20) with no person, and the iPhone fills in the one it records for; the
+    /// in-app Start buttons name the person.
+    public static func quickStartPerson(_ context: AuraWatchContext) -> String {
+        if let owner = context.owner, !owner.isEmpty { return owner }
+        return context.people.count == 1 ? context.people[0].id : ""
     }
 
     /// Recordings waiting for Send to iPhone: finished, not yet let go, oldest first. A

@@ -15,7 +15,7 @@
                 return false
             }
             let message = AuraWatchEegMessage(
-                sessionId: sessionId, patientId: context.patientId,
+                sessionId: sessionId, patientId: context.eegPatientId,
                 atMs: Int64(Date().timeIntervalSince1970 * 1000), activityCode: activityCode,
                 eventButton: eventButton)
             WCSession.default.transferUserInfo(message.userInfo)

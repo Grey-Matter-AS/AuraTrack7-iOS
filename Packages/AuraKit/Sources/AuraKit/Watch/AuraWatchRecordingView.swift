@@ -64,29 +64,12 @@
             // Scrolls when the EEG Diary row is there too; Start stays at the top.
             ScrollView {
                 VStack(spacing: 8) {
-                    Button {
-                        recorder.start()
-                    } label: {
-                        Text("Start")
-                            .font(.title2.bold())
-                            .frame(width: 110, height: 110)
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .buttonBorderShape(.circle)
-                    .tint(Color.auraDanger)
-                    // Double Tap presses Start (N9).
-                    .handGestureShortcut(.primaryAction)
-                    .accessibilityIdentifier("aura.watch.start")
+                    startButtons
                     Text(forWhom)
                         .font(.footnote)
                         .multilineTextAlignment(.center)
                         .accessibilityIdentifier("aura.watch.forWhom")
-                    // The wearer, always shown (D-32, rule 13); asked in Settings only.
-                    Text(wornBy)
-                        .font(.footnote)
-                        .multilineTextAlignment(.center)
-                        .accessibilityIdentifier("aura.watch.wornBy")
-                    if recorder.wearer == nil || recorder.settings.sendChoice == nil {
+                    if recorder.settings.sendChoice == nil {
                         NavigationLink {
                             AuraWatchSettingsView(recorder: recorder)
                         } label: {
@@ -125,25 +108,65 @@
             }
         }
 
-        /// "Starts the seizure timer for [name]." once the iPhone has said who it is.
-        private var forWhom: String {
-            if let name = recorder.patientName {
-                String(localized: "Starts the seizure timer for \(name).")
+        /// One Start, round, for the owner or the only person; one Start for each person on a
+        /// watch that records for several (D-35), the owner first.
+        @ViewBuilder private var startButtons: some View {
+            let starts = recorder.starts
+            if starts.count <= 1 {
+                Button {
+                    recorder.start(for: starts.first?.id ?? "")
+                } label: {
+                    Text("Start")
+                        .font(.title2.bold())
+                        .frame(width: 110, height: 110)
+                }
+                .buttonStyle(.borderedProminent)
+                .buttonBorderShape(.circle)
+                .tint(Color.auraDanger)
+                // Double Tap presses Start (N9).
+                .handGestureShortcut(.primaryAction)
+                .accessibilityIdentifier("aura.watch.start")
             } else {
-                String(localized: "Starts the seizure timer.")
+                ForEach(Array(starts.enumerated()), id: \.element.id) { index, person in
+                    Button {
+                        recorder.start(for: person.id)
+                    } label: {
+                        Text(
+                            person.id == recorder.context.owner
+                                ? String(localized: "Start for Me")
+                                : String(localized: "Start for \(person.name)")
+                        )
+                        .font(.headline)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .buttonBorderShape(.capsule)
+                    .tint(Color.auraDanger)
+                    .modifier(AuraFirstStartShortcut(isFirst: index == 0))
+                    .accessibilityIdentifier("aura.watch.start.\(person.id)")
+                }
             }
         }
 
-        private var wornBy: String {
-            switch recorder.wearer {
-            case .person(let id):
-                String(
-                    localized:
-                        "Worn by \(AuraWatchSharing.name(of: id, in: recorder.context.people) ?? String(localized: "The Person"))."
-                )
-            case .caregiver: String(localized: "Worn by a caregiver.")
-            case nil: String(localized: "Who wears this watch is not chosen yet.")
+        /// Whom Start records for, and whether this watch measures (D-35).
+        private var forWhom: String {
+            let starts = recorder.starts
+            if recorder.isOwnWatch {
+                return String(localized: "Heart rate is kept in your own recordings.")
             }
+            guard let only = starts.first else {
+                return String(localized: "Starts the seizure timer.")
+            }
+            if starts.count == 1 {
+                return String(
+                    localized:
+                        "Starts the seizure timer for \(only.name). To measure \(only.name)'s heart rate, pair this watch with \(only.name)'s own iPhone or use Family Setup."
+                )
+            }
+            return String(
+                localized:
+                    "This watch belongs to a Caregiver and takes no heart rate. To measure someone's heart rate, pair a watch with their own iPhone or use Family Setup."
+            )
         }
 
         private func phoneRecording(_ startMs: Int64) -> some View {
@@ -278,6 +301,19 @@
                 button.handGestureShortcut(.primaryAction)
             } else {
                 button
+            }
+        }
+    }
+
+    /// Double Tap presses the first Start only (N9): never a choice between people.
+    private struct AuraFirstStartShortcut: ViewModifier {
+        let isFirst: Bool
+
+        func body(content: Content) -> some View {
+            if isFirst {
+                content.handGestureShortcut(.primaryAction)
+            } else {
+                content
             }
         }
     }

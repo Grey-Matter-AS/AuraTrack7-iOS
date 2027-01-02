@@ -108,11 +108,15 @@ public enum History {
         public var cancelled: Bool
         public var seizureLengthSec: Int?
         public var isEmergencyStop: Bool
+        /// The record's last mark, for the cluster rule's overlap (D-35); nil when unknown.
+        public var endMs: Int64?
 
         public init(
             id: String, startMs: Int64, status: String = "complete", kindKey: String? = nil,
-            cancelled: Bool = false, seizureLengthSec: Int? = nil, isEmergencyStop: Bool = false
+            cancelled: Bool = false, seizureLengthSec: Int? = nil, isEmergencyStop: Bool = false,
+            endMs: Int64? = nil
         ) {
+            self.endMs = endMs
             self.id = id
             self.startMs = startMs
             self.status = status
@@ -122,18 +126,35 @@ public enum History {
             self.isEmergencyStop = isEmergencyStop
         }
 
+        public var span: ClusterSpan { ClusterSpan(startMs: startMs, endMs: endMs) }
+
         public init(_ seizure: SeizureRecord) {
             self.init(
                 id: seizure.id, startMs: seizure.phases.startMs, status: seizure.status,
                 kindKey: History.kindKey(seizure), cancelled: seizure.cancelled,
                 seizureLengthSec: SeizureLengths(seizure.phases).seizureLengthSec,
-                isEmergencyStop: seizure.isEmergencyStop)
+                isEmergencyStop: seizure.isEmergencyStop,
+                endMs: ClusterSpan(
+                    phases: seizure.phases, inProgress: seizure.status == "in_progress"
+                ).endMs)
         }
 
         public var needsDetails: Bool { History.needsDetails(status: status, kindKey: kindKey) }
     }
 
     /// Newest first; the same start by id.
+    /// Recorded Twice (D-35): each record of one person whose times overlap another's, with the
+    /// ids of the others. Cancelled recordings take no part. Pass one person's entries.
+    public static func recordedTwice(_ entries: [Entry]) -> [String: [String]] {
+        let shown = entries.filter { !$0.cancelled }
+        let others = Cluster.recordedTwice(shown.map(\.span))
+        var result: [String: [String]] = [:]
+        for (index, entry) in shown.enumerated() where !others[index].isEmpty {
+            result[entry.id] = others[index].map { shown[$0].id }
+        }
+        return result
+    }
+
     public static func newestFirst(_ entries: [Entry]) -> [Entry] {
         entries.sorted { $0.startMs != $1.startMs ? $0.startMs > $1.startMs : $0.id < $1.id }
     }
@@ -298,7 +319,7 @@ public enum History {
             for: counted.map {
                 ClusterInput(
                     id: $0.id, startMs: $0.startMs, seizureLengthSec: $0.seizureLengthSec,
-                    isEmergencyStop: $0.isEmergencyStop)
+                    isEmergencyStop: $0.isEmergencyStop, endMs: $0.endMs)
             }, plan: plan)
         for entry in entries where entry.cancelled {
             flags[entry.id] = DangerFlags(flags: [], clusterCount: 0)

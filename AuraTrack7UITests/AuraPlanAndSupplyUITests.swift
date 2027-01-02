@@ -50,7 +50,7 @@ final class AuraPlanAndSupplyUITests: XCTestCase {
     /// Settings → Permissions lists every permission the app asks for.
     @MainActor
     func testThePermissionsPageListsEveryPermission() throws {
-        let app = launch("settings", anchor: "aura.settings.people")
+        let app = launch("settings", anchor: "aura.settings.careCircle")
         tap(app, element(app, "aura.settings.permissions"))
         for id in [
             "notifications", "timeSensitive", "criticalAlerts", "location", "camera", "microphone",

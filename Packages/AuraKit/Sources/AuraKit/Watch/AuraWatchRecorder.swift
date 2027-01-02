@@ -15,8 +15,9 @@
     /// the iPhone (alert at the plan's minutes from Start, the 12-minute stop), with haptics and
     /// notifications on the Watch. Every tap is saved on the Watch first.
     ///
-    /// D-32 Part 0 (sharing.md rules 13–15): heart rate is read only when the recording's person
-    /// wears the watch; a recording goes to the iPhone at once only with Send Automatically,
+    /// D-35 (care-circle.md rule 19): the watch belongs to its iPhone's person. Heart rate is read
+    /// only on an own watch, for its owner's recordings; a Caregiver watch shows one Start per
+    /// person. D-32 (sharing.md rule 15): a recording goes to the iPhone at once only with Send Automatically,
     /// otherwise it waits on the watch for Send to iPhone. That a recording started or ended always
     /// goes (`AuraWatchAlertMessage`). A kept recording is removed only once the iPhone says it is
     /// saved.
@@ -28,13 +29,13 @@
         public private(set) var session: RecordingSession?
         public private(set) var view: RecordingView?
         public private(set) var context = AuraWatchRecorder.loadContext()
-        /// What was chosen on this watch: the wearer and the send choice.
+        /// What was chosen on this watch: the send choice.
         public private(set) var settings = AuraWatchRecorder.loadSettings()
         /// Every recording kept on the watch, the current one included.
         public private(set) var kept: [AuraWatchKeptRecording] = []
         /// Automatic Recording outcomes waiting with their recordings (Only When I Choose).
         public private(set) var heldDetections: [AuraWatchDetectionMessage] = []
-        /// Heart rate read during this recording (D-28), only for the wearer (D-32).
+        /// Heart rate read during this recording (D-28), only on an own watch (D-35).
         public private(set) var heartRate: [HeartRateSample] = []
 
         @ObservationIgnored private let scheduler = SystemAlertScheduler()
@@ -50,22 +51,21 @@
         }
 
         var nowMs: Int64 { Int64(Date().timeIntervalSince1970 * 1000) }
-        public var plan: EmergencyPlan { EmergencyPlan(context.settings) }
+        /// The plan of the person being recorded for (each person has their own).
+        public var plan: EmergencyPlan {
+            EmergencyPlan(context.settings(for: session?.patientId ?? context.owner ?? ""))
+        }
         public var isRecording: Bool { session?.status == .running }
         public var phoneIsRecording: Bool { context.phoneIsRecording(nowMs: nowMs) }
 
-        /// The wearer as it still counts (a person who left the household no longer does).
-        public var wearer: AuraWatchWearer? {
-            AuraWatchSharing.wearer(settings.wearer, in: context.people)
-        }
+        /// The Start buttons, one per person, the owner first (D-35).
+        public var starts: [AuraWatchPerson] { AuraWatchSharing.starts(context) }
 
-        /// The name of the person the watch records for, once the iPhone has told it.
-        public var patientName: String? {
-            AuraWatchSharing.name(of: context.patientId, in: context.people)
-        }
+        /// This watch is its owner's own (paired with a patient's own iPhone).
+        public var isOwnWatch: Bool { !(context.owner ?? "").isEmpty }
 
         public var offersAutomaticRecording: Bool {
-            AuraWatchSharing.offersAutomaticRecording(wearer: wearer, patientId: context.patientId)
+            AuraWatchSharing.offersAutomaticRecording(owner: context.owner)
         }
 
         /// Recordings waiting for Send to iPhone.
@@ -85,12 +85,6 @@
 
         // MARK: Choices
 
-        public func setWearer(_ wearer: AuraWatchWearer) {
-            settings.wearer = wearer
-            Self.saveSettings(settings)
-            stopMonitoringIfNotOffered()
-        }
-
         /// Applies to recordings made from now on; the ones waiting stay in Not Sent Yet.
         public func setSendChoice(_ choice: AuraWatchSendChoice) {
             settings.sendChoice = choice
@@ -103,23 +97,30 @@
 
         // MARK: Taps
 
+        /// Start from outside the app (Action button, complication, Siri): for the owner or the
+        /// only person, else for whoever the iPhone records for (it always starts).
         public func start() {
-            start(atMs: nowMs, detected: false)
+            start(for: AuraWatchSharing.quickStartPerson(context), atMs: nowMs, detected: false)
+        }
+
+        /// Start for a person (D-35: one Start per person on a Caregiver's watch).
+        public func start(for person: String) {
+            start(for: person, atMs: nowMs, detected: false)
         }
 
         /// Starts a recording; a detection starts it from the estimated onset, its Start marked
-        /// `detected` (detection.md rule 9).
-        func start(atMs: Int64, detected: Bool) {
+        /// `detected` (detection.md rule 9). An empty person is filled in by the iPhone.
+        func start(for person: String, atMs: Int64, detected: Bool) {
             guard !isRecording, !phoneIsRecording else { return }
             let id = UUID().uuidString.lowercased()
-            let recordedBy = RecordedBy(rawValue: context.recordedBy) ?? .carer
+            let recordedBy = AuraWatchSharing.recordedBy(owner: context.owner, patientId: person)
             let eventId =
                 (detected ? SeizureRecordMapper.detectedStartPrefix : "")
                 + UUID().uuidString.lowercased()
             let event = RecordingEvent(
                 id: eventId, atMs: atMs,
                 kind: .start(
-                    seizureId: id, patientId: context.patientId, recordedBy: recordedBy,
+                    seizureId: id, patientId: person, recordedBy: recordedBy,
                     timeZone: TimeZone.current.identifier))
             events = [event]
             session = RecordingEngine.reduce(nil, event)
@@ -136,9 +137,9 @@
             WKInterfaceDevice.current().play(.start)
             let startMs = event.atMs
             let plan = self.plan
-            // Heart rate, and the workout session that reads it, only for the wearer (rule 14).
-            // On anyone else's recording the scheduled notifications carry the alert.
-            if AuraWatchSharing.keepsHeartRate(wearer: wearer, patientId: context.patientId) {
+            // Heart rate, and the workout session that reads it, only on an own watch for its
+            // owner (D-35). On anyone else's recording the scheduled notifications carry the alert.
+            if AuraWatchSharing.keepsHeartRate(owner: context.owner, patientId: person) {
                 Task { [weak self] in
                     await AuraWatchWorkout.shared.begin("recording") { date, bpm in
                         self?.addHeartRate(date, bpm)

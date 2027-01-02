@@ -42,19 +42,20 @@ struct CareSyncTests {
     }
 
     @discardableResult
-    static func addSeizure(_ device: Device, person: String = "p1", at: Int64 = now) async throws
-        -> String
-    {
+    static func addSeizure(
+        _ device: Device, person: String = "p1", at: Int64 = now, heartRate: Bool = false
+    ) async throws -> String {
         let id = UUID().uuidString.lowercased()
-        try await device.store.create(
-            type: "seizure", id: id,
-            values: [
-                "patientId": .string(person),
-                "phases": .object(["start": .object(["at": .int(Int(at))])]),
-                "heartRate": .object([
-                    "source": .string("watch"), "samples": .array([.array([.int(1), .int(90)])]),
-                ]),
+        var values: [String: AuraJSON] = [
+            "patientId": .string(person),
+            "phases": .object(["start": .object(["at": .int(Int(at))])]),
+        ]
+        if heartRate {
+            values["heartRate"] = .object([
+                "source": .string("watch"), "samples": .array([.array([.int(1), .int(90)])]),
             ])
+        }
+        try await device.store.create(type: "seizure", id: id, values: values)
         return id
     }
 
@@ -96,8 +97,7 @@ struct CareSyncTests {
         try await HouseholdTests.meetFully(mum, dad)
         #expect(await Self.holds(dad, "patient", "p1"))
         #expect(await Self.holds(dad, "doseLog", dose))
-        // Whole: heart rate included (no categories since N16c).
-        #expect(await dad.store.record(type: "seizure", id: seizure)?.fields["heartRate"] != nil)
+        #expect(await Self.holds(dad, "seizure", seizure))
         // Linked to a child who can't consent, Dad decides too (rule 6).
         #expect(await dad.household.sharingPolicy().decides(dad.household.deviceId, for: "p1"))
     }

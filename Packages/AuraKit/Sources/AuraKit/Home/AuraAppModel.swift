@@ -332,6 +332,7 @@
                 .sorted { $0.start.atMs > $1.start.atMs }
             seizures = Dictionary(all.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
             historyEntries = History.newestFirst(all.map(History.Entry.init))
+            recordedTwice = History.recordedTwice(historyEntries)
             seizuresNotShown = max(
                 0,
                 await store.records(ofType: SeizureRecord.type).count
@@ -434,6 +435,8 @@
         public private(set) var seizures: [String: SeizureRecord] = [:]
         /// The same seizures as History sees them, newest first.
         public private(set) var historyEntries: [History.Entry] = []
+        /// Recorded Twice (D-35): this person's records whose times overlap, with the others.
+        public private(set) var recordedTwice: [String: [String]] = [:]
         /// Seizure records this version cannot read (a newer shape, D-18): kept, counted, not shown.
         public private(set) var seizuresNotShown = 0
         public private(set) var profileList: [SeizureProfile] = []
@@ -474,6 +477,9 @@
         public private(set) var supplyEntries: [MedicationSupply] = []
         /// A recording timed on the Apple Watch, while it runs (N9 part 1).
         var watchSession: RecordingSession?
+        /// An Apple Watch with AuraTrack7 is paired with this iPhone (listed under it on the Care
+        /// Circle page; it belongs to this iPhone's person, D-35).
+        public internal(set) var hasPairedWatch = false
         /// Dose logs changed after they were written (Dose History's "Edited").
         public private(set) var editedDoses: Set<String> = []
         /// Medicine, change and dose records this version cannot read: kept, counted.

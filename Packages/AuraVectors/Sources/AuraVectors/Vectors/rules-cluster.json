@@ -11,8 +11,26 @@
       "source": "hand",
       "status": "approved",
       "approvedOn": "2026-12-26",
-      "input": { "settings": {}, "startsSec": [0, 420, 840] },
-      "expected": { "counts": [2, 2, 2], "inCluster": [false, false, false] }
+      "input": {
+        "settings": {},
+        "startsSec": [
+          0,
+          420,
+          840
+        ]
+      },
+      "expected": {
+        "counts": [
+          2,
+          2,
+          2
+        ],
+        "inCluster": [
+          false,
+          false,
+          false
+        ]
+      }
     },
     {
       "id": "rules-cluster-002",
@@ -22,8 +40,26 @@
       "source": "hand",
       "status": "approved",
       "approvedOn": "2026-12-26",
-      "input": { "settings": {}, "startsSec": [0, 240, 480] },
-      "expected": { "counts": [3, 3, 3], "inCluster": [true, true, true] }
+      "input": {
+        "settings": {},
+        "startsSec": [
+          0,
+          240,
+          480
+        ]
+      },
+      "expected": {
+        "counts": [
+          3,
+          3,
+          3
+        ],
+        "inCluster": [
+          true,
+          true,
+          true
+        ]
+      }
     },
     {
       "id": "rules-cluster-003",
@@ -33,8 +69,26 @@
       "source": "hand",
       "status": "approved",
       "approvedOn": "2026-12-26",
-      "input": { "settings": {}, "startsSec": [0, 240, 481] },
-      "expected": { "counts": [2, 2, 2], "inCluster": [false, false, false] }
+      "input": {
+        "settings": {},
+        "startsSec": [
+          0,
+          240,
+          481
+        ]
+      },
+      "expected": {
+        "counts": [
+          2,
+          2,
+          2
+        ],
+        "inCluster": [
+          false,
+          false,
+          false
+        ]
+      }
     },
     {
       "id": "rules-cluster-004",
@@ -44,8 +98,26 @@
       "source": "hand",
       "status": "approved",
       "approvedOn": "2026-12-26",
-      "input": { "settings": {}, "startsSec": [480, 0, 240] },
-      "expected": { "counts": [3, 3, 3], "inCluster": [true, true, true] }
+      "input": {
+        "settings": {},
+        "startsSec": [
+          480,
+          0,
+          240
+        ]
+      },
+      "expected": {
+        "counts": [
+          3,
+          3,
+          3
+        ],
+        "inCluster": [
+          true,
+          true,
+          true
+        ]
+      }
     },
     {
       "id": "rules-cluster-005",
@@ -55,10 +127,31 @@
       "source": "hand",
       "status": "approved",
       "approvedOn": "2026-12-26",
-      "input": { "settings": {}, "startsSec": [0, 60, 120, 3000, 3060] },
+      "input": {
+        "settings": {},
+        "startsSec": [
+          0,
+          60,
+          120,
+          3000,
+          3060
+        ]
+      },
       "expected": {
-        "counts": [3, 3, 3, 2, 2],
-        "inCluster": [true, true, true, false, false]
+        "counts": [
+          3,
+          3,
+          3,
+          2,
+          2
+        ],
+        "inCluster": [
+          true,
+          true,
+          true,
+          false,
+          false
+        ]
       }
     },
     {
@@ -69,8 +162,29 @@
       "source": "hand",
       "status": "approved",
       "approvedOn": "2026-12-26",
-      "input": { "settings": {}, "startsSec": [0, 300, 600, 900] },
-      "expected": { "counts": [2, 2, 2, 2], "inCluster": [false, false, false, false] }
+      "input": {
+        "settings": {},
+        "startsSec": [
+          0,
+          300,
+          600,
+          900
+        ]
+      },
+      "expected": {
+        "counts": [
+          2,
+          2,
+          2,
+          2
+        ],
+        "inCluster": [
+          false,
+          false,
+          false,
+          false
+        ]
+      }
     },
     {
       "id": "rules-cluster-007",
@@ -80,8 +194,29 @@
       "source": "hand",
       "status": "approved",
       "approvedOn": "2026-12-26",
-      "input": { "settings": {}, "startsSec": [0, 100, 200, 300] },
-      "expected": { "counts": [4, 4, 4, 4], "inCluster": [true, true, true, true] }
+      "input": {
+        "settings": {},
+        "startsSec": [
+          0,
+          100,
+          200,
+          300
+        ]
+      },
+      "expected": {
+        "counts": [
+          4,
+          4,
+          4,
+          4
+        ],
+        "inCluster": [
+          true,
+          true,
+          true,
+          true
+        ]
+      }
     },
     {
       "id": "rules-cluster-008",
@@ -91,8 +226,26 @@
       "source": "hand",
       "status": "approved",
       "approvedOn": "2026-12-26",
-      "input": { "settings": {}, "startsSec": [0, 0, 0] },
-      "expected": { "counts": [3, 3, 3], "inCluster": [true, true, true] }
+      "input": {
+        "settings": {},
+        "startsSec": [
+          0,
+          0,
+          0
+        ]
+      },
+      "expected": {
+        "counts": [
+          3,
+          3,
+          3
+        ],
+        "inCluster": [
+          true,
+          true,
+          true
+        ]
+      }
     },
     {
       "id": "rules-cluster-009",
@@ -103,10 +256,25 @@
       "status": "approved",
       "approvedOn": "2026-12-26",
       "input": {
-        "settings": { "clusterMinCount": 2, "clusterWindowMinutes": 60 },
-        "startsSec": [0, 3600]
+        "settings": {
+          "clusterMinCount": 2,
+          "clusterWindowMinutes": 60
+        },
+        "startsSec": [
+          0,
+          3600
+        ]
       },
-      "expected": { "counts": [2, 2], "inCluster": [true, true] }
+      "expected": {
+        "counts": [
+          2,
+          2
+        ],
+        "inCluster": [
+          true,
+          true
+        ]
+      }
     },
     {
       "id": "rules-cluster-010",
@@ -117,10 +285,25 @@
       "status": "approved",
       "approvedOn": "2026-12-26",
       "input": {
-        "settings": { "clusterMinCount": 2, "clusterWindowMinutes": 60 },
-        "startsSec": [0, 3601]
+        "settings": {
+          "clusterMinCount": 2,
+          "clusterWindowMinutes": 60
+        },
+        "startsSec": [
+          0,
+          3601
+        ]
       },
-      "expected": { "counts": [1, 1], "inCluster": [false, false] }
+      "expected": {
+        "counts": [
+          1,
+          1
+        ],
+        "inCluster": [
+          false,
+          false
+        ]
+      }
     },
     {
       "id": "rules-cluster-011",
@@ -130,8 +313,20 @@
       "source": "hand",
       "status": "approved",
       "approvedOn": "2026-12-26",
-      "input": { "settings": {}, "startsSec": [0] },
-      "expected": { "counts": [1], "inCluster": [false] }
+      "input": {
+        "settings": {},
+        "startsSec": [
+          0
+        ]
+      },
+      "expected": {
+        "counts": [
+          1
+        ],
+        "inCluster": [
+          false
+        ]
+      }
     },
     {
       "id": "rules-cluster-012",
@@ -141,8 +336,28 @@
       "source": "hand",
       "status": "approved",
       "approvedOn": "2026-12-26",
-      "input": { "settings": { "clusterMinCount": 4 }, "startsSec": [0, 100, 200] },
-      "expected": { "counts": [3, 3, 3], "inCluster": [false, false, false] }
+      "input": {
+        "settings": {
+          "clusterMinCount": 4
+        },
+        "startsSec": [
+          0,
+          100,
+          200
+        ]
+      },
+      "expected": {
+        "counts": [
+          3,
+          3,
+          3
+        ],
+        "inCluster": [
+          false,
+          false,
+          false
+        ]
+      }
     },
     {
       "id": "rules-cluster-013",
@@ -152,8 +367,29 @@
       "source": "hand",
       "status": "approved",
       "approvedOn": "2026-12-26",
-      "input": { "settings": {}, "startsSec": [0, 200, 400, 700] },
-      "expected": { "counts": [3, 3, 3, 2], "inCluster": [true, true, true, false] }
+      "input": {
+        "settings": {},
+        "startsSec": [
+          0,
+          200,
+          400,
+          700
+        ]
+      },
+      "expected": {
+        "counts": [
+          3,
+          3,
+          3,
+          2
+        ],
+        "inCluster": [
+          true,
+          true,
+          true,
+          false
+        ]
+      }
     },
     {
       "id": "rules-cluster-014",
@@ -163,8 +399,15 @@
       "source": "hand",
       "status": "approved",
       "approvedOn": "2026-12-26",
-      "input": { "settings": {}, "nowSec": 1000, "previousStartsSec": [] },
-      "expected": { "count": 1, "warn": false }
+      "input": {
+        "settings": {},
+        "nowSec": 1000,
+        "previousStartsSec": []
+      },
+      "expected": {
+        "count": 1,
+        "warn": false
+      }
     },
     {
       "id": "rules-cluster-015",
@@ -174,8 +417,18 @@
       "source": "hand",
       "status": "approved",
       "approvedOn": "2026-12-26",
-      "input": { "settings": {}, "nowSec": 1000, "previousStartsSec": [800, 600] },
-      "expected": { "count": 3, "warn": true }
+      "input": {
+        "settings": {},
+        "nowSec": 1000,
+        "previousStartsSec": [
+          800,
+          600
+        ]
+      },
+      "expected": {
+        "count": 3,
+        "warn": true
+      }
     },
     {
       "id": "rules-cluster-016",
@@ -185,8 +438,18 @@
       "source": "hand",
       "status": "approved",
       "approvedOn": "2026-12-26",
-      "input": { "settings": {}, "nowSec": 1000, "previousStartsSec": [520, 900] },
-      "expected": { "count": 3, "warn": true }
+      "input": {
+        "settings": {},
+        "nowSec": 1000,
+        "previousStartsSec": [
+          520,
+          900
+        ]
+      },
+      "expected": {
+        "count": 3,
+        "warn": true
+      }
     },
     {
       "id": "rules-cluster-017",
@@ -196,8 +459,18 @@
       "source": "hand",
       "status": "approved",
       "approvedOn": "2026-12-26",
-      "input": { "settings": {}, "nowSec": 1000, "previousStartsSec": [519, 900] },
-      "expected": { "count": 2, "warn": false }
+      "input": {
+        "settings": {},
+        "nowSec": 1000,
+        "previousStartsSec": [
+          519,
+          900
+        ]
+      },
+      "expected": {
+        "count": 2,
+        "warn": false
+      }
     },
     {
       "id": "rules-cluster-018",
@@ -207,8 +480,18 @@
       "source": "hand",
       "status": "approved",
       "approvedOn": "2026-12-26",
-      "input": { "settings": {}, "nowSec": 1000, "previousStartsSec": [1001, 900] },
-      "expected": { "count": 2, "warn": false }
+      "input": {
+        "settings": {},
+        "nowSec": 1000,
+        "previousStartsSec": [
+          1001,
+          900
+        ]
+      },
+      "expected": {
+        "count": 2,
+        "warn": false
+      }
     },
     {
       "id": "rules-cluster-019",
@@ -218,8 +501,19 @@
       "source": "hand",
       "status": "approved",
       "approvedOn": "2026-12-26",
-      "input": { "settings": { "clusterMinCount": 2 }, "nowSec": 1000, "previousStartsSec": [900] },
-      "expected": { "count": 2, "warn": true }
+      "input": {
+        "settings": {
+          "clusterMinCount": 2
+        },
+        "nowSec": 1000,
+        "previousStartsSec": [
+          900
+        ]
+      },
+      "expected": {
+        "count": 2,
+        "warn": true
+      }
     },
     {
       "id": "rules-cluster-020",
@@ -229,8 +523,17 @@
       "source": "hand",
       "status": "approved",
       "approvedOn": "2026-12-26",
-      "input": { "settings": {}, "nowSec": 1000, "previousStartsSec": [1000] },
-      "expected": { "count": 2, "warn": false }
+      "input": {
+        "settings": {},
+        "nowSec": 1000,
+        "previousStartsSec": [
+          1000
+        ]
+      },
+      "expected": {
+        "count": 2,
+        "warn": false
+      }
     },
     {
       "id": "rules-cluster-021",
@@ -243,16 +546,48 @@
       "input": {
         "settings": {},
         "seizures": [
-          { "id": "a", "startSec": 0, "seizureLengthSec": 300, "isEmergencyStop": false },
-          { "id": "b", "startSec": 120, "seizureLengthSec": 60, "isEmergencyStop": false },
-          { "id": "c", "startSec": 240, "seizureLengthSec": null, "isEmergencyStop": true }
+          {
+            "id": "a",
+            "startSec": 0,
+            "seizureLengthSec": 300,
+            "isEmergencyStop": false
+          },
+          {
+            "id": "b",
+            "startSec": 120,
+            "seizureLengthSec": 60,
+            "isEmergencyStop": false
+          },
+          {
+            "id": "c",
+            "startSec": 240,
+            "seizureLengthSec": null,
+            "isEmergencyStop": true
+          }
         ]
       },
       "expected": {
         "flags": {
-          "a": { "flags": ["long_duration", "cluster"], "clusterCount": 3 },
-          "b": { "flags": ["cluster"], "clusterCount": 3 },
-          "c": { "flags": ["long_duration", "cluster"], "clusterCount": 3 }
+          "a": {
+            "flags": [
+              "long_duration",
+              "cluster"
+            ],
+            "clusterCount": 3
+          },
+          "b": {
+            "flags": [
+              "cluster"
+            ],
+            "clusterCount": 3
+          },
+          "c": {
+            "flags": [
+              "long_duration",
+              "cluster"
+            ],
+            "clusterCount": 3
+          }
         }
       }
     },
@@ -266,9 +601,23 @@
       "approvedOn": "2026-12-26",
       "input": {
         "settings": {},
-        "seizures": [{ "id": "a", "startSec": 0, "seizureLengthSec": 100, "isEmergencyStop": false }]
+        "seizures": [
+          {
+            "id": "a",
+            "startSec": 0,
+            "seizureLengthSec": 100,
+            "isEmergencyStop": false
+          }
+        ]
       },
-      "expected": { "flags": { "a": { "flags": [], "clusterCount": 0 } } }
+      "expected": {
+        "flags": {
+          "a": {
+            "flags": [],
+            "clusterCount": 0
+          }
+        }
+      }
     },
     {
       "id": "rules-cluster-023",
@@ -281,15 +630,329 @@
       "input": {
         "settings": {},
         "seizures": [
-          { "id": "a", "startSec": 0, "seizureLengthSec": 600, "isEmergencyStop": false },
-          { "id": "b", "startSec": 3000, "seizureLengthSec": 50, "isEmergencyStop": false }
+          {
+            "id": "a",
+            "startSec": 0,
+            "seizureLengthSec": 600,
+            "isEmergencyStop": false
+          },
+          {
+            "id": "b",
+            "startSec": 3000,
+            "seizureLengthSec": 50,
+            "isEmergencyStop": false
+          }
         ]
       },
       "expected": {
         "flags": {
-          "a": { "flags": ["long_duration"], "clusterCount": 0 },
-          "b": { "flags": [], "clusterCount": 0 }
+          "a": {
+            "flags": [
+              "long_duration"
+            ],
+            "clusterCount": 0
+          },
+          "b": {
+            "flags": [],
+            "clusterCount": 0
+          }
         }
+      }
+    },
+    {
+      "id": "rules-cluster-024",
+      "rule": "rules.md#cluster",
+      "title": "A seizure recorded on two devices counts once",
+      "why": "D-35: records of one person whose times overlap are one seizure recorded twice. a (0 to 180 s) and b (10 to 170 s) are one seizure; with c at 300 s there are two seizures in 8 minutes, not three.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "settings": {},
+        "seizures": [
+          {
+            "id": "a",
+            "startSec": 0,
+            "seizureLengthSec": 170,
+            "isEmergencyStop": false,
+            "endSec": 180
+          },
+          {
+            "id": "b",
+            "startSec": 10,
+            "seizureLengthSec": 160,
+            "isEmergencyStop": false,
+            "endSec": 170
+          },
+          {
+            "id": "c",
+            "startSec": 300,
+            "seizureLengthSec": 60,
+            "isEmergencyStop": false,
+            "endSec": 360
+          }
+        ]
+      },
+      "expected": {
+        "flags": {
+          "a": {
+            "flags": [],
+            "clusterCount": 0
+          },
+          "b": {
+            "flags": [],
+            "clusterCount": 0
+          },
+          "c": {
+            "flags": [],
+            "clusterCount": 0
+          }
+        }
+      }
+    },
+    {
+      "id": "rules-cluster-025",
+      "rule": "rules.md#cluster",
+      "title": "Three seizures in 8 minutes, one recorded twice, count 3",
+      "why": "D-35 story 6: the cluster count is 3, not 4. Every record of the cluster, both copies included, is flagged with count 3.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "settings": {},
+        "seizures": [
+          {
+            "id": "a",
+            "startSec": 0,
+            "seizureLengthSec": 60,
+            "isEmergencyStop": false,
+            "endSec": 60
+          },
+          {
+            "id": "a2",
+            "startSec": 5,
+            "seizureLengthSec": 50,
+            "isEmergencyStop": false,
+            "endSec": 55
+          },
+          {
+            "id": "b",
+            "startSec": 200,
+            "seizureLengthSec": 60,
+            "isEmergencyStop": false,
+            "endSec": 260
+          },
+          {
+            "id": "c",
+            "startSec": 400,
+            "seizureLengthSec": 60,
+            "isEmergencyStop": false,
+            "endSec": 460
+          }
+        ]
+      },
+      "expected": {
+        "flags": {
+          "a": {
+            "flags": [
+              "cluster"
+            ],
+            "clusterCount": 3
+          },
+          "a2": {
+            "flags": [
+              "cluster"
+            ],
+            "clusterCount": 3
+          },
+          "b": {
+            "flags": [
+              "cluster"
+            ],
+            "clusterCount": 3
+          },
+          "c": {
+            "flags": [
+              "cluster"
+            ],
+            "clusterCount": 3
+          }
+        }
+      }
+    },
+    {
+      "id": "rules-cluster-026",
+      "rule": "rules.md#cluster",
+      "title": "Back-to-back records are separate seizures",
+      "why": "A Start at the very second another record ended is a new seizure, not the same one recorded twice (overlap is strict). Three back-to-back records are a cluster of 3.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "settings": {},
+        "seizures": [
+          {
+            "id": "a",
+            "startSec": 0,
+            "seizureLengthSec": 60,
+            "isEmergencyStop": false,
+            "endSec": 60
+          },
+          {
+            "id": "b",
+            "startSec": 60,
+            "seizureLengthSec": 60,
+            "isEmergencyStop": false,
+            "endSec": 120
+          },
+          {
+            "id": "c",
+            "startSec": 120,
+            "seizureLengthSec": 60,
+            "isEmergencyStop": false,
+            "endSec": 180
+          }
+        ]
+      },
+      "expected": {
+        "flags": {
+          "a": {
+            "flags": [
+              "cluster"
+            ],
+            "clusterCount": 3
+          },
+          "b": {
+            "flags": [
+              "cluster"
+            ],
+            "clusterCount": 3
+          },
+          "c": {
+            "flags": [
+              "cluster"
+            ],
+            "clusterCount": 3
+          }
+        }
+      }
+    },
+    {
+      "id": "rules-cluster-027",
+      "rule": "rules.md#cluster",
+      "title": "A record with no known end is not combined with a later one",
+      "why": "Without an end nothing shows that the next record overlaps it, so both count, as before D-35.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "settings": {
+          "clusterMinCount": 2
+        },
+        "seizures": [
+          {
+            "id": "a",
+            "startSec": 0,
+            "seizureLengthSec": null,
+            "isEmergencyStop": false
+          },
+          {
+            "id": "b",
+            "startSec": 10,
+            "seizureLengthSec": 40,
+            "isEmergencyStop": false,
+            "endSec": 50
+          }
+        ]
+      },
+      "expected": {
+        "flags": {
+          "a": {
+            "flags": [
+              "cluster"
+            ],
+            "clusterCount": 2
+          },
+          "b": {
+            "flags": [
+              "cluster"
+            ],
+            "clusterCount": 2
+          }
+        }
+      }
+    },
+    {
+      "id": "rules-cluster-028",
+      "rule": "rules.md#cluster",
+      "title": "A recording still running on another device does not add to the warning",
+      "why": "D-35: the same seizure started on a second device. The earlier record runs past now (its 12-minute stop is passed as its end), so it is this seizure and the count stays 1.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "settings": {},
+        "nowSec": 1000,
+        "previous": [
+          {
+            "startSec": 700,
+            "endSec": 1420
+          }
+        ]
+      },
+      "expected": {
+        "count": 1,
+        "warn": false
+      }
+    },
+    {
+      "id": "rules-cluster-029",
+      "rule": "rules.md#cluster",
+      "title": "Earlier records that overlap each other count once in the warning",
+      "why": "600 to 660 s and 610 to 650 s are one seizure; with 800 s and this Start that is 3 seizures from 600 to 1000 s, inside 8 minutes.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "settings": {},
+        "nowSec": 1000,
+        "previous": [
+          {
+            "startSec": 600,
+            "endSec": 660
+          },
+          {
+            "startSec": 610,
+            "endSec": 650
+          },
+          {
+            "startSec": 800,
+            "endSec": 860
+          }
+        ]
+      },
+      "expected": {
+        "count": 3,
+        "warn": true
+      }
+    },
+    {
+      "id": "rules-cluster-030",
+      "rule": "rules.md#cluster",
+      "title": "An earlier record with no known end still counts in the warning",
+      "why": "A seizure logged with only a Start is counted as before D-35.",
+      "source": "hand",
+      "status": "proposed",
+      "input": {
+        "settings": {},
+        "nowSec": 1000,
+        "previous": [
+          {
+            "startSec": 600
+          },
+          {
+            "startSec": 800,
+            "endSec": 860
+          }
+        ]
+      },
+      "expected": {
+        "count": 3,
+        "warn": true
       }
     }
   ]

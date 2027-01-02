@@ -127,6 +127,63 @@ public actor Household {
         try await writeSelf(name: name, platform: platform, addedBy: deviceId)
     }
 
+    /// The records that run a Care Circle, not anyone's data: the circle, its devices and keys,
+    /// who cares for whom, who uses which device, requests and the Care Log.
+    static let circleTypes: Set<String> = [
+        HouseholdTypes.household, HouseholdTypes.device, HouseholdTypes.key, CareTypes.careState,
+        CareTypes.personDevices, CareTypes.careRequest, CareTypes.careLog,
+    ]
+
+    /// Whether this device is alone in its circle (or in none): it may start a new one or join
+    /// another without leaving anyone behind. A device that joined a circle is never alone in
+    /// it, even before it has met anyone (it was added by another device).
+    public func isAlone() async -> Bool {
+        guard isMember else { return true }
+        let all = await devices()
+        guard let me = all.first(where: { $0.id == deviceId }), me.addedBy == deviceId else {
+            return false
+        }
+        return all.allSatisfy { $0.removed || $0.id == deviceId }
+    }
+
+    /// Clears the previous circle's running records from this device only (they stay on that
+    /// circle's devices), so a new circle is never read with another circle's devices, signatures
+    /// or links (D-35, always a circle). Records of people, seizures and the rest stay.
+    func forgetCircle() async throws {
+        for record in await store.allRecords() where Self.circleTypes.contains(record.type) {
+            try await store.removeHere(type: record.type, id: record.id)
+        }
+        state.membership = nil
+        state.peers = [:]
+        state.removedAtMs = nil
+        state.pins = nil
+        state.confirmedHome = nil
+        state.versionPauses = nil
+        invite = nil
+        try save()
+    }
+
+    /// A circle of this device alone (D-35: there is always one). Allowed when this device is in
+    /// no circle, was removed from one, or is alone in its own.
+    public func startOwnCircle(name: String, platform: String, choices: HouseholdChoices = .init())
+        async throws
+    {
+        guard await isAlone() || state.removedAtMs != nil else {
+            throw SyncError.alreadyInHousehold
+        }
+        try await forgetCircle()
+        try await create(name: name, platform: platform, choices: choices)
+    }
+
+    /// Before joining another circle from a circle of one: that circle is put aside here.
+    public func prepareToJoin() async throws {
+        guard isMember || state.membership != nil else { return }
+        guard await isAlone() || state.removedAtMs != nil else {
+            throw SyncError.alreadyInHousehold
+        }
+        try await forgetCircle()
+    }
+
     public func setChoices(_ choices: HouseholdChoices) async throws {
         guard let id = state.membership?.householdId else { throw SyncError.notInHousehold }
         if await store.record(type: HouseholdTypes.household, id: id) == nil {

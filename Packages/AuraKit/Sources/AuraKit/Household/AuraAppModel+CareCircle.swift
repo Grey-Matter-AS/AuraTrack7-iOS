@@ -2,35 +2,34 @@
 
 #if os(iOS)
     import AuraModel
+    import AuraSync
     import Foundation
 
-    /// One answer to "Who uses this device?" (first-launch review, 2026-12-31): outside a Care
-    /// Circle it is the device setting `selfPatient`; inside, the signed person links. Making a
-    /// circle takes the setting's answer, leaving one writes it back.
+    /// There is always a Care Circle (D-35). Leaving one starts this device's own at once, with the
+    /// same people using it and the same care for the people it held, so Belongs To is unchanged.
     extension AuraAppModel {
-        /// The person who uses this device themselves, as known outside a Care Circle.
-        var selfPatientOutsideCircle: String? {
-            let id = settings.string("selfPatient")
-            return patients.contains { $0.id == id } ? id : nil
-        }
-
-        /// Right after this device made a Care Circle: the person the wizard said uses it becomes
-        /// its person. Returns whether this device now has its people.
-        @discardableResult
-        func carryWhoUsesIntoCircle() async -> Bool {
-            guard let household, household.sharesInHousehold else { return false }
-            if !household.myPeople.isEmpty { return true }
-            guard let person = selfPatientOutsideCircle else { return false }
-            return await household.useThisDevice(for: person) == nil
-        }
-
-        /// Leaves the Care Circle; the patient who used this device stays its person outside it.
+        /// Leaves the Care Circle. The new circle of this device alone keeps who used it (its own
+        /// patient, or its Caregivers) and who cares for the patients it holds, where those people
+        /// are still on this device.
         func leaveCareCircle() async {
             guard let household else { return }
             let mine = household.myPeople
-            let own = patients.first { mine.contains($0.id) }?.id ?? ""
+            let held = Set(patients.map(\.id))
+            var cares: [String: CareState] = [:]
+            for id in held { if let state = household.care(of: id) { cares[id] = state } }
+            let known = Set(household.knownCaregivers.map(\.id))
             await household.leave()
-            await setSetting("selfPatient", .string(own))
+            guard household.phase == .member else { return }
+            for person in mine.sorted() where held.contains(person) || known.contains(person) {
+                _ = await household.useThisDevice(for: person)
+            }
+            for (patient, state) in cares.sorted(by: { $0.key < $1.key }) {
+                let caregivers = state.caregivers.filter { known.contains($0) || held.contains($0) }
+                guard mine.contains(patient) || !mine.isDisjoint(with: caregivers) else { continue }
+                _ = await household.setUpCare(
+                    for: patient, canConsent: state.canConsent, caregivers: caregivers)
+            }
+            await refresh()
         }
     }
 #endif

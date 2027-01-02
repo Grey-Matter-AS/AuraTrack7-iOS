@@ -26,7 +26,7 @@
     "wellbeingEnabled": false,
     "eegEnabled": false,
     "trackMenstrualCycle": false,
-    "healthPersonId": "",
+    "readsHealth": false,
     "quickNoteLabels": [],
     "backupReminderEnabled": true,
     "backupReminderIntervalDays": 30,
@@ -1310,6 +1310,86 @@
    "expected": {
     "number": "+47 113",
     "fromRegion": false
+   }
+  },
+  {
+   "id": "settings-048",
+   "rule": "rules.md#emergency-plan-content",
+   "title": "A Caregiver from the Care Circle is kept with their id",
+   "why": "D-35: a contact chosen from the Care Circle keeps the Caregiver's id, beside a copied contact.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "resolve",
+    "patientId": "p1",
+    "deviceId": "d1",
+    "records": [
+     {
+      "id": "s-planContacts-0001-p1-d1",
+      "patientId": "p1",
+      "deviceId": "d1",
+      "scope": "patient",
+      "key": "planContacts",
+      "value": [
+       {
+        "name": "Robin Example",
+        "phone": "+47 400 00 001",
+        "caregiverId": "c1"
+       },
+       {
+        "name": "Alex Example",
+        "phone": "400 00 002"
+       }
+      ],
+      "order": "0001"
+     }
+    ]
+   },
+   "expected": {
+    "planContacts": [
+     {
+      "name": "Robin Example",
+      "phone": "+47 400 00 001",
+      "caregiverId": "c1"
+     },
+     {
+      "name": "Alex Example",
+      "phone": "400 00 002"
+     }
+    ]
+   }
+  },
+  {
+   "id": "settings-049",
+   "rule": "rules.md#emergency-plan-content",
+   "title": "An empty Caregiver id gives none",
+   "why": "A Caregiver's id, when there, is 1 to 120 characters: the default, never a guess.",
+   "source": "hand",
+   "status": "proposed",
+   "input": {
+    "op": "resolve",
+    "patientId": "p1",
+    "deviceId": "d1",
+    "records": [
+     {
+      "id": "s-planContacts-0001-p1-d1",
+      "patientId": "p1",
+      "deviceId": "d1",
+      "scope": "patient",
+      "key": "planContacts",
+      "value": [
+       {
+        "name": "Robin Example",
+        "phone": "1",
+        "caregiverId": ""
+       }
+      ],
+      "order": "0001"
+     }
+    ]
+   },
+   "expected": {
+    "planContacts": []
    }
   }
  ]

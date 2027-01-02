@@ -72,8 +72,14 @@ or whoever decides for them, have linked. Grey-Matter AS never receives a record
     earliest signed first; a removed device's change counts only when it was signed before its removal.
 
 ## Devices
-15. A device is used by **one or more people** ("Who uses this device?"). It holds everything its people may
-    see. A device used by several people holds all of it, and the app says so when a second person is added.
+15. **Belongs To (D-35, N16d; replaces "Who uses this device?"):** every device in the circle belongs to
+    someone, and this is the one answer everything else follows from:
+    - an **own device** of one person with the Has Seizures role (in the person's device list, alone:
+      no one else's list holds it). It may read that person's Apple Health, and its watch measures them;
+    - a **Caregiver device** of one or more Caregivers (in their device lists, and in no patient's). A
+      shared iPad is always a Caregiver device. It never reads Health and its watch never measures.
+    The device holds everything its people may see. Belongs To is changed only on the Care Circle page,
+    by those who decide for the device's person (rule 16).
 16. **Who may add a device for a person:**
     - that person, from a device they already use;
     - for a patient, those who decide for them;
@@ -85,8 +91,24 @@ or whoever decides for them, have linked. Grey-Matter AS never receives a record
 18. **Emergency phone:** a device whose person is the patient, marked as an emergency phone. It holds the
     patient's data (said when setting it up), and is protected by the phone's passcode and
     the app lock.
-19. A **watch** has one person, its wearer (Part 0). A Family Setup watch is the patient's own device.
-    Apple Health is read only on the patient's own iPhone.
+19. **Watches (D-35):** a paired watch belongs to whoever owns the iPhone it is paired with (Apple keeps
+    its Health data under that iPhone's Apple ID); it is listed under that iPhone and is not a member of
+    its own. A watch paired with a patient's own iPhone is the patient's own watch: it records for them,
+    keeps heart rate during their recordings and offers Automatic Recording. A watch paired with a
+    Caregiver's iPhone is a Caregiver watch: **Start for [name]**, one button per person it may record
+    for, no heart rate, no workout session, no Automatic Recording. A Family Setup watch is the patient's
+    own device and a member of its own (joins by a join file and PIN, alerts through the relay, records
+    leave by export, sharing.md rule 16).
+19a. **Health (D-35):** Apple Health is read only on a patient's own device, for that patient, when Read
+    From Apple Health is on for that device. Heart rate on a seizure is set only by the patient's own
+    watch; a record arriving from a Caregiver device with heart rate is refused and listed. A linked
+    Caregiver sees the heart rate kept on the patient's seizures (rule 3).
+19b. **Always a Care Circle (D-35):** the first launch makes a circle of the first person and this device.
+    There is no mode without one. A person alone sees a circle of themselves and their devices.
+19c. **One page:** people, roles, links, who decides, every device with Belongs To, what it measures and
+    where its data goes, the emergency phone, Recording Mode, what it shows without unlocking, and the
+    circle's settings (relay, place in alerts, Caregivers May Share Reports, the Care Log) are on the Care
+    Circle page and nowhere else.
 
 ## Recording
 20. **Only linked people record:** a device records for the patients its people are or are linked to, chosen
@@ -94,7 +116,8 @@ or whoever decides for them, have linked. Grey-Matter AS never receives a record
 21. **Recording Mode:** each device has **Simple** (one Stop) or **Advanced** (a button for each phase).
     Simple is the default on every device (2026-12-31); Advanced is chosen per device in the set-up
     wizard or Settings → Recording Mode, for example by a caregiver who notes the phases.
-22. Each seizure stores `recordedBy`: `self` when the recording's patient uses the device, else `carer`.
+22. Each seizure stores `recordedBy`: `self` when the recording is for the device's own patient (rule
+    15), else `carer`.
 23. **Alerts** about a patient go to the devices of the patient and of their linked caregivers. They never
     wait for a decision: the recording device's own alarms always work.
 

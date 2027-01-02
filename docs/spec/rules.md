@@ -83,6 +83,15 @@ Rules:
 4. The count for a seizure is at least 1 (itself).
 5. The rule is the settled one (D-19): "3 in 8 minutes" means three starts no more than 8 minutes
    apart from first to last. Starts at 0, 7 and 14 minutes are **not** a cluster; 0, 4 and 8 are.
+6. **One seizure recorded twice counts once (D-35, *proposed 2027-01-02*).** Seizures are counted per
+   person. Records of the same person whose times overlap are one seizure: a record joins another when
+   its Start is **before** the latest known end of the records already joined (a Start at the very
+   second another ended is a new seizure). A record's end is its last mark; a recording still running
+   ends at the 12-minute stop at the latest; a record with no known end takes no later record in.
+   Every record of the group gets the group's count, measured from the group's earliest Start.
+7. **The warning at Start** counts this person's earlier records only. A record still running at this
+   Start (the same seizure started on another device) does not count; earlier overlapping records count
+   once; a record with no known end counts as before.
 
 ## Danger flags
 A record has the flag `long_duration` when it is long, and `cluster` when its cluster count is at least
@@ -356,7 +365,7 @@ dose, a time to give medication or when to call.
 | `planCallWhen` | patient | empty | text up to 500 |
 | `planEmergencyNumber` | patient | empty | empty, or up to 20 of `0-9 + - ( )` and space, with a digit |
 | `planReviewedOn` | patient | empty | empty, or a real day `YYYY-MM-DD` |
-| `planContacts` | patient | `[]` | at most 3 objects `{name, phone}`, name 1 to 120, phone 1 to 40 characters |
+| `planContacts` | patient | `[]` | at most 3 objects `{name, phone, caregiverId}`, name 1 to 120, phone 1 to 40 characters, `caregiverId` absent or 1 to 120 characters (D-35) |
 | `planOnLockScreen` | device | no | yes or no |
 
 Rules:
@@ -368,9 +377,12 @@ Rules:
    countries, and 112 for any region not listed. Shown as "From Your Region" until a number is entered. N12.15
    extends the list beyond Europe (`trips.json`, op `number`); every entry is `proposed` until checked against an
    official source, and the list is checked again in the clinical review.
-3. **Contacts** are chosen from the phone's contacts; the name and number are copied. The person's older typed
-   emergency contact (`patient.emergencyContact`, `emergencyPhone`) is shown first while `planContacts` is empty;
-   it is never deleted.
+3. **Contacts** (D-35, *proposed 2027-01-02, N16d*) are at most 3, each either a Caregiver chosen from the Care
+   Circle (`caregiverId`, with the name and number copied when chosen) or a contact copied from the phone's
+   contacts. A Caregiver contact shows the Caregiver's current name and number from the Care Circle; one no longer
+   in the circle keeps the copied name and number. Each contact says whether they get the Care Circle's alerts: "In
+   the Care Circle: alerted automatically." (a Caregiver with a device in the circle), or "No app: no automatic
+   alerts." (anyone else). The patient record has no emergency contact fields (D-18: one shape).
 4. **The rescue medications** shown are the person's active medications with `isRescue` and `showInEmergency`.
 5. **The Lock Screen** shows the plan only when this device's `planOnLockScreen` is on: a short card on the Live
    Activity after the alert time, and the plan in the alert notification's text.

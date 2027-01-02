@@ -86,6 +86,7 @@ public final class RecordingController {
         guard let session else { return }
         onLifecycle(.started(session))
         let startMs = session.startMs
+        let patient = patientId
         let text = lockScreenText()
         enqueue { [self] in
             // The alerts first (C4): they must reach the system before anything that can be slow
@@ -96,10 +97,16 @@ public final class RecordingController {
                     startMs: startMs, plan: plan, nowMs: nowMs(), lockScreenText: text),
                 nowMs: nowMs())
             await persist()
+            // Only this person's seizures count (D-35), and a recording of the same seizure
+            // still running on another device does not.
             let previous = await store.recentSeizures(limit: 50, plan: plan)
-                .filter { !$0.0.cancelled && $0.0.id != seizureId }.map { $0.0.startMs }
+                .filter {
+                    !$0.0.cancelled && $0.0.id != seizureId
+                        && ($0.0.patientId == patient || $0.0.patientId.isEmpty)
+                }
+                .map { $0.0.span }
             let warning = Cluster.warningAtStart(
-                nowMs: startMs, previousStartsMs: previous, plan: plan)
+                nowMs: startMs, previous: previous, plan: plan)
             await MainActor.run { self.clusterWarning = warning.warn }
         }
     }

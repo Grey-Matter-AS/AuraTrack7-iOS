@@ -1,4 +1,18 @@
-# N18 health data: parked for discussion (2027-01-01)
+# N18 health data: discussion (2027-01-01), closed 2027-01-02
+
+## Outcome (closed 2027-01-02): D-35, milestone N16d
+- **N18 is dropped.** Options 1 to 4 below are not built ("this section is useless"). Heart rate
+  during recordings on the person's own watch (D-28) and Automatic Recording stay as built.
+- Reading the code showed that the chain of devices was not reliable: three separate "whose is it?"
+  answers, a Caregiver's device able to read its own Health as the patient's, and a watch recording for
+  whoever was selected on its iPhone. The fix is **one Care Circle page where every device belongs to
+  someone** (`decisions/D-35-one-care-circle-page.md`, plan `N16d.md`).
+- Correction to the table below: heart rate is **not** filled when the iPhone records and the watch only
+  shows it. It is kept only when the recording itself ran on the wearer's own watch.
+
+The discussion as it was opened follows, unchanged.
+
+---
 
 Parked by you on 2027-01-01, to be discussed in its own session. Nothing is decided and the roadmap is
 unchanged: N18 stays **deferred** (ROADMAP, N18).

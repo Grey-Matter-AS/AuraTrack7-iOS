@@ -19,27 +19,27 @@
 
         var body: some View {
             List {
-                Section {
-                    AuraSplitLink(id: "people") {
-                        AuraPeopleView(model: model)
-                    } label: {
-                        HStack(spacing: 12) {
-                            Image(systemName: "person.crop.circle.fill")
-                                .font(.largeTitle)
-                                .foregroundStyle(
-                                    PatientColor.of(hex: model.patient?.color ?? "").color
-                                )
-                                .accessibilityHidden(true)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(verbatim: auraDisplayName(model.patient)).font(.headline)
-                                Text(
-                                    model.patients.count > 1
-                                        ? "People: \(model.patients.count)" : "People")
+                if let household = model.household {
+                    Section {
+                        AuraSplitLink(id: "careCircle") {
+                            AuraCareCircleView(model: model, household: household)
+                        } label: {
+                            HStack(spacing: 12) {
+                                Image(systemName: "person.crop.circle.fill")
+                                    .font(.largeTitle)
+                                    .foregroundStyle(
+                                        PatientColor.of(hex: model.patient?.color ?? "").color
+                                    )
+                                    .accessibilityHidden(true)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(verbatim: auraDisplayName(model.patient)).font(.headline)
+                                    Text("Care Circle")
+                                }
                             }
+                            .frame(maxWidth: .infinity, minHeight: 60, alignment: .leading)
                         }
-                        .frame(maxWidth: .infinity, minHeight: 60, alignment: .leading)
+                        .accessibilityIdentifier("aura.settings.careCircle")
                     }
-                    .accessibilityIdentifier("aura.settings.people")
                 }
                 Section {
                     page(
@@ -60,10 +60,7 @@
                     .accessibilityIdentifier("aura.settings.language")
                 }
                 Section {
-                    page(
-                        "Recording Mode", "record.circle", .red, value: recordingName,
-                        id: "recording"
-                    ) {
+                    page("Recording", "record.circle", .red, id: "recording") {
                         AuraRecordingSettings(model: model)
                     }
                     page("Emergency Plan", "cross.case", .red, value: planSummary, id: "plan") {
@@ -84,7 +81,7 @@
                     ) {
                         AuraEegSettings(model: model)
                     }
-                    page("History and Widgets", "chart.bar.xaxis", .teal, id: "history") {
+                    page("History", "chart.bar.xaxis", .teal, id: "history") {
                         AuraHistorySettings(model: model)
                     }
                 }
@@ -100,14 +97,6 @@
                     }
                 }
                 Section {
-                    if let household = model.household {
-                        page(
-                            "Care Circle", "house", .green, value: householdValue(household),
-                            id: "household"
-                        ) {
-                            AuraHouseholdView(model: model, household: household)
-                        }
-                    }
                     page("Backup", "externaldrive", .gray, value: backupValue, id: "backup") {
                         AuraBackupSettings(model: model)
                     }
@@ -173,11 +162,6 @@
             }
         }
 
-        private var recordingName: String {
-            model.recordingMode == .simple
-                ? String(localized: "Simple") : String(localized: "Advanced")
-        }
-
         private var planSummary: String {
             String(localized: "\(model.plan.alertMinutes) min")
         }
@@ -187,16 +171,6 @@
             guard last > 0 else { return String(localized: "Never") }
             return Date(timeIntervalSince1970: Double(last) / 1000).formatted(
                 date: .abbreviated, time: .omitted)
-        }
-
-        private func householdValue(_ household: AuraHouseholdModel) -> String? {
-            switch household.phase {
-            case .member:
-                let count = household.devices.filter { !$0.removed }.count
-                return String(localized: "\(count) devices")
-            case .removed: return String(localized: "Removed")
-            case .none, .loading: return String(localized: "Off")
-            }
         }
 
         /// The app's language, in itself (as the Settings app names it).
@@ -352,31 +326,15 @@
         let model: AuraAppModel
 
         var body: some View {
-            AuraSettingsPage(title: "Recording Mode") {
-                AuraRecordingModeSection(
-                    selection: stringSetting(model, "recordingMode"),
-                    identifier: "aura.settings.recordingMode")
-                if !(model.household?.sharesInHousehold ?? false) {
-                    Section {
-                        Picker(
-                            "Who Uses This Device", selection: stringSetting(model, "selfPatient")
-                        ) {
-                            ForEach(model.patients) { person in
-                                Text(verbatim: auraRecorderName(person)).tag(person.id)
-                            }
-                            Text("A Caregiver").tag("")
-                        }
-                        .pickerStyle(.inline)
-                        .labelsHidden()
-                        .accessibilityIdentifier("aura.settings.selfPatient")
-                    } header: {
-                        AuraSectionHeader("Who Uses This Device")
-                    } footer: {
-                        Text(
-                            "Each seizure recorded on this device is marked as recorded by the person themselves or by a caregiver."
-                        )
+            AuraSettingsPage(title: "Recording") {
+                Section {
+                    LabeledContent(
+                        "Recording Mode",
+                        value: model.recordingMode == .simple
+                            ? String(localized: "Simple") : String(localized: "Advanced"))
+                } footer: {
+                    Text("Chosen for each device on the Care Circle page.")
                         .foregroundStyle(Color.primary)
-                    }
                 }
                 Section {
                     NavigationLink {
@@ -610,24 +568,13 @@
                         .foregroundStyle(Color.primary)
                     }
                     Section {
-                        Toggle(
+                        LabeledContent(
                             "Read From Apple Health",
-                            isOn: Binding(
-                                get: { model.readsHealthForThisPerson },
-                                set: { on in
-                                    Task {
-                                        if on { await AuraHealthReader.request() }
-                                        await model.setSetting(
-                                            "healthPersonId",
-                                            .string(on ? model.patientId : ""))
-                                    }
-                                })
-                        )
-                        .disabled(!AuraHealthReader.isAvailable)
-                        .accessibilityIdentifier("aura.settings.health")
+                            value: model.readsHealthForThisPerson
+                                ? String(localized: "On") : String(localized: "Off"))
                     } footer: {
                         Text(
-                            "Use only when the Health data on this device is \(auraDisplayName(model.patient))'s own. Fills in the check-in from State of Mind and, if used, Cycle Tracking. The app only reads from Health and never writes to it. You can change the answers before saving."
+                            "Only on \(auraDisplayName(model.patient))'s own device, turned on for that device on the Care Circle page. Fills in the check-in from State of Mind and, if used, Cycle Tracking."
                         )
                         .foregroundStyle(Color.primary)
                     }
@@ -680,22 +627,13 @@
         @Bindable var model: AuraAppModel
 
         var body: some View {
-            AuraSettingsPage(title: "History and Widgets") {
+            AuraSettingsPage(title: "History") {
                 Section {
                     Stepper(
                         "\(model.pageSize) Seizures per Page", value: $model.pageSize,
                         in: History.pageSizes, step: 5
                     )
                     .accessibilityIdentifier("aura.settings.pageSize")
-                }
-                Section {
-                    Toggle("Show the Last Entry in Widgets", isOn: $model.showInWidgets)
-                        .accessibilityIdentifier("aura.settings.widgets")
-                } footer: {
-                    Text(
-                        "Shows only when the last seizure was and how long it lasted. Hidden while this device is locked."
-                    )
-                    .foregroundStyle(Color.primary)
                 }
             }
         }

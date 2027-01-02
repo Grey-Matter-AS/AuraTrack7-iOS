@@ -31,7 +31,7 @@ final class AuraCareUITests: XCTestCase {
         item.tap()
     }
 
-    /// Set Up Care: Who Uses This Device first, then Save; the consent switch then shows.
+    /// Set Up Care: Belongs To first, then Save; the consent switch then shows.
     @MainActor
     func testSettingUpCare() throws {
         let app = launch()
@@ -40,7 +40,8 @@ final class AuraCareUITests: XCTestCase {
         XCTAssertTrue(save.waitForExistence(timeout: 10))
         XCTAssertFalse(save.isEnabled)
         tap(app, element(app, "aura.care.setUp.whoUses"))
-        tap(app, app.buttons["Yes, Sam Example's Own"].firstMatch)
+        tap(app, app.buttons["Sam Example's Own"].firstMatch)
+        tap(app, element(app, "aura.belongsTo.save"))
         XCTAssertTrue(save.waitForExistence(timeout: 10))
         // Consent has no default: Save waits for Yes or No.
         XCTAssertFalse(save.isEnabled)

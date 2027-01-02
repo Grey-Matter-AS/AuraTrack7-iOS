@@ -210,18 +210,65 @@ extension Household {
         }
     }
 
+    /// Takes a device out of a person's list (and off their emergency phones), D-35.
+    public func removeDevice(_ device: String, from person: String) async throws {
+        try await setDevices(of: person) { state in
+            state.devices.removeAll { $0 == device }
+            state.emergency.removeAll { $0 == device }
+        }
+    }
+
+    /// Marks a patient's own device as their emergency phone, or not.
+    public func setEmergencyPhone(_ device: String, of patient: String, _ on: Bool) async throws {
+        try await setDevices(of: patient) { state in
+            state.emergency.removeAll { $0 == device }
+            if on { state.emergency.append(device) }
+        }
+    }
+
     // MARK: People
 
     /// A new caregiver's name record; returns their person id.
-    public func addCaregiver(name: String, id: String = UUID().uuidString.lowercased())
-        async throws -> String
-    {
+    public func addCaregiver(
+        name: String, phone: String = "", id: String = UUID().uuidString.lowercased()
+    ) async throws -> String {
         if await store.record(type: CareTypes.caregiver, id: id) == nil {
             try await store.create(
                 type: CareTypes.caregiver, id: id,
-                values: ["name": .string(String(name.prefix(80)))])
+                values: [
+                    "name": .string(String(name.prefix(80))),
+                    "phone": .string(String(phone.prefix(40))),
+                ])
         }
         return id
+    }
+
+    /// A Caregiver's name and phone, changed on the Care Circle page (D-35): the emergency plans
+    /// that chose them show the new number without being changed.
+    public func updateCaregiver(_ id: String, name: String, phone: String) async throws {
+        guard let record = await store.record(type: CareTypes.caregiver, id: id),
+            !record.isDeleted
+        else { throw SyncError.notAllowed }
+        var changes: [String: AuraJSON] = [:]
+        let newName = String(name.prefix(80))
+        let newPhone = String(phone.prefix(40))
+        if record.fields["name"]?.value.stringValue != newName {
+            changes["name"] = .string(newName)
+        }
+        if record.fields["phone"]?.value.stringValue != newPhone {
+            changes["phone"] = .string(newPhone)
+        }
+        guard !changes.isEmpty else { return }
+        _ = try await store.update(type: CareTypes.caregiver, id: id, changes: changes)
+    }
+
+    /// Caregivers' phone numbers this device holds, by person id (empty when none was given).
+    public func caregiverPhones() async -> [String: String] {
+        var phones: [String: String] = [:]
+        for record in await store.records(ofType: CareTypes.caregiver) where !record.isDeleted {
+            phones[record.id] = record.fields["phone"]?.value.stringValue ?? ""
+        }
+        return phones
     }
 
     /// Caregivers' names this device holds, by person id.

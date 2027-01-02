@@ -44,7 +44,9 @@
             _ session: WCSession, activationDidCompleteWith state: WCSessionActivationState,
             error: (any Error)?
         ) {
+            let paired = session.isPaired && session.isWatchAppInstalled
             Task { @MainActor in
+                self.model?.hasPairedWatch = paired
                 if let context = self.pending.last {
                     self.pending = []
                     self.publish(context)
@@ -53,6 +55,11 @@
         }
 
         nonisolated func sessionDidBecomeInactive(_ session: WCSession) {}
+
+        nonisolated func sessionWatchStateDidChange(_ session: WCSession) {
+            let paired = session.isPaired && session.isWatchAppInstalled
+            Task { @MainActor in self.model?.hasPairedWatch = paired }
+        }
 
         nonisolated func sessionDidDeactivate(_ session: WCSession) {
             // A new Watch was paired: start again with it.
@@ -170,10 +177,19 @@
         func receiveWatchRecording(_ message: AuraWatchRecordingMessage) async {
             guard let store = recordStore else { return }
             do {
+                // Heart rate only from this iPhone's own watch, for its owner (D-35, rule 19a):
+                // anything else is left out here, as the Care Circle would refuse it.
+                let started = message.events.compactMap { event -> String? in
+                    if case .start(_, let id, _, _) = event.kind, !id.isEmpty { return id }
+                    return nil
+                }
+                let person = started.first ?? patientId
+                let owner = ownPatientHere
+                let heartRate = owner != nil && owner == person ? message.heartRate : []
                 guard
                     let result = try await store.mergeWatchRecording(
                         id: message.recordingId, events: message.events, patientId: patientId,
-                        heartRate: message.heartRate)
+                        heartRate: heartRate)
                 else { return }
                 // The household hears of a Watch recording through this iPhone (N9.9, N17).
                 let wasRunning = watchSession?.seizureId == message.recordingId
@@ -205,21 +221,36 @@
             await refresh()
         }
 
-        /// What the Watch needs: the people by id and name, no records.
+        /// What the Watch needs (D-35): who it belongs to, and the people it may record for with
+        /// their plans' numbers; no records. Before this iPhone belongs to anyone, the watch may
+        /// still record for everyone here (safety first, D-20), without heart rate.
         func publishWatchContext() {
             guard usesDevicePreferences else { return }
-            let plan = self.plan
+            let owner = ownPatientHere
+            var ids = household.map { $0.recordsFor($0.deviceId) } ?? []
+            ids = ids.filter { id in patients.contains { $0.id == id } }
+            if ids.isEmpty { ids = patients.map(\.id) }
             let running = controller?.isRecording == true ? controller?.session?.startMs : nil
-            AuraPhoneWatchLink.shared.publish(
-                AuraWatchContext(
-                    patientId: patientId, recordedBy: recordedBy.rawValue,
-                    alertMinutes: plan.alertMinutes, clusterMinCount: plan.clusterMinCount,
-                    clusterWindowMinutes: plan.clusterWindowMinutes,
-                    phoneRecordingStartMs: running,
-                    saved: UserDefaults.standard.stringArray(forKey: Self.savedKey) ?? [],
-                    eegSessionId: eegOn ? activeEegSession?.id : nil,
-                    people: patients.map { AuraWatchPerson(id: $0.id, name: auraDisplayName($0)) }
-                ))
+            let saved = UserDefaults.standard.stringArray(forKey: Self.savedKey) ?? []
+            let eeg = eegOn ? activeEegSession?.id : nil
+            let current = patientId
+            Task {
+                var people: [AuraWatchPerson] = []
+                for id in ids {
+                    let plan = await settings(of: id).plan
+                    let name = patients.first { $0.id == id }.map { auraDisplayName($0) } ?? ""
+                    people.append(
+                        AuraWatchPerson(
+                            id: id, name: name, alertMinutes: plan.alertMinutes,
+                            clusterMinCount: plan.clusterMinCount,
+                            clusterWindowMinutes: plan.clusterWindowMinutes))
+                }
+                AuraPhoneWatchLink.shared.publish(
+                    AuraWatchContext(
+                        owner: owner, phoneRecordingStartMs: running, saved: saved,
+                        eegSessionId: eeg, eegPatientId: eeg == nil ? "" : current,
+                        people: people))
+            }
         }
 
         /// The Watch's recording, while it runs and the phone has heard of it.

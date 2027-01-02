@@ -41,6 +41,8 @@
         public internal(set) var sharing: SharingPolicy?
         /// Caregivers' names this device may know (care-circle.md rule 5).
         public internal(set) var caregiverNames: [String: String] = [:]
+        /// Caregivers' phone numbers, by person id (D-35: the plan's Care Circle contacts).
+        public internal(set) var caregiverPhones: [String: String] = [:]
         /// Changes waiting for a second caregiver (rules 11, 12).
         public internal(set) var careRequests: [CareRequest] = []
         /// Per person: records this device may not hold that wait to reach home (rule 22).
@@ -97,6 +99,7 @@
                 let household = try await Household(store: store, vault: vault)
                 let model = AuraHouseholdModel(household: household, usesNetwork: true)
                 await model.reload()
+                await model.ensureCircle()
                 return model
             } catch {
                 let model = AuraHouseholdModel(household: nil, usesNetwork: false)
@@ -113,6 +116,7 @@
             let model = AuraHouseholdModel(household: household, usesNetwork: false)
             model.inMemory = true
             await model.reload()
+            await model.ensureCircle()
             return model
         }
 
@@ -153,11 +157,13 @@
                 waitingToGoHome = tidied?.waiting ?? [:]
                 sharing = await household.sharingPolicy()
                 caregiverNames = await household.caregiverNames()
+                caregiverPhones = await household.caregiverPhones()
                 careRequests = await household.requests()
             } else {
                 sharing = nil
                 waitingToGoHome = [:]
                 caregiverNames = [:]
+                caregiverPhones = [:]
                 careRequests = []
             }
         }
@@ -169,16 +175,34 @@
 
         // MARK: Making, joining, leaving
 
-        public func create(name: String, choices: HouseholdChoices) async -> String? {
+        /// There is always a Care Circle (D-35): a device in none starts its own, of itself alone,
+        /// without asking. A device removed from a circle keeps that notice until Start Again.
+        func ensureCircle() async {
+            guard phase == .none, household != nil else { return }
+            _ = await startOwnCircle()
+        }
+
+        /// A circle of this device alone: at first launch, after leaving, or after being removed.
+        @discardableResult
+        public func startOwnCircle(choices: HouseholdChoices = HouseholdChoices()) async
+            -> String?
+        {
             guard let household else { return note }
             do {
-                try await household.create(
-                    name: Self.clean(name), platform: Self.platform, choices: choices)
+                try await household.startOwnCircle(
+                    name: Self.defaultName, platform: Self.platform, choices: choices)
                 await changed()
                 return nil
             } catch {
                 return String(localized: "The Care Circle could not be made. Nothing was changed.")
             }
+        }
+
+        /// Whether this device is alone in its circle, so it may join another (D-35).
+        public var isAlone: Bool {
+            guard phase == .member else { return true }
+            return me?.addedBy == deviceId
+                && devices.allSatisfy { $0.removed || $0.id == deviceId }
         }
 
         /// Shows a new invite (QR code and PIN) and waits for the new device on the network. The
@@ -242,6 +266,7 @@
                 return String(localized: "This is not a Care Circle code from AuraTrack7.")
             }
             do {
+                try await household.prepareToJoin()
                 let request = try await household.requestJoin(
                     invite: invite, pin: pin, name: Self.clean(name), platform: Self.platform)
                 let accept = try await SyncNetwork.sendJoin(request, tag: invite.tag)
@@ -267,6 +292,7 @@
         public func joinRequestCode(invite text: String, pin: String, name: String) async -> String?
         {
             guard let household, let invite = JoinInvite(text: text) else { return nil }
+            try? await household.prepareToJoin()
             return try? await household.requestJoin(
                 invite: invite, pin: pin, name: Self.clean(name), platform: Self.platform
             ).text
@@ -289,10 +315,12 @@
             }
         }
 
+        /// Leaves the Care Circle; this device then starts a circle of its own (D-35).
         public func leave() async {
             network?.stop()
             try? await household?.leave()
-            await changed()
+            await reload()
+            await startOwnCircle()
         }
 
         // MARK: Devices
@@ -452,6 +480,11 @@
         static func clean(_ name: String) -> String {
             let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
             return String((trimmed.isEmpty ? defaultName : trimmed).prefix(40))
+        }
+
+        /// A phone number as typed, trimmed; empty stays empty (no number given).
+        static func cleanPhone(_ phone: String) -> String {
+            String(phone.trimmingCharacters(in: .whitespacesAndNewlines).prefix(40))
         }
     }
 #endif

@@ -25,7 +25,7 @@
         let onFinish: () -> Void
 
         enum Step: Hashable {
-            case who, person, recorder, plan, modules, doctorPlan, permissions, safety, done
+            case who, person, plan, modules, doctorPlan, permissions, safety, done
         }
 
         @State private var path: [Step] = []
@@ -37,10 +37,11 @@
         /// "Can [name] consent?" (care-circle.md rule 6), asked for a new person in a Care Circle:
         /// no default, it must be answered.
         @State private var canConsent: Bool?
-        /// Who this is set up for: the person themselves, or someone they care for. Asked first,
-        /// nothing chosen (first-launch review); it decides who uses this device and Simple or
-        /// Advanced recording.
+        /// Who this device belongs to (D-35), asked at first launch, nothing chosen: the person
+        /// with seizures themselves (their own device), or a Caregiver (a Caregiver device).
         @State private var forSelf: Bool?
+        /// The Caregiver's own name, when this device is a Caregiver's.
+        @State private var ownName = ""
 
         // The person.
         @State private var name = ""
@@ -48,12 +49,6 @@
         @State private var bodyFigure = Patient.figures[0]
         @State private var hasBirthDate = false
         @State private var birthDate = Date()
-        // The main caregiver and the emergency contact.
-        @State private var caregiverName = ""
-        @State private var caregiverPhone = ""
-        @State private var caregiverIsContact = false
-        @State private var contact = ""
-        @State private var phone = ""
         // The emergency plan.
         @State private var alertMinutes = 5
         @State private var clusterCount = 3
@@ -75,15 +70,13 @@
                 Group {
                     switch mode {
                     case .first: welcome
-                    case .add: whoPage
-                    case .change: personPage
+                    case .add, .change: personPage
                     }
                 }
                 .navigationDestination(for: Step.self) { step in
                     switch step {
                     case .who: whoPage
                     case .person: personPage
-                    case .recorder: recorderPage
                     case .plan: planPage
                     case .modules: modulesPage
                     case .doctorPlan: doctorPlanPage
@@ -141,7 +134,7 @@
                     .controlSize(.large)
                     .disabled(!filled)
                     .accessibilityIdentifier("aura.setUp.start")
-                    if model.household?.phase == AuraHouseholdModel.Phase.none {
+                    if model.household?.isAlone ?? false {
                         Button {
                             joining = true
                         } label: {
@@ -163,38 +156,53 @@
             .toolbar { closeButton("Not Now") }
         }
 
-        /// Who this is set up for (first-launch review): nothing chosen until answered.
+        private var isPad: Bool { AuraHouseholdModel.platform == "ipad" }
+
+        /// Who this device belongs to (D-35): the one question about devices at first launch. A
+        /// shared iPad is always a Caregiver device. Changed later on the Care Circle page only.
         private var whoPage: some View {
             Form {
                 Section {
-                    Picker("Who Is This For?", selection: $forSelf) {
-                        Text("Myself").tag(Bool?.some(true))
-                        Text("Someone I Care For").tag(Bool?.some(false))
+                    Picker(
+                        isPad ? "This iPad Belongs To" : "This iPhone Belongs To",
+                        selection: $forSelf
+                    ) {
+                        if !isPad {
+                            Text("Me: I Have Seizures").tag(Bool?.some(true))
+                        }
+                        Text("A Caregiver").tag(Bool?.some(false))
                     }
                     .pickerStyle(.inline)
                     .labelsHidden()
                     .accessibilityIdentifier("aura.setUp.forSelf")
                 } header: {
-                    AuraSectionHeader(
-                        mode == .add ? "Who Is the New Person?" : "Who Are You Setting This Up For?"
-                    )
+                    AuraSectionHeader(isPad ? "This iPad Belongs To" : "This iPhone Belongs To")
                 } footer: {
                     Text(
-                        "Choose Myself if you have seizures and will use this device yourself."
+                        "A person's own device may read their Apple Health, and their paired Apple Watch measures heart rate while recording. A Caregiver's device records for the people they care for and never reads health data."
                     )
                     .foregroundStyle(Color.primary)
                 }
-                AuraRecordingModeSection(
-                    selection: Binding(
-                        get: { model.settings.string("recordingMode") },
-                        set: { model.set("recordingMode", .string($0)) }),
-                    identifier: "aura.setUp.recordingMode")
+                if forSelf == false {
+                    Section {
+                        TextField("Your Name", text: $ownName, axis: .vertical)
+                            .textContentType(.name)
+                            .accessibilityIdentifier("aura.setUp.ownName")
+                    } header: {
+                        AuraSectionHeader("Caregiver")
+                    } footer: {
+                        Text("Shown to the Care Circle, so others know who recorded.")
+                            .foregroundStyle(Color.primary)
+                    }
+                }
             }
-            .navigationTitle(mode == .add ? "Add a Person" : "Set Up")
+            .navigationTitle("Set Up")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                if mode != .first { closeButton("Close") }
-                nextButton(disabled: forSelf == nil) { .person }
+                nextButton(
+                    disabled: forSelf == nil
+                        || (forSelf == false && AuraPersonForm.oneLine(ownName).isEmpty)
+                ) { .person }
             }
         }
 
@@ -239,7 +247,7 @@
                         AuraSectionHeader("Who Decides")
                     } footer: {
                         Text(
-                            "Choose Yes if \(shownName) can decide who sees their records. Choose No for a child, or for an adult who cannot decide: their caregivers then decide for them. You can change this later in People."
+                            "Choose Yes if \(shownName) can decide who sees their records. Choose No for a child, or for an adult who cannot decide: their caregivers then decide for them. You can change this later on the Care Circle page."
                         )
                         .foregroundStyle(Color.primary)
                     }
@@ -253,44 +261,8 @@
                     disabled: AuraPersonForm.oneLine(name).isEmpty
                         || (asksConsent && canConsent == nil)
                 ) {
-                    await savePerson() ? .recorder : nil
+                    await savePerson() ? .plan : nil
                 }
-            }
-        }
-
-        private var recorderPage: some View {
-            Form {
-                Section {
-                    TextField("Name", text: $caregiverName, axis: .vertical)
-                        .textContentType(.name)
-                    TextField("Phone", text: $caregiverPhone, axis: .vertical)
-                        .keyboardType(.phonePad)
-                        .textContentType(.telephoneNumber)
-                    Toggle("Also the Emergency Contact", isOn: $caregiverIsContact.animation())
-                } header: {
-                    AuraSectionHeader("Main Caregiver")
-                } footer: {
-                    Text(
-                        "Shown with the contacts on the emergency screen. Caregivers who share the records in a Care Circle are added in People."
-                    )
-                    .foregroundStyle(Color.primary)
-                }
-                if !caregiverIsContact {
-                    Section {
-                        TextField("Name", text: $contact, axis: .vertical)
-                        TextField("Phone", text: $phone, axis: .vertical)
-                            .keyboardType(.phonePad)
-                            .textContentType(.telephoneNumber)
-                    } header: {
-                        AuraSectionHeader("Emergency Contact")
-                    }
-                }
-            }
-            .navigationTitle("Contacts")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                closeButton("Close")
-                nextButton { await saveRecorder() ? .plan : nil }
             }
         }
 
@@ -506,12 +478,13 @@
             }
         }
 
-        /// The wizard asks "Can [name] consent?" for a new person, in a Care Circle, when this
-        /// device's people could be linked as caregivers.
+        /// The wizard asks "Can [name] consent?" for a new person a Caregiver records for: at
+        /// first launch on a Caregiver's device, and for a person added later. A person's own
+        /// device at first launch: they decide for themselves.
         private var asksConsent: Bool {
-            guard let household = model.household, household.sharesInHousehold else { return false }
+            guard let household = model.household, household.phase == .member else { return false }
             if let personId, household.care(of: personId) != nil { return false }
-            return mode == .add
+            return mode == .add || (mode == .first && forSelf == false)
         }
 
         /// After Join: the people and their plans come from the Care Circle, so the wizard goes on
@@ -536,6 +509,8 @@
         /// Every page starts with what is stored now; a new person starts empty.
         private func fill() async {
             defer { filled = true }
+            // A shared iPad is always a Caregiver device.
+            if isPad { forSelf = false }
             let settings = model.settings
             alertMinutes = settings.plan.alertMinutes
             clusterCount = settings.plan.clusterMinCount
@@ -554,15 +529,6 @@
                 hasBirthDate = true
                 birthDate = auraDate(ms)
             }
-            contact = person.emergencyContact
-            phone = person.emergencyPhone
-            // Only a stored "Myself" counts as answered; an empty setting was never asked.
-            if settings.string("selfPatient") == person.id || mode == .change {
-                forSelf = settings.string("selfPatient") == person.id
-            }
-            caregiverName = settings.string("carerName")
-            caregiverPhone = settings.string("carerPhone")
-            caregiverIsContact = settings.bool("carerIsContact")
             wellbeing = settings.bool("wellbeingEnabled")
             menstrual = settings.bool("trackMenstrualCycle")
             eeg = settings.bool("eegEnabled")
@@ -579,9 +545,7 @@
                 person.dateOfBirth = birthDay
                 if PatientColor.of(hex: person.color).hex != color { person.color = color }
                 person.bodyFigure = bodyFigure
-                guard await model.updatePatient(person) else { return false }
-                await saveWho(for: personId)
-                return true
+                return await model.updatePatient(person)
             }
             let new = Patient(
                 name: AuraPersonForm.oneLine(name), dateOfBirth: birthDay, color: color,
@@ -589,7 +553,6 @@
             guard let id = await model.addPatient(new) else { return false }
             personId = id
             await model.switchPatient(to: id)
-            await saveWho(for: id)
             await setUpCare(for: id)
             // A new person starts with the usual settings of their own, the usual plan included.
             alertMinutes = model.plan.alertMinutes
@@ -601,44 +564,26 @@
             return model.patientId == id
         }
 
-        /// A new person in a Care Circle: care is set up at once (rule 6), with who uses this
-        /// device linked as their caregiver (the first state must be signed by a listed caregiver,
-        /// rule 14). When no one uses this device yet it waits for People; the Home notice says so.
+        /// A new person: Belongs To and care are set up at once (D-35, rule 6). At first launch
+        /// this device becomes the person's own, or a Caregiver's, linked to them. A person added
+        /// later is linked to this device's people as caregivers (the first state must be signed
+        /// by a listed caregiver, rule 14); with no one on this device yet, it waits for the Care
+        /// Circle page, and Home's notice says so.
         private func setUpCare(for id: String) async {
-            guard mode == .add, let household = model.household, household.sharesInHousehold
-            else { return }
-            // "Myself": this device becomes the new person's own.
-            if forSelf == true { _ = await household.useThisDevice(for: id) }
+            guard let household = model.household, household.phase == .member else { return }
+            if mode == .first && forSelf == true {
+                _ = await household.useThisDevice(for: id)
+                _ = await household.setUpCare(for: id, canConsent: true, caregivers: [])
+                return
+            }
+            if mode == .first && forSelf == false && household.myPeople.isEmpty {
+                _ = await household.addCaregiver(
+                    name: ownName, caringFor: [], usesThisDevice: true)
+            }
             let caregivers = household.myPeople.subtracting([id]).sorted()
-            guard forSelf == true || !caregivers.isEmpty, let canConsent else { return }
+            guard !caregivers.isEmpty, let canConsent else { return }
             _ = await household.setUpCare(
                 for: id, canConsent: canConsent, caregivers: caregivers)
-        }
-
-        /// Outside a Care Circle, "Myself" makes this person the one who uses this device;
-        /// "Someone I care for" clears it only when it was this person.
-        private func saveWho(for id: String) async {
-            guard let forSelf, !(model.household?.sharesInHousehold ?? false) else { return }
-            let current = model.settings.string("selfPatient")
-            let next = forSelf ? id : (current == id ? "" : current)
-            _ = await set("selfPatient", .string(next))
-        }
-
-        private func saveRecorder() async -> Bool {
-            var ok = true
-            ok = await set("carerName", .string(AuraPersonForm.oneLine(caregiverName))) && ok
-            ok = await set("carerPhone", .string(AuraPersonForm.oneLine(caregiverPhone))) && ok
-            ok = await set("carerIsContact", .bool(caregiverIsContact)) && ok
-            if let personId, var person = model.patients.first(where: { $0.id == personId }) {
-                let newContact = AuraPersonForm.oneLine(contact)
-                let newPhone = AuraPersonForm.oneLine(phone)
-                if person.emergencyContact != newContact || person.emergencyPhone != newPhone {
-                    person.emergencyContact = newContact
-                    person.emergencyPhone = newPhone
-                    ok = await model.updatePatient(person) && ok
-                }
-            }
-            return ok
         }
 
         private func savePlan() async -> Bool {

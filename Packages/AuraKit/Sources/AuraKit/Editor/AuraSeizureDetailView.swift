@@ -18,6 +18,7 @@
         @State private var history: [EditHistoryLine] = []
         @State private var missing = false
         @State private var asking = false
+        @State private var combining: String?
 
         var body: some View {
             ScrollView {
@@ -46,7 +47,21 @@
                 }
             }
             .auraDeleteConfirmation(model: model, id: $deleting) { _ in onDeleted() }
+            .sheet(item: combinePair) { pair in
+                NavigationStack {
+                    AuraCombineView(model: model, pair: pair) { kept in
+                        combining = nil
+                        if kept != seizureId { onDeleted() }
+                    }
+                }
+            }
             .task(id: model.revision) { await load() }
+        }
+
+        private var combinePair: Binding<AuraCombinePair?> {
+            Binding(
+                get: { combining.map { AuraCombinePair(first: seizureId, second: $0) } },
+                set: { combining = $0?.second })
         }
 
         private func load() async {
@@ -81,8 +96,20 @@
                 )
                 .bold()
             }
-            let badges = AuraSeizureBadges.titles(s, flags: nil)
+            let twice = model.recordedTwice[s.id] ?? []
+            let badges = AuraSeizureBadges.titles(s, flags: nil, recordedTwice: !twice.isEmpty)
             if !badges.isEmpty { Text(badges.joined(separator: " · ")) }
+            if let other = twice.first, s.status != "in_progress" {
+                // Recorded Twice (D-35): offered, never done automatically.
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(
+                        "This seizure seems to have been recorded on two devices: their times overlap. Both records are kept until you combine them."
+                    )
+                    Button("Combine") { combining = other }
+                        .buttonStyle(.bordered)
+                        .accessibilityIdentifier("aura.detail.combine")
+                }
+            }
             AuraSeizureTimeline(
                 data: AuraTimelineData(
                     phases: s.phases, entries: s.symptoms,

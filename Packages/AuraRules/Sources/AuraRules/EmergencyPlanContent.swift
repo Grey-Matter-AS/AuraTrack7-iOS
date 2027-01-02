@@ -8,17 +8,26 @@ import Foundation
 /// Contacts and the emergency number. The app adds no advice of its own; empty parts are not
 /// shown. The clinical rules (alert time, cluster, 12-minute stop) are `EmergencyPlan`, unchanged.
 public struct EmergencyPlanContent: Sendable, Equatable {
-    /// A contact as chosen: the name and number are copied, so they back up and sync.
+    /// A contact as chosen (D-35): from the iPhone's Contacts, anyone with a number, copied; or
+    /// a Caregiver of the Care Circle (`caregiverId`), whose current name and number are read from
+    /// the circle, with the last ones copied here so they stay if the Caregiver leaves.
     public struct Contact: Sendable, Equatable, Hashable {
         public var name: String
         public var phone: String
+        /// A Caregiver of the Care Circle, or nil for a contact chosen from Contacts.
+        public var caregiverId: String?
 
-        public init(name: String, phone: String) {
+        public init(name: String, phone: String, caregiverId: String? = nil) {
             self.name = name
             self.phone = phone
+            self.caregiverId = caregiverId
         }
 
-        public var json: AuraJSON { .object(["name": .string(name), "phone": .string(phone)]) }
+        public var json: AuraJSON {
+            var fields: [String: AuraJSON] = ["name": .string(name), "phone": .string(phone)]
+            if let caregiverId { fields["caregiverId"] = .string(caregiverId) }
+            return .object(fields)
+        }
     }
 
     public static let maxContacts = 3
@@ -74,8 +83,9 @@ public struct EmergencyPlanContent: Sendable, Equatable {
         LocalDates.parseDate(text, zone: TimeZone(identifier: "UTC") ?? .current) != nil
     }
 
-    /// The contacts in a stored value, or nil when the value is not allowed: at most 3, each with
-    /// a name of 1 to 120 characters and a phone number of 1 to 40.
+    /// The contacts in a stored value, or nil when the value is not allowed: at most 3 of both
+    /// kinds together, each with a name of 1 to 120 characters and a phone number of 1 to 40; a
+    /// Caregiver's id, when there, 1 to 120.
     public static func contacts(json: AuraJSON) -> [Contact]? {
         guard let items = json.arrayValue, items.count <= maxContacts else { return nil }
         var result: [Contact] = []
@@ -84,7 +94,12 @@ public struct EmergencyPlanContent: Sendable, Equatable {
                 let phone = fields["phone"]?.stringValue,
                 (1...120).contains(name.count), (1...40).contains(phone.count)
             else { return nil }
-            result.append(Contact(name: name, phone: phone))
+            var caregiver: String?
+            if let value = fields["caregiverId"] {
+                guard let id = value.stringValue, (1...120).contains(id.count) else { return nil }
+                caregiver = id
+            }
+            result.append(Contact(name: name, phone: phone, caregiverId: caregiver))
         }
         return result
     }
