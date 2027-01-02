@@ -187,7 +187,9 @@
                 Text("No").tag("no")
                 Text("Not Sure").tag("unknown")
             }
-            .pickerStyle(.navigationLink)
+            // A menu in the row: the question wraps there, where a page of its own clipped it
+            // in the title (2027-01-02), and it takes one tap less.
+            .pickerStyle(.menu)
             .accessibilityIdentifier("aura.editor.\(id)")
         }
 

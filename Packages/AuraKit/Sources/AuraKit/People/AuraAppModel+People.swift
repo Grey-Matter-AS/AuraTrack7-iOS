@@ -45,6 +45,56 @@
             set { UserDefaults.standard.set(newValue, forKey: "aura.setUp.done") }
         }
 
+        /// The wizard's care answers when its care step was skipped or failed: Home offers to
+        /// finish it with one tap and one confirmation (2027-01-02: the answers were lost).
+        struct PendingCare: Equatable {
+            var patient: String
+            var forSelf: Bool?
+            var ownName: String
+            var canConsent: Bool?
+        }
+
+        static var pendingCare: PendingCare? {
+            get {
+                guard let stored = UserDefaults.standard.dictionary(forKey: "aura.care.pending"),
+                    let patient = stored["patient"] as? String
+                else { return nil }
+                return PendingCare(
+                    patient: patient, forSelf: stored["forSelf"] as? Bool,
+                    ownName: stored["ownName"] as? String ?? "",
+                    canConsent: stored["canConsent"] as? Bool)
+            }
+            set {
+                guard let newValue else {
+                    UserDefaults.standard.removeObject(forKey: "aura.care.pending")
+                    return
+                }
+                var values: [String: Any] = [
+                    "patient": newValue.patient, "ownName": newValue.ownName,
+                ]
+                if let forSelf = newValue.forSelf { values["forSelf"] = forSelf }
+                if let canConsent = newValue.canConsent { values["canConsent"] = canConsent }
+                UserDefaults.standard.set(values, forKey: "aura.care.pending")
+            }
+        }
+
+        /// What the wizard was told when care could not be set up (the passcode cancelled, say), so
+        /// Set Up Care starts with it instead of asking again (2027-01-02). Not medical data.
+        static func careDraft(for person: String) -> (canConsent: Bool?, ownName: String) {
+            let stored = UserDefaults.standard.dictionary(forKey: "aura.care.draft." + person)
+            return (stored?["canConsent"] as? Bool, stored?["ownName"] as? String ?? "")
+        }
+
+        static func setCareDraft(for person: String, canConsent: Bool?, ownName: String) {
+            var values: [String: Any] = ["ownName": ownName]
+            if let canConsent { values["canConsent"] = canConsent }
+            UserDefaults.standard.set(values, forKey: "aura.care.draft." + person)
+        }
+
+        static func clearCareDraft(for person: String) {
+            UserDefaults.standard.removeObject(forKey: "aura.care.draft." + person)
+        }
+
         /// The first person's id, reserved on first use; their record is made only when needed.
         static var reservedPersonId: String {
             if let id = UserDefaults.standard.string(forKey: "aura.people.reserved") { return id }
@@ -58,9 +108,15 @@
             set { UserDefaults.standard.set(newValue, forKey: migratedKey) }
         }
 
-        /// The app lock as it was last set; on, after a minute, until changed.
+        /// The app lock as it was last set; on, after a minute, until changed. Off on a new install
+        /// until the set-up wizard is done (it saves the choice): a first launch locked behind the
+        /// passcode before Welcome was a dead end (2027-01-02). Nothing stored after set-up (data
+        /// restored to a new device) still means on.
         static var lock: AppLockSettings {
-            get { KeychainAppLockSettings.load() }
+            get {
+                if let stored = KeychainAppLockSettings.loadIfStored() { return stored }
+                return setUpDone ? AppLockSettings() : AppLockSettings(enabled: false)
+            }
             set { KeychainAppLockSettings.save(newValue) }
         }
 

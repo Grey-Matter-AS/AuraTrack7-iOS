@@ -90,11 +90,20 @@
                     return true
                 }
             #endif
+            // One confirmation covers the changes of the next minute: the wizard's one Next
+            // made two changes and asked twice (2027-01-02).
+            let now = Date()
+            if let last = Self.lastConfirmed, now.timeIntervalSince(last) < 60 { return true }
             switch await SystemAuthenticator().authenticate(reason: reason) {
-            case .success, .unavailable: return true
+            case .success, .unavailable:
+                Self.lastConfirmed = Date()
+                return true
             case .failed: return false
             }
         }
+
+        /// When this device last confirmed a change, for the minute above.
+        private static var lastConfirmed: Date?
 
         private static var notConfirmedText: String {
             String(localized: "Nothing was changed. This device could not confirm it is you.")
@@ -120,6 +129,30 @@
             }
             await changed()
             return nil
+        }
+
+        /// The wizard's care step (D-35, rule 6), also run by Home's "Finish Setting Up Care":
+        /// at first launch this device becomes the person's own, or a Caregiver's linked to them;
+        /// a person added later is linked to this device's people. Returns the first problem.
+        public func setUpFromWizard(
+            patient id: String, firstLaunch: Bool, forSelf: Bool?, ownName: String,
+            canConsent: Bool?
+        ) async -> String? {
+            guard phase == .member else { return nil }
+            if firstLaunch && forSelf == true {
+                if let problem = await useThisDevice(for: id) { return problem }
+                return await setUpCare(for: id, canConsent: true, caregivers: [])
+            }
+            if firstLaunch && forSelf == false && myPeople.isEmpty {
+                if let problem = await addCaregiver(
+                    name: ownName, caringFor: [], usesThisDevice: true)
+                {
+                    return problem
+                }
+            }
+            let caregivers = myPeople.subtracting([id]).sorted()
+            guard !caregivers.isEmpty, let canConsent else { return nil }
+            return await setUpCare(for: id, canConsent: canConsent, caregivers: caregivers)
         }
 
         /// Who cares for a patient no one has set up yet (rules 6, 24).

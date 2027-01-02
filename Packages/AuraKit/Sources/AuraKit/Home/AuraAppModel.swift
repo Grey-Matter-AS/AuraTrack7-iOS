@@ -27,6 +27,15 @@
         public private(set) var permissions = AlertPermissions()
         public private(set) var storeProblem: String?
         public internal(set) var patientId = ""
+        /// The wizard's care answers waiting for Home's Finish Setting Up Care; kept on the device
+        /// and observed, so Home shows the row as soon as the wizard closes (2027-01-02).
+        var pendingCare: AuraDevicePreferences.PendingCare? {
+            didSet {
+                if usesDevicePreferences, oldValue != pendingCare {
+                    AuraDevicePreferences.pendingCare = pendingCare
+                }
+            }
+        }
         /// Everyone whose seizures are recorded here, in the order they were added (F-601).
         public internal(set) var patients: [Patient] = []
         /// The settings that count for this person on this device (docs/spec/rules.md#settings).
@@ -158,6 +167,7 @@
             await openCareCircle(store)
             await loadPeopleAndSettings(store)
             if usesDevicePreferences { AuraPhoneWatchLink.shared.attach(self) }
+            if usesDevicePreferences { pendingCare = AuraDevicePreferences.pendingCare }
             await mergeLockedStart()
             await controller?.recover()
             if controller?.isRecording != true { await AuraLiveActivity.end() }

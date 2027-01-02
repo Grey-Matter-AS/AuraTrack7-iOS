@@ -183,7 +183,14 @@
         @State private var chosen: Set<String> = []
         @State private var problem: String?
 
+        @State private var addingCaregiver = false
+
         private var name: String { auraDisplayName(person) }
+
+        private func linkThisDevicesCaregivers() {
+            let caregivers = Set(careCircle.knownCaregivers.map(\.id))
+            chosen.formUnion(careCircle.myPeople.intersection(caregivers).subtracting([person.id]))
+        }
 
         /// The first care state is signed by the patient's device or a listed caregiver's (rule 14).
         private var maySign: Bool {
@@ -232,10 +239,15 @@
                                 }))
                     }
                     if careCircle.knownCaregivers.isEmpty {
-                        Text(
-                            "No caregivers in the Care Circle yet. Add one on the Care Circle page."
-                        )
+                        Text("No Caregivers in the Care Circle yet.")
                     }
+                    // No dead end: a Caregiver is added from here (2027-01-02).
+                    Button {
+                        addingCaregiver = true
+                    } label: {
+                        AuraRowLabel(title: "Add a Caregiver", systemImage: "person.badge.plus")
+                    }
+                    .accessibilityIdentifier("aura.care.setUp.addCaregiver")
                 } header: {
                     AuraSectionHeader("Caregivers")
                 } footer: {
@@ -251,7 +263,12 @@
                             guard let canConsent else { return }
                             problem = await careCircle.setUpCare(
                                 for: person.id, canConsent: canConsent, caregivers: Array(chosen))
-                            if problem == nil { dismiss() }
+                            if problem == nil {
+                                if model.usesDevicePreferences {
+                                    AuraDevicePreferences.clearCareDraft(for: person.id)
+                                }
+                                dismiss()
+                            }
                         }
                     }
                     .disabled(
@@ -262,9 +279,20 @@
             }
             // Who uses this device is linked by default when they are a caregiver.
             .onAppear {
-                let caregivers = Set(careCircle.knownCaregivers.map(\.id))
-                chosen.formUnion(
-                    careCircle.myPeople.intersection(caregivers).subtracting([person.id]))
+                linkThisDevicesCaregivers()
+                if canConsent == nil, model.usesDevicePreferences {
+                    canConsent = AuraDevicePreferences.careDraft(for: person.id).canConsent
+                }
+            }
+            .onChange(of: careCircle.knownCaregivers.count) { linkThisDevicesCaregivers() }
+            .sheet(isPresented: $addingCaregiver) {
+                NavigationStack {
+                    AuraAddCaregiverView(
+                        model: model, careCircle: careCircle,
+                        usesThisDevice: careCircle.myPeople.isEmpty,
+                        name: model.usesDevicePreferences
+                            ? AuraDevicePreferences.careDraft(for: person.id).ownName : "")
+                }
             }
             .navigationTitle("Set Up Care")
             .navigationBarTitleDisplayMode(.inline)
@@ -396,6 +424,12 @@
             }
             .navigationTitle("Add a Caregiver")
             .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
+                        .accessibilityIdentifier("aura.caregiver.cancel")
+                }
+            }
         }
     }
 
@@ -449,9 +483,33 @@
         @Bindable var careCircle: AuraCareCircleModel
         @State private var problem: String?
 
+        @State private var finishing = false
+
+        /// The wizard's answers waiting, for a person still here, on a real device.
+        private var pendingHere: AuraDevicePreferences.PendingCare? {
+            guard let pending = model.pendingCare,
+                model.patients.contains(where: { $0.id == pending.patient }),
+                careCircle.isUndecided(pending.patient) || careCircle.myPeople.isEmpty
+            else { return nil }
+            return pending
+        }
+
         var body: some View {
             if careCircle.sharesInCareCircle {
-                if careCircle.myPeople.isEmpty {
+                if let pendingHere,
+                    let patient = model.patients.first(where: { $0.id == pendingHere.patient })
+                {
+                    // One tap, one confirmation: what the wizard was told (2027-01-02).
+                    Button {
+                        Task { await finish(pendingHere) }
+                    } label: {
+                        AuraRowLabel(
+                            title: "Finish Setting Up Care for \(auraDisplayName(patient))",
+                            systemImage: "person.2.badge.gearshape")
+                    }
+                    .disabled(finishing)
+                    .accessibilityIdentifier("aura.home.care.finish")
+                } else if careCircle.myPeople.isEmpty {
                     NavigationLink {
                         AuraBelongsToView(
                             model: model, careCircle: careCircle, deviceId: careCircle.deviceId)
@@ -477,7 +535,7 @@
                     }
                 }
                 ForEach(model.patients) { patient in
-                    if careCircle.isUndecided(patient.id) {
+                    if careCircle.isUndecided(patient.id) && pendingHere?.patient != patient.id {
                         NavigationLink {
                             AuraCareSetUpView(model: model, careCircle: careCircle, person: patient)
                         } label: {
@@ -506,6 +564,18 @@
                     .accessibilityIdentifier("aura.home.care.waitingHome")
                 }
                 if let problem { Text(problem) }
+            }
+        }
+
+        private func finish(_ care: AuraDevicePreferences.PendingCare) async {
+            finishing = true
+            defer { finishing = false }
+            problem = await careCircle.setUpFromWizard(
+                patient: care.patient, firstLaunch: true, forSelf: care.forSelf,
+                ownName: care.ownName, canConsent: care.canConsent)
+            if problem == nil {
+                model.pendingCare = nil
+                AuraDevicePreferences.clearCareDraft(for: care.patient)
             }
         }
     }

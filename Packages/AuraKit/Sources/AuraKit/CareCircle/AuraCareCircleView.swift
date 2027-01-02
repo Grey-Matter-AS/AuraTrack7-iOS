@@ -187,12 +187,18 @@
                     HStack {
                         Label("Sync Now", systemImage: "arrow.triangle.2.circlepath")
                         Spacer()
-                        if careCircle.searching { ProgressView() }
+                        if careCircle.searching {
+                            ProgressView()
+                                .accessibilityLabel(Text("Looking for other devices"))
+                        }
                     }
                 }
                 .disabled(careCircle.searching)
                 .accessibilityIdentifier("aura.careCircle.sync")
-                if let note = careCircle.note {
+                if careCircle.searching {
+                    Text("Looking for the Care Circle's other devices on this network…")
+                        .accessibilityIdentifier("aura.careCircle.searching")
+                } else if let note = careCircle.note {
                     Text(note).accessibilityIdentifier("aura.careCircle.note")
                 }
                 NavigationLink {
@@ -230,7 +236,7 @@
                 Button {
                     sheet = .add
                 } label: {
-                    AuraRowLabel(title: "Add a Device", systemImage: "iphone.badge.plus")
+                    AuraRowLabel(title: "Add a Device", systemImage: "plus.circle")
                 }
                 .accessibilityIdentifier("aura.careCircle.add")
                 if careCircle.isAlone {
@@ -399,9 +405,14 @@
             var parts: [String] = []
             let records = careCircle.recordsFor(device)
             if careCircle.peopleUsing(device).isEmpty {
-                parts.append(String(localized: "Belongs To not set"))
+                parts.append(String(localized: "Belongs To Not Set"))
             } else if records.isEmpty {
-                parts.append(String(localized: "Records for no one yet"))
+                // Records kept here whose care is not set up yet: say so, not "no one"
+                // (2027-01-02, a parent read it as their child's records being gone).
+                parts.append(
+                    device == careCircle.deviceId && !model.patients.isEmpty
+                        ? String(localized: "Care not set up yet")
+                        : String(localized: "Records for no one yet"))
             } else {
                 let shown = names(records, model: model, careCircle: careCircle)
                 parts.append(String(localized: "Records for \(shown)"))

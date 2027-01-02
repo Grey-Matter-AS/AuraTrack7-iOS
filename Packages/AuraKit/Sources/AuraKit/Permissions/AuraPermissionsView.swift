@@ -52,7 +52,9 @@
                     row(.location)
                     row(.camera)
                     row(.microphone)
-                    if AuraHealthReader.isAvailable { row(.health) }
+                    // Only the patient's own device reads Health (D-35): not offered on a
+                    // Caregiver's device (2027-01-02).
+                    if AuraHealthReader.isAvailable && !isCaregiverDevice { row(.health) }
                 } header: {
                     AuraSectionHeader("Other")
                 }
@@ -140,6 +142,16 @@
             }
         }
 
+        /// This device belongs to Caregivers only, not to a person with seizures.
+        private var isCaregiverDevice: Bool {
+            // The wizard's answer counts while care waits to be finished (2027-01-02).
+            if model.pendingCare?.forSelf == false {
+                return true
+            }
+            guard let careCircle = model.careCircle else { return false }
+            return !careCircle.myPeople.isEmpty && model.ownPatientHere == nil
+        }
+
         @ViewBuilder
         private func row(_ permission: AuraPermission) -> some View {
             let current = state(permission)
@@ -150,6 +162,15 @@
                     if permission == .health && current == true {
                         // iOS says only that Health was asked, never what was allowed.
                         AuraStatusPill("Asked", tone: .neutral)
+                    } else if current == nil && permission == .timeSensitive
+                        && allowAction(permission) == nil
+                    {
+                        // Nothing to tap: it comes with notifications (2027-01-02).
+                        AuraStatusPill("Asked With Notifications", tone: .neutral)
+                    } else if current == nil && permission == .criticalAlerts
+                        && allowAction(permission) == nil
+                    {
+                        AuraStatusPill("Not Available Yet", tone: .neutral)
                     } else if permission != .localNetwork {
                         Self.pill(current)
                     }

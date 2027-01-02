@@ -37,6 +37,8 @@
         @State private var askingWhen = false
         /// The camera over the recording (N13).
         @State private var filming = false
+        /// The quick notes tapped in this recording, with the second of the last tap.
+        @State private var notedAt: [String: Int] = [:]
 
         /// Simple (one Stop) or Advanced (care-circle.md rule 21); without a model, as stored.
         private var simple: Bool {
@@ -56,7 +58,8 @@
                 // The Live Activity follows the phase, and goes when the recording ends.
                 .onChange(of: controller.view?.stage) { _, stage in
                     switch stage {
-                    case .aura: Task { await AuraLiveActivity.update(phase: .aura) }
+                    case .aura:
+                        Task { await AuraLiveActivity.update(phase: simple ? .seizure : .aura) }
                     case .seizure: Task { await AuraLiveActivity.update(phase: .seizure) }
                     case .recovery: Task { await AuraLiveActivity.update(phase: .recovery) }
                     case .done, .cancelled:
@@ -95,6 +98,7 @@
             .interactiveDismissDisabled()
             // The Watch shows the phone's recording while it runs, and its Start again after.
             .onChange(of: controller.session?.status) { _, _ in model?.publishWatchContext() }
+            .onChange(of: controller.session?.seizureId) { notedAt = [:] }
             .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
             .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
             .sensoryFeedback(.impact, trigger: haptics ? controller.events.count : 0)
@@ -258,6 +262,10 @@
 
         @ViewBuilder private func stageLine(_ view: RecordingView?) -> some View {
             switch view?.stage {
+            // Simple has no aura phase on screen: it showed "Aura" for the whole seizure
+            // (2027-01-02). The timing is unchanged, counted from Start.
+            case .aura where simple:
+                AuraPhaseBadge(.seizure).accessibilityIdentifier("aura.recording.stage.seizure")
             case .aura: AuraPhaseBadge(.aura).accessibilityIdentifier("aura.recording.stage.aura")
             case .seizure:
                 AuraPhaseBadge(.seizure).accessibilityIdentifier("aura.recording.stage.seizure")
@@ -381,13 +389,32 @@
                     .fixedSize(horizontal: false, vertical: true)
                 ForEach(quickNotes, id: \.self) { label in
                     Button {
+                        let second = controller.view?.elapsedSec ?? 0
                         controller.send(.quickNote(label: label))
+                        notedAt[label] = second
+                        AccessibilityNotification.Announcement(
+                            String(localized: "\(label) noted")
+                        ).post()
                     } label: {
-                        Text(verbatim: label).fixedSize(horizontal: false, vertical: true)
+                        // Shows that the tap was kept, and when (2027-01-02: no feedback before).
+                        if let second = notedAt[label] {
+                            Label {
+                                Text(
+                                    verbatim:
+                                        "\(label) · \(String(format: "%d:%02d", second / 60, second % 60))"
+                                )
+                                .fixedSize(horizontal: false, vertical: true)
+                            } icon: {
+                                Image(systemName: "checkmark.circle.fill")
+                            }
+                        } else {
+                            Text(verbatim: label).fixedSize(horizontal: false, vertical: true)
+                        }
                     }
                     .buttonStyle(.bordered)
                     .controlSize(.large)
                     .foregroundStyle(.primary)
+                    .sensoryFeedback(.success, trigger: notedAt[label])
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)

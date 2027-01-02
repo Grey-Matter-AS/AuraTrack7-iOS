@@ -82,6 +82,7 @@
                     lock.appCameToTheFront(recordingActive: recordingActive)
                 } else {
                     lock.appLeftTheFront()
+                    if phase == .background { lock.appWentToTheBackground() }
                 }
                 updateShield()
             }
@@ -197,8 +198,10 @@
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(.background)
             .task(id: phase) {
-                // Ask as soon as the app is in front; the button is there if the person cancels.
-                if phase == .active { await unlock() }
+                // Ask once as soon as the app is in front; after a Cancel the button stays.
+                if phase == .active {
+                    await lock.unlockOnce(reason: String(localized: "Unlock AuraTrack7"))
+                }
             }
         }
 

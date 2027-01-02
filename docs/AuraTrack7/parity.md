@@ -9,7 +9,7 @@ Every feature of the PWA (IDs from `docs/plan/feature-checklist.md`) with the na
 - **Seizure length** = start (aura included) to the end of the seizure; recovery never counts. The alert, the "long" badge, History, cards, EEG links and every report use it. A 12-minute stop counts as long everywhere ("12:00+").
 - **Seizure phase** (after any aura) appears only as a breakdown beside the length in the neurologist report.
 - **Cluster** = at least the set number of seizures inside one window of the set length (default 3 in 8 min), edges included (D-19).
-- **Times**: every seizure time is to the second (HH:MM:SS); medicines and the rest to the minute. Durations are typed as one HH:MM:SS box filled from the right.
+- **Times**: every seizure time is to the second (HH:MM:SS); medicines and the rest to the minute. Durations are typed as one HH:MM:SS box filled from the right. **Every recorded time and length is shown HH:MM:SS** (History, detail, timeline, widget, reports; a 12-minute stop `00:12:00+`); **running timers show mm:ss** (the recording screen, the Watch, the video overlay) (your rule, 2027-01-02).
 - **Doses**: one dose and one unit per scheduled time; "when needed" has a single dose; a daily total per medicine.
 - **One classification:** ILAE 2025 (D-17), with the patient's profiles. No ILAE 2017 and no plain-language seizure type anywhere (D-18).
 - **One shape per record:** every field is present (null or empty when not given); no field may be missing because older records lacked it (D-18).

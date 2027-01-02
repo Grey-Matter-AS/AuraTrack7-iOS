@@ -93,9 +93,9 @@ struct AuraHistoryModelTests {
             String(data: try JSONEncoder().encode(snapshot), encoding: .utf8))
         // No kind, no name, no notes: only the three values.
         #expect(!json.contains("profile"))
-        #expect(snapshot.lengthText == "1:35")
+        #expect(snapshot.lengthText == "00:01:35")
         #expect(
             AuraWidgetSnapshot(startMs: 0, seizureLengthSec: nil, isEmergencyStop: true)
-                .lengthText == "12:00+")
+                .lengthText == "00:12:00+")
     }
 }

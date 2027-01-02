@@ -62,11 +62,9 @@ public struct AuraReportText: Sendable {
         return self("rep.untyped")
     }
 
-    /// A length as m:ss, or h:mm:ss from an hour.
+    /// A length as HH:MM:SS, as every record (2027-01-02).
     public func length(_ seconds: Int) -> String {
-        seconds >= 3600
-            ? String(format: "%d:%02d:%02d", seconds / 3600, seconds / 60 % 60, seconds % 60)
-            : String(format: "%d:%02d", seconds / 60, seconds % 60)
+        String(format: "%02d:%02d:%02d", seconds / 3600, seconds / 60 % 60, seconds % 60)
     }
 
     /// A seizure's length, or the timer's words when the timer stopped it.

@@ -127,10 +127,7 @@
             if offset.kind == SymptomOffset.exactKind && ms <= 500 {
                 return String(localized: "Same Time")
             }
-            let text =
-                seconds >= 3600
-                ? DurationDigits.text(seconds: seconds)
-                : String(format: "%d:%02d", seconds / 60, seconds % 60)
+            let text = DurationDigits.text(seconds: seconds)
             return offset.kind == SymptomOffset.approximateKind
                 ? String(localized: "~\(text) Later") : String(localized: "\(text) Later")
         }

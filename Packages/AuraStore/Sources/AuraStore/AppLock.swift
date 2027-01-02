@@ -89,12 +89,18 @@ public enum KeychainAppLockSettings {
     }
 
     public static func load() -> AppLockSettings {
+        loadIfStored() ?? AppLockSettings()
+    }
+
+    /// The setting as stored, or nil when nothing was ever stored on this device (a new install,
+    /// or data brought to a new device: the caller decides what that means).
+    public static func loadIfStored() -> AppLockSettings? {
         var read = query
         read[kSecReturnData as String] = true
         read[kSecMatchLimit as String] = kSecMatchLimitOne
         var item: CFTypeRef?
         guard SecItemCopyMatching(read as CFDictionary, &item) == errSecSuccess else {
-            return AppLockSettings()
+            return nil
         }
         return AppLockSettings(stored: item as? Data)
     }
@@ -132,6 +138,10 @@ public final class AppLock {
     @ObservationIgnored private let authenticator: any Authenticator
     @ObservationIgnored private let nowMs: @Sendable () -> Int64
     @ObservationIgnored private var leftAtMs: Int64?
+    /// The lock screen asked by itself once since the app came to the front. The system's own
+    /// prompt makes the app inactive and active again, so without this a Cancel brought the
+    /// prompt straight back, with no end (2027-01-02). After a Cancel the Unlock button stays.
+    @ObservationIgnored private var askedThisVisit = false
 
     public init(
         settings: AppLockSettings = AppLockSettings(),
@@ -147,6 +157,19 @@ public final class AppLock {
     /// The app went out of sight (inactive and background both count).
     public func appLeftTheFront() {
         if leftAtMs == nil { leftAtMs = nowMs() }
+    }
+
+    /// The app went to the background (not merely inactive, as under the system's own prompt):
+    /// the next time in front the lock screen may ask by itself again.
+    public func appWentToTheBackground() {
+        askedThisVisit = false
+    }
+
+    /// Asks the system to unlock, by itself, once per time the app is in front.
+    public func unlockOnce(reason: String) async {
+        guard state == .locked, !askedThisVisit else { return }
+        askedThisVisit = true
+        await unlock(reason: reason)
     }
 
     /// The app came back to the front. Locks if the time away has passed, unless recording.

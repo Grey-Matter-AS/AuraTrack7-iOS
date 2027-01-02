@@ -7,6 +7,19 @@
 - **Last updated:** 2027-01-02 (Mac).
 
 ## Where things stand (2027-01-02)
+- **Usability walk, part A (2027-01-02, iPhone 17 simulator):** 26 findings (1 blocker, 10 major, 15 minor)
+  in `stories-review-findings.md`. **Retest on a brand-new install** found a new blocker (locked
+  before Welcome, the passcode prompt back after every Cancel). **Fixed the same day (not committed):**
+  the blocker, the wizard's care step, 3 to 7, 9 to 13, 15, 22 and parts of 21 and 24; list and the ones
+  left in `stories-review-findings.md`. Builds, app unit tests, AuraStore and lint pass; UI tests not run.
+  **Walked on a fresh install after the fixes:** most confirmed on screen; not yet fixed: Health on a
+  Caregiver device when care is skipped (seconds on times stay: your decision); new: Belongs To not kept when care
+  is skipped, Sync Now spins forever, History's To defaults to now, and minors. **The first two fixed and
+  checked on screen the same day** (Finish Setting Up Care on Home; Sync Now says why instead of
+  spinning); recorded times are HH:MM:SS and timers mm:ss (your rule, `parity.md`). **Next:** those, then part B
+  of the walk (medications, reports, backup, Settings, the Care Circle rows). Part B (medications, wellbeing, EEG, emergency plan,
+  trips, reports, backup, Settings, the Care Circle page) was cut off by a usage limit and is still to run.
+  N16d and the rename are committed (`a343953`, `50cbc08`).
 - **N16d stages 1 to 6 built (2027-01-02, not committed; `N16d-signoff.md`).** Always a Care Circle;
   Belongs To (own device or Caregiver device, derived from the signed device lists); one Care Circle page
   (the People screen, Who Uses This Device?, Who Wears This Watch? and the Health switch removed); only

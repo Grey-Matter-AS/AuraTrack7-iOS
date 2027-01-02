@@ -463,6 +463,7 @@
         @State private var loaded = false
         @State private var confirmGeneral = false
         @FocusState private var focused: Bool
+        @Environment(\.dismiss) private var dismiss
 
         var body: some View {
             Form {
@@ -485,7 +486,12 @@
                 if offersGeneralFirstAid {
                     Section {
                         Button {
-                            confirmGeneral = true
+                            // Nothing to replace: no question (2027-01-02).
+                            if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                                text = AuraGeneralFirstAid.text
+                            } else {
+                                confirmGeneral = true
+                            }
                         } label: {
                             AuraRowLabel(
                                 title: "Start From General First Aid", systemImage: "cross.case")
@@ -517,9 +523,14 @@
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { focused = false }
-                        .accessibilityIdentifier("aura.plan.editorDone")
-                        .keyboardShortcut(.defaultAction)
+                    // Saves and goes back (2027-01-02: it only closed the keyboard).
+                    Button("Done") {
+                        focused = false
+                        save()
+                        dismiss()
+                    }
+                    .accessibilityIdentifier("aura.plan.editorDone")
+                    .keyboardShortcut(.defaultAction)
                 }
             }
             .onAppear {

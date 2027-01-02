@@ -32,7 +32,7 @@
                 "After a recording, Add Details opens the editor: the type, what happened before, during and after, and notes. Fill in only what you know. You can come back to it later."
             ),
             (
-                "A Seizure That Was Not Recorded",
+                "Log a Past Seizure",
                 "Log a Past Seizure takes when it began and how long each part lasted. Times added afterwards are marked Entered Later."
             ),
             (

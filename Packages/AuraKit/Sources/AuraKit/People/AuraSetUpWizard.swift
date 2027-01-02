@@ -31,6 +31,11 @@
         @State private var path: [Step] = []
         @State private var personId: String?
         @State private var failed = false
+        /// The new person is saved but their care is not set up yet.
+        @State private var carePending = false
+        @State private var careProblem: String?
+        /// Skip for Now was chosen: All Set says care is still to set up.
+        @State private var careSkipped = false
         @State private var addingMedicine = false
         /// Join a Care Circle from the welcome (N16c): the circle's people come with the sync.
         @State private var joining = false
@@ -91,8 +96,27 @@
             {
                 Button("OK", role: .cancel) {}
             }
+            .alert(
+                "Care Is Not Set Up Yet",
+                isPresented: Binding(
+                    get: { careProblem != nil }, set: { if !$0 { careProblem = nil } })
+            ) {
+                Button("Try Again") {
+                    careProblem = nil
+                    Task { if await setUpPendingCare() { path.append(.plan) } }
+                }
+                Button("Skip for Now", role: .cancel) {
+                    careProblem = nil
+                    careSkipped = true
+                    path.append(.plan)
+                }
+            } message: {
+                Text(
+                    "\(careProblem ?? "") Who cares for \(shownName) can be set up later on the Care Circle page."
+                )
+            }
             .sheet(isPresented: $addingMedicine) {
-                NavigationStack { AuraMedicationForm(model: model, before: nil) }
+                NavigationStack { AuraMedicationForm(model: model, before: nil, showsCancel: true) }
             }
             .sheet(isPresented: $joining, onDismiss: joined) {
                 if let careCircle = model.careCircle {
@@ -307,7 +331,8 @@
             Form {
                 AuraEmergencyPlanSections(model: model)
             }
-            .navigationTitle("Emergency Plan")
+            // Not "Emergency Plan" twice in a row (2027-01-02).
+            .navigationTitle("Written Plan")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 closeButton("Close")
@@ -410,7 +435,7 @@
                     .foregroundStyle(Color.primary)
                 }
             }
-            .navigationTitle("Backup and App Lock")
+            .navigationTitle("Backup and Lock")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 closeButton("Close")
@@ -432,6 +457,14 @@
                         "When a seizure starts, tap Start Timer on Home. You can change all of this in Settings, or go through these steps again with Set Up Again."
                     )
                     .multilineTextAlignment(.center)
+                    if careSkipped || carePending {
+                        Label(
+                            "Who cares for \(shownName) is not set up yet. Set it up on the Care Circle page.",
+                            systemImage: "exclamationmark.triangle.fill"
+                        )
+                        .foregroundStyle(Color.primary)
+                        .accessibilityIdentifier("aura.setUp.careNotSetUp")
+                    }
                     Button {
                         finish()
                     } label: {
@@ -467,7 +500,7 @@
                     Task {
                         if let next = await save() {
                             path.append(next)
-                        } else {
+                        } else if careProblem == nil {
                             failed = true
                         }
                     }
@@ -547,7 +580,8 @@
                 person.dateOfBirth = birthDay
                 if PatientColor.of(hex: person.color).hex != color { person.color = color }
                 person.bodyFigure = bodyFigure
-                return await model.updatePatient(person)
+                guard await model.updatePatient(person) else { return false }
+                return await setUpPendingCare()
             }
             let new = Patient(
                 name: AuraPersonForm.oneLine(name), dateOfBirth: birthDay, color: color,
@@ -555,7 +589,7 @@
             guard let id = await model.addPatient(new) else { return false }
             personId = id
             await model.switchPatient(to: id)
-            await setUpCare(for: id)
+            carePending = true
             // A new person starts with the usual settings of their own, the usual plan included.
             alertMinutes = model.plan.alertMinutes
             clusterCount = model.plan.clusterMinCount
@@ -563,7 +597,37 @@
             wellbeing = false
             menstrual = false
             eeg = false
-            return model.patientId == id
+            guard model.patientId == id else { return false }
+            return await setUpPendingCare()
+        }
+
+        /// Care for the new person. When it fails (the passcode cancelled, say) the page says so and
+        /// offers Try Again or Skip for Now; the wizard never ends on "All Set" as if care were set
+        /// up (2027-01-02).
+        private func setUpPendingCare() async -> Bool {
+            guard carePending, let personId else { return true }
+            if let problem = await setUpCare(for: personId) {
+                careProblem = problem
+                if model.usesDevicePreferences {
+                    let name = AuraPersonForm.oneLine(ownName)
+                    AuraDevicePreferences.setCareDraft(
+                        for: personId, canConsent: canConsent, ownName: name)
+                    // Kept for Home's Finish Setting Up Care, first launch only.
+                    if mode == .first {
+                        model.pendingCare = .init(
+                            patient: personId, forSelf: forSelf, ownName: name,
+                            canConsent: canConsent)
+                    }
+                }
+                return false
+            }
+            if model.usesDevicePreferences {
+                AuraDevicePreferences.clearCareDraft(for: personId)
+                model.pendingCare = nil
+            }
+            carePending = false
+            careSkipped = false
+            return true
         }
 
         /// A new person: Belongs To and care are set up at once (D-35, rule 6). At first launch
@@ -571,21 +635,12 @@
         /// later is linked to this device's people as caregivers (the first state must be signed
         /// by a listed caregiver, rule 14); with no one on this device yet, it waits for the Care
         /// Circle page, and Home's notice says so.
-        private func setUpCare(for id: String) async {
-            guard let careCircle = model.careCircle, careCircle.phase == .member else { return }
-            if mode == .first && forSelf == true {
-                _ = await careCircle.useThisDevice(for: id)
-                _ = await careCircle.setUpCare(for: id, canConsent: true, caregivers: [])
-                return
-            }
-            if mode == .first && forSelf == false && careCircle.myPeople.isEmpty {
-                _ = await careCircle.addCaregiver(
-                    name: ownName, caringFor: [], usesThisDevice: true)
-            }
-            let caregivers = careCircle.myPeople.subtracting([id]).sorted()
-            guard !caregivers.isEmpty, let canConsent else { return }
-            _ = await careCircle.setUpCare(
-                for: id, canConsent: canConsent, caregivers: caregivers)
+        /// Returns the first problem, or nil.
+        private func setUpCare(for id: String) async -> String? {
+            guard let careCircle = model.careCircle else { return nil }
+            return await careCircle.setUpFromWizard(
+                patient: id, firstLaunch: mode == .first, forSelf: forSelf,
+                ownName: AuraPersonForm.oneLine(ownName), canConsent: canConsent)
         }
 
         private func savePlan() async -> Bool {
@@ -605,9 +660,9 @@
         private func saveSafety() async -> Bool {
             var ok = await set("backupReminderEnabled", .bool(backupReminder))
             ok = await set("backupReminderIntervalDays", .int(backupDays)) && ok
-            if appLock != model.settings.bool("appLockEnabled") {
-                await model.setAppLock(enabled: appLock)
-            }
+            // Always kept on this device too: before set-up is done, nothing stored means off.
+            let changed = appLock != model.settings.bool("appLockEnabled")
+            await model.setAppLock(enabled: changed ? appLock : nil)
             return ok
         }
 

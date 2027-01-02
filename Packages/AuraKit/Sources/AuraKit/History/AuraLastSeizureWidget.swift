@@ -79,11 +79,12 @@
 
         var start: Date { Date(timeIntervalSince1970: Double(startMs) / 1000) }
 
-        /// `1:35`, `12:00+` when the timer stopped itself, or a dash without an end.
+        /// `00:01:35`, `00:12:00+` when the timer stopped itself, or a dash without an end.
         var lengthText: String {
-            if isEmergencyStop { return "12:00+" }
+            if isEmergencyStop { return "00:12:00+" }
             guard let seconds = seizureLengthSec else { return "–" }
-            return String(format: "%d:%02d", seconds / 60, seconds % 60)
+            return String(
+                format: "%02d:%02d:%02d", seconds / 3600, seconds / 60 % 60, seconds % 60)
         }
     }
 

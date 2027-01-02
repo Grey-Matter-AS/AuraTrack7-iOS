@@ -355,14 +355,44 @@
         /// Looks for the Care Circle's devices on this network for a while (rule 23).
         public func search(for seconds: Double = 60) async {
             guard phase == .member || phase == .removed, let network else { return }
+            // Alone in the circle: nothing to look for, so no spinner that never ends; say why
+            // (2027-01-02, Sync Now spun on with one device).
+            guard hasOtherDevices else {
+                searching = false
+                note = String(
+                    localized: "No other device is in the Care Circle yet. Add a Device to sync.")
+                return
+            }
             searching = true
             let ends = Date().addingTimeInterval(seconds)
             searchEnds = ends
+            let syncedBefore = lastSyncAt
             await network.start(for: seconds)
             Task {
                 try? await Task.sleep(for: .seconds(seconds))
-                if self.searchEnds == ends { self.searching = false }
+                guard self.searchEnds == ends else { return }
+                self.searching = false
+                // The search ended without reaching anyone: say so, with the last sync.
+                if self.lastSyncAt == syncedBefore {
+                    if let last = self.lastSyncAt {
+                        let when = last.formatted(date: .abbreviated, time: .shortened)
+                        self.note = String(
+                            localized:
+                                "No other Care Circle device was found on this network. Last synced \(when)."
+                        )
+                    } else {
+                        self.note = String(
+                            localized:
+                                "No other Care Circle device was found on this network. Sync needs both devices on the same Wi-Fi with AuraTrack7 open."
+                        )
+                    }
+                }
             }
+        }
+
+        /// Another device, not removed, is in the Care Circle.
+        public var hasOtherDevices: Bool {
+            devices.contains { $0.id != deviceId && !$0.removed }
         }
 
         private func handle(_ event: SyncNetwork.Event) async {

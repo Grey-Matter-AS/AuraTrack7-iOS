@@ -83,13 +83,12 @@
             return !value.isNull
         }
 
-        /// `1:35`; `12:00+` when the timer stopped itself; a dash without an end.
+        /// `00:01:35`; `00:12:00+` when the timer stopped itself; a dash without an end. A record
+        /// is always HH:MM:SS; only running timers show m:ss (your rule, 2027-01-02).
         static func lengthText(_ seizure: SeizureRecord) -> String {
-            if seizure.isEmergencyStop && seizure.seizureEnd == nil { return "12:00+" }
+            if seizure.isEmergencyStop && seizure.seizureEnd == nil { return "00:12:00+" }
             guard let seconds = SeizureLengths(seizure.phases).seizureLengthSec else { return "–" }
-            return seconds >= 3600
-                ? DurationDigits.text(seconds: seconds)
-                : String(format: "%d:%02d", seconds / 60, seconds % 60)
+            return DurationDigits.text(seconds: seconds)
         }
     }
 
@@ -113,11 +112,12 @@
             model: AuraAppModel, id: Binding<String?>,
             onDeleted: @escaping (String) -> Void = { _ in }
         ) -> some View {
-            confirmationDialog(
-                "Delete this seizure?",
+            // An alert, not a confirmation dialog: as a popover the dialog hid its Keep It button
+            // (2027-01-02); deleting medical data needs a visible way out.
+            alert(
+                "Delete This Seizure?",
                 isPresented: Binding(
-                    get: { id.wrappedValue != nil }, set: { if !$0 { id.wrappedValue = nil } }),
-                titleVisibility: .visible
+                    get: { id.wrappedValue != nil }, set: { if !$0 { id.wrappedValue = nil } })
             ) {
                 Button("Delete Seizure", role: .destructive) {
                     guard let target = id.wrappedValue else { return }

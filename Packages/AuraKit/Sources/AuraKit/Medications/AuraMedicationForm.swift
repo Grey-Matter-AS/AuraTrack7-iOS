@@ -20,6 +20,8 @@
 
         let model: AuraAppModel
         let before: Medication?
+        /// In a sheet of its own: a Cancel button, as there is no Back (2027-01-02).
+        var showsCancel = false
         @Environment(\.dismiss) private var dismiss
 
         @State private var name = ""
@@ -87,6 +89,13 @@
             .navigationTitle(before == nil ? "Add Medication" : "Change Medication")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                if showsCancel {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Cancel") { dismiss() }
+                            .accessibilityIdentifier("aura.medForm.cancel")
+                            .keyboardShortcut(.cancelAction)
+                    }
+                }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(before == nil ? "Save" : "Review") { save() }
                         .disabled(!isValid)

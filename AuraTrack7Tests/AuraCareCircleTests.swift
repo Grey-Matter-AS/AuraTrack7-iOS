@@ -53,6 +53,32 @@ struct AuraCareCircleTests {
         #expect(app.ownPatientHere == sam)
     }
 
+    /// Finish Setting Up Care (2027-01-02): the wizard's answers, run again later, make this
+    /// device the Caregiver's and link them to the child, with the consent answer kept.
+    @Test func theWizardsCareAnswersCanBeFinishedLater() async throws {
+        let app = try await model()
+        let careCircle = try #require(app.careCircle)
+        let child = app.patientId
+        #expect(
+            await careCircle.setUpFromWizard(
+                patient: child, firstLaunch: true, forSelf: false, ownName: "Parent Example",
+                canConsent: false) == nil)
+        let parent = try #require(careCircle.myPeople.first)
+        #expect(careCircle.caregiverName(parent) == "Parent Example")
+        #expect(careCircle.care(of: child)?.caregivers == [parent])
+        #expect(careCircle.care(of: child)?.canConsent == false)
+        #expect(app.ownPatientHere == nil)
+    }
+
+    /// Alone in the circle, Sync Now does not spin: it says another device is needed.
+    @Test func syncAloneSaysWhyInsteadOfSpinning() async throws {
+        let app = await AuraAppModel.ready(seeded: false, firstLaunch: true)
+        let careCircle = try #require(app.careCircle)
+        #expect(!careCircle.hasOtherDevices)
+        await careCircle.search(for: 60)
+        #expect(!careCircle.searching)
+    }
+
     /// A Caregiver device never reads Health, even when the setting is on (D-35, rule 19a).
     @Test func aCaregiverDeviceNeverReadsHealth() async throws {
         let app = try await model()

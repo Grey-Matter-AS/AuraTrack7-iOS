@@ -29,6 +29,23 @@
         var body: some View {
             NavigationStack {
                 Form {
+                    // Whose seizure, always in sight; with more than one person, chosen here
+                    // as on Home (2027-01-02).
+                    if model.patients.count > 1 {
+                        Section {
+                            Picker(
+                                "For",
+                                selection: Binding(
+                                    get: { model.patientId },
+                                    set: { id in Task { await model.switchPatient(to: id) } })
+                            ) {
+                                ForEach(model.patients) { person in
+                                    Text(verbatim: auraDisplayName(person)).tag(person.id)
+                                }
+                            }
+                            .accessibilityIdentifier("aura.logPast.person")
+                        }
+                    }
                     Section("When Did It Start?") {
                         AuraStartFields(start: $when, identifier: "aura.logPast.start")
                     }
@@ -61,6 +78,7 @@
                 }
                 .headerProminence(.increased)
                 .navigationTitle("Log a Past Seizure")
+                .navigationSubtitle(model.patient.map { auraDisplayName($0) } ?? "")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
@@ -68,7 +86,8 @@
                             .keyboardShortcut(.cancelAction)
                     }
                     ToolbarItem(placement: .confirmationAction) {
-                        Button("Save") { Task { await save() } }.disabled(saving)
+                        // Off until a length is entered; the reason is in the form.
+                        Button("Save") { Task { await save() } }.disabled(saving || totalSec == 0)
                             .accessibilityIdentifier("aura.logPast.save")
                             .keyboardShortcut(.defaultAction)
                     }

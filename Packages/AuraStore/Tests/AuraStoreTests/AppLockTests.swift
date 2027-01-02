@@ -11,6 +11,14 @@ private struct FakeAuthenticator: Authenticator {
     func authenticate(reason: String) async -> AuthenticationResult { result }
 }
 
+private final class CountingAuthenticator: Authenticator, @unchecked Sendable {
+    var asked = 0
+    func authenticate(reason: String) async -> AuthenticationResult {
+        asked += 1
+        return .failed
+    }
+}
+
 private final class Time: @unchecked Sendable {
     var value: Int64 = 0
 }
@@ -37,6 +45,23 @@ struct AppLockTests {
         let lock = makeLock(.failed)
         await lock.unlock(reason: "test")
         #expect(lock.state == .locked)
+    }
+
+    /// A Cancel on the system prompt makes the app inactive and active again; the lock screen
+    /// must not ask again by itself until the app has been in the background (2027-01-02).
+    @Test func asksByItselfOncePerVisitAfterACancel() async {
+        let counter = CountingAuthenticator()
+        let lock = AppLock(settings: AppLockSettings(), authenticator: counter)
+        await lock.unlockOnce(reason: "test")
+        lock.appLeftTheFront()
+        lock.appCameToTheFront(recordingActive: false)
+        await lock.unlockOnce(reason: "test")
+        #expect(counter.asked == 1 && lock.state == .locked)
+        await lock.unlock(reason: "test")
+        #expect(counter.asked == 2)
+        lock.appWentToTheBackground()
+        await lock.unlockOnce(reason: "test")
+        #expect(counter.asked == 3)
     }
 
     @Test func switchedOffNeverLocks() {
